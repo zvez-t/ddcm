@@ -1,0 +1,203 @@
+# Input validation and shared helper functions.
+# Every exported function in the package should call these early, before any
+# computation, so that errors are thrown with informative messages.
+
+
+# ── Error formatting ──────────────────────────────────────────────────────────
+
+#' Throw a formatted ddcm error
+#'
+#' Wraps `stop()` with a consistent class and call-site suppression so that the
+#' error message shown to the user starts at the top-level function (e.g.
+#' `ddc()`) rather than deep inside a helper.
+#'
+#' @param msg  Character scalar.  The human-readable error message.
+#' @param call The call object to attach.  Defaults to the grandparent call so
+#'   the message points at the user-facing function, not this helper.
+#' @param ...  Additional named fields attached to the condition object.
+#'
+#' @keywords internal
+stop_ddcm <- function(msg, call = sys.call(-1L), ...) {
+  cond <- structure(
+    class = c("ddcm_error", "error", "condition"),
+    list(message = msg, call = call, ...)
+  )
+  stop(cond)
+}
+
+
+# ── Formula validation ────────────────────────────────────────────────────────
+
+#' Validate a DDC model formula
+#'
+#' A valid DDC formula has the form:
+#' `choice ~ state_var1 + state_var2 | time_var` (optional `| time_var` part)
+#' or simply `choice ~ state_var1 + state_var2`.
+#'
+#' @param formula An R formula object.
+#'
+#' @return Invisibly returns a named list with elements:
+#'   \describe{
+#'     \item{`choice`}{Character scalar — the LHS variable name.}
+#'     \item{`state_vars`}{Character vector — RHS state variable names.}
+#'     \item{`time_var`}{Character scalar or `NULL` — optional time variable.}
+#'   }
+#' @keywords internal
+check_formula <- function(formula) {
+  if (!inherits(formula, "formula")) {
+    stop_ddcm("`formula` must be an R formula object (e.g. choice ~ x1 + x2).")
+  }
+
+  if (length(formula) != 3L) {
+    stop_ddcm(
+      "`formula` must have a left-hand side specifying the choice variable ",
+      "(e.g. choice ~ x1 + x2)."
+    )
+  }
+
+  # Split on `|` to detect an optional time variable
+  rhs <- formula[[3L]]
+  time_var <- NULL
+
+  if (identical(as.character(rhs[[1L]]), "|")) {
+    time_var  <- as.character(rhs[[3L]])
+    state_rhs <- rhs[[2L]]
+  } else {
+    state_rhs <- rhs
+  }
+
+  state_vars <- all.vars(state_rhs)
+  if (length(state_vars) == 0L) {
+    stop_ddcm(
+      "`formula` must include at least one state variable on the right-hand side."
+    )
+  }
+
+  choice <- as.character(formula[[2L]])
+  if (length(choice) != 1L || nchar(choice) == 0L) {
+    stop_ddcm("`formula` left-hand side must be a single variable name.")
+  }
+
+  invisible(list(choice = choice, state_vars = state_vars, time_var = time_var))
+}
+
+
+# ── Data validation ───────────────────────────────────────────────────────────
+
+#' Validate the input data for a DDC model
+#'
+#' @param data      A `data.frame` or `data.table`.
+#' @param required  Character vector of column names that must be present.
+#'
+#' @return Invisibly returns `data` coerced to a `data.table`.
+#' @keywords internal
+check_data <- function(data, required = character()) {
+  if (!is.data.frame(data)) {
+    stop_ddcm("`data` must be a data.frame or data.table.")
+  }
+
+  missing_cols <- setdiff(required, names(data))
+  if (length(missing_cols) > 0L) {
+    stop_ddcm(
+      "The following columns are required but missing from `data`: ",
+      paste(missing_cols, collapse = ", "), "."
+    )
+  }
+
+  if (nrow(data) == 0L) {
+    stop_ddcm("`data` has zero rows.")
+  }
+
+  invisible(data.table::as.data.table(data))
+}
+
+
+# ── Discount factor validation ────────────────────────────────────────────────
+
+#' Validate the discount factor beta
+#'
+#' @param beta Numeric scalar. Must satisfy `0 <= beta < 1`.
+#'
+#' @return Invisibly returns `beta`.
+#' @keywords internal
+check_discount <- function(beta) {
+  if (!is.numeric(beta) || length(beta) != 1L) {
+    stop_ddcm("`beta` must be a single numeric value.")
+  }
+  if (is.na(beta) || beta < 0 || beta >= 1) {
+    stop_ddcm("`beta` must satisfy 0 <= beta < 1. Got: ", beta, ".")
+  }
+  invisible(beta)
+}
+
+
+# ── Horizon validation ────────────────────────────────────────────────────────
+
+#' Validate the planning horizon
+#'
+#' @param horizon Either the character string `"infinite"` or a positive
+#'   integer specifying the number of periods.
+#'
+#' @return Invisibly returns the validated `horizon`.
+#' @keywords internal
+check_horizon <- function(horizon) {
+  if (identical(horizon, "infinite")) {
+    return(invisible(horizon))
+  }
+
+  if (!is.numeric(horizon) || length(horizon) != 1L) {
+    stop_ddcm(
+      '`horizon` must be a positive integer or the string "infinite". ',
+      'Got: ', deparse(horizon), "."
+    )
+  }
+
+  horizon <- as.integer(horizon)
+  if (is.na(horizon) || horizon < 1L) {
+    stop_ddcm('`horizon` must be a positive integer. Got: ', horizon, ".")
+  }
+
+  invisible(horizon)
+}
+
+
+# ── Positive integer helper ───────────────────────────────────────────────────
+
+#' Assert that `x` is a single positive integer
+#'
+#' @param x     The value to check.
+#' @param name  The argument name to include in the error message.
+#'
+#' @return Invisibly returns `as.integer(x)`.
+#' @keywords internal
+check_positive_integer <- function(x, name = deparse(substitute(x))) {
+  if (!is.numeric(x) || length(x) != 1L || is.na(x) || x < 1L || x != round(x)) {
+    stop_ddcm("`", name, "` must be a single positive integer. Got: ", deparse(x), ".")
+  }
+  invisible(as.integer(x))
+}
+
+
+# ── Algorithm name validation ─────────────────────────────────────────────────
+
+#' Validate the solver algorithm name
+#'
+#' @param algorithm Character scalar. One of `"nfxp"`, `"ccp"`, `"mpec"`, or
+#'   `"auto"`.
+#'
+#' @return Invisibly returns the lower-cased `algorithm` string.
+#' @keywords internal
+check_algorithm <- function(algorithm) {
+  valid <- c("auto", "nfxp", "ccp", "mpec")
+  algorithm <- tryCatch(
+    match.arg(tolower(algorithm), valid),
+    error = function(e) {
+      stop_ddcm(
+        '`algorithm` must be one of: ',
+        paste(paste0('"', valid, '"'), collapse = ", "),
+        '. Got: "', algorithm, '".'
+      )
+    }
+  )
+  invisible(algorithm)
+}

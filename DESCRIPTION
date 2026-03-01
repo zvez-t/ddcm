@@ -1,0 +1,29 @@
+Package: ddc
+Type: Package
+Title: Solvers for Dynamic Discrete Choice Models
+Version: 0.1.0
+Author: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
+Maintainer: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
+Description: Solves and simulates single-agent dynamic discrete choice models 
+    using a formula interface and smart dispatch system. Automatically selects 
+    between exact algorithms like Nested Fixed Point (NFXP) and approximate 
+    methods like Conditional Choice Probabilities (CCP) based on state space 
+    dimensionality. Features include finite and infinite horizon support, 
+    'data.table' integration for high-performance state space generation, and 
+    'Rcpp' acceleration for core Bellman iterations.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Depends: 
+    R (>= 4.1.0)
+Imports:
+    data.table,
+    Matrix,
+    stats
+Suggests: 
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
+RoxygenNote: 7.3.3
+Config/testthat/edition: 3
