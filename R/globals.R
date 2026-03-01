@@ -36,5 +36,10 @@ utils::globalVariables(c(
   "ccp",             # conditional choice probability p(a|s)
   "ccplag",          # lagged CCP (used in CCP iterations)
   "choice",          # observed discrete choice in data
-  "emax"             # E-max = log-sum-exp of choice-specific values
+  "emax",            # E-max = log-sum-exp of choice-specific values
+
+  # ── solver_ccp.R bare symbols (data.table NSE) ───────────────────────────────
+  "s",               # state index column in the local CCP count table
+  "a",               # action index column in the local CCP count table
+  "N"                # .N alias used in by-reference count tables
 ))
