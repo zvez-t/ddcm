@@ -1,0 +1,181 @@
+# Smart algorithm selection and solver dispatching.
+# These internal functions measure the state space dimensions and route
+# execution to either NFXP or CCP.  They are called by ddc() and should not
+# be invoked directly by users.
+
+
+# ── Algorithm selection heuristic ─────────────────────────────────────────────
+
+#' Select the estimation algorithm based on state space characteristics
+#'
+#' When `algorithm = "auto"`, compares `n_states` against `ccp_threshold`
+#' and returns `"nfxp"` for small state spaces and `"ccp"` for large ones.
+#'
+#' @param n_states      Integer. Number of discrete states S.
+#' @param n_actions     Integer. Number of discrete actions K.
+#' @param algorithm     Character. One of `"auto"`, `"nfxp"`, `"ccp"`.
+#' @param ccp_threshold Integer. States above this threshold use CCP when
+#'   `algorithm = "auto"`.
+#'
+#' @return Character scalar, either `"nfxp"` or `"ccp"`.
+#' @keywords internal
+ddc_dispatch <- function(n_states, n_actions, algorithm,
+                          ccp_threshold = 500L) {
+  algorithm <- check_algorithm(algorithm)
+
+  if (algorithm == "mpec") {
+    stop_ddcm("The MPEC solver is not yet implemented. Use 'nfxp' or 'ccp'.")
+  }
+
+  if (algorithm != "auto") return(algorithm)
+
+  # Auto: NFXP inner loop is O(S * K * iter), CCP avoids it
+  if (n_states <= ccp_threshold) "nfxp" else "ccp"
+}
+
+
+# ── Infinite-horizon dispatcher ────────────────────────────────────────────────
+
+#' Route to the appropriate infinite-horizon solver
+#'
+#' Wraps [nfxp_solve()] and [ccp_solve()] behind a common interface so that
+#' [ddc()] only needs to know which algorithm to use.
+#'
+#' @param dt           data.table with state_var and action_var columns.
+#' @param P            ddcm_transitions object.
+#' @param util_fn      Utility closure `function(theta, S, K)`.
+#' @param theta_init   Numeric vector of starting values.
+#' @param beta         Discount factor.
+#' @param algorithm    Character, `"nfxp"` or `"ccp"`.
+#' @param state_var    Name of the state-id column in `dt`.
+#' @param action_var   Name of the action column in `dt`.
+#' @param npl_iter     NPL iterations (CCP only).
+#' @param lower,upper  Parameter bounds.
+#' @param control      `nlminb` control list.
+#' @param bellman_tol  VFI convergence tolerance (NFXP only).
+#' @param bellman_iter Maximum VFI iterations (NFXP only).
+#'
+#' @return A `ddcm_nfxp` or `ddcm_ccp` object.
+#' @keywords internal
+ddc_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
+                                algorithm, state_var, action_var,
+                                npl_iter, lower, upper, control,
+                                bellman_tol, bellman_iter) {
+  if (algorithm == "nfxp") {
+    nfxp_solve(
+      dt           = dt,
+      P            = P,
+      util_fn      = util_fn,
+      theta_init   = theta_init,
+      beta         = beta,
+      state_var    = state_var,
+      action_var   = action_var,
+      lower        = lower,
+      upper        = upper,
+      control      = control,
+      bellman_tol  = bellman_tol,
+      bellman_iter = bellman_iter
+    )
+  } else {
+    ccp_solve(
+      dt         = dt,
+      P          = P,
+      util_fn    = util_fn,
+      theta_init = theta_init,
+      beta       = beta,
+      state_var  = state_var,
+      action_var = action_var,
+      npl_iter   = npl_iter,
+      lower      = lower,
+      upper      = upper,
+      control    = control
+    )
+  }
+}
+
+
+# ── Finite-horizon solver ──────────────────────────────────────────────────────
+
+#' Finite-horizon DDC estimator via backward induction + MLE
+#'
+#' Uses [bellman_finite()] as the inner solver inside a negative
+#' log-likelihood minimisation.  The outer optimiser is [stats::nlminb()].
+#' Choice-specific value functions and CCPs vary across periods.
+#'
+#' @param dt         data.table with `state_var`, `action_var`, and
+#'   `time_var` columns.
+#' @param P          A `ddcm_transitions` object.
+#' @param util_fn    Utility closure `function(theta, S, K)` returning an
+#'   \eqn{S \times K} matrix of flow utilities.
+#' @param theta_init Numeric starting values.
+#' @param beta       Discount factor.
+#' @param T          Integer horizon length (number of periods).
+#' @param state_var  Name of the state-id column.
+#' @param action_var Name of the choice column.
+#' @param time_var   Name of the time/period column.
+#' @param lower,upper Parameter bounds for `nlminb`.
+#' @param control    `nlminb` control list.
+#'
+#' @return A list with elements:
+#'   \describe{
+#'     \item{`theta`}{Estimated parameter vector.}
+#'     \item{`loglik`}{Maximised log-likelihood.}
+#'     \item{`V`}{S x T value function matrix.}
+#'     \item{`ccp`}{List of T S x K CCP matrices.}
+#'     \item{`optimizer`}{Raw `nlminb` output.}
+#'     \item{`converged`}{Logical convergence flag.}
+#'   }
+#' @keywords internal
+ddc_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
+                              state_var, action_var, time_var,
+                              lower, upper, control) {
+  S             <- attr(P, "n_states")
+  K             <- attr(P, "n_actions")
+  action_levels <- attr(P, "action_levels")
+
+  obs_state  <- as.integer(dt[[state_var]])
+  obs_action <- match(
+    as.character(dt[[action_var]]),
+    as.character(action_levels)
+  )
+  obs_time   <- as.integer(dt[[time_var]])
+
+  # Map calendar time to 1..T indices; clip any overflow at the horizon
+  t_min     <- min(obs_time, na.rm = TRUE)
+  obs_t_idx <- pmin(obs_time - t_min + 1L, T)
+
+  nll <- function(theta) {
+    util <- util_fn(theta, S, K)
+    bel  <- bellman_finite(util, P, beta, T)   # list: V[S,T], ccp[list of T]
+
+    log_p <- numeric(nrow(dt))
+    for (i in seq_along(log_p)) {
+      p_ia      <- bel$ccp[[obs_t_idx[i]]][obs_state[i], obs_action[i]]
+      log_p[i]  <- log(max(p_ia, .Machine$double.eps))
+    }
+    -sum(log_p)
+  }
+
+  opt <- stats::nlminb(
+    start     = theta_init,
+    objective = nll,
+    lower     = lower,
+    upper     = upper,
+    control   = control
+  )
+
+  theta_hat <- opt$par
+  if (!is.null(names(theta_init))) names(theta_hat) <- names(theta_init)
+
+  util_hat <- util_fn(theta_hat, S, K)
+  bel_hat  <- bellman_finite(util_hat, P, beta, T)
+
+  list(
+    theta     = theta_hat,
+    loglik    = -opt$objective,
+    V         = bel_hat$V,       # S x T matrix
+    ccp       = bel_hat$ccp,     # list of T S x K matrices
+    optimizer = opt,
+    converged = (opt$convergence == 0L)
+  )
+}

@@ -1,0 +1,26 @@
+bellman_finite          Finite-horizon DDC solver via backward
+                        induction
+bellman_operator        Bellman operator for the infinite-horizon DDC
+                        model
+build_state_space       Build a discrete state space index
+bus_raw                 Rust (1987) Bus Replacement Data
+ccp_solve               Estimate a DDC model via the CCP / NPL
+                        algorithm
+coef.ddc                Extract coefficients from a fitted DDC model
+ddc                     Estimate a dynamic discrete choice model
+discretize              Bin continuous state variables onto a finite
+                        grid
+estimate_transitions    Estimate empirical transition matrices from
+                        panel data
+impute_panel            Impute missing time periods in an unbalanced
+                        panel
+logLik.ddc              Extract the log-likelihood from a fitted DDC
+                        model
+nfxp_solve              Estimate a DDC model via the Nested Fixed Point
+                        algorithm
+predict.ddc             Predict choice probabilities or state values
+                        from a fitted DDC model
+print.ddc               Print a fitted DDC model
+simulate.ddc            Forward-simulate agent trajectories from a
+                        fitted DDC model
+summary.ddc             Summarise a fitted DDC model

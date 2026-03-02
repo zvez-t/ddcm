@@ -1,0 +1,335 @@
+# Main user-facing entry point for DDC estimation.
+# ddc() parses a formula, builds the state space and transition matrix,
+# dispatches to the appropriate solver, and returns a unified "ddc" S3 object.
+
+
+# ── Formula parser ─────────────────────────────────────────────────────────────
+
+#' Parse and validate a DDC formula against the data
+#'
+#' Extends [check_formula()] by also verifying that every variable named in the
+#' formula is present in `data`.
+#'
+#' @param formula A formula of the form `choice ~ sv1 + sv2 | time_var`.
+#' @param data    A data.table (already coerced by [check_data()]).
+#'
+#' @return The same named list returned by [check_formula()]:
+#'   `list(choice, state_vars, time_var)`.
+#' @keywords internal
+parse_ddc_formula <- function(formula, data) {
+  parsed   <- check_formula(formula)
+  all_vars <- c(parsed$choice, parsed$state_vars)
+  if (!is.null(parsed$time_var)) all_vars <- c(all_vars, parsed$time_var)
+
+  missing <- setdiff(all_vars, names(data))
+  if (length(missing) > 0L) {
+    stop_ddcm(
+      "Formula variables not found in `data`: ",
+      paste(missing, collapse = ", "), "."
+    )
+  }
+
+  parsed
+}
+
+
+# ── Main estimator ─────────────────────────────────────────────────────────────
+
+#' Estimate a dynamic discrete choice model
+#'
+#' High-level entry point that parses a formula, optionally discretises
+#' continuous state variables, builds the state space, estimates the transition
+#' matrix, selects an algorithm (NFXP or CCP), solves the model, and returns a
+#' fitted `"ddc"` object ready for `summary()`, `predict()`, and `simulate()`.
+#'
+#' @param formula A formula of the form
+#'   `choice ~ sv1 + sv2 | time_var`. \cr
+#'   The **left-hand side** names the observed discrete choice column.  The
+#'   **right-hand side** (before the optional `|`) lists the state variables
+#'   that define the Markov state space.  After `|` an optional time variable
+#'   enables panel-structured transition estimation.
+#' @param data A `data.frame` or `data.table` of panel observations.
+#' @param util_fn A utility function closure with signature
+#'   `function(theta, S, K)` that returns an \eqn{S \times K} numeric matrix
+#'   of flow utilities (rows = states, columns = actions).
+#' @param theta_init Numeric vector of starting parameter values passed to the
+#'   outer optimiser.
+#' @param beta Discount factor; must satisfy `0 <= beta < 1`.
+#' @param id_var Character. Name of the agent/unit identifier column in
+#'   `data`.  Used to prevent cross-unit transition bleed when estimating the
+#'   transition matrix.  Can be `NULL` for single-unit time-series data.
+#' @param algorithm Character. One of `"auto"` (default), `"nfxp"`, or
+#'   `"ccp"`.  When `"auto"`, the state-space cardinality is compared against
+#'   `ccp_threshold` to select the faster algorithm automatically.
+#' @param horizon Either `"infinite"` (default, stationary infinite horizon)
+#'   or a positive integer giving the number of periods for finite-horizon
+#'   backward induction.
+#' @param breaks Named list of break specifications passed to
+#'   [discretize()] for continuous state variables.  Each element can be a
+#'   positive integer (number of quantile bins) or a numeric vector of explicit
+#'   cut points.  `NULL` (default) skips discretisation entirely.
+#' @param min_obs Non-negative integer.  States with fewer than `min_obs`
+#'   observations are excluded from the state space.  Default `0L` keeps all
+#'   states.
+#' @param ccp_threshold Integer (default `500L`).  When `algorithm = "auto"`,
+#'   state spaces with more than this many states use the CCP estimator.
+#' @param npl_iter Positive integer (default `1L`).  Number of nested
+#'   pseudo-likelihood iterations.  Only used when `algorithm = "ccp"`.
+#' @param lower,upper Numeric scalar or vector.  Lower/upper parameter bounds
+#'   passed to [stats::nlminb()].  Default `±Inf` (unconstrained).
+#' @param control Named list of control options passed to [stats::nlminb()].
+#' @param bellman_tol Numeric. Convergence tolerance for the Bellman VFI inner
+#'   loop (NFXP only).  Default `1e-10`.
+#' @param bellman_iter Positive integer. Maximum Bellman VFI iterations (NFXP
+#'   only).  Default `10000L`.
+#'
+#' @return A fitted `"ddc"` object.  Use [summary()][summary.ddc],
+#'   [predict()][predict.ddc], [simulate()][simulate.ddc],
+#'   [coef()][coef.ddc], and [logLik()][logLik.ddc] for post-estimation
+#'   analysis.
+#'
+#' @seealso [nfxp_solve()], [ccp_solve()], [build_state_space()],
+#'   [estimate_transitions()]
+#'
+#' @examples
+#' \dontrun{
+#' # Rust (1987) bus-engine replacement — 10 mileage states, 2 actions
+#' util_fn <- function(theta, S, K) {
+#'   states <- seq_len(S)
+#'   cbind(
+#'     theta[1] * states,          # maintain: linear mileage cost
+#'     theta[1] * 1 + theta[2]     # replace: reset + replacement cost
+#'   )
+#' }
+#' fit <- ddc(
+#'   formula    = choice ~ mileage_bin | t,
+#'   data       = bus_data,
+#'   util_fn    = util_fn,
+#'   theta_init = c(cost = -0.05, RC = -1.0),
+#'   beta       = 0.9,
+#'   id_var     = "bus_id"
+#' )
+#' summary(fit)
+#' predict(fit)[1:5, ]
+#' }
+#'
+#' @export
+ddc <- function(formula,
+                data,
+                util_fn,
+                theta_init,
+                beta,
+                id_var        = NULL,
+                algorithm     = "auto",
+                horizon       = "infinite",
+                breaks        = NULL,
+                min_obs       = 0L,
+                ccp_threshold = 500L,
+                npl_iter      = 1L,
+                lower         = -Inf,
+                upper         =  Inf,
+                control       = list(),
+                bellman_tol   = 1e-10,
+                bellman_iter  = 10000L) {
+
+  cl <- match.call()
+
+  # ── Input validation ────────────────────────────────────────────────────────
+  dt          <- check_data(data, required = character(0L))
+  parsed      <- parse_ddc_formula(formula, dt)
+  beta        <- check_discount(beta)
+  horizon_val <- check_horizon(horizon)
+  check_algorithm(algorithm)
+  ccp_threshold <- check_positive_integer(ccp_threshold, "ccp_threshold")
+  npl_iter      <- check_positive_integer(npl_iter, "npl_iter")
+  min_obs       <- check_positive_integer(min_obs + 1L, "min_obs") - 1L  # allow 0
+
+  if (!is.null(id_var)) {
+    check_data(dt, required = id_var)
+  }
+
+  if (!is.function(util_fn)) {
+    stop_ddcm("`util_fn` must be a function with signature function(theta, S, K).")
+  }
+
+  choice_var <- parsed$choice
+  state_vars <- parsed$state_vars
+  time_var   <- parsed$time_var
+
+  if (is.null(time_var)) {
+    stop_ddcm(
+      "A time variable is required for transition estimation. ",
+      "Specify it via `| time_var` in the formula (e.g. choice ~ sv | t)."
+    )
+  }
+
+  # ── Optional discretisation ──────────────────────────────────────────────────
+  if (!is.null(breaks)) {
+    if (!is.list(breaks) || is.null(names(breaks))) {
+      stop_ddcm("`breaks` must be a named list (e.g. list(mileage = 10)).")
+    }
+    disc_vars      <- names(breaks)
+    unknown_vars   <- setdiff(disc_vars, names(dt))
+    if (length(unknown_vars) > 0L) {
+      stop_ddcm(
+        "Variables in `breaks` not found in `data`: ",
+        paste(unknown_vars, collapse = ", "), "."
+      )
+    }
+    dt <- discretize(dt, cols = disc_vars, breaks = breaks)
+
+    # Replace continuous state_vars with their _bin equivalents
+    disc_in_state <- intersect(disc_vars, state_vars)
+    state_vars    <- c(
+      setdiff(state_vars, disc_in_state),
+      paste0(disc_in_state, "_bin")
+    )
+    parsed$state_vars <- state_vars
+  }
+
+  # ── Build state space ────────────────────────────────────────────────────────
+  ss       <- build_state_space(dt, state_vars = state_vars, min_obs = min_obs)
+  dt       <- ss$data
+  n_states <- ss$n_states
+
+  # ── Estimate transitions ─────────────────────────────────────────────────────
+  P <- estimate_transitions(
+    dt         = dt,
+    state_var  = "state_id",
+    action_var = choice_var,
+    id_var     = id_var,
+    time_var   = time_var,
+    n_states   = n_states
+  )
+
+  n_actions     <- attr(P, "n_actions")
+  action_levels <- attr(P, "action_levels")
+
+  # ── Algorithm dispatch ───────────────────────────────────────────────────────
+  algorithm_used <- ddc_dispatch(n_states, n_actions, algorithm, ccp_threshold)
+
+  if (algorithm == "auto") {
+    message(sprintf(
+      "[ddc] %d states \u00d7 %d actions \u2014 selected %s estimator.",
+      n_states, n_actions, toupper(algorithm_used)
+    ))
+  }
+
+  # ── Solve ────────────────────────────────────────────────────────────────────
+  if (identical(horizon_val, "infinite")) {
+    fit <- ddc_solve_infinite(
+      dt           = dt,
+      P            = P,
+      util_fn      = util_fn,
+      theta_init   = theta_init,
+      beta         = beta,
+      algorithm    = algorithm_used,
+      state_var    = "state_id",
+      action_var   = choice_var,
+      npl_iter     = npl_iter,
+      lower        = lower,
+      upper        = upper,
+      control      = control,
+      bellman_tol  = bellman_tol,
+      bellman_iter = bellman_iter
+    )
+  } else {
+    # Finite horizon: backward induction inner loop
+    fit <- ddc_solve_finite(
+      dt         = dt,
+      P          = P,
+      util_fn    = util_fn,
+      theta_init = theta_init,
+      beta       = beta,
+      T          = horizon_val,
+      state_var  = "state_id",
+      action_var = choice_var,
+      time_var   = time_var,
+      lower      = lower,
+      upper      = upper,
+      control    = control
+    )
+    algorithm_used <- "nfxp_finite"
+  }
+
+  # ── Assemble "ddc" object ────────────────────────────────────────────────────
+  new_ddc(
+    call           = cl,
+    formula        = formula,
+    formula_parsed = parsed,
+    beta           = beta,
+    algorithm      = algorithm_used,
+    horizon        = horizon_val,
+    theta          = fit$theta,
+    loglik         = fit$loglik,
+    converged      = fit$converged,
+    V              = fit$V,
+    ccp            = fit$ccp,
+    P              = P,
+    state_space    = ss,
+    breaks         = breaks,
+    n_obs          = nrow(dt),
+    state_ids      = as.integer(dt[["state_id"]]),
+    action_ids     = match(
+      as.character(dt[[choice_var]]),
+      as.character(action_levels)
+    ),
+    util_fn        = util_fn,
+    inner          = fit
+  )
+}
+
+
+# ── S3 constructor ─────────────────────────────────────────────────────────────
+
+#' Construct a \code{"ddc"} S3 object
+#'
+#' Low-level constructor.  Prefer [ddc()] for interactive use.
+#'
+#' @param call,formula,formula_parsed,beta,algorithm,horizon
+#'   Metadata fields — see [ddc()] for descriptions.
+#' @param theta,loglik,converged Estimation results.
+#' @param V Value function (`numeric` vector for infinite horizon, `S x T`
+#'   matrix for finite horizon).
+#' @param ccp Conditional choice probabilities (`S x K` matrix for infinite
+#'   horizon, list of T `S x K` matrices for finite horizon).
+#' @param P A `ddcm_transitions` object.
+#' @param state_space List returned by [build_state_space()].
+#' @param breaks The `breaks` argument that was passed to [ddc()].
+#' @param n_obs Integer. Number of observations in the estimation data.
+#' @param state_ids,action_ids Integer vectors of in-sample state and action
+#'   indices.
+#' @param util_fn The utility function closure.
+#' @param inner The raw solver output (`ddcm_nfxp`, `ddcm_ccp`, or a plain
+#'   list for finite-horizon).
+#'
+#' @return An object of class `"ddc"`.
+#' @keywords internal
+new_ddc <- function(call, formula, formula_parsed, beta, algorithm, horizon,
+                     theta, loglik, converged, V, ccp, P, state_space,
+                     breaks, n_obs, state_ids, action_ids, util_fn, inner) {
+  structure(
+    list(
+      call           = call,
+      formula        = formula,
+      formula_parsed = formula_parsed,
+      beta           = beta,
+      algorithm      = algorithm,
+      horizon        = horizon,
+      theta          = theta,
+      loglik         = loglik,
+      converged      = converged,
+      V              = V,
+      ccp            = ccp,
+      P              = P,
+      state_space    = state_space,
+      breaks         = breaks,
+      n_obs          = n_obs,
+      state_ids      = state_ids,
+      action_ids     = action_ids,
+      util_fn        = util_fn,
+      inner          = inner
+    ),
+    class = "ddc"
+  )
+}

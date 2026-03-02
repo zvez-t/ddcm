@@ -1,0 +1,45 @@
+# Silence R CMD CHECK notes for data.table non-standard evaluation.
+# Any column name used with `:=`, `.SD`, `by=`, `J()`, etc. in the package
+# must appear here.
+#' @import data.table
+utils::globalVariables(c(
+  # ── data.table internals ────────────────────────────────────────────────────
+  ".",
+  ".N",
+  ".I",
+  ".SD",
+  ".GRP",
+  ".BY",
+  ".EACHI",
+  ":=",
+  "..cols",
+  "..state_cols",
+  "..action_col",
+
+  # ── state_space.R columns ───────────────────────────────────────────────────
+  "state_id",        # integer key assigned to each unique state cell
+  "action",          # discrete action label / index
+  "action_id",       # integer key for actions
+  "bin_idx",         # temporary binning index for continuous variables
+  "n_obs",           # cell observation count (used to filter sparse states)
+  "id",
+  # ── transitions.R columns ───────────────────────────────────────────────────
+  "from_state",      # origin state_id in transition counts
+  "to_state",        # destination state_id
+  "time_diff",       # lead(time) - time; used to filter non-adjacent rows
+  "count",           # raw transition frequency
+  "prob",            # estimated transition probability P(s'|s,a)
+
+  # ── solvers columns (value function / CCP output) ───────────────────────────
+  "value",           # V(s) — value function
+  "ev",              # E[V(s')] — expected continuation value
+  "ccp",             # conditional choice probability p(a|s)
+  "ccplag",          # lagged CCP (used in CCP iterations)
+  "choice",          # observed discrete choice in data
+  "emax",            # E-max = log-sum-exp of choice-specific values
+
+  # ── solver_ccp.R bare symbols (data.table NSE) ───────────────────────────────
+  "s",               # state index column in the local CCP count table
+  "a",               # action index column in the local CCP count table
+  "N"                # .N alias used in by-reference count tables
+))

@@ -59,7 +59,7 @@ check_formula <- function(formula) {
   rhs <- formula[[3L]]
   time_var <- NULL
 
-  if (identical(as.character(rhs[[1L]]), "|")) {
+  if (is.call(rhs) && identical(as.character(rhs[[1L]]), "|")) {
     time_var  <- as.character(rhs[[3L]])
     state_rhs <- rhs[[2L]]
   } else {
