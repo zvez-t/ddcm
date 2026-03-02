@@ -176,6 +176,23 @@ ddc <- function(formula,
         paste(unknown_vars, collapse = ", "), "."
       )
     }
+    # Resolve any integer break specs to actual numeric cut-points using the
+    # training data.  This ensures predict() on new data applies identical
+    # bin boundaries (integer specs recompute from whatever data is passed).
+    breaks_resolved <- breaks
+    for (.col in disc_vars) {
+      .brk <- breaks[[.col]]
+      if (is.numeric(.brk) && length(.brk) == 1L &&
+          !is.na(.brk) && .brk == round(.brk) && .brk >= 2L) {
+        .n  <- as.integer(.brk)
+        breaks_resolved[[.col]] <- unique(
+          stats::quantile(dt[[.col]], probs = seq(0, 1, length.out = .n + 1L),
+                          na.rm = TRUE)
+        )
+      }
+    }
+    breaks <- breaks_resolved   # store resolved cuts, not the original integer
+
     dt <- discretize(dt, cols = disc_vars, breaks = breaks)
 
     # Replace continuous state_vars with their _bin equivalents

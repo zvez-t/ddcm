@@ -156,9 +156,14 @@ ddc_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
     -sum(log_p)
   }
 
+  nlminb_scale  <- if (!is.null(control$scale)) control$scale else
+                     pmax(abs(theta_init), 1e-4)
+  control$scale <- NULL
+
   opt <- stats::nlminb(
     start     = theta_init,
     objective = nll,
+    scale     = nlminb_scale,
     lower     = lower,
     upper     = upper,
     control   = control

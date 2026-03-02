@@ -168,14 +168,19 @@ predict.ddc <- function(object, newdata = NULL, type = c("prob", "value"), ...) 
   } else {
     newdata <- data.table::as.data.table(newdata)
 
-    # Re-apply the same discretisation used during fitting
+    # Re-apply the same discretisation used during fitting.
+    # object$breaks stores resolved numeric cut-points (not the original
+    # integer bin count), so bins are identical to those used in training.
+    # Only discretize columns that are present in newdata — if the caller
+    # already provides the pre-discretised _bin column it is used as-is.
     if (!is.null(object$breaks)) {
-      disc_vars  <- names(object$breaks)
-      newdata    <- discretize(newdata, cols = disc_vars,
-                               breaks = object$breaks)
-      disc_in    <- intersect(disc_vars, object$formula_parsed$state_vars)
-      state_vars <- c(setdiff(state_vars, disc_in),
-                      paste0(disc_in, "_bin"))
+      disc_vars    <- names(object$breaks)
+      to_disc      <- intersect(disc_vars, names(newdata))
+      if (length(to_disc) > 0L) {
+        newdata <- discretize(newdata, cols = to_disc,
+                              breaks = object$breaks[to_disc])
+      }
+      # state_vars already has the _bin names (set during ddc() fitting)
     }
 
     # Map observations to state_ids via the state_space look-up table

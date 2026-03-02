@@ -212,6 +212,11 @@ ccp_solve <- function(dt,
   ccp_init <- ccp_cur
 
   # ── NPL iterations ────────────────────────────────────────────────────────────
+  # Extract 'scale' from control if supplied; remove it so it is not forwarded
+  # to nlminb's control list (nlminb takes scale as a top-level argument).
+  user_scale     <- control$scale
+  control$scale  <- NULL
+
   opt       <- NULL
   theta_cur <- theta_init
   ll_cur    <- -Inf
@@ -240,9 +245,13 @@ ccp_solve <- function(dt,
       -sum(log_p)
     }
 
+    nlminb_scale <- if (!is.null(user_scale)) user_scale else
+                      pmax(abs(theta_cur), 1e-4)
+
     opt <- stats::nlminb(
       start     = theta_cur,
       objective = pnll,
+      scale     = nlminb_scale,
       lower     = lower,
       upper     = upper,
       control   = control

@@ -129,9 +129,18 @@ nfxp_solve <- function(dt,
   }
 
   # ── Outer optimisation ────────────────────────────────────────────────────────
+  # Extract 'scale' from control if the user supplied it there (nlminb takes it
+  # as a separate argument).  Fall back to abs(theta_init) so all parameters are
+  # optimised on their natural scale — this prevents false-convergence code 8
+  # when parameters span very different orders of magnitude.
+  nlminb_scale <- if (!is.null(control$scale)) control$scale else
+                    pmax(abs(theta_init), 1e-4)
+  control$scale <- NULL
+
   opt <- stats::nlminb(
     start     = theta_init,
     objective = nll,
+    scale     = nlminb_scale,
     lower     = lower,
     upper     = upper,
     control   = control
