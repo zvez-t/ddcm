@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="ddcm package" />
+
+<meta name="date" content="2026-03-01" />
+
+<title>Bus Engine Replacement: Estimating a DDC Model with ddcm</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+<script>// Hide empty <a> tag within highlighted CodeBlock for screen reader accessibility (see https://github.com/jgm/pandoc/issues/6352#issuecomment-626106786) -->
+// v0.0.1
+// Written by JooYoung Seo (jooyoung@psu.edu) and Atsushi Yasumoto on June 1st, 2020.
+
+document.addEventListener('DOMContentLoaded', function() {
+  const codeList = document.getElementsByClassName("sourceCode");
+  for (var i = 0; i < codeList.length; i++) {
+    var linkList = codeList[i].getElementsByTagName('a');
+    for (var j = 0; j < linkList.length; j++) {
+      if (linkList[j].innerHTML === "") {
+        linkList[j].setAttribute('aria-hidden', 'true');
+      }
+    }
+  }
+});
+</script>
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+
+
+<style type="text/css">
+  code {
+    white-space: pre;
+  }
+  .sourceCode {
+    overflow: visible;
+  }
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Bus Engine Replacement: Estimating a DDC Model with ddcm</h1>
+<h4 class="author">ddcm package</h4>
+<h4 class="date">2026-03-01</h4>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#introduction"><span class="toc-section-number">1</span> Introduction</a>
+<ul>
+<li><a href="#the-economic-model"><span class="toc-section-number">1.1</span> The Economic Model</a></li>
+</ul></li>
+<li><a href="#data-preparation"><span class="toc-section-number">2</span> Data Preparation</a>
+<ul>
+<li><a href="#building-a-sequential-time-index"><span class="toc-section-number">2.1</span> Building a Sequential Time Index</a></li>
+<li><a href="#discretising-mileage"><span class="toc-section-number">2.2</span> Discretising Mileage</a></li>
+<li><a href="#defining-the-choice-variable"><span class="toc-section-number">2.3</span> Defining the Choice Variable</a></li>
+</ul></li>
+<li><a href="#the-utility-function"><span class="toc-section-number">3</span> The Utility Function</a></li>
+<li><a href="#infinite-horizon-models"><span class="toc-section-number">4</span> Infinite-Horizon Models</a>
+<ul>
+<li><a href="#nfxp-nested-fixed-point"><span class="toc-section-number">4.1</span> NFXP (Nested Fixed Point)</a></li>
+<li><a href="#ccp-hotz-miller-npl"><span class="toc-section-number">4.2</span> CCP / Hotz-Miller (NPL)</a></li>
+<li><a href="#comparing-infinite-horizon-estimates"><span class="toc-section-number">4.3</span> Comparing Infinite-Horizon Estimates</a></li>
+</ul></li>
+<li><a href="#auto-dispatch"><span class="toc-section-number">5</span> Auto-Dispatch</a></li>
+<li><a href="#finite-horizon-model"><span class="toc-section-number">6</span> Finite-Horizon Model</a></li>
+<li><a href="#post-estimation"><span class="toc-section-number">7</span> Post-Estimation</a>
+<ul>
+<li><a href="#predict-conditional-choice-probabilities"><span class="toc-section-number">7.1</span> <code>predict()</code>: Conditional Choice Probabilities</a>
+<ul>
+<li><a href="#value-function"><span class="toc-section-number">7.1.1</span> Value Function</a></li>
+<li><a href="#finite-horizon-value-surface"><span class="toc-section-number">7.1.2</span> Finite-Horizon Value Surface</a></li>
+</ul></li>
+<li><a href="#simulate-forward-simulating-agent-trajectories"><span class="toc-section-number">7.2</span> <code>simulate()</code>: Forward-Simulating Agent Trajectories</a>
+<ul>
+<li><a href="#average-mileage-bin-over-time"><span class="toc-section-number">7.2.1</span> Average Mileage Bin Over Time</a></li>
+<li><a href="#comparing-simulations-across-models"><span class="toc-section-number">7.2.2</span> Comparing Simulations Across Models</a></li>
+</ul></li>
+</ul></li>
+<li><a href="#state-space-and-transitions"><span class="toc-section-number">8</span> State Space and Transitions</a></li>
+<li><a href="#summary-table-all-fitted-models"><span class="toc-section-number">9</span> Summary Table: All Fitted Models</a></li>
+<li><a href="#references"><span class="toc-section-number">10</span> References</a></li>
+</ul>
+</div>
+
+<div id="introduction" class="section level1" number="1">
+<h1 number="1"><span class="header-section-number">1</span> Introduction</h1>
+<p>The <code>ddcm</code> package provides a unified interface for estimating single-agent <strong>dynamic discrete choice (DDC)</strong> models. It handles the full pipeline from raw panel data to a fitted model object: state-space construction, transition estimation, Bellman-equation solution, and maximum-likelihood parameter recovery.</p>
+<p>This vignette works through Rust’s (1987) bus engine replacement problem — the canonical empirical example in the DDC literature — using the <code>bus_raw</code> dataset bundled with the package. Along the way we demonstrate:</p>
+<ul>
+<li>Data preparation and mileage discretisation</li>
+<li>Specifying the utility function closure</li>
+<li>Infinite-horizon estimation with <strong>NFXP</strong> (Nested Fixed Point)</li>
+<li>Infinite-horizon estimation with <strong>CCP</strong> (Conditional Choice Probabilities / Hotz-Miller)</li>
+<li>Finite-horizon estimation via backward induction</li>
+<li>Post-estimation: <code>summary()</code>, <code>predict()</code>, <code>simulate()</code></li>
+<li>Comparing estimates across algorithms and horizons</li>
+</ul>
+<div id="the-economic-model" class="section level2" number="1.1">
+<h2 number="1.1"><span class="header-section-number">1.1</span> The Economic Model</h2>
+<p>Harold Zurcher, superintendent of maintenance at the Madison Metropolitan Bus Company, decides each month whether to <strong>replace</strong> a bus engine (action <span class="math inline">\(a = 1\)</span>) or <strong>continue operating</strong> it (action <span class="math inline">\(a = 0\)</span>). His payoff depends on the accumulated mileage <span class="math inline">\(x_t\)</span>:</p>
+<p><span class="math display">\[
+u(x_t, a_t; \theta) = \begin{cases}
+\theta_1 x_t &amp; \text{if } a_t = 0 \text{ (maintain)} \\
+\theta_1 \cdot 1 + \theta_2 &amp; \text{if } a_t = 1 \text{ (replace)}
+\end{cases}
+\]</span></p>
+<p>where <span class="math inline">\(\theta_1 &lt; 0\)</span> is the per-unit mileage cost and <span class="math inline">\(\theta_2 &lt; 0\)</span> is the one-time replacement cost (RC). After replacement the odometer resets to near zero. Zurcher maximises the expected discounted sum of utilities:</p>
+<p><span class="math display">\[
+V(x_t) = \max_{a \in \{0,1\}} \bigl\{ u(x_t, a;\theta) + \varepsilon_t(a)
+         + \beta \, \mathbb{E}[V(x_{t+1}) \mid x_t, a] \bigr\}
+\]</span></p>
+<p>where <span class="math inline">\(\varepsilon_t(a) \sim\)</span> Type I Extreme Value (logit errors).</p>
+<hr />
+</div>
+</div>
+<div id="data-preparation" class="section level1" number="2">
+<h1 number="2"><span class="header-section-number">2</span> Data Preparation</h1>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true"></a><span class="kw">library</span>(ddc)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true"></a><span class="kw">library</span>(data.table)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true"></a><span class="kw">data</span>(bus_raw)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true"></a>dt &lt;-<span class="st"> </span><span class="kw">copy</span>(bus_raw)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true"></a><span class="kw">setorder</span>(dt, id, year, month)</span></code></pre></div>
+<p>The dataset contains 8260 monthly observations for 104 buses spanning 11 years.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true"></a><span class="kw">head</span>(dt)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true"></a><span class="co">#&gt;       id  group  year month replace miles</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true"></a><span class="co">#&gt;    &lt;num&gt;  &lt;num&gt; &lt;num&gt; &lt;num&gt;   &lt;num&gt; &lt;num&gt;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true"></a><span class="co">#&gt; 1:    59 530875  1975     9       0  2353</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true"></a><span class="co">#&gt; 2:    59 530875  1975    10       0  6299</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true"></a><span class="co">#&gt; 3:    59 530875  1975    11       0 10479</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true"></a><span class="co">#&gt; 4:    59 530875  1975    12       0 15201</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true"></a><span class="co">#&gt; 5:    59 530875  1976     1       0 20326</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true"></a><span class="co">#&gt; 6:    59 530875  1976     2       0 24898</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true"></a><span class="co"># Basic summary</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Buses        :&quot;</span>, <span class="kw">length</span>(<span class="kw">unique</span>(dt<span class="op">$</span>id)), <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true"></a><span class="co">#&gt; Buses        : 104</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Years        :&quot;</span>, <span class="kw">paste</span>(<span class="kw">range</span>(dt<span class="op">$</span>year), <span class="dt">collapse =</span> <span class="st">&quot; – &quot;</span>), <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true"></a><span class="co">#&gt; Years        : 1975 – 1985</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Miles range  :&quot;</span>, <span class="kw">paste</span>(<span class="kw">round</span>(<span class="kw">range</span>(dt<span class="op">$</span>miles) <span class="op">/</span><span class="st"> </span><span class="fl">1e3</span>, <span class="dv">1</span>), <span class="dt">collapse =</span> <span class="st">&quot; – &quot;</span>), <span class="st">&quot;k</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true"></a><span class="co">#&gt; Miles range  : 0 – 388.3 k</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Replace rate :&quot;</span>, <span class="kw">round</span>(<span class="kw">mean</span>(dt<span class="op">$</span>replace) <span class="op">*</span><span class="st"> </span><span class="dv">100</span>, <span class="dv">2</span>), <span class="st">&quot;%</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true"></a><span class="co">#&gt; Replace rate : 0.73 %</span></span></code></pre></div>
+<div id="building-a-sequential-time-index" class="section level2" number="2.1">
+<h2 number="2.1"><span class="header-section-number">2.1</span> Building a Sequential Time Index</h2>
+<p>The solver needs a monotone integer time variable that increments by one each period per bus. We convert <code>year</code> and <code>month</code> into a global calendar month and then re-index within each bus.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true"></a>dt[, t <span class="op">:</span><span class="er">=</span><span class="st"> </span>(year <span class="op">-</span><span class="st"> </span><span class="kw">min</span>(year)) <span class="op">*</span><span class="st"> </span>12L <span class="op">+</span><span class="st"> </span><span class="kw">as.integer</span>(month)]</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true"></a><span class="co"># Verify every bus has consecutive monthly observations</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true"></a>dt[, t_diff <span class="op">:</span><span class="er">=</span><span class="st"> </span><span class="kw">shift</span>(t, <span class="dt">type =</span> <span class="st">&quot;lead&quot;</span>) <span class="op">-</span><span class="st"> </span>t, by =<span class="st"> </span>id]</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true"></a><span class="kw">stopifnot</span>(<span class="kw">all</span>(dt<span class="op">$</span>t_diff <span class="op">==</span><span class="st"> </span>1L, <span class="dt">na.rm =</span> <span class="ot">TRUE</span>))</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true"></a>dt[, t_diff <span class="op">:</span><span class="er">=</span><span class="st"> </span><span class="ot">NULL</span>]</span></code></pre></div>
+</div>
+<div id="discretising-mileage" class="section level2" number="2.2">
+<h2 number="2.2"><span class="header-section-number">2.2</span> Discretising Mileage</h2>
+<p>Mileage is continuous; the DDC model requires a finite state space. We cut the odometer into <strong><code>n_bins = 10</code> quantile-based bins</strong> so each bin contains roughly the same number of observations. The <code>breaks</code> argument in <code>ddc()</code> accepts either an integer (number of quantile bins) or an explicit numeric vector of cut-points.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true"></a>n_bins &lt;-<span class="st"> </span>10L</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true"></a><span class="co"># Inspect the quantile break-points</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true"></a>qs &lt;-<span class="st"> </span><span class="kw">quantile</span>(dt<span class="op">$</span>miles, <span class="dt">probs =</span> <span class="kw">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dt">by =</span> <span class="dv">1</span> <span class="op">/</span><span class="st"> </span>n_bins))</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Mileage quantile cut-points (thousands of miles):</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true"></a><span class="co">#&gt; Mileage quantile cut-points (thousands of miles):</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">round</span>(qs <span class="op">/</span><span class="st"> </span><span class="fl">1e3</span>, <span class="dv">1</span>))</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true"></a><span class="co">#&gt;    0%   10%   20%   30%   40%   50%   60%   70%   80%   90%  100% </span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true"></a><span class="co">#&gt;   0.0  19.4  36.7  56.2  78.1 101.1 128.5 161.1 198.4 242.8 388.3</span></span></code></pre></div>
+</div>
+<div id="defining-the-choice-variable" class="section level2" number="2.3">
+<h2 number="2.3"><span class="header-section-number">2.3</span> Defining the Choice Variable</h2>
+<p>The raw <code>replace</code> column is 0/1. We recode it as a factor so that <code>ddc()</code> uses meaningful action labels throughout.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true"></a>dt[, choice <span class="op">:</span><span class="er">=</span><span class="st"> </span><span class="kw">factor</span>(replace, <span class="dt">levels =</span> <span class="kw">c</span>(0L, 1L),</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true"></a>                       <span class="dt">labels =</span> <span class="kw">c</span>(<span class="st">&quot;maintain&quot;</span>, <span class="st">&quot;replace&quot;</span>))]</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Action distribution:</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true"></a><span class="co">#&gt; Action distribution:</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">table</span>(dt<span class="op">$</span>choice))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true"></a><span class="co">#&gt; maintain  replace </span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true"></a><span class="co">#&gt;     8200       60</span></span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="the-utility-function" class="section level1" number="3">
+<h1 number="3"><span class="header-section-number">3</span> The Utility Function</h1>
+<p>The utility function is supplied as an R closure. It receives the current parameter vector <code>theta</code>, the number of states <code>S</code>, and the number of actions <code>K</code>, and must return an <span class="math inline">\(S \times K\)</span> numeric matrix.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true"></a><span class="co">#   theta[1] = mileage cost coefficient  (expected negative)</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true"></a><span class="co">#   theta[2] = replacement cost          (expected negative)</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true"></a>util_bus &lt;-<span class="st"> </span><span class="cf">function</span>(theta, S, K) {</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true"></a>  states &lt;-<span class="st"> </span><span class="kw">seq_len</span>(S)      <span class="co"># 1 … S (bin indices, 1 = lowest mileage)</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true"></a>  <span class="kw">cbind</span>(</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true"></a>    <span class="dt">maintain =</span> theta[<span class="dv">1</span>] <span class="op">*</span><span class="st"> </span>states,              <span class="co"># linear mileage disutility</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true"></a>    <span class="dt">replace  =</span> <span class="kw">rep</span>(theta[<span class="dv">1</span>] <span class="op">+</span><span class="st"> </span>theta[<span class="dv">2</span>], S)     <span class="co"># reset cost (bin resets to 1)</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true"></a>  )</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true"></a>}</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true"></a><span class="co"># Sanity check at a plausible parameter value</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true"></a><span class="kw">util_bus</span>(<span class="kw">c</span>(<span class="dt">cost =</span> <span class="fl">-0.5</span>, <span class="dt">RC =</span> <span class="dv">-5</span>), <span class="dt">S =</span> 10L, <span class="dt">K =</span> 2L)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true"></a><span class="co">#&gt;      maintain replace</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true"></a><span class="co">#&gt; cost     -0.5    -5.5</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true"></a><span class="co">#&gt; cost     -1.0    -5.5</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true"></a><span class="co">#&gt; cost     -1.5    -5.5</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true"></a><span class="co">#&gt; cost     -2.0    -5.5</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true"></a><span class="co">#&gt; cost     -2.5    -5.5</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true"></a><span class="co">#&gt; cost     -3.0    -5.5</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true"></a><span class="co">#&gt; cost     -3.5    -5.5</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true"></a><span class="co">#&gt; cost     -4.0    -5.5</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true"></a><span class="co">#&gt; cost     -4.5    -5.5</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true"></a><span class="co">#&gt; cost     -5.0    -5.5</span></span></code></pre></div>
+<p>Starting values and bounds for the optimiser:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true"></a>theta_start &lt;-<span class="st"> </span><span class="kw">c</span>(<span class="dt">cost =</span> <span class="fl">-0.5</span>, <span class="dt">RC =</span> <span class="fl">-5.0</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true"></a>lower_bounds &lt;-<span class="st"> </span><span class="kw">c</span>(<span class="op">-</span><span class="ot">Inf</span>, <span class="op">-</span><span class="ot">Inf</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true"></a>upper_bounds &lt;-<span class="st"> </span><span class="kw">c</span>(<span class="dv">0</span>,    <span class="dv">0</span>)    <span class="co"># both costs must be non-positive</span></span></code></pre></div>
+<hr />
+</div>
+<div id="infinite-horizon-models" class="section level1" number="4">
+<h1 number="4"><span class="header-section-number">4</span> Infinite-Horizon Models</h1>
+<p>Under the infinite-horizon assumption the agent faces the same stationary problem every period. The value function satisfies the Bellman equation and is solved by <strong>value function iteration</strong> (VFI) inside the likelihood.</p>
+<div id="nfxp-nested-fixed-point" class="section level2" number="4.1">
+<h2 number="4.1"><span class="header-section-number">4.1</span> NFXP (Nested Fixed Point)</h2>
+<p>NFXP (Rust 1987) embeds a full Bellman VFI <strong>inside</strong> every likelihood evaluation. It is exact but expensive for large state spaces.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true"></a>fit_nfxp &lt;-<span class="st"> </span><span class="kw">ddc</span>(</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true"></a>  <span class="dt">formula    =</span> choice <span class="op">~</span><span class="st"> </span>miles <span class="op">|</span><span class="st"> </span>t,</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true"></a>  <span class="dt">data       =</span> dt,</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true"></a>  <span class="dt">util_fn    =</span> util_bus,</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true"></a>  <span class="dt">theta_init =</span> theta_start,</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true"></a>  <span class="dt">beta       =</span> <span class="fl">0.9</span>,</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true"></a>  <span class="dt">id_var     =</span> <span class="st">&quot;id&quot;</span>,</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true"></a>  <span class="dt">algorithm  =</span> <span class="st">&quot;nfxp&quot;</span>,</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true"></a>  <span class="dt">breaks     =</span> <span class="kw">list</span>(<span class="dt">miles =</span> n_bins),   <span class="co"># discretise on the fly</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true"></a>  <span class="dt">lower      =</span> lower_bounds,</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true"></a>  <span class="dt">upper      =</span> upper_bounds,</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true"></a>  <span class="dt">control    =</span> <span class="kw">list</span>(<span class="dt">eval.max =</span> 500L, <span class="dt">iter.max =</span> 400L)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true"></a><span class="kw">summary</span>(fit_nfxp)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true"></a><span class="co">#&gt; Dynamic Discrete Choice Model</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true"></a><span class="co">#&gt; --------------------------------------------------</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true"></a><span class="co">#&gt; Formula   : choice ~ miles | t</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true"></a><span class="co">#&gt; Algorithm : NFXP</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true"></a><span class="co">#&gt; Horizon   : infinite</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true"></a><span class="co">#&gt; Beta      : 0.9000</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true"></a><span class="co">#&gt; N obs     : 8260</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true"></a><span class="co">#&gt; States    : 10</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true"></a><span class="co">#&gt; Actions   : 2</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true"></a><span class="co">#&gt; Converged : TRUE</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true"></a><span class="co">#&gt; Log-lik   : -299.136443</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true"></a><span class="co">#&gt; Coefficients:</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true"></a><span class="co">#&gt;       Estimate</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true"></a><span class="co">#&gt; cost -0.079704</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true"></a><span class="co">#&gt; RC   -9.221482</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true"></a><span class="co">#&gt; --------------------------------------------------</span></span></code></pre></div>
+<p>The estimated mileage cost <code>cost</code> and replacement cost <code>RC</code> should both be negative, consistent with the theory.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true"></a><span class="kw">coef</span>(fit_nfxp)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true"></a><span class="co">#&gt;        cost          RC </span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true"></a><span class="co">#&gt; -0.07970402 -9.22148196</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true"></a><span class="kw">logLik</span>(fit_nfxp)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true"></a><span class="co">#&gt; &#39;log Lik.&#39; -299.1364 (df=2)</span></span></code></pre></div>
+</div>
+<div id="ccp-hotz-miller-npl" class="section level2" number="4.2">
+<h2 number="4.2"><span class="header-section-number">4.2</span> CCP / Hotz-Miller (NPL)</h2>
+<p>The CCP estimator (Hotz &amp; Miller 1993; Aguirregabiria &amp; Mira 2002) avoids solving the Bellman equation altogether during optimisation: it substitutes <strong>empirically estimated choice probabilities</strong> (CCPs) into a linear system to recover the value function cheaply. We use 3 Nested Pseudo-Likelihood (NPL) iterations to refine the initial CCP estimates.</p>
+<blockquote>
+<p><strong>Note on convergence.</strong> The CCP pseudo-likelihood is evaluated on a fixed CCP matrix rather than the full Bellman solution, so its curvature depends heavily on parameter scale. <code>ddc()</code> automatically sets <code>nlminb</code>’s <code>scale</code> argument to <code>|theta_init|</code>, which is critical for well-conditioned convergence when the two cost parameters differ in magnitude (here <code>cost</code> acts on bin indices 1–10 while <code>RC</code> is a one-time fixed cost).</p>
+</blockquote>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true"></a>fit_ccp &lt;-<span class="st"> </span><span class="kw">ddc</span>(</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true"></a>  <span class="dt">formula    =</span> choice <span class="op">~</span><span class="st"> </span>miles <span class="op">|</span><span class="st"> </span>t,</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true"></a>  <span class="dt">data       =</span> dt,</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true"></a>  <span class="dt">util_fn    =</span> util_bus,</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true"></a>  <span class="dt">theta_init =</span> theta_start,</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true"></a>  <span class="dt">beta       =</span> <span class="fl">0.9</span>,</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true"></a>  <span class="dt">id_var     =</span> <span class="st">&quot;id&quot;</span>,</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true"></a>  <span class="dt">algorithm  =</span> <span class="st">&quot;ccp&quot;</span>,</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true"></a>  <span class="dt">npl_iter   =</span> 3L,</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true"></a>  <span class="dt">breaks     =</span> <span class="kw">list</span>(<span class="dt">miles =</span> n_bins),</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true"></a>  <span class="dt">lower      =</span> lower_bounds,</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true"></a>  <span class="dt">upper      =</span> upper_bounds,</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true"></a>  <span class="dt">control    =</span> <span class="kw">list</span>(<span class="dt">eval.max =</span> 500L, <span class="dt">iter.max =</span> 400L)</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true"></a><span class="kw">summary</span>(fit_ccp)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true"></a><span class="co">#&gt; Dynamic Discrete Choice Model</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true"></a><span class="co">#&gt; --------------------------------------------------</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true"></a><span class="co">#&gt; Formula   : choice ~ miles | t</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true"></a><span class="co">#&gt; Algorithm : CCP</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true"></a><span class="co">#&gt; Horizon   : infinite</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true"></a><span class="co">#&gt; Beta      : 0.9000</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true"></a><span class="co">#&gt; N obs     : 8260</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true"></a><span class="co">#&gt; States    : 10</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true"></a><span class="co">#&gt; Actions   : 2</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true"></a><span class="co">#&gt; Converged : FALSE</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true"></a><span class="co">#&gt; Log-lik   : -299.136493</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true"></a><span class="co">#&gt; Coefficients:</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true"></a><span class="co">#&gt;        Estimate</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true"></a><span class="co">#&gt; cost -0.0795442</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true"></a><span class="co">#&gt; RC   -9.2105108</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true"></a><span class="co">#&gt; --------------------------------------------------</span></span></code></pre></div>
+</div>
+<div id="comparing-infinite-horizon-estimates" class="section level2" number="4.3">
+<h2 number="4.3"><span class="header-section-number">4.3</span> Comparing Infinite-Horizon Estimates</h2>
+<pre><code>#&gt;         cost      RC    logLik
+#&gt; NFXP -0.0797 -9.2215 -299.1364
+#&gt; CCP  -0.0795 -9.2105 -299.1365</code></pre>
+<p>NFXP maximises the exact likelihood and is the benchmark. CCP is an approximation but typically yields estimates in the same ballpark with much lower computational cost for large state spaces.</p>
+<hr />
+</div>
+</div>
+<div id="auto-dispatch" class="section level1" number="5">
+<h1 number="5"><span class="header-section-number">5</span> Auto-Dispatch</h1>
+<p>When <code>algorithm = &quot;auto&quot;</code> (the default), <code>ddc()</code> inspects the number of states and automatically routes to NFXP (≤ 500 states) or CCP (&gt; 500 states). A message announces which estimator was selected.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true"></a>fit_auto &lt;-<span class="st"> </span><span class="kw">ddc</span>(</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true"></a>  <span class="dt">formula    =</span> choice <span class="op">~</span><span class="st"> </span>miles <span class="op">|</span><span class="st"> </span>t,</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true"></a>  <span class="dt">data       =</span> dt,</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true"></a>  <span class="dt">util_fn    =</span> util_bus,</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true"></a>  <span class="dt">theta_init =</span> theta_start,</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true"></a>  <span class="dt">beta       =</span> <span class="fl">0.9</span>,</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true"></a>  <span class="dt">id_var     =</span> <span class="st">&quot;id&quot;</span>,</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true"></a>  <span class="dt">breaks     =</span> <span class="kw">list</span>(<span class="dt">miles =</span> n_bins),</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true"></a>  <span class="dt">lower      =</span> lower_bounds,</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true"></a>  <span class="dt">upper      =</span> upper_bounds,</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true"></a>  <span class="dt">control    =</span> <span class="kw">list</span>(<span class="dt">eval.max =</span> 500L, <span class="dt">iter.max =</span> 400L)</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true"></a>)</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true"></a><span class="co">#&gt; [ddc] 10 states × 2 actions — selected NFXP estimator.</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true"></a></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Algorithm selected:&quot;</span>, fit_auto<span class="op">$</span>algorithm, <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true"></a><span class="co">#&gt; Algorithm selected: nfxp</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;State space size  :&quot;</span>, fit_auto<span class="op">$</span>state_space<span class="op">$</span>n_states, <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true"></a><span class="co">#&gt; State space size  : 10</span></span></code></pre></div>
+<hr />
+</div>
+<div id="finite-horizon-model" class="section level1" number="6">
+<h1 number="6"><span class="header-section-number">6</span> Finite-Horizon Model</h1>
+<p>When the planning horizon is <strong>known and finite</strong> (e.g. a maintenance contract), the agent solves the problem by <strong>backward induction</strong>: at the terminal period <span class="math inline">\(T\)</span> there is no continuation value, and earlier periods are solved recursively. The utility function and CCPs now vary with <span class="math inline">\(t\)</span>.</p>
+<p>We set <span class="math inline">\(T = 50\)</span> months — the approximate median observation window in the data.</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true"></a>fit_fin &lt;-<span class="st"> </span><span class="kw">ddc</span>(</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true"></a>  <span class="dt">formula    =</span> choice <span class="op">~</span><span class="st"> </span>miles <span class="op">|</span><span class="st"> </span>t,</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true"></a>  <span class="dt">data       =</span> dt,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true"></a>  <span class="dt">util_fn    =</span> util_bus,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true"></a>  <span class="dt">theta_init =</span> theta_start,</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true"></a>  <span class="dt">beta       =</span> <span class="fl">0.9</span>,</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true"></a>  <span class="dt">id_var     =</span> <span class="st">&quot;id&quot;</span>,</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true"></a>  <span class="dt">horizon    =</span> 50L,</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true"></a>  <span class="dt">breaks     =</span> <span class="kw">list</span>(<span class="dt">miles =</span> n_bins),</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true"></a>  <span class="dt">lower      =</span> lower_bounds,</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true"></a>  <span class="dt">upper      =</span> upper_bounds,</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true"></a>  <span class="dt">control    =</span> <span class="kw">list</span>(<span class="dt">eval.max =</span> 500L, <span class="dt">iter.max =</span> 400L)</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true"></a>)</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true"></a><span class="co">#&gt; [ddc] 10 states × 2 actions — selected NFXP estimator.</span></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true"></a><span class="kw">summary</span>(fit_fin)</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true"></a><span class="co">#&gt; Dynamic Discrete Choice Model</span></span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true"></a><span class="co">#&gt; --------------------------------------------------</span></span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true"></a><span class="co">#&gt; Formula   : choice ~ miles | t</span></span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true"></a><span class="co">#&gt; Algorithm : NFXP_FINITE</span></span>
+<span id="cb16-21"><a href="#cb16-21" aria-hidden="true"></a><span class="co">#&gt; Horizon   : 50 periods</span></span>
+<span id="cb16-22"><a href="#cb16-22" aria-hidden="true"></a><span class="co">#&gt; Beta      : 0.9000</span></span>
+<span id="cb16-23"><a href="#cb16-23" aria-hidden="true"></a><span class="co">#&gt; N obs     : 8260</span></span>
+<span id="cb16-24"><a href="#cb16-24" aria-hidden="true"></a><span class="co">#&gt; States    : 10</span></span>
+<span id="cb16-25"><a href="#cb16-25" aria-hidden="true"></a><span class="co">#&gt; Actions   : 2</span></span>
+<span id="cb16-26"><a href="#cb16-26" aria-hidden="true"></a><span class="co">#&gt; Converged : TRUE</span></span>
+<span id="cb16-27"><a href="#cb16-27" aria-hidden="true"></a><span class="co">#&gt; Log-lik   : -345.584104</span></span>
+<span id="cb16-28"><a href="#cb16-28" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb16-29"><a href="#cb16-29" aria-hidden="true"></a><span class="co">#&gt; Coefficients:</span></span>
+<span id="cb16-30"><a href="#cb16-30" aria-hidden="true"></a><span class="co">#&gt;        Estimate</span></span>
+<span id="cb16-31"><a href="#cb16-31" aria-hidden="true"></a><span class="co">#&gt; cost -0.0173178</span></span>
+<span id="cb16-32"><a href="#cb16-32" aria-hidden="true"></a><span class="co">#&gt; RC   -4.9348068</span></span>
+<span id="cb16-33"><a href="#cb16-33" aria-hidden="true"></a><span class="co">#&gt; --------------------------------------------------</span></span></code></pre></div>
+<p>The finite-horizon model relaxes the stationarity assumption, so CCPs now differ across periods — particularly near the terminal date where end-of-horizon effects raise replacement incentives.</p>
+<hr />
+</div>
+<div id="post-estimation" class="section level1" number="7">
+<h1 number="7"><span class="header-section-number">7</span> Post-Estimation</h1>
+<div id="predict-conditional-choice-probabilities" class="section level2" number="7.1">
+<h2 number="7.1"><span class="header-section-number">7.1</span> <code>predict()</code>: Conditional Choice Probabilities</h2>
+<p><code>predict(fit)</code> returns an <span class="math inline">\(n \times K\)</span> matrix of <strong>predicted choice probabilities</strong> for each observation. Each row sums to 1.</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true"></a>p_hat &lt;-<span class="st"> </span><span class="kw">predict</span>(fit_nfxp)              <span class="co"># in-sample</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Dimensions     :&quot;</span>, <span class="kw">nrow</span>(p_hat), <span class="st">&quot;x&quot;</span>, <span class="kw">ncol</span>(p_hat), <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true"></a><span class="co">#&gt; Dimensions     : 8260 x 2</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Row-sum check  :&quot;</span>, <span class="kw">all</span>(<span class="kw">abs</span>(<span class="kw">rowSums</span>(p_hat) <span class="op">-</span><span class="st"> </span><span class="dv">1</span>) <span class="op">&lt;</span><span class="st"> </span><span class="fl">1e-10</span>), <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true"></a><span class="co">#&gt; Row-sum check  : TRUE</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;P(replace) range:&quot;</span>, <span class="kw">round</span>(<span class="kw">range</span>(p_hat[, <span class="st">&quot;replace&quot;</span>]), <span class="dv">4</span>), <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true"></a><span class="co">#&gt; P(replace) range: 0 0.0314</span></span></code></pre></div>
+<p>The predicted replacement probability rises with mileage as expected:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true"></a><span class="co"># Average P(replace) by mileage state using in-sample predictions</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true"></a>probs_is &lt;-<span class="st"> </span><span class="kw">predict</span>(fit_nfxp)   <span class="co"># n x K matrix</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true"></a></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true"></a>avg_p &lt;-<span class="st"> </span>data.table<span class="op">::</span><span class="kw">data.table</span>(</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true"></a>  <span class="dt">state_id  =</span> fit_nfxp<span class="op">$</span>state_ids,</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true"></a>  <span class="dt">p_replace =</span> probs_is[, <span class="st">&quot;replace&quot;</span>]</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true"></a>)[, .(<span class="dt">p_replace =</span> <span class="kw">round</span>(<span class="kw">mean</span>(p_replace), <span class="dv">4</span>)), by =<span class="st"> </span>state_id]</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true"></a>data.table<span class="op">::</span><span class="kw">setorder</span>(avg_p, state_id)</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true"></a><span class="kw">print</span>(avg_p)</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true"></a><span class="co">#&gt;     state_id p_replace</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true"></a><span class="co">#&gt;        &lt;int&gt;     &lt;num&gt;</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true"></a><span class="co">#&gt;  1:        1    0.0000</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true"></a><span class="co">#&gt;  2:        2    0.0000</span></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true"></a><span class="co">#&gt;  3:        3    0.0000</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true"></a><span class="co">#&gt;  4:        4    0.0000</span></span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true"></a><span class="co">#&gt;  5:        5    0.0001</span></span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true"></a><span class="co">#&gt;  6:        6    0.0034</span></span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true"></a><span class="co">#&gt;  7:        7    0.0064</span></span>
+<span id="cb18-19"><a href="#cb18-19" aria-hidden="true"></a><span class="co">#&gt;  8:        8    0.0119</span></span>
+<span id="cb18-20"><a href="#cb18-20" aria-hidden="true"></a><span class="co">#&gt;  9:        9    0.0194</span></span>
+<span id="cb18-21"><a href="#cb18-21" aria-hidden="true"></a><span class="co">#&gt; 10:       10    0.0314</span></span></code></pre></div>
+<p>You can also score <strong>new observations</strong> that were not in the training data:</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true"></a><span class="co"># Predict at three hypothetical odometer readings.</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true"></a><span class="co"># ddc() stored the exact training quantile cut-points, so new data are</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true"></a><span class="co"># binned onto the same 10 mileage states used during fitting.</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true"></a>new_obs &lt;-<span class="st"> </span>data.table<span class="op">::</span><span class="kw">data.table</span>(<span class="dt">miles =</span> <span class="kw">c</span>(<span class="dv">5000</span>, <span class="dv">120000</span>, <span class="dv">300000</span>))</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true"></a>p_new   &lt;-<span class="st"> </span><span class="kw">predict</span>(fit_nfxp, <span class="dt">newdata =</span> new_obs, <span class="dt">type =</span> <span class="st">&quot;prob&quot;</span>)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true"></a><span class="kw">rownames</span>(p_new) &lt;-<span class="st"> </span><span class="kw">c</span>(<span class="st">&quot;5k miles&quot;</span>, <span class="st">&quot;120k miles&quot;</span>, <span class="st">&quot;300k miles&quot;</span>)</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">round</span>(p_new, <span class="dv">4</span>))</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true"></a><span class="co">#&gt;            maintain replace</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true"></a><span class="co">#&gt; 5k miles     1.0000  0.0000</span></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true"></a><span class="co">#&gt; 120k miles   0.9966  0.0034</span></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true"></a><span class="co">#&gt; 300k miles   0.9686  0.0314</span></span></code></pre></div>
+<div id="value-function" class="section level3" number="7.1.1">
+<h3 number="7.1.1"><span class="header-section-number">7.1.1</span> Value Function</h3>
+<p><code>type = &quot;value&quot;</code> returns the expected discounted lifetime utility <span class="math inline">\(V(s)\)</span> for each observation:</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true"></a>v_hat &lt;-<span class="st"> </span><span class="kw">predict</span>(fit_nfxp, <span class="dt">type =</span> <span class="st">&quot;value&quot;</span>)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;V(s) range:&quot;</span>, <span class="kw">round</span>(<span class="kw">range</span>(v_hat), <span class="dv">2</span>), <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true"></a><span class="co">#&gt; V(s) range: -1.88 3.76</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true"></a></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true"></a><span class="co"># For infinite-horizon models V is a length-S vector (one value per state)</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;V(s) by mileage bin (bin 1 = lowest mileage):</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true"></a><span class="co">#&gt; V(s) by mileage bin (bin 1 = lowest mileage):</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">round</span>(fit_nfxp<span class="op">$</span>V, <span class="dv">3</span>))</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true"></a><span class="co">#&gt;   cost   cost   cost   cost   cost   cost   cost   cost   cost   cost </span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true"></a><span class="co">#&gt;  3.758  3.021  2.314  1.626  0.966  0.334 -0.297 -0.907 -1.438 -1.880</span></span></code></pre></div>
+<p>The value function is decreasing in mileage: buses in lower mileage states have higher expected lifetime utility.</p>
+</div>
+<div id="finite-horizon-value-surface" class="section level3" number="7.1.2">
+<h3 number="7.1.2"><span class="header-section-number">7.1.2</span> Finite-Horizon Value Surface</h3>
+<p>For the finite-horizon model <code>V</code> is an <span class="math inline">\(S \times T\)</span> matrix, and the CCPs vary over time:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;V dimensions (S x T):&quot;</span>, <span class="kw">dim</span>(fit_fin<span class="op">$</span>V), <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true"></a><span class="co">#&gt; V dimensions (S x T): 10 50</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true"></a></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true"></a><span class="co"># CCP at the first and last period for the highest mileage state (s = 10)</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true"></a>S &lt;-<span class="st"> </span>fit_fin<span class="op">$</span>state_space<span class="op">$</span>n_states</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true"></a>T &lt;-<span class="st"> </span>fit_fin<span class="op">$</span>horizon</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true"></a><span class="kw">cat</span>(<span class="kw">sprintf</span>(<span class="st">&quot;P(replace | s=10, t=1 ) = %.4f</span><span class="ch">\n</span><span class="st">&quot;</span>, fit_fin<span class="op">$</span>ccp[[1L]][S, 2L]))</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true"></a><span class="co">#&gt; P(replace | s=10, t=1 ) = 0.0218</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true"></a><span class="kw">cat</span>(<span class="kw">sprintf</span>(<span class="st">&quot;P(replace | s=10, t=%d) = %.4f</span><span class="ch">\n</span><span class="st">&quot;</span>, T, fit_fin<span class="op">$</span>ccp[[T]][S, 2L]))</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true"></a><span class="co">#&gt; P(replace | s=10, t=50) = 0.0083</span></span></code></pre></div>
+<p>Replacement probabilities at the terminal period are higher because there is no future benefit from keeping a worn-out engine.</p>
+</div>
+</div>
+<div id="simulate-forward-simulating-agent-trajectories" class="section level2" number="7.2">
+<h2 number="7.2"><span class="header-section-number">7.2</span> <code>simulate()</code>: Forward-Simulating Agent Trajectories</h2>
+<p><code>simulate()</code> draws synthetic panel data from the estimated model by iterating the CCP policy and the estimated transition matrix. This is useful for policy counterfactuals and model validation.</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true"></a>sim &lt;-<span class="st"> </span><span class="kw">simulate</span>(fit_nfxp, <span class="dt">nsim =</span> 200L, <span class="dt">n_periods =</span> 60L, <span class="dt">seed =</span> 42L)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Simulated rows:&quot;</span>, <span class="kw">nrow</span>(sim), <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true"></a><span class="co">#&gt; Simulated rows: 12000</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true"></a><span class="kw">head</span>(sim)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true"></a><span class="co">#&gt;    sim_id period state_id   action</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true"></a><span class="co">#&gt;     &lt;int&gt;  &lt;int&gt;    &lt;int&gt;   &lt;fctr&gt;</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true"></a><span class="co">#&gt; 1:      1      1        1 maintain</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true"></a><span class="co">#&gt; 2:      1      2        1 maintain</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true"></a><span class="co">#&gt; 3:      1      3        1 maintain</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true"></a><span class="co">#&gt; 4:      1      4        1 maintain</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true"></a><span class="co">#&gt; 5:      1      5        1 maintain</span></span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true"></a><span class="co">#&gt; 6:      1      6        2 maintain</span></span></code></pre></div>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Simulated replace rate   :&quot;</span>, <span class="kw">round</span>(<span class="kw">mean</span>(sim<span class="op">$</span>action <span class="op">==</span><span class="st"> &quot;replace&quot;</span>) <span class="op">*</span><span class="st"> </span><span class="dv">100</span>, <span class="dv">2</span>), <span class="st">&quot;%</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true"></a><span class="co">#&gt; Simulated replace rate   : 1 %</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Empirical replace rate   :&quot;</span>, <span class="kw">round</span>(<span class="kw">mean</span>(dt<span class="op">$</span>replace) <span class="op">*</span><span class="st"> </span><span class="dv">100</span>, <span class="dv">2</span>), <span class="st">&quot;%</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true"></a><span class="co">#&gt; Empirical replace rate   : 0.73 %</span></span></code></pre></div>
+<p>A well-specified model should produce a simulated replacement rate close to the empirical rate.</p>
+<div id="average-mileage-bin-over-time" class="section level3" number="7.2.1">
+<h3 number="7.2.1"><span class="header-section-number">7.2.1</span> Average Mileage Bin Over Time</h3>
+<p>Plotting the average simulated mileage bin over time reveals the engine replacement cycle — periodic drops correspond to replacements that reset the odometer.</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true"></a>avg_state &lt;-<span class="st"> </span>sim[, .(<span class="dt">mean_state =</span> <span class="kw">mean</span>(state_id)), by =<span class="st"> </span>period]</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true"></a><span class="kw">setorder</span>(avg_state, period)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true"></a></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true"></a><span class="kw">plot</span>(</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true"></a>  avg_state<span class="op">$</span>period, avg_state<span class="op">$</span>mean_state,</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true"></a>  <span class="dt">type  =</span> <span class="st">&quot;l&quot;</span>, <span class="dt">lwd =</span> <span class="dv">2</span>, <span class="dt">col =</span> <span class="st">&quot;steelblue&quot;</span>,</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true"></a>  <span class="dt">xlab  =</span> <span class="st">&quot;Period&quot;</span>, <span class="dt">ylab =</span> <span class="st">&quot;Mean mileage bin (1 = low, 10 = high)&quot;</span>,</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true"></a>  <span class="dt">main  =</span> <span class="st">&quot;Simulated Mileage Accumulation and Replacement Cycles&quot;</span>,</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true"></a>  <span class="dt">ylim  =</span> <span class="kw">c</span>(<span class="dv">1</span>, <span class="dv">10</span>)</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true"></a>)</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true"></a><span class="kw">abline</span>(<span class="dt">h =</span> <span class="kw">seq</span>(<span class="dv">2</span>, <span class="dv">10</span>, <span class="dt">by =</span> <span class="dv">2</span>), <span class="dt">col =</span> <span class="st">&quot;grey85&quot;</span>, <span class="dt">lty =</span> <span class="dv">2</span>)</span></code></pre></div>
+<div class="figure">
+<img src="data:image/png;base64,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" alt="Mean simulated mileage-state over time (200 buses, 60 periods)" width="100%" />
+<p class="caption">
+Mean simulated mileage-state over time (200 buses, 60 periods)
+</p>
+</div>
+</div>
+<div id="comparing-simulations-across-models" class="section level3" number="7.2.2">
+<h3 number="7.2.2"><span class="header-section-number">7.2.2</span> Comparing Simulations Across Models</h3>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true"></a>sim_ccp  &lt;-<span class="st"> </span><span class="kw">simulate</span>(fit_ccp,  <span class="dt">nsim =</span> 200L, <span class="dt">n_periods =</span> 60L, <span class="dt">seed =</span> 42L)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true"></a>sim_fin  &lt;-<span class="st"> </span><span class="kw">simulate</span>(fit_fin,  <span class="dt">nsim =</span> 200L, <span class="dt">n_periods =</span> 50L, <span class="dt">seed =</span> 42L)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true"></a></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true"></a>results &lt;-<span class="st"> </span><span class="kw">data.table</span>(</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true"></a>  <span class="dt">model        =</span> <span class="kw">c</span>(<span class="st">&quot;NFXP (inf)&quot;</span>, <span class="st">&quot;CCP (inf)&quot;</span>, <span class="st">&quot;Finite T=50&quot;</span>, <span class="st">&quot;Empirical&quot;</span>),</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true"></a>  <span class="dt">replace_rate =</span> <span class="kw">c</span>(</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true"></a>    <span class="kw">mean</span>(sim<span class="op">$</span>action      <span class="op">==</span><span class="st"> &quot;replace&quot;</span>),</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true"></a>    <span class="kw">mean</span>(sim_ccp<span class="op">$</span>action  <span class="op">==</span><span class="st"> &quot;replace&quot;</span>),</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true"></a>    <span class="kw">mean</span>(sim_fin<span class="op">$</span>action  <span class="op">==</span><span class="st"> &quot;replace&quot;</span>),</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true"></a>    <span class="kw">mean</span>(dt<span class="op">$</span>replace)</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true"></a>  )</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true"></a>)</span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true"></a>results[, replace_pct <span class="op">:</span><span class="er">=</span><span class="st"> </span><span class="kw">paste0</span>(<span class="kw">round</span>(replace_rate <span class="op">*</span><span class="st"> </span><span class="dv">100</span>, <span class="dv">2</span>), <span class="st">&quot;%&quot;</span>)]</span>
+<span id="cb25-14"><a href="#cb25-14" aria-hidden="true"></a><span class="kw">print</span>(results[, .(model, replace_pct)])</span>
+<span id="cb25-15"><a href="#cb25-15" aria-hidden="true"></a><span class="co">#&gt;          model replace_pct</span></span>
+<span id="cb25-16"><a href="#cb25-16" aria-hidden="true"></a><span class="co">#&gt;         &lt;char&gt;      &lt;char&gt;</span></span>
+<span id="cb25-17"><a href="#cb25-17" aria-hidden="true"></a><span class="co">#&gt; 1:  NFXP (inf)          1%</span></span>
+<span id="cb25-18"><a href="#cb25-18" aria-hidden="true"></a><span class="co">#&gt; 2:   CCP (inf)          1%</span></span>
+<span id="cb25-19"><a href="#cb25-19" aria-hidden="true"></a><span class="co">#&gt; 3: Finite T=50       0.92%</span></span>
+<span id="cb25-20"><a href="#cb25-20" aria-hidden="true"></a><span class="co">#&gt; 4:   Empirical       0.73%</span></span></code></pre></div>
+<hr />
+</div>
+</div>
+</div>
+<div id="state-space-and-transitions" class="section level1" number="8">
+<h1 number="8"><span class="header-section-number">8</span> State Space and Transitions</h1>
+<p>The internal state space and estimated transition matrices are accessible for inspection.</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true"></a>ss &lt;-<span class="st"> </span>fit_nfxp<span class="op">$</span>state_space</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Number of states:&quot;</span>, ss<span class="op">$</span>n_states, <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true"></a><span class="co">#&gt; Number of states: 10</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true"></a><span class="kw">print</span>(ss<span class="op">$</span>states)</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true"></a><span class="co">#&gt;     miles_bin n_obs state_id</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true"></a><span class="co">#&gt;         &lt;int&gt; &lt;int&gt;    &lt;int&gt;</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true"></a><span class="co">#&gt;  1:         1   826        1</span></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true"></a><span class="co">#&gt;  2:         2   826        2</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true"></a><span class="co">#&gt;  3:         3   826        3</span></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true"></a><span class="co">#&gt;  4:         4   826        4</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true"></a><span class="co">#&gt;  5:         5   826        5</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true"></a><span class="co">#&gt;  6:         6   826        6</span></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true"></a><span class="co">#&gt;  7:         7   826        7</span></span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true"></a><span class="co">#&gt;  8:         8   826        8</span></span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true"></a><span class="co">#&gt;  9:         9   826        9</span></span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true"></a><span class="co">#&gt; 10:        10   826       10</span></span></code></pre></div>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true"></a>P &lt;-<span class="st"> </span>fit_nfxp<span class="op">$</span>P</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true"></a><span class="kw">print</span>(P)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true"></a><span class="co">#&gt; &lt;ddcm_transitions&gt;  S = 10 states,  K = 2 action(s): maintain, replace</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true"></a><span class="co">#&gt;   P[[maintain]]  10x10 dgCMatrix  nnz = 20  (80.0% sparse)</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true"></a><span class="co">#&gt;   P[[replace]]  10x10 dgCMatrix  nnz = 6  (94.0% sparse)</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true"></a></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true"></a><span class="co"># Show the dense transition matrix for the &quot;maintain&quot; action (action 1)</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true"></a>P_maintain &lt;-<span class="st"> </span><span class="kw">as.matrix</span>(P[[<span class="dv">1</span>]])</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;</span><span class="ch">\n</span><span class="st">P(s&#39; | s, maintain) — mileage tends to increase:</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true"></a><span class="co">#&gt; P(s&#39; | s, maintain) — mileage tends to increase:</span></span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">round</span>(P_maintain, <span class="dv">3</span>))</span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true"></a><span class="co">#&gt;        [,1]  [,2]  [,3]  [,4]  [,5]  [,6]  [,7]  [,8]  [,9] [,10]</span></span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true"></a><span class="co">#&gt;  [1,] 0.817 0.183 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000</span></span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true"></a><span class="co">#&gt;  [2,] 0.000 0.818 0.182 0.000 0.000 0.000 0.000 0.000 0.000 0.000</span></span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true"></a><span class="co">#&gt;  [3,] 0.000 0.000 0.828 0.172 0.000 0.000 0.000 0.000 0.000 0.000</span></span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true"></a><span class="co">#&gt;  [4,] 0.000 0.000 0.000 0.838 0.162 0.000 0.000 0.000 0.000 0.000</span></span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true"></a><span class="co">#&gt;  [5,] 0.000 0.000 0.000 0.000 0.856 0.144 0.000 0.000 0.000 0.000</span></span>
+<span id="cb27-19"><a href="#cb27-19" aria-hidden="true"></a><span class="co">#&gt;  [6,] 0.000 0.000 0.000 0.000 0.000 0.879 0.121 0.000 0.000 0.000</span></span>
+<span id="cb27-20"><a href="#cb27-20" aria-hidden="true"></a><span class="co">#&gt;  [7,] 0.000 0.000 0.000 0.000 0.000 0.000 0.899 0.101 0.000 0.000</span></span>
+<span id="cb27-21"><a href="#cb27-21" aria-hidden="true"></a><span class="co">#&gt;  [8,] 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.913 0.086 0.001</span></span>
+<span id="cb27-22"><a href="#cb27-22" aria-hidden="true"></a><span class="co">#&gt;  [9,] 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.941 0.059</span></span>
+<span id="cb27-23"><a href="#cb27-23" aria-hidden="true"></a><span class="co">#&gt; [10,] 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 1.000</span></span></code></pre></div>
+<p>Rows of the transition matrix for the <em>maintain</em> action show that mileage tends to drift upward over time, while the <em>replace</em> action (not shown) maps almost every state back to bin 1.</p>
+<hr />
+</div>
+<div id="summary-table-all-fitted-models" class="section level1" number="9">
+<h1 number="9"><span class="header-section-number">9</span> Summary Table: All Fitted Models</h1>
+<pre><code>#&gt;               Model   Algorithm Horizon    cost      RC  LogLik Converged
+#&gt;              &lt;char&gt;      &lt;char&gt;  &lt;char&gt;   &lt;num&gt;   &lt;num&gt;   &lt;num&gt;    &lt;lgcl&gt;
+#&gt; 1:  NFXP – infinite        NFXP     Inf -0.0797 -9.2215 -299.14      TRUE
+#&gt; 2:  CCP  – infinite         CCP     Inf -0.0795 -9.2105 -299.14     FALSE
+#&gt; 3:  Auto – infinite        NFXP     Inf -0.0797 -9.2215 -299.14      TRUE
+#&gt; 4: NFXP – finite 50 NFXP_FINITE      50 -0.0173 -4.9348 -345.58      TRUE</code></pre>
+<hr />
+</div>
+<div id="references" class="section level1" number="10">
+<h1 number="10"><span class="header-section-number">10</span> References</h1>
+<ul>
+<li>Rust, J. (1987). Optimal replacement of GMC bus engines: An empirical model of Harold Zurcher. <em>Econometrica</em>, 55(5), 999–1033.</li>
+<li>Hotz, V. J., &amp; Miller, R. A. (1993). Conditional choice probabilities and the estimation of dynamic models. <em>Review of Economic Studies</em>, 60(3), 497–529.</li>
+<li>Aguirregabiria, V., &amp; Mira, P. (2002). Swapping the nested fixed point algorithm: A class of estimators for discrete Markov decision models. <em>Econometrica</em>, 70(4), 1519–1543.</li>
+</ul>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

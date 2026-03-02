@@ -1,0 +1,526 @@
+---
+title: "Bus Engine Replacement: Estimating a DDC Model with ddcm"
+author: "ddcm package"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+vignette: >
+  %\VignetteIndexEntry{Bus Engine Replacement: Estimating a DDC Model with ddc}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  out.width = "100%"
+)
+```
+
+# Introduction
+
+The `ddcm` package provides a unified interface for estimating single-agent
+**dynamic discrete choice (DDC)** models. It handles the full pipeline from
+raw panel data to a fitted model object: state-space construction, transition
+estimation, Bellman-equation solution, and maximum-likelihood parameter
+recovery.
+
+This vignette works through Rust's (1987) bus engine replacement problem — the
+canonical empirical example in the DDC literature — using the `bus_raw` dataset
+bundled with the package. Along the way we demonstrate:
+
+* Data preparation and mileage discretisation
+* Specifying the utility function closure
+* Infinite-horizon estimation with **NFXP** (Nested Fixed Point)
+* Infinite-horizon estimation with **CCP** (Conditional Choice Probabilities /
+  Hotz-Miller)
+* Finite-horizon estimation via backward induction
+* Post-estimation: `summary()`, `predict()`, `simulate()`
+* Comparing estimates across algorithms and horizons
+
+## The Economic Model
+
+Harold Zurcher, superintendent of maintenance at the Madison Metropolitan Bus
+Company, decides each month whether to **replace** a bus engine (action
+$a = 1$) or **continue operating** it (action $a = 0$). His payoff depends on
+the accumulated mileage $x_t$:
+
+$$
+u(x_t, a_t; \theta) = \begin{cases}
+\theta_1 x_t & \text{if } a_t = 0 \text{ (maintain)} \\
+\theta_1 \cdot 1 + \theta_2 & \text{if } a_t = 1 \text{ (replace)}
+\end{cases}
+$$
+
+where $\theta_1 < 0$ is the per-unit mileage cost and $\theta_2 < 0$ is the
+one-time replacement cost (RC). After replacement the odometer resets to near
+zero. Zurcher maximises the expected discounted sum of utilities:
+
+$$
+V(x_t) = \max_{a \in \{0,1\}} \bigl\{ u(x_t, a;\theta) + \varepsilon_t(a)
+         + \beta \, \mathbb{E}[V(x_{t+1}) \mid x_t, a] \bigr\}
+$$
+
+where $\varepsilon_t(a) \sim$ Type I Extreme Value (logit errors).
+
+---
+
+# Data Preparation
+
+```{r load}
+library(ddc)
+library(data.table)
+
+data(bus_raw)
+dt <- copy(bus_raw)
+setorder(dt, id, year, month)
+```
+
+The dataset contains `r nrow(dt)` monthly observations for `r length(unique(dt$id))`
+buses spanning `r diff(range(dt$year)) + 1L` years.
+
+```{r glimpse}
+head(dt)
+```
+
+```{r summary-stats}
+# Basic summary
+cat("Buses        :", length(unique(dt$id)), "\n")
+cat("Years        :", paste(range(dt$year), collapse = " – "), "\n")
+cat("Miles range  :", paste(round(range(dt$miles) / 1e3, 1), collapse = " – "), "k\n")
+cat("Replace rate :", round(mean(dt$replace) * 100, 2), "%\n")
+```
+
+## Building a Sequential Time Index
+
+The solver needs a monotone integer time variable that increments by one each
+period per bus. We convert `year` and `month` into a global calendar month
+and then re-index within each bus.
+
+```{r time-index}
+dt[, t := (year - min(year)) * 12L + as.integer(month)]
+# Verify every bus has consecutive monthly observations
+dt[, t_diff := shift(t, type = "lead") - t, by = id]
+stopifnot(all(dt$t_diff == 1L, na.rm = TRUE))
+dt[, t_diff := NULL]
+```
+
+## Discretising Mileage
+
+Mileage is continuous; the DDC model requires a finite state space. We cut the
+odometer into **`n_bins = 10` quantile-based bins** so each bin contains roughly
+the same number of observations. The `breaks` argument in `ddc()` accepts
+either an integer (number of quantile bins) or an explicit numeric vector of
+cut-points.
+
+```{r discretise}
+n_bins <- 10L
+
+# Inspect the quantile break-points
+qs <- quantile(dt$miles, probs = seq(0, 1, by = 1 / n_bins))
+cat("Mileage quantile cut-points (thousands of miles):\n")
+print(round(qs / 1e3, 1))
+```
+
+## Defining the Choice Variable
+
+The raw `replace` column is 0/1.  We recode it as a factor so that `ddc()`
+uses meaningful action labels throughout.
+
+```{r recode-choice}
+dt[, choice := factor(replace, levels = c(0L, 1L),
+                       labels = c("maintain", "replace"))]
+cat("Action distribution:\n")
+print(table(dt$choice))
+```
+
+---
+
+# The Utility Function
+
+The utility function is supplied as an R closure.  It receives the current
+parameter vector `theta`, the number of states `S`, and the number of actions
+`K`, and must return an $S \times K$ numeric matrix.
+
+```{r util-fn}
+#   theta[1] = mileage cost coefficient  (expected negative)
+#   theta[2] = replacement cost          (expected negative)
+util_bus <- function(theta, S, K) {
+  states <- seq_len(S)      # 1 … S (bin indices, 1 = lowest mileage)
+  cbind(
+    maintain = theta[1] * states,              # linear mileage disutility
+    replace  = rep(theta[1] + theta[2], S)     # reset cost (bin resets to 1)
+  )
+}
+
+# Sanity check at a plausible parameter value
+util_bus(c(cost = -0.5, RC = -5), S = 10L, K = 2L)
+```
+
+Starting values and bounds for the optimiser:
+
+```{r start-vals}
+theta_start <- c(cost = -0.5, RC = -5.0)
+lower_bounds <- c(-Inf, -Inf)
+upper_bounds <- c(0,    0)    # both costs must be non-positive
+```
+
+---
+
+# Infinite-Horizon Models
+
+Under the infinite-horizon assumption the agent faces the same stationary
+problem every period. The value function satisfies the Bellman equation and is
+solved by **value function iteration** (VFI) inside the likelihood.
+
+## NFXP (Nested Fixed Point)
+
+NFXP (Rust 1987) embeds a full Bellman VFI **inside** every likelihood
+evaluation. It is exact but expensive for large state spaces.
+
+```{r nfxp-fit, message=TRUE}
+fit_nfxp <- ddc(
+  formula    = choice ~ miles | t,
+  data       = dt,
+  util_fn    = util_bus,
+  theta_init = theta_start,
+  beta       = 0.9,
+  id_var     = "id",
+  algorithm  = "nfxp",
+  breaks     = list(miles = n_bins),   # discretise on the fly
+  lower      = lower_bounds,
+  upper      = upper_bounds,
+  control    = list(eval.max = 500L, iter.max = 400L)
+)
+```
+
+```{r nfxp-summary}
+summary(fit_nfxp)
+```
+
+The estimated mileage cost `cost` and replacement cost `RC` should both be
+negative, consistent with the theory.
+
+```{r nfxp-coef}
+coef(fit_nfxp)
+logLik(fit_nfxp)
+```
+
+## CCP / Hotz-Miller (NPL)
+
+The CCP estimator (Hotz & Miller 1993; Aguirregabiria & Mira 2002) avoids
+solving the Bellman equation altogether during optimisation: it substitutes
+**empirically estimated choice probabilities** (CCPs) into a linear system to
+recover the value function cheaply. We use 3 Nested Pseudo-Likelihood (NPL)
+iterations to refine the initial CCP estimates.
+
+> **Note on convergence.** The CCP pseudo-likelihood is evaluated on a
+> fixed CCP matrix rather than the full Bellman solution, so its curvature
+> depends heavily on parameter scale. `ddc()` automatically sets
+> `nlminb`'s `scale` argument to `|theta_init|`, which is critical for
+> well-conditioned convergence when the two cost parameters differ in
+> magnitude (here `cost` acts on bin indices 1–10 while `RC` is a one-time
+> fixed cost).
+
+```{r ccp-fit, message=TRUE}
+fit_ccp <- ddc(
+  formula    = choice ~ miles | t,
+  data       = dt,
+  util_fn    = util_bus,
+  theta_init = theta_start,
+  beta       = 0.9,
+  id_var     = "id",
+  algorithm  = "ccp",
+  npl_iter   = 3L,
+  breaks     = list(miles = n_bins),
+  lower      = lower_bounds,
+  upper      = upper_bounds,
+  control    = list(eval.max = 500L, iter.max = 400L)
+)
+```
+
+```{r ccp-summary}
+summary(fit_ccp)
+```
+
+## Comparing Infinite-Horizon Estimates
+
+```{r compare-inf, echo=FALSE}
+tbl <- rbind(
+  NFXP = coef(fit_nfxp),
+  CCP  = coef(fit_ccp)
+)
+tbl <- cbind(tbl, logLik = c(as.numeric(logLik(fit_nfxp)),
+                              as.numeric(logLik(fit_ccp))))
+print(round(tbl, 4))
+```
+
+NFXP maximises the exact likelihood and is the benchmark. CCP is an
+approximation but typically yields estimates in the same ballpark with much
+lower computational cost for large state spaces.
+
+---
+
+# Auto-Dispatch
+
+When `algorithm = "auto"` (the default), `ddc()` inspects the number of states
+and automatically routes to NFXP (≤ 500 states) or CCP (> 500 states). A
+message announces which estimator was selected.
+
+```{r auto-fit, message=TRUE}
+fit_auto <- ddc(
+  formula    = choice ~ miles | t,
+  data       = dt,
+  util_fn    = util_bus,
+  theta_init = theta_start,
+  beta       = 0.9,
+  id_var     = "id",
+  breaks     = list(miles = n_bins),
+  lower      = lower_bounds,
+  upper      = upper_bounds,
+  control    = list(eval.max = 500L, iter.max = 400L)
+)
+
+cat("Algorithm selected:", fit_auto$algorithm, "\n")
+cat("State space size  :", fit_auto$state_space$n_states, "\n")
+```
+
+---
+
+# Finite-Horizon Model
+
+When the planning horizon is **known and finite** (e.g. a maintenance
+contract), the agent solves the problem by **backward induction**: at the
+terminal period $T$ there is no continuation value, and earlier periods are
+solved recursively. The utility function and CCPs now vary with $t$.
+
+We set $T = 50$ months — the approximate median observation window in the data.
+
+```{r finite-fit}
+fit_fin <- ddc(
+  formula    = choice ~ miles | t,
+  data       = dt,
+  util_fn    = util_bus,
+  theta_init = theta_start,
+  beta       = 0.9,
+  id_var     = "id",
+  horizon    = 50L,
+  breaks     = list(miles = n_bins),
+  lower      = lower_bounds,
+  upper      = upper_bounds,
+  control    = list(eval.max = 500L, iter.max = 400L)
+)
+summary(fit_fin)
+```
+
+The finite-horizon model relaxes the stationarity assumption, so CCPs now
+differ across periods — particularly near the terminal date where end-of-horizon
+effects raise replacement incentives.
+
+---
+
+# Post-Estimation
+
+## `predict()`: Conditional Choice Probabilities
+
+`predict(fit)` returns an $n \times K$ matrix of **predicted choice
+probabilities** for each observation. Each row sums to 1.
+
+```{r predict-insample}
+p_hat <- predict(fit_nfxp)              # in-sample
+cat("Dimensions     :", nrow(p_hat), "x", ncol(p_hat), "\n")
+cat("Row-sum check  :", all(abs(rowSums(p_hat) - 1) < 1e-10), "\n")
+cat("P(replace) range:", round(range(p_hat[, "replace"]), 4), "\n")
+```
+
+The predicted replacement probability rises with mileage as expected:
+
+```{r predict-by-state}
+# Average P(replace) by mileage state using in-sample predictions
+probs_is <- predict(fit_nfxp)   # n x K matrix
+
+avg_p <- data.table::data.table(
+  state_id  = fit_nfxp$state_ids,
+  p_replace = probs_is[, "replace"]
+)[, .(p_replace = round(mean(p_replace), 4)), by = state_id]
+data.table::setorder(avg_p, state_id)
+print(avg_p)
+```
+
+You can also score **new observations** that were not in the training data:
+
+```{r predict-newdata}
+# Predict at three hypothetical odometer readings.
+# ddc() stored the exact training quantile cut-points, so new data are
+# binned onto the same 10 mileage states used during fitting.
+new_obs <- data.table::data.table(miles = c(5000, 120000, 300000))
+p_new   <- predict(fit_nfxp, newdata = new_obs, type = "prob")
+rownames(p_new) <- c("5k miles", "120k miles", "300k miles")
+print(round(p_new, 4))
+```
+
+### Value Function
+
+`type = "value"` returns the expected discounted lifetime utility $V(s)$ for
+each observation:
+
+```{r predict-value}
+v_hat <- predict(fit_nfxp, type = "value")
+cat("V(s) range:", round(range(v_hat), 2), "\n")
+
+# For infinite-horizon models V is a length-S vector (one value per state)
+cat("V(s) by mileage bin (bin 1 = lowest mileage):\n")
+print(round(fit_nfxp$V, 3))
+```
+
+The value function is decreasing in mileage: buses in lower mileage states
+have higher expected lifetime utility.
+
+### Finite-Horizon Value Surface
+
+For the finite-horizon model `V` is an $S \times T$ matrix, and the CCPs vary
+over time:
+
+```{r finite-predict}
+cat("V dimensions (S x T):", dim(fit_fin$V), "\n")
+
+# CCP at the first and last period for the highest mileage state (s = 10)
+S <- fit_fin$state_space$n_states
+T <- fit_fin$horizon
+cat(sprintf("P(replace | s=10, t=1 ) = %.4f\n", fit_fin$ccp[[1L]][S, 2L]))
+cat(sprintf("P(replace | s=10, t=%d) = %.4f\n", T, fit_fin$ccp[[T]][S, 2L]))
+```
+
+Replacement probabilities at the terminal period are higher because there is no
+future benefit from keeping a worn-out engine.
+
+## `simulate()`: Forward-Simulating Agent Trajectories
+
+`simulate()` draws synthetic panel data from the estimated model by iterating
+the CCP policy and the estimated transition matrix. This is useful for
+policy counterfactuals and model validation.
+
+```{r simulate-basic}
+sim <- simulate(fit_nfxp, nsim = 200L, n_periods = 60L, seed = 42L)
+cat("Simulated rows:", nrow(sim), "\n")
+head(sim)
+```
+
+```{r simulate-stats}
+cat("Simulated replace rate   :", round(mean(sim$action == "replace") * 100, 2), "%\n")
+cat("Empirical replace rate   :", round(mean(dt$replace) * 100, 2), "%\n")
+```
+
+A well-specified model should produce a simulated replacement rate close to the
+empirical rate.
+
+### Average Mileage Bin Over Time
+
+Plotting the average simulated mileage bin over time reveals the engine
+replacement cycle — periodic drops correspond to replacements that reset the
+odometer.
+
+```{r simulate-plot, fig.cap="Mean simulated mileage-state over time (200 buses, 60 periods)"}
+avg_state <- sim[, .(mean_state = mean(state_id)), by = period]
+setorder(avg_state, period)
+
+plot(
+  avg_state$period, avg_state$mean_state,
+  type  = "l", lwd = 2, col = "steelblue",
+  xlab  = "Period", ylab = "Mean mileage bin (1 = low, 10 = high)",
+  main  = "Simulated Mileage Accumulation and Replacement Cycles",
+  ylim  = c(1, 10)
+)
+abline(h = seq(2, 10, by = 2), col = "grey85", lty = 2)
+```
+
+### Comparing Simulations Across Models
+
+```{r simulate-compare}
+sim_ccp  <- simulate(fit_ccp,  nsim = 200L, n_periods = 60L, seed = 42L)
+sim_fin  <- simulate(fit_fin,  nsim = 200L, n_periods = 50L, seed = 42L)
+
+results <- data.table(
+  model        = c("NFXP (inf)", "CCP (inf)", "Finite T=50", "Empirical"),
+  replace_rate = c(
+    mean(sim$action      == "replace"),
+    mean(sim_ccp$action  == "replace"),
+    mean(sim_fin$action  == "replace"),
+    mean(dt$replace)
+  )
+)
+results[, replace_pct := paste0(round(replace_rate * 100, 2), "%")]
+print(results[, .(model, replace_pct)])
+```
+
+---
+
+# State Space and Transitions
+
+The internal state space and estimated transition matrices are accessible for
+inspection.
+
+```{r state-space}
+ss <- fit_nfxp$state_space
+cat("Number of states:", ss$n_states, "\n")
+print(ss$states)
+```
+
+```{r transitions}
+P <- fit_nfxp$P
+print(P)
+
+# Show the dense transition matrix for the "maintain" action (action 1)
+P_maintain <- as.matrix(P[[1]])
+cat("\nP(s' | s, maintain) — mileage tends to increase:\n")
+print(round(P_maintain, 3))
+```
+
+Rows of the transition matrix for the *maintain* action show that mileage
+tends to drift upward over time, while the *replace* action (not shown) maps
+almost every state back to bin 1.
+
+---
+
+# Summary Table: All Fitted Models
+
+```{r final-table, echo=FALSE}
+make_row <- function(label, fit) {
+  data.table(
+    Model      = label,
+    Algorithm  = toupper(fit$algorithm),
+    Horizon    = if (identical(fit$horizon, "infinite")) "Inf" else
+                 as.character(fit$horizon),
+    cost       = round(coef(fit)[["cost"]], 4),
+    RC         = round(coef(fit)[["RC"]],   4),
+    LogLik     = round(as.numeric(logLik(fit)), 2),
+    Converged  = fit$converged
+  )
+}
+
+tbl_all <- rbindlist(list(
+  make_row("NFXP – infinite",  fit_nfxp),
+  make_row("CCP  – infinite",  fit_ccp),
+  make_row("Auto – infinite",  fit_auto),
+  make_row("NFXP – finite 50", fit_fin)
+))
+print(tbl_all)
+```
+
+---
+
+# References
+
+* Rust, J. (1987). Optimal replacement of GMC bus engines: An empirical model
+  of Harold Zurcher. *Econometrica*, 55(5), 999–1033.
+* Hotz, V. J., & Miller, R. A. (1993). Conditional choice probabilities and the
+  estimation of dynamic models. *Review of Economic Studies*, 60(3), 497–529.
+* Aguirregabiria, V., & Mira, P. (2002). Swapping the nested fixed point
+  algorithm: A class of estimators for discrete Markov decision models.
+  *Econometrica*, 70(4), 1519–1543.
