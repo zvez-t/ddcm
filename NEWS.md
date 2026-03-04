@@ -1,4 +1,88 @@
-# ddc 0.1.0 (development)
+# ddcm 0.2.0
+
+### Package renamed: `ddc` → `ddcm`
+
+* Package, main function, and all classes have been uniformly renamed from
+  `ddc` to `ddcm` throughout the codebase. The main entry point is now
+  `ddcm()` and all S3 classes are `"ddcm"`, `"ddcm_space"`,
+  `"ddcm_transition"`, and `"ddcm_sim"`.
+
+### New S3 methods for `"ddcm"` objects
+
+* `vcov.ddcm()` — computes the variance-covariance matrix by numerically
+  inverting the observed information matrix (Hessian of the negative
+  log-likelihood at the MLE). The exact log-likelihood is used for all
+  algorithms, including models originally estimated with `"ccp"`, so standard
+  errors are consistent and comparable with NFXP.
+* `nobs.ddcm()` — returns the number of agent-period observations used in
+  estimation.
+* `residuals.ddcm()` — returns generalised residuals: the difference between
+  observed choice indicators and predicted CCPs. Supports `type = "response"`
+  (raw) and `type = "pearson"` (standardised).
+* `plot.ddcm()` — diagnostic plots for fitted models. `type = "value"` draws
+  the ex-ante value function across states, `type = "policy"` draws a heatmap
+  of CCPs, and `type = "transitions"` visualises the transition matrix for a
+  chosen action.
+* `summary.ddcm()` now computes and prints standard errors, z-statistics, and
+  p-values via `vcov.ddcm()`. Set `vcov. = FALSE` for a fast coefficient-only
+  summary. Returns a `"summary.ddcm"` object with fields `$coef_tbl`,
+  `$loglik`, `$aic`, `$bic`, `$vcov`, `$n_obs`, `$n_states`, `$n_actions`,
+  and `$converged`.
+
+### New methods for simulation output (`"ddcm_sim"`)
+
+* `print.ddcm_sim()` — compact display of the simulation result with agent
+  and period counts.
+* `summary.ddcm_sim()` — tabular summary of simulated choice frequencies and
+  mean state variable values by period.
+* `plot.ddcm_sim()` — line plots of choice-share and mean state trajectories
+  over simulated periods.
+
+### New domain generics
+
+* `value_function()` — extracts the value function from a fitted `"ddcm"`
+  object. `which = "ex_ante"` (default) returns the stored ex-ante value
+  function `V(s)`; `which = "conditional"` returns the choice-specific value
+  functions `V_k(s) = u_k(s) + β Σ P_k(s,s') V(s')`.
+* `policy_function()` — extracts the policy rule. `type = "stochastic"`
+  (default) returns the full CCP matrix; `type = "deterministic"` returns the
+  argmax action label for each state.
+* `update.ddcm()` — re-estimates the model with modified arguments (e.g.
+  different `beta`, `algorithm`, or `horizon`), warm-starting from the
+  current parameter vector.
+
+### New classes and print methods
+
+* `"ddcm_space"` class returned by `build_state_space()`, with a concise
+  `print.ddcm_space()` method.
+* `"ddcm_transition"` class added alongside `"ddcm_transitions"` on objects
+  returned by `estimate_transitions()`, with a `print.ddcm_transition()`
+  method.
+
+### Bug fixes and solver improvements
+
+* Fixed false-convergence in `nlminb` for models where utility parameters and
+  replacement costs differ by orders of magnitude. The optimiser now uses
+  `scale = pmax(abs(theta_init), 1e-4)` in all three call sites
+  (`ddcm_solve_infinite()`, `ddcm_solve_finite()`, and `nfxp_solve()`).
+
+### Documentation and infrastructure
+
+* All roxygen man pages regenerated under the `ddcm` namespace.
+* Added vignette *"Bus Engine Replacement: A Worked Example"* demonstrating
+  the full workflow from raw panel data to post-estimation analysis.
+* `globalVariables()` extended with `"period"`, `"prop"`, and `"mean_state"`
+  to silence R CMD CHECK `no visible binding` notes from `data.table` NSE in
+  simulation and summary methods.
+* `importFrom` declarations added for `stats::nobs`, `stats::optimHess`,
+  `stats::pnorm`, `stats::predict`, `stats::printCoefmat`, `stats::residuals`,
+  `stats::simulate`, `stats::update`, `stats::vcov`, `grDevices::colorRampPalette`,
+  `graphics::abline`, `graphics::image`, `graphics::legend`, `graphics::matplot`,
+  `graphics::plot`, and `utils::head`.
+
+---
+
+# ddcm 0.1.0 (development)
 
 * Initial package skeleton.
 * Added input validation helpers: `stop_ddcm()`, `check_formula()`,
