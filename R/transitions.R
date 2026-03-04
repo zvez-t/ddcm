@@ -154,7 +154,7 @@ estimate_transitions <- function(dt,
 
   structure(
     P,
-    class         = c("ddcm_transition", "ddcm_transitions", "list"),
+    class         = c("ddcm_transitions", "ddcm_transition", "list"),
     n_states      = n_states,
     n_actions     = n_actions,
     action_levels = action_levels
@@ -171,22 +171,8 @@ estimate_transitions <- function(dt,
 #' @return Invisibly returns `x`.
 #' @export
 print.ddcm_transition <- function(x, ...) {
-  ns <- attr(x, "n_states")
-  na <- attr(x, "n_actions")
-  al <- attr(x, "action_levels")
-  cat(sprintf(
-    "<ddcm_transition>  S = %d states,  K = %d action(s): %s\n",
-    ns, na, paste(al, collapse = ", ")
-  ))
-  for (k in seq_along(x)) {
-    nnz      <- Matrix::nnzero(x[[k]])
-    sparsity <- 1 - nnz / (ns^2)
-    cat(sprintf(
-      "  P[[%s]]  %dx%d dgCMatrix  nnz = %d  (%.1f%% sparse)\n",
-      names(x)[[k]], ns, ns, nnz, 100 * sparsity
-    ))
-  }
-  invisible(x)
+  # Legacy alias kept for backward compatibility.
+  print.ddcm_transitions(x, ...)
 }
 
 #' @export

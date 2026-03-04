@@ -12,12 +12,22 @@
 #'
 #' @param formula A formula of the form `choice ~ sv1 + sv2 | time_var`.
 #' @param data    A data.table (already coerced by [check_data()]).
+#' @param require_time Logical. If `TRUE`, error when the formula omits
+#'   `| time_var`. Default `FALSE`.
 #'
 #' @return The same named list returned by [check_formula()]:
 #'   `list(choice, state_vars, time_var)`.
 #' @keywords internal
-parse_ddcm_formula <- function(formula, data) {
+parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
   parsed   <- check_formula(formula)
+
+  if (isTRUE(require_time) && is.null(parsed$time_var)) {
+    stop_ddcm(
+      "A time variable is required for transition estimation. ",
+      "Specify it via `| time_var` in the formula (e.g. choice ~ sv | t)."
+    )
+  }
+
   all_vars <- c(parsed$choice, parsed$state_vars)
   if (!is.null(parsed$time_var)) all_vars <- c(all_vars, parsed$time_var)
 
@@ -45,9 +55,9 @@ parse_ddcm_formula <- function(formula, data) {
 #' @param formula A formula of the form
 #'   `choice ~ sv1 + sv2 | time_var`. \cr
 #'   The **left-hand side** names the observed discrete choice column.  The
-#'   **right-hand side** (before the optional `|`) lists the state variables
-#'   that define the Markov state space.  After `|` an optional time variable
-#'   enables panel-structured transition estimation.
+#'   **right-hand side** (before `|`) lists the state variables that define
+#'   the Markov state space.  After `|`, a required time variable enables
+#'   panel-structured transition estimation.
 #' @param data A `data.frame` or `data.table` of panel observations.
 #' @param util_fn A utility function closure with signature
 #'   `function(theta, S, K)` that returns an \eqn{S \times K} numeric matrix
@@ -136,7 +146,7 @@ ddcm <- function(formula,
 
   # ── Input validation ────────────────────────────────────────────────────────
   dt          <- check_data(data, required = character(0L))
-  parsed      <- parse_ddcm_formula(formula, dt)
+  parsed      <- parse_ddcm_formula(formula, dt, require_time = TRUE)
   beta        <- check_discount(beta)
   horizon_val <- check_horizon(horizon)
   check_algorithm(algorithm)
@@ -155,13 +165,6 @@ ddcm <- function(formula,
   choice_var <- parsed$choice
   state_vars <- parsed$state_vars
   time_var   <- parsed$time_var
-
-  if (is.null(time_var)) {
-    stop_ddcm(
-      "A time variable is required for transition estimation. ",
-      "Specify it via `| time_var` in the formula (e.g. choice ~ sv | t)."
-    )
-  }
 
   # ── Optional discretisation ──────────────────────────────────────────────────
   if (!is.null(breaks)) {

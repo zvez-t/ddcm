@@ -496,9 +496,9 @@ test_that("ddcm() state_space is a ddcm_space object", {
   expect_s3_class(fit$state_space, "ddcm_space")
 })
 
-# ── ddcm_transition class ──────────────────────────────────────────────────────
+# ── ddcm_transitions class ────────────────────────────────────────────────────
 
-test_that("estimate_transitions returns a ddcm_transition object", {
+test_that("estimate_transitions returns a ddcm_transitions object", {
   dt <- data.table::data.table(
     id       = rep(1:5, each = 4L),
     t        = rep(1:4, 5L),
@@ -507,12 +507,12 @@ test_that("estimate_transitions returns a ddcm_transition object", {
   )
   P <- estimate_transitions(dt, action_var = "action",
                             id_var = "id", time_var = "t")
+  expect_s3_class(P, "ddcm_transitions")
   expect_s3_class(P, "ddcm_transition")
-  expect_s3_class(P, "ddcm_transitions")   # backward compat
-  expect_output(print(P), "ddcm_transition")
+  expect_output(print(P), "ddcm_transitions")
 })
 
-test_that("ddcm() P field inherits ddcm_transition", {
+test_that("ddcm() P field inherits ddcm_transitions", {
   dt  <- make_bus_fixture()
   fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
@@ -524,8 +524,8 @@ test_that("ddcm() P field inherits ddcm_transition", {
     algorithm  = "nfxp",
     control    = list(eval.max = 200L, iter.max = 150L)
   )
-  expect_s3_class(fit$P, "ddcm_transition")
-  expect_s3_class(fit$P, "ddcm_transitions")   # backward compat
+  expect_s3_class(fit$P, "ddcm_transitions")
+  expect_s3_class(fit$P, "ddcm_transition")   # backward compat
 })
 
 # ── simulate() returns ddcm_sim ────────────────────────────────────────────────

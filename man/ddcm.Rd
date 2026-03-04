@@ -28,9 +28,9 @@ ddcm(
 \item{formula}{A formula of the form
 `choice ~ sv1 + sv2 | time_var`. \cr
 The **left-hand side** names the observed discrete choice column.  The
-**right-hand side** (before the optional `|`) lists the state variables
-that define the Markov state space.  After `|` an optional time variable
-enables panel-structured transition estimation.}
+**right-hand side** (before `|`) lists the state variables that define
+the Markov state space.  After `|`, a required time variable enables
+panel-structured transition estimation.}
 
 \item{data}{A `data.frame` or `data.table` of panel observations.}
 

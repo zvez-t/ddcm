@@ -4,12 +4,15 @@
 \alias{parse_ddcm_formula}
 \title{Parse and validate a DDC formula against the data}
 \usage{
-parse_ddcm_formula(formula, data)
+parse_ddcm_formula(formula, data, require_time = FALSE)
 }
 \arguments{
 \item{formula}{A formula of the form `choice ~ sv1 + sv2 | time_var`.}
 
 \item{data}{A data.table (already coerced by [check_data()]).}
+
+\item{require_time}{Logical. If `TRUE`, error when the formula omits
+`| time_var`. Default `FALSE`.}
 }
 \value{
 The same named list returned by [check_formula()]:
