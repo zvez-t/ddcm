@@ -472,3 +472,462 @@ test_that("simulate.ddc finite-horizon caps n_periods at horizon", {
   sim <- simulate(fit, nsim = 3L, n_periods = 20L, seed = 7L)
   expect_equal(max(sim$period), 5L)
 })
+# ── ddc_space class ───────────────────────────────────────────────────────────
+
+test_that("build_state_space returns a ddc_space object", {
+  dt <- data.table::data.table(x = c(1L, 1L, 2L, 2L), y = c(1L, 2L, 1L, 2L))
+  ss <- build_state_space(dt, state_vars = c("x", "y"))
+  expect_s3_class(ss, "ddc_space")
+  expect_output(print(ss), "ddc_space")
+})
+
+test_that("ddc() state_space is a ddc_space object", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  expect_s3_class(fit$state_space, "ddc_space")
+})
+
+# ── ddc_transition class ──────────────────────────────────────────────────────
+
+test_that("estimate_transitions returns a ddc_transition object", {
+  dt <- data.table::data.table(
+    id       = rep(1:5, each = 4L),
+    t        = rep(1:4, 5L),
+    state_id = sample(1:3, 20L, replace = TRUE),
+    action   = sample(0:1, 20L, replace = TRUE)
+  )
+  P <- estimate_transitions(dt, action_var = "action",
+                            id_var = "id", time_var = "t")
+  expect_s3_class(P, "ddc_transition")
+  expect_s3_class(P, "ddcm_transitions")   # backward compat
+  expect_output(print(P), "ddc_transition")
+})
+
+test_that("ddc() P field inherits ddc_transition", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  expect_s3_class(fit$P, "ddc_transition")
+  expect_s3_class(fit$P, "ddcm_transitions")   # backward compat
+})
+
+# ── simulate() returns ddc_sim ────────────────────────────────────────────────
+
+test_that("simulate.ddc returns a ddc_sim object", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  sim <- simulate(fit, nsim = 5L, n_periods = 3L, seed = 1L)
+  expect_s3_class(sim, "ddc_sim")
+  expect_s3_class(sim, "data.table")   # still usable as data.table
+  expect_equal(attr(sim, "n_agents"),  5L)
+  expect_equal(attr(sim, "n_periods"), 3L)
+})
+
+# ── ddc_sim methods ───────────────────────────────────────────────────────────
+
+test_that("print.ddc_sim produces output mentioning ddc_sim", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  sim <- simulate(fit, nsim = 5L, n_periods = 3L)
+  expect_output(print(sim), "ddc_sim")
+})
+
+test_that("summary.ddc_sim produces output with Action frequencies", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  sim <- simulate(fit, nsim = 10L, n_periods = 5L)
+  expect_output(summary(sim), "Action")
+})
+
+# ── nobs() ────────────────────────────────────────────────────────────────────
+
+test_that("nobs.ddc returns n_obs integer", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  expect_equal(nobs(fit), fit$n_obs)
+})
+
+# ── residuals() ───────────────────────────────────────────────────────────────
+
+test_that("residuals.ddc returns n x K matrix for type='response'", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  r <- residuals(fit)
+  expect_true(is.matrix(r))
+  expect_equal(nrow(r), fit$n_obs)
+  expect_equal(ncol(r), 2L)
+  # Each row is 1[a=k] - P(k|s): the non-chosen action has non-positive residual
+  expect_true(all(r >= -1.0 & r <= 1.0))
+})
+
+test_that("residuals.ddc type='pearson' returns standardised values", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  r_p <- residuals(fit, type = "pearson")
+  expect_true(is.matrix(r_p))
+  expect_equal(dim(r_p), c(fit$n_obs, 2L))
+})
+
+# ── vcov() ────────────────────────────────────────────────────────────────────
+
+test_that("vcov.ddc returns a p x p named symmetric matrix", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  vc <- vcov(fit)
+  expect_true(is.matrix(vc))
+  expect_equal(nrow(vc), 2L)
+  expect_equal(ncol(vc), 2L)
+  expect_equal(rownames(vc), c("cost", "RC"))
+  expect_equal(colnames(vc), c("cost", "RC"))
+  expect_equal(vc[1L, 2L], vc[2L, 1L])
+})
+
+test_that("vcov.ddc diagonal entries are positive for well-identified model", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  vc <- vcov(fit)
+  expect_true(all(diag(vc) > 0))
+})
+
+# ── summary() SE / AIC / BIC ─────────────────────────────────────────────────
+
+test_that("summary.ddc with vcov. = FALSE returns summary without SE", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  s <- summary(fit, vcov. = FALSE)
+  expect_false("Std. Error" %in% names(s$coef_tbl))
+  expect_true(is.finite(s$aic))
+  expect_true(is.finite(s$bic))
+  expect_true(s$bic > s$aic)   # p > 0, n > e^2
+})
+
+test_that("summary.ddc AIC and BIC have correct formulae", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  s    <- summary(fit, vcov. = FALSE)
+  np   <- length(fit$theta)
+  expect_equal(s$aic, -2 * fit$loglik + 2 * np,       tolerance = 1e-9)
+  expect_equal(s$bic, -2 * fit$loglik + np * log(fit$n_obs), tolerance = 1e-9)
+})
+
+# ── plot() ────────────────────────────────────────────────────────────────────
+
+test_that("plot.ddc type=value runs silently", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  expect_silent(plot(fit, type = "value"))
+})
+
+test_that("plot.ddc type=policy runs silently", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  expect_silent(plot(fit, type = "policy"))
+})
+
+test_that("plot.ddc type=transitions runs silently", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  expect_silent(plot(fit, type = "transitions"))
+})
+
+# ── value_function() ──────────────────────────────────────────────────────────
+
+test_that("value_function ex_ante returns the V vector (infinite horizon)", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  V <- value_function(fit)
+  expect_equal(V, fit$V)
+  expect_length(V, fit$state_space$n_states)
+  expect_true(all(is.finite(V)))
+})
+
+test_that("value_function conditional returns an S x K matrix", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  Vc <- value_function(fit, which = "conditional")
+  expect_true(is.matrix(Vc))
+  expect_equal(nrow(Vc), fit$state_space$n_states)
+  expect_equal(ncol(Vc), 2L)
+  expect_equal(colnames(Vc), as.character(attr(fit$P, "action_levels")))
+})
+
+test_that("value_function conditional finite returns a list of T matrices", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    horizon    = 5L,
+    control    = list(eval.max = 100L, iter.max = 80L)
+  )
+  Vc <- value_function(fit, which = "conditional")
+  expect_type(Vc, "list")
+  expect_length(Vc, 5L)
+  expect_equal(dim(Vc[[1L]]), c(fit$state_space$n_states, 2L))
+})
+
+# ── policy_function() ─────────────────────────────────────────────────────────
+
+test_that("policy_function stochastic returns CCP matrix (infinite)", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  pol <- policy_function(fit)
+  expect_true(is.matrix(pol))
+  expect_equal(nrow(pol), fit$state_space$n_states)
+  expect_equal(ncol(pol), 2L)
+  expect_true(all(abs(rowSums(pol) - 1) < 1e-9))
+})
+
+test_that("policy_function deterministic returns action-label character vector", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  pol <- policy_function(fit, type = "deterministic")
+  expect_type(pol, "character")
+  expect_length(pol, fit$state_space$n_states)
+  al <- as.character(attr(fit$P, "action_levels"))
+  expect_true(all(pol %in% al))
+})
+
+# ── update() ──────────────────────────────────────────────────────────────────
+
+test_that("update.ddc re-estimates with a new algorithm", {
+  dt <- make_bus_fixture()
+  fit_nfxp <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  fit_ccp <- update(fit_nfxp, algorithm = "ccp")
+  expect_s3_class(fit_ccp, "ddc")
+  expect_equal(fit_ccp$algorithm, "ccp")
+  expect_true(is.finite(fit_ccp$loglik))
+})
+
+test_that("update.ddc evaluate=FALSE returns an unevaluated call", {
+  dt <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  cl <- update(fit, beta = 0.95, evaluate = FALSE)
+  expect_type(cl, "language")
+  expect_equal(cl$beta, 0.95)
+})
+
+# ── time_ids stored in finite-horizon models ──────────────────────────────────
+
+test_that("finite-horizon ddc object stores time_ids", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    horizon    = 5L,
+    control    = list(eval.max = 100L, iter.max = 80L)
+  )
+  expect_false(is.null(fit$time_ids))
+  expect_length(fit$time_ids, fit$n_obs)
+  expect_true(all(fit$time_ids >= 1L & fit$time_ids <= 5L))
+})
+
+test_that("infinite-horizon ddc object has NULL time_ids", {
+  dt  <- make_bus_fixture()
+  fit <- ddc(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 200L, iter.max = 150L)
+  )
+  expect_null(fit$time_ids)
+})

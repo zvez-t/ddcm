@@ -4,18 +4,24 @@
 \alias{summary.ddc}
 \title{Summarise a fitted DDC model}
 \usage{
-\method{summary}{ddc}(object, ...)
+\method{summary}{ddc}(object, vcov. = TRUE, ...)
 }
 \arguments{
 \item{object}{A `"ddc"` object.}
+
+\item{vcov.}{Logical. If `TRUE` (default) the observed information matrix
+is numerically inverted to produce standard errors, z-values, and
+p-values. Set to `FALSE` for a faster summary showing only point estimates.}
 
 \item{...}{Ignored.}
 }
 \value{
 An object of class `"summary.ddc"`.  Key fields: `$coef_tbl`,
-  `$loglik`, `$n_obs`, `$n_states`, `$n_actions`, `$converged`.
+  `$loglik`, `$aic`, `$bic`, `$vcov`, `$n_obs`, `$n_states`,
+  `$n_actions`, `$converged`.
 }
 \description{
 Returns a `"summary.ddc"` object that is auto-printed with a formatted
-coefficient table, model dimensions, and convergence status.
+coefficient table (including standard errors and z-statistics), model
+dimensions, AIC, BIC, and convergence status.
 }

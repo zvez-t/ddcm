@@ -23,7 +23,8 @@ new_ddc(
   state_ids,
   action_ids,
   util_fn,
-  inner
+  inner,
+  time_ids = NULL
 )
 }
 \arguments{

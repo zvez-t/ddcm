@@ -41,5 +41,11 @@ utils::globalVariables(c(
   # ── solver_ccp.R bare symbols (data.table NSE) ───────────────────────────────
   "s",               # state index column in the local CCP count table
   "a",               # action index column in the local CCP count table
-  "N"                # .N alias used in by-reference count tables
+  "N",               # .N alias used in by-reference count tables
+
+  # ── methods.R / ddc_sim NSE columns ────────────────────────────────────────
+  "predict",         # Predict choice probabilities or state values from a fitted DDC model
+  "period",          # simulation period column in ddc_sim tables
+  "prop",            # proportion column computed in summary.ddc_sim
+  "mean_state"       # mean state column computed in plot.ddc_sim / summary.ddc_sim
 ))

@@ -269,6 +269,15 @@ ddc <- function(formula,
     algorithm_used <- "nfxp_finite"
   }
 
+  # ── Compute time indices for finite-horizon vcov ──────────────────────────────
+  time_ids <- if (!is.null(time_var) && !identical(horizon_val, "infinite")) {
+    t_raw <- as.integer(dt[[time_var]])
+    t_min <- min(t_raw, na.rm = TRUE)
+    pmin(t_raw - t_min + 1L, horizon_val)
+  } else {
+    NULL
+  }
+
   # ── Assemble "ddc" object ────────────────────────────────────────────────────
   new_ddc(
     call           = cl,
@@ -292,7 +301,8 @@ ddc <- function(formula,
       as.character(action_levels)
     ),
     util_fn        = util_fn,
-    inner          = fit
+    inner          = fit,
+    time_ids       = time_ids
   )
 }
 
@@ -324,7 +334,8 @@ ddc <- function(formula,
 #' @keywords internal
 new_ddc <- function(call, formula, formula_parsed, beta, algorithm, horizon,
                      theta, loglik, converged, V, ccp, P, state_space,
-                     breaks, n_obs, state_ids, action_ids, util_fn, inner) {
+                     breaks, n_obs, state_ids, action_ids, util_fn, inner,
+                     time_ids = NULL) {
   structure(
     list(
       call           = call,
@@ -345,7 +356,8 @@ new_ddc <- function(call, formula, formula_parsed, beta, algorithm, horizon,
       state_ids      = state_ids,
       action_ids     = action_ids,
       util_fn        = util_fn,
-      inner          = inner
+      inner          = inner,
+      time_ids       = time_ids
     ),
     class = "ddc"
   )

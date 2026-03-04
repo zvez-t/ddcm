@@ -39,23 +39,49 @@ print.ddc <- function(x, ...) {
 #' Summarise a fitted DDC model
 #'
 #' Returns a `"summary.ddc"` object that is auto-printed with a formatted
-#' coefficient table, model dimensions, and convergence status.
+#' coefficient table (including standard errors and z-statistics), model
+#' dimensions, AIC, BIC, and convergence status.
 #'
-#' @param object A `"ddc"` object.
-#' @param ...    Ignored.
+#' @param object  A `"ddc"` object.
+#' @param vcov.   Logical. If `TRUE` (default) the observed information matrix
+#'   is numerically inverted to produce standard errors, z-values, and
+#'   p-values. Set to `FALSE` for a faster summary showing only point estimates.
+#' @param ...     Ignored.
 #'
 #' @return An object of class `"summary.ddc"`.  Key fields: `$coef_tbl`,
-#'   `$loglik`, `$n_obs`, `$n_states`, `$n_actions`, `$converged`.
+#'   `$loglik`, `$aic`, `$bic`, `$vcov`, `$n_obs`, `$n_states`,
+#'   `$n_actions`, `$converged`.
 #' @export
-summary.ddc <- function(object, ...) {
+summary.ddc <- function(object, vcov. = TRUE, ...) {
   nms <- names(object$theta)
   if (is.null(nms)) nms <- paste0("theta[", seq_along(object$theta), "]")
+
+  np  <- length(object$theta)
+  aic <- -2 * object$loglik + 2 * np
+  bic <- -2 * object$loglik + np * log(max(object$n_obs, 1L))
 
   coef_tbl <- data.frame(
     Estimate  = object$theta,
     row.names = nms,
     stringsAsFactors = FALSE
   )
+
+  vc <- NULL
+  if (vcov.) {
+    vc <- tryCatch(
+      stats::vcov(object),
+      warning = function(w) NULL,
+      error   = function(e) NULL
+    )
+    if (!is.null(vc) && !anyNA(diag(vc)) && all(diag(vc) >= 0)) {
+      se  <- sqrt(diag(vc))
+      z   <- object$theta / se
+      p   <- 2 * stats::pnorm(-abs(z))
+      coef_tbl$`Std. Error` <- se
+      coef_tbl$`z value`    <- z
+      coef_tbl$`Pr(>|z|)`   <- p
+    }
+  }
 
   structure(
     list(
@@ -68,19 +94,23 @@ summary.ddc <- function(object, ...) {
       n_actions = attr(object$P, "n_actions"),
       converged = object$converged,
       loglik    = object$loglik,
+      aic       = aic,
+      bic       = bic,
+      vcov      = vc,
       coef_tbl  = coef_tbl
     ),
     class = "summary.ddc"
   )
 }
 
+#' @importFrom stats pnorm printCoefmat vcov
 #' @export
 print.summary.ddc <- function(x, ...) {
   hor_str <- if (identical(x$horizon, "infinite")) "infinite" else
     paste(x$horizon, "periods")
 
   cat("\nDynamic Discrete Choice Model\n")
-  cat(strrep("-", 50), "\n", sep = "")
+  cat(strrep("-", 52), "\n", sep = "")
   cat(sprintf("Formula   : %s\n",    deparse(x$formula)))
   cat(sprintf("Algorithm : %s\n",    toupper(x$algorithm)))
   cat(sprintf("Horizon   : %s\n",    hor_str))
@@ -89,10 +119,15 @@ print.summary.ddc <- function(x, ...) {
   cat(sprintf("States    : %d\n",    x$n_states))
   cat(sprintf("Actions   : %d\n",    x$n_actions))
   cat(sprintf("Converged : %s\n",    x$converged))
-  cat(sprintf("Log-lik   : %.6f\n\n", x$loglik))
+  cat(sprintf("Log-lik   : %.6f\n",  x$loglik))
+  cat(sprintf("AIC       : %.4f\n",  x$aic))
+  cat(sprintf("BIC       : %.4f\n\n", x$bic))
   cat("Coefficients:\n")
-  print(x$coef_tbl, digits = 6L)
-  cat(strrep("-", 50), "\n", sep = "")
+  stats::printCoefmat(
+    x$coef_tbl, digits = 6L, signif.stars = TRUE,
+    has.Pvalue = "Pr(>|z|)" %in% names(x$coef_tbl), ...
+  )
+  cat(strrep("-", 52), "\n", sep = "")
   invisible(x)
 }
 
@@ -364,10 +399,305 @@ simulate.ddc <- function(object, nsim = 100L, seed = NULL,
     }
   }
 
-  data.table::data.table(
+  out <- data.table::data.table(
     sim_id   = sim_ids,
     period   = periods,
     state_id = states,
     action   = action_levels[actions]
   )
+  data.table::setattr(out, "n_agents",  as.integer(nsim))
+  data.table::setattr(out, "n_periods", as.integer(n_periods))
+  data.table::setattr(out, "theta",     object$theta)
+  data.table::setattr(out, "algorithm", object$algorithm)
+  data.table::setattr(out, "class",
+                      c("ddc_sim", "data.table", "data.frame"))
+  out
+}
+
+
+# ── vcov ───────────────────────────────────────────────────────────────────────
+
+#' Variance-covariance matrix of estimated parameters
+#'
+#' Computes the variance-covariance matrix by numerically inverting the
+#' observed information matrix (Hessian of the negative log-likelihood at the
+#' MLE). The log-likelihood is reconstructed from stored model components so
+#' no original data is needed.
+#'
+#' @param object A `"ddc"` object.
+#' @param ...    Ignored.
+#'
+#' @details
+#' The exact log-likelihood (Bellman-based) is used for all algorithms,
+#' including models originally estimated with `"ccp"`. Standard errors are
+#' therefore consistent and comparable with those from NFXP.
+#'
+#' For finite-horizon models, `time_ids` must be stored in the object; this
+#' requires fitting with the current package version.
+#'
+#' @return A \eqn{p \times p} named numeric matrix, or a matrix of `NA` with
+#'   a warning if the Hessian is singular or could not be computed.
+#'
+#' @importFrom stats optimHess vcov
+#' @export
+vcov.ddc <- function(object, ...) {
+  np          <- length(object$theta)
+  S           <- object$state_space$n_states
+  K           <- attr(object$P, "n_actions")
+  is_infinite <- identical(object$horizon, "infinite")
+  nms         <- names(object$theta)
+  if (is.null(nms)) nms <- paste0("theta[", seq_len(np), "]")
+
+  na_mat <- function() {
+    m <- matrix(NA_real_, np, np)
+    dimnames(m) <- list(nms, nms)
+    m
+  }
+
+  # Snapshot variables for closure (avoids capturing the full ddc object)
+  s_ids <- object$state_ids
+  a_ids <- object$action_ids
+  P     <- object$P
+  beta  <- object$beta
+  ufn   <- object$util_fn
+
+  if (is_infinite) {
+    nll_fn <- function(theta) {
+      util  <- ufn(theta, S, K)
+      bel   <- bellman_operator(util, P, beta)
+      log_p <- log(pmax(bel$ccp[cbind(s_ids, a_ids)], .Machine$double.eps))
+      -sum(log_p)
+    }
+  } else {
+    tids <- object$time_ids
+    if (is.null(tids)) {
+      warning("[ddc] vcov() for finite-horizon models requires time indices. ",
+              "Re-fit with the current package version to enable vcov().")
+      return(na_mat())
+    }
+    T_hor  <- object$horizon
+    nll_fn <- function(theta) {
+      util  <- ufn(theta, S, K)
+      bel   <- bellman_finite(util, P, beta, T_hor)
+      log_p <- vapply(seq_along(s_ids), function(i) {
+        log(pmax(bel$ccp[[tids[i]]][s_ids[i], a_ids[i]], .Machine$double.eps))
+      }, numeric(1L))
+      -sum(log_p)
+    }
+  }
+
+  H <- tryCatch(
+    stats::optimHess(object$theta, nll_fn),
+    error = function(e) {
+      warning("[ddc] Hessian computation failed: ", conditionMessage(e))
+      NULL
+    }
+  )
+  if (is.null(H)) return(na_mat())
+
+  vc <- tryCatch(
+    solve(H),
+    error = function(e) {
+      warning("[ddc] Information matrix is singular; standard errors unavailable.")
+      NULL
+    }
+  )
+  if (is.null(vc)) return(na_mat())
+
+  dimnames(vc) <- list(nms, nms)
+  vc
+}
+
+
+# ── nobs ───────────────────────────────────────────────────────────────────────
+
+#' Number of observations used in estimation
+#'
+#' @param object A `"ddc"` object.
+#' @param ...    Ignored.
+#' @return Integer scalar — number of agent-period observations.
+#' @importFrom stats nobs
+#' @export
+nobs.ddc <- function(object, ...) object$n_obs
+
+
+# ── residuals ─────────────────────────────────────────────────────────────────
+
+#' Generalised residuals from a fitted DDC model
+#'
+#' Returns the difference between observed choice indicators and predicted
+#' conditional choice probabilities.
+#'
+#' @param object A `"ddc"` object.
+#' @param type   Character. `"response"` (default) returns the raw matrix
+#'   \eqn{1[a_{it}=k] - \hat{P}(k \mid s_{it};\hat\theta)}.
+#'   `"pearson"` standardises each cell by
+#'   \eqn{\sqrt{\hat{P}(1-\hat{P})}}.
+#' @param ...    Ignored.
+#'
+#' @return An \eqn{n \times K} numeric matrix.  Column names are the original
+#'   action labels.
+#' @importFrom stats residuals
+#' @export
+residuals.ddc <- function(object, type = c("response", "pearson"), ...) {
+  type  <- match.arg(type)
+  probs <- predict(object, type = "prob")
+  n     <- nrow(probs)
+  K     <- ncol(probs)
+
+  obs_mat <- matrix(0.0, n, K)
+  for (i in seq_len(n)) obs_mat[i, object$action_ids[i]] <- 1.0
+
+  raw <- obs_mat - probs
+  colnames(raw) <- colnames(probs)
+  if (type == "response") return(raw)
+
+  denom <- sqrt(pmax(probs * (1.0 - probs), .Machine$double.eps))
+  raw / denom
+}
+
+
+# ── plot ───────────────────────────────────────────────────────────────────────
+
+#' Diagnostic plots for a fitted DDC model
+#'
+#' @param x      A `"ddc"` object.
+#' @param type   Character. One of `"value"`, `"policy"`, `"transitions"`.
+#' @param action Integer. Which action's transition matrix to show when
+#'   `type = "transitions"`.  Default `1L`.
+#' @param period Integer. Which period to plot for finite-horizon models
+#'   (ignored for infinite-horizon).  Default `1L`.
+#' @param ...    Additional graphical parameters forwarded to the base-graphics
+#'   function.
+#'
+#' @return Invisibly returns `x`.
+#' @export
+plot.ddc <- function(x, type = c("value", "policy", "transitions"),
+                     action = 1L, period = 1L, ...) {
+  type        <- match.arg(type)
+  is_infinite <- identical(x$horizon, "infinite")
+
+  if (type == "value") {
+    V <- if (is_infinite) x$V else x$V[, min(as.integer(period), ncol(x$V))]
+    graphics::plot(
+      seq_along(V), V,
+      type = "b", pch = 19, col = "steelblue",
+      xlab = "State index", ylab = "V(s)",
+      main = "Value Function", ...
+    )
+
+  } else if (type == "policy") {
+    ccp <- if (is_infinite) x$ccp else
+      x$ccp[[min(as.integer(period), length(x$ccp))]]
+    K   <- ncol(ccp)
+    S   <- nrow(ccp)
+    al  <- as.character(attr(x$P, "action_levels"))
+    pal <- c("steelblue", "firebrick", "seagreen3", "darkorange",
+             "mediumpurple", "saddlebrown")
+    cols <- pal[seq_len(min(K, length(pal)))]
+    graphics::matplot(
+      seq_len(S), ccp,
+      type = "b", pch = 19, lty = 1, col = cols,
+      xlab = "State index", ylab = "P(a | s)",
+      main = "Policy Function (Conditional Choice Probabilities)", ...
+    )
+    graphics::legend("topright", legend = al, col = cols,
+                     lty = 1, pch = 19, bty = "n")
+
+  } else if (type == "transitions") {
+    action <- as.integer(action)
+    if (action < 1L || action > length(x$P)) {
+      stop_ddcm("`action` must be an integer in 1:", length(x$P), ".")
+    }
+    Pk <- as.matrix(x$P[[action]])
+    S  <- nrow(Pk)
+    al <- as.character(attr(x$P, "action_levels"))
+    graphics::image(
+      x    = seq_len(S), y = seq_len(S), z = t(Pk),
+      zlim = c(0, max(Pk, 1e-9)),
+      xlab = "From state (s)", ylab = "To state (s')",
+      main = paste0("Transition Matrix - Action: ", al[action]),
+      col  = grDevices::colorRampPalette(c("white", "steelblue4"))(50), ...
+    )
+  }
+
+  invisible(x)
+}
+
+
+# ── ddc_sim methods ────────────────────────────────────────────────────────────
+
+#' Print a `ddc_sim` simulation result
+#'
+#' @param x A `"ddc_sim"` object returned by [simulate.ddc()].
+#' @param n Number of rows to show from the underlying path table. Default `6L`.
+#' @param ... Ignored.
+#' @return Invisibly returns `x`.
+#' @export
+print.ddc_sim <- function(x, n = 6L, ...) {
+  n_agents  <- attr(x, "n_agents")
+  n_periods <- attr(x, "n_periods")
+  algorithm <- attr(x, "algorithm")
+  theta     <- attr(x, "theta")
+
+  cat(sprintf("<ddc_sim>  %d agent(s) x %d period(s)  [%s]\n",
+              n_agents, n_periods, toupper(algorithm)))
+  if (!is.null(theta)) {
+    nms <- names(theta)
+    if (is.null(nms)) nms <- paste0("theta[", seq_along(theta), "]")
+    cat("  theta:", paste(sprintf("%s = %.4f", nms, theta),
+                          collapse = ",  "), "\n")
+  }
+  # Show first n rows of the underlying data.table
+  tmp <- x
+  class(tmp) <- c("data.table", "data.frame")
+  cat("\n")
+  print(utils::head(tmp, n))
+  invisible(x)
+}
+
+#' Summarise a `ddc_sim` simulation result
+#'
+#' @param object A `"ddc_sim"` object.
+#' @param ...    Ignored.
+#' @return Invisibly returns a list with `$freq` and `$mean_state`.
+#' @export
+summary.ddc_sim <- function(object, ...) {
+  freq <- object[, .N, by = action][, prop := N / sum(N)]
+  data.table::setorderv(freq, "action")
+
+  mean_state <- object[, .(mean_state = mean(state_id)), by = period]
+  data.table::setorderv(mean_state, "period")
+
+  cat("<ddc_sim> Summary\n")
+  cat(sprintf("  Agents   : %d\n",   attr(object, "n_agents")))
+  cat(sprintf("  Periods  : %d\n",   attr(object, "n_periods")))
+  cat(sprintf("  Algorithm: %s\n\n", toupper(attr(object, "algorithm"))))
+  cat("Action frequencies:\n")
+  print(freq)
+  cat("\nMean state index by period (first 10):\n")
+  print(utils::head(mean_state, 10L))
+  invisible(list(freq = freq, mean_state = mean_state))
+}
+
+#' Plot a `ddc_sim` simulation result
+#'
+#' Plots the mean simulated state index over time with a horizontal reference
+#' line at the overall mean state.
+#'
+#' @param x   A `"ddc_sim"` object.
+#' @param ... Additional graphical parameters.
+#' @return Invisibly returns `x`.
+#' @export
+plot.ddc_sim <- function(x, ...) {
+  mean_state <- x[, .(mean_state = mean(state_id)), by = period]
+  data.table::setorderv(mean_state, "period")
+  graphics::plot(
+    mean_state$period, mean_state$mean_state,
+    type = "l", lwd = 2, col = "steelblue",
+    xlab = "Period", ylab = "Mean state index",
+    main = "Simulated State Distribution Over Time", ...
+  )
+  graphics::abline(h = mean(x$state_id), col = "firebrick", lty = 2, lwd = 1.5)
+  invisible(x)
 }

@@ -8,7 +8,7 @@ output:
     toc_depth: 3
     number_sections: true
 vignette: >
-  %\VignetteIndexEntry{Bus Engine Replacement: Estimating a DDC Model with ddc}
+  %\VignetteIndexEntry{Bus Engine Replacement: Estimating a DDC Model with ddcm}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -515,7 +515,120 @@ print(tbl_all)
 
 ---
 
-# References
+# Advanced Post-Estimation
+
+## `vcov()` and Standard Errors
+
+`vcov()` computes the variance-covariance matrix of the estimated parameters
+by numerically inverting the observed information matrix (Hessian of the
+log-likelihood at the MLE). `summary()` calls it automatically and adds
+standard errors, z-statistics, and p-values to the coefficient table.
+
+```{r vcov-se}
+vc <- vcov(fit_nfxp)
+cat("Variance-covariance matrix:\n")
+print(round(vc, 6))
+
+cat("\nStandard errors:\n")
+print(round(sqrt(diag(vc)), 4))
+
+# Full summary with SE (vcov. = TRUE is the default)
+summary(fit_nfxp)
+```
+
+## `nobs()` — Number of Observations
+
+```{r nobs}
+cat("Observations used in estimation:", nobs(fit_nfxp), "\n")
+```
+
+## `residuals()` — Generalised Residuals
+
+`residuals()` returns the difference between observed choice indicators and
+predicted choice probabilities — an $n \times K$ matrix. Well-specified models
+should have residuals close to zero on average.
+
+```{r residuals}
+r <- residuals(fit_nfxp)                   # response residuals
+cat("Dimensions:", dim(r), "\n")
+cat("Mean residual per action:\n")
+print(round(colMeans(r), 6))               # should be near 0
+
+# Pearson-standardised residuals
+r_p <- residuals(fit_nfxp, type = "pearson")
+cat("Max |Pearson residual|:", round(max(abs(r_p), na.rm = TRUE), 3), "\n")
+```
+
+## `plot()` — Diagnostic Plots
+
+Three built-in plot types are available.
+
+```{r plot-value, fig.cap="Ex-ante value function across mileage states"}
+plot(fit_nfxp, type = "value")
+```
+
+```{r plot-policy, fig.cap="Policy function (CCPs) across mileage states"}
+plot(fit_nfxp, type = "policy")
+```
+
+```{r plot-transitions, fig.cap="Estimated transition matrix for the maintain action"}
+plot(fit_nfxp, type = "transitions", action = 1L)
+```
+
+## `value_function()` — Extract Value Functions
+
+`value_function()` extracts the ex-ante value function $V(s)$ or the
+choice-specific conditional value functions $V_k(s)$.
+
+```{r value-fn}
+# Ex-ante value: V(s) for each mileage bin
+V_ea <- value_function(fit_nfxp)
+cat("V(s) by mileage bin:\n")
+print(round(V_ea, 3))
+
+# Conditional value: V_k(s) = u_k(s) + beta * E[V(s') | s, k]
+V_cond <- value_function(fit_nfxp, which = "conditional")
+cat("\nConditional V_k(s) (columns = actions):\n")
+print(round(V_cond, 3))
+```
+
+Higher mileage states have lower expected continuation values; the replacement
+action (column 2) has a roughly constant conditional value because it resets
+the odometer.
+
+## `policy_function()` — Extract the Policy
+
+```{r policy-fn}
+# Stochastic policy: CCPs for every state
+pol_s <- policy_function(fit_nfxp, type = "stochastic")
+cat("P(a | s) — stochastic policy:\n")
+print(round(pol_s, 4))
+
+# Deterministic policy: argmax action per state
+pol_d <- policy_function(fit_nfxp, type = "deterministic")
+cat("\nDeterministic policy (argmax action):\n")
+print(pol_d)
+```
+
+## `update()` — Re-Estimate with Changed Settings
+
+`update()` re-runs `ddc()` with any subset of arguments changed, warm-starting
+from the current estimates.
+
+```{r update-fit}
+# Switch to CCP from an NFXP fit (warm-started from NFXP estimates)
+fit_ccp2 <- update(fit_nfxp, algorithm = "ccp", npl_iter = 3L)
+cat("Updated algorithm:", fit_ccp2$algorithm, "\n")
+cat("Updated theta    :", round(coef(fit_ccp2), 4), "\n")
+
+# Change discount factor
+fit_b95 <- update(fit_nfxp, beta = 0.95)
+cat("Original beta:", fit_nfxp$beta, "  Updated beta:", fit_b95$beta, "\n")
+```
+
+---
+
+
 
 * Rust, J. (1987). Optimal replacement of GMC bus engines: An empirical model
   of Harold Zurcher. *Econometrica*, 55(5), 999–1033.

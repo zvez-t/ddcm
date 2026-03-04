@@ -165,11 +165,32 @@ build_state_space <- function(dt, state_vars, min_obs = 0L) {
   state_lookup <- states[, c(state_vars, "state_id", "n_obs"), with = FALSE]
   dt <- state_lookup[dt, on = state_vars]   # right-join: all dt rows preserved
 
-  list(
-    states   = states,
-    data     = dt,
-    n_states = nrow(states)
+  structure(
+    list(
+      states   = states,
+      data     = dt,
+      n_states = nrow(states)
+    ),
+    class = "ddc_space"
   )
+}
+
+
+# ── ddc_space S3 method ───────────────────────────────────────────────────────
+
+#' Print a discretised state space
+#'
+#' @param x   A `"ddc_space"` object returned by [build_state_space()].
+#' @param ... Ignored.
+#' @return Invisibly returns `x`.
+#' @export
+print.ddc_space <- function(x, ...) {
+  sv <- setdiff(names(x$states), c("n_obs", "state_id"))
+  cat(sprintf("<ddc_space>  %d state(s)  |  variables: %s\n",
+              x$n_states, paste(sv, collapse = ", ")))
+  cat(sprintf("  Obs per state: min = %d,  max = %d\n",
+              min(x$states$n_obs), max(x$states$n_obs)))
+  invisible(x)
 }
 
 
