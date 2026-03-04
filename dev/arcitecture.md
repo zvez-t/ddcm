@@ -1,32 +1,36 @@
-ddc/
+ddcm/
 ├── DESCRIPTION               # Package metadata and dependencies.
 ├── NAMESPACE                 # Auto-generated exports and S3 method registrations.
 ├── NEWS.md                   # Version history and changelog.
 ├── R/
-│   ├── ddc.R                 # Main user-facing function and S3 constructor.
-│   ├── state_space.R         # data.table logic for discretizing and building the state space.
-│   ├── transitions.R         # Functions to estimate or format transition matrices.
-│   ├── dispatch.R            # The smart routing logic for algorithm selection.
+│   ├── ddcm.R                # Main user-facing function ddcm(), new_ddcm(), parse_ddcm_formula().
+│   ├── dispatch.R            # Algorithm selection: ddcm_dispatch(), ddcm_solve_infinite(),
+│   │                         #   ddcm_solve_finite() (backward induction + MLE via nlminb).
 │   ├── solver_nfxp.R         # Pure R implementation of the Nested Fixed Point algorithm.
-│   ├── solver_ccp.R          # Pure R implementation of Conditional Choice Probabilities.
-│   ├── solver_mpec.R         # Pure R implementation of MPEC constraints setup.
-│   ├── methods.R             # S3 methods: summary(), predict(), simulate(), plot().
-│   ├── utils.R               # Input validation and helper functions.
-│   ├── globals.R             # utils::globalVariables() to silence data.table CMD check warnings.
-│   └── RcppExports.R         # Auto-generated R bindings for C++ functions.
-├── src/
-│   ├── bellman.cpp           # Rcpp/RcppArmadillo implementation of the inner Bellman loop.
-│   ├── RcppExports.cpp       # Auto-generated C++ exports.
-│   └── Makevars              # Compiler flags for linking RcppArmadillo.
+│   ├── solver_ccp.R          # Pure R implementation of Conditional Choice Probabilities / NPL.
+│   ├── solver_bellman.R      # Bellman operator and finite/infinite iteration utilities.
+│   ├── state_space.R         # build_state_space() → "ddcm_space"; discretize(); impute_panel().
+│   ├── transitions.R         # estimate_transitions() → sparse dgCMatrix list ("ddcm_transition").
+│   ├── methods.R             # S3 methods for "ddcm": print, summary (with SEs/AIC/BIC), coef,
+│   │                         #   logLik, predict, simulate, vcov, nobs, residuals, plot, update.
+│   │                         # S3 methods for "ddcm_sim": print, summary, plot.
+│   ├── domain.R              # Domain generics: value_function(), policy_function(), update().
+│   ├── utils.R               # Input validation: stop_ddcm(), check_formula(), check_data(),
+│   │                         #   check_discount(), check_horizon(), check_positive_integer(),
+│   │                         #   check_algorithm().
+│   └── globals.R             # utils::globalVariables() to silence data.table CMD check warnings.
 ├── tests/
 │   ├── testthat.R            # Test suite initialization.
 │   └── testthat/
-│       ├── test-api.R        # Unit tests for formula parsing and argument validation.
-│       ├── test-states.R     # Unit tests for data.table continuous/discrete binning.
-│       └── test-solvers.R    # Accuracy tests validating NFXP/CCP outputs against known benchmarks.
+│       ├── test-ddc.R        # Integration tests for ddcm() — NFXP, CCP, finite/infinite horizon,
+│       │                     #   all S3 and domain methods (326 tests total).
+│       ├── test-bellman.R    # Unit tests for Bellman operator and value iteration.
+│       ├── test-state-space.R# Unit tests for build_state_space(), discretize(), impute_panel().
+│       ├── test-transitions.R# Unit tests for estimate_transitions() and sparse matrix output.
+│       ├── test-solvers.R    # Accuracy tests validating NFXP/CCP outputs against known benchmarks.
+│       └── test-utils.R      # Unit tests for all input validation helpers.
 ├── vignettes/
-│   ├── getting-started.Rmd   # Primary tutorial using a simple infinite horizon example.
-│   └── simulation.Rmd        # Guide on running counterfactuals and policy simulations.
+│   └── bus-replacement.Rmd   # Full Rust (1987) replication: data prep, utility specification,
+│                             #   NFXP, CCP, finite-horizon, and post-estimation analysis.
 └── data/
-  │── rust_bus.rda          # Public dataset (Harold Zurcher) included for tests and vignettes.
-  └── pantent.rda           # Patent Renewal Data (Pakes, 1986)
+    └── bus_raw.rda           # Harold Zurcher bus engine replacement dataset (Rust, 1987).

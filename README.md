@@ -1,4 +1,4 @@
-# ddc <img src="figure/logo.png" align="right" height="139" alt="" />
+# ddcm <img src="figure/logo.png" align="right" height="139" alt="" />
 
 > Solvers for Dynamic Discrete Choice Models in R
 
@@ -27,9 +27,10 @@ recovery — with smart algorithm dispatch and built-in post-estimation methods.
 | **Infinite horizon** | Contraction-mapping value function iteration |
 | **On-the-fly discretisation** | Continuous state variables binned via quantile or explicit cutpoints |
 | **Sparse transitions** | `dgCMatrix` transition matrices via `Matrix` — memory-efficient for large grids |
-| **S3 methods** | `print`, `summary`, `coef`, `logLik`, `predict`, `simulate` |
-| **High-performance internals** | `data.table` throughout; Bellman iterations accelerated via `Rcpp` |
-| **263 unit tests** | Full `testthat` suite covering all layers |
+| **S3 methods** | `print`, `summary`, `coef`, `logLik`, `predict`, `simulate`, `vcov`, `nobs`, `residuals`, `plot`, `update` |
+| **Domain methods** | `value_function()`, `policy_function()` for extracting model objects |
+| **High-performance internals** | `data.table` throughout; optimised sparse linear algebra via `Matrix` |
+| **326 unit tests** | Full `testthat` suite covering all layers |
 
 ---
 
@@ -49,7 +50,7 @@ The example below replicates Rust's (1987) bus engine replacement problem using
 the `bus_raw` dataset bundled with the package.
 
 ```r
-library(ddc)
+library(ddcm)
 library(data.table)
 
 data(bus_raw)
@@ -68,7 +69,7 @@ util_bus <- function(theta, S, K) {
 }
 
 # ── 2. Fit with NFXP ───────────────────────────────────────────────────────
-fit <- ddc(
+fit <- ddcm(
   formula    = choice ~ miles | t,
   data       = dt,
   util_fn    = util_bus,
@@ -129,6 +130,15 @@ coef(fit)
 # Log-likelihood
 logLik(fit)
 
+# Variance-covariance matrix and standard errors
+vcov(fit)
+
+# Number of observations
+nobs(fit)
+
+# Generalised residuals (response or pearson)
+residuals(fit, type = "pearson")
+
 # Choice probabilities on training data
 head(predict(fit))
 
@@ -137,6 +147,21 @@ predict(fit, newdata = dt_new)
 
 # Forward-simulate 50 agents for 120 periods
 sim <- simulate(fit, nsim = 50, n_periods = 120)
+plot(sim)
+
+# Extract value and policy functions
+value_function(fit)                          # ex-ante V(s)
+value_function(fit, which = "conditional")   # V_k(s) matrix
+policy_function(fit)                         # CCP matrix
+policy_function(fit, type = "deterministic") # argmax action per state
+
+# Diagnostic plots
+plot(fit, type = "value")       # ex-ante value function across states
+plot(fit, type = "policy")      # CCP heatmap
+plot(fit, type = "transitions") # transition matrix for action 1
+
+# Re-estimate with modified settings (warm-started)
+fit2 <- update(fit, beta = 0.95, algorithm = "ccp")
 ```
 
 ---
@@ -165,13 +190,16 @@ breaks = list(
 
 ```
 R/
-├── ddc.R           # Main entry point — ddc() and formula parser
-├── dispatch.R      # Algorithm selection and finite-horizon solver
+├── ddcm.R          # Main entry point — ddcm() and formula parser
+├── dispatch.R      # Algorithm selection and finite/infinite-horizon solvers
 ├── solver_nfxp.R   # NFXP: contraction mapping + MLE
 ├── solver_ccp.R    # CCP/NPL: Hotz-Miller + pseudo-likelihood
+├── solver_bellman.R# Pure Bellman iteration utilities
 ├── state_space.R   # build_state_space(), discretize(), impute_panel()
 ├── transitions.R   # estimate_transitions() → sparse dgCMatrix list
-├── methods.R       # S3: print, summary, coef, logLik, predict, simulate
+├── methods.R       # S3: print, summary, coef, logLik, predict, simulate,
+│                   #     vcov, nobs, residuals, plot, and ddcm_sim methods
+├── domain.R        # value_function(), policy_function(), update()
 ├── utils.R         # Input validation helpers
 └── globals.R       # utils::globalVariables() for data.table CMD check
 ```
@@ -185,7 +213,7 @@ utility specification, NFXP, CCP, finite-horizon estimation, and
 post-estimation comparisons — is available in:
 
 ```r
-vignette("bus-replacement", package = "ddc")
+vignette("bus-replacement", package = "ddcm")
 ```
 
 ---
