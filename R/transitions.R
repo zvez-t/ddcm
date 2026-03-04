@@ -154,7 +154,7 @@ estimate_transitions <- function(dt,
 
   structure(
     P,
-    class         = c("ddc_transition", "ddcm_transitions", "list"),
+    class         = c("ddcm_transition", "ddcm_transitions", "list"),
     n_states      = n_states,
     n_actions     = n_actions,
     action_levels = action_levels
@@ -164,18 +164,18 @@ estimate_transitions <- function(dt,
 
 # ── S3 print method ───────────────────────────────────────────────────────────
 
-#' Print a `ddc_transition` object
+#' Print a `ddcm_transition` object
 #'
-#' @param x   A `"ddc_transition"` object returned by [estimate_transitions()].
+#' @param x   A `"ddcm_transition"` object returned by [estimate_transitions()].
 #' @param ... Ignored.
 #' @return Invisibly returns `x`.
 #' @export
-print.ddc_transition <- function(x, ...) {
+print.ddcm_transition <- function(x, ...) {
   ns <- attr(x, "n_states")
   na <- attr(x, "n_actions")
   al <- attr(x, "action_levels")
   cat(sprintf(
-    "<ddc_transition>  S = %d states,  K = %d action(s): %s\n",
+    "<ddcm_transition>  S = %d states,  K = %d action(s): %s\n",
     ns, na, paste(al, collapse = ", ")
   ))
   for (k in seq_along(x)) {

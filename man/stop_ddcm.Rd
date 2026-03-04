@@ -17,6 +17,6 @@ the message points at the user-facing function, not this helper.}
 \description{
 Wraps `stop()` with a consistent class and call-site suppression so that the
 error message shown to the user starts at the top-level function (e.g.
-`ddc()`) rather than deep inside a helper.
+`ddcm()`) rather than deep inside a helper.
 }
 \keyword{internal}

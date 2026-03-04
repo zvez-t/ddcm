@@ -2,15 +2,15 @@
 % Please edit documentation in R/domain.R
 \name{value_function}
 \alias{value_function}
-\alias{value_function.ddc}
+\alias{value_function.ddcm}
 \title{Extract the value function from a fitted DDC model}
 \usage{
 value_function(object, ...)
 
-\method{value_function}{ddc}(object, which = c("ex_ante", "conditional"), ...)
+\method{value_function}{ddcm}(object, which = c("ex_ante", "conditional"), ...)
 }
 \arguments{
-\item{object}{A `"ddc"` object.}
+\item{object}{A `"ddcm"` object.}
 
 \item{...}{Additional arguments passed to methods.}
 
@@ -21,7 +21,7 @@ which is the value stored directly in `object$V`.
 \eqn{V_k(s) = u_k(s) + \beta \sum_{s'} P_k(s,s')\,V(s')}.}
 }
 \value{
-See [value_function.ddc()].
+See [value_function.ddcm()].
 
 * `which = "ex_ante"` — numeric vector of length S (infinite horizon) or
   S \eqn{\times} T matrix (finite horizon).

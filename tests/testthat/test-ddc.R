@@ -1,27 +1,27 @@
-test_that("ddc_dispatch returns 'nfxp' for small state spaces under auto", {
-  expect_equal(ddc_dispatch(10L, 2L, "auto", 500L), "nfxp")
-  expect_equal(ddc_dispatch(500L, 2L, "auto", 500L), "nfxp")  # boundary: <= threshold
+test_that("ddcm_dispatch returns 'nfxp' for small state spaces under auto", {
+  expect_equal(ddcm_dispatch(10L, 2L, "auto", 500L), "nfxp")
+  expect_equal(ddcm_dispatch(500L, 2L, "auto", 500L), "nfxp")  # boundary: <= threshold
 })
 
-test_that("ddc_dispatch returns 'ccp' for large state spaces under auto", {
-  expect_equal(ddc_dispatch(501L, 2L, "auto", 500L), "ccp")
-  expect_equal(ddc_dispatch(1000L, 3L, "auto", 500L), "ccp")
+test_that("ddcm_dispatch returns 'ccp' for large state spaces under auto", {
+  expect_equal(ddcm_dispatch(501L, 2L, "auto", 500L), "ccp")
+  expect_equal(ddcm_dispatch(1000L, 3L, "auto", 500L), "ccp")
 })
 
-test_that("ddc_dispatch respects explicit algorithm choice", {
-  expect_equal(ddc_dispatch(10L, 2L, "nfxp"), "nfxp")
-  expect_equal(ddc_dispatch(10L, 2L, "ccp"), "ccp")
+test_that("ddcm_dispatch respects explicit algorithm choice", {
+  expect_equal(ddcm_dispatch(10L, 2L, "nfxp"), "nfxp")
+  expect_equal(ddcm_dispatch(10L, 2L, "ccp"), "ccp")
   # explicit choice ignores n_states
-  expect_equal(ddc_dispatch(5000L, 5L, "nfxp"), "nfxp")
-  expect_equal(ddc_dispatch(2L, 2L, "ccp"), "ccp")
+  expect_equal(ddcm_dispatch(5000L, 5L, "nfxp"), "nfxp")
+  expect_equal(ddcm_dispatch(2L, 2L, "ccp"), "ccp")
 })
 
-test_that("ddc_dispatch rejects mpec", {
-  expect_error(ddc_dispatch(10L, 2L, "mpec"), "MPEC")
+test_that("ddcm_dispatch rejects mpec", {
+  expect_error(ddcm_dispatch(10L, 2L, "mpec"), "MPEC")
 })
 
-test_that("ddc_dispatch validates algorithm string", {
-  expect_error(ddc_dispatch(10L, 2L, "bogus"), class = "ddcm_error")
+test_that("ddcm_dispatch validates algorithm string", {
+  expect_error(ddcm_dispatch(10L, 2L, "bogus"), class = "ddcm_error")
 })
 
 # ── Shared fixture ─────────────────────────────────────────────────────────────
@@ -73,33 +73,33 @@ util_fn_bus <- function(theta, S, K) {
   )
 }
 
-# ── parse_ddc_formula ──────────────────────────────────────────────────────────
+# ── parse_ddcm_formula ──────────────────────────────────────────────────────────
 
-test_that("parse_ddc_formula extracts choice, state_vars, time_var", {
+test_that("parse_ddcm_formula extracts choice, state_vars, time_var", {
   dt     <- data.table::data.table(y = 1L, x1 = 1L, x2 = 1L, t = 1L)
-  parsed <- ddc:::parse_ddc_formula(y ~ x1 + x2 | t, dt)
+  parsed <- ddcm:::parse_ddcm_formula(y ~ x1 + x2 | t, dt)
   expect_equal(parsed$choice,     "y")
   expect_equal(parsed$state_vars, c("x1", "x2"))
   expect_equal(parsed$time_var,   "t")
 })
 
-test_that("parse_ddc_formula handles formula without time variable", {
+test_that("parse_ddcm_formula handles formula without time variable", {
   dt     <- data.table::data.table(y = 1L, x1 = 1L)
-  parsed <- ddc:::parse_ddc_formula(y ~ x1, dt)
+  parsed <- ddcm:::parse_ddcm_formula(y ~ x1, dt)
   expect_null(parsed$time_var)
 })
 
-test_that("parse_ddc_formula errors on missing columns", {
+test_that("parse_ddcm_formula errors on missing columns", {
   dt <- data.table::data.table(y = 1L, x1 = 1L)
-  expect_error(ddc:::parse_ddc_formula(y ~ x1 + x_missing | t, dt),
+  expect_error(ddcm:::parse_ddcm_formula(y ~ x1 + x_missing | t, dt),
                class = "ddcm_error")
 })
 
-# ── ddc() end-to-end — NFXP infinite ──────────────────────────────────────────
+# ── ddcm() end-to-end — NFXP infinite ──────────────────────────────────────────
 
-test_that("ddc() runs end-to-end with NFXP and returns a 'ddc' object", {
+test_that("ddcm() runs end-to-end with NFXP and returns a 'ddcm' object", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -109,16 +109,16 @@ test_that("ddc() runs end-to-end with NFXP and returns a 'ddc' object", {
     algorithm  = "nfxp",
     control    = list(eval.max = 200L, iter.max = 150L)
   )
-  expect_s3_class(fit, "ddc")
+  expect_s3_class(fit, "ddcm")
   expect_equal(fit$algorithm, "nfxp")
   expect_identical(fit$horizon, "infinite")
   expect_length(fit$theta, 2L)
   expect_true(is.finite(fit$loglik))
 })
 
-test_that("ddc() runs end-to-end with CCP and returns a 'ddc' object", {
+test_that("ddcm() runs end-to-end with CCP and returns a 'ddcm' object", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -128,15 +128,15 @@ test_that("ddc() runs end-to-end with CCP and returns a 'ddc' object", {
     algorithm  = "ccp",
     control    = list(eval.max = 200L, iter.max = 150L)
   )
-  expect_s3_class(fit, "ddc")
+  expect_s3_class(fit, "ddcm")
   expect_equal(fit$algorithm, "ccp")
   expect_true(is.finite(fit$loglik))
 })
 
-test_that("ddc() auto-dispatch emits a message", {
+test_that("ddcm() auto-dispatch emits a message", {
   dt <- make_bus_fixture()
   expect_message(
-    ddc(
+    ddcm(
       formula    = choice ~ mileage_bin | t,
       data       = dt,
       util_fn    = util_fn_bus,
@@ -149,38 +149,38 @@ test_that("ddc() auto-dispatch emits a message", {
   )
 })
 
-test_that("ddc() errors without a time variable in the formula", {
+test_that("ddcm() errors without a time variable in the formula", {
   dt <- make_bus_fixture()
   expect_error(
-    ddc(choice ~ mileage_bin, data = dt,
+    ddcm(choice ~ mileage_bin, data = dt,
         util_fn = util_fn_bus, theta_init = c(-0.05, -1.0), beta = 0.9),
     class = "ddcm_error"
   )
 })
 
-test_that("ddc() errors on invalid beta", {
+test_that("ddcm() errors on invalid beta", {
   dt <- make_bus_fixture()
   expect_error(
-    ddc(choice ~ mileage_bin | t, data = dt,
+    ddcm(choice ~ mileage_bin | t, data = dt,
         util_fn = util_fn_bus, theta_init = c(-0.05, -1.0), beta = 1.0),
     class = "ddcm_error"
   )
 })
 
-test_that("ddc() errors when util_fn is not a function", {
+test_that("ddcm() errors when util_fn is not a function", {
   dt <- make_bus_fixture()
   expect_error(
-    ddc(choice ~ mileage_bin | t, data = dt,
+    ddcm(choice ~ mileage_bin | t, data = dt,
         util_fn = "not_a_function", theta_init = c(-0.05, -1.0), beta = 0.9),
     class = "ddcm_error"
   )
 })
 
-# ── ddc() finite horizon ───────────────────────────────────────────────────────
+# ── ddcm() finite horizon ───────────────────────────────────────────────────────
 
-test_that("ddc() runs with finite horizon and returns correct structure", {
+test_that("ddcm() runs with finite horizon and returns correct structure", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -190,7 +190,7 @@ test_that("ddc() runs with finite horizon and returns correct structure", {
     horizon    = 10L,
     control    = list(eval.max = 100L, iter.max = 80L)
   )
-  expect_s3_class(fit, "ddc")
+  expect_s3_class(fit, "ddcm")
   expect_equal(fit$algorithm, "nfxp_finite")
   expect_equal(fit$horizon,   10L)
   expect_true(is.matrix(fit$V))
@@ -198,11 +198,11 @@ test_that("ddc() runs with finite horizon and returns correct structure", {
   expect_length(fit$ccp, 10L)
 })
 
-# ── ddc() "ddc" object fields ──────────────────────────────────────────────────
+# ── ddcm() "ddcm" object fields ──────────────────────────────────────────────────
 
-test_that("ddc() object contains expected fields", {
+test_that("ddcm() object contains expected fields", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -223,9 +223,9 @@ test_that("ddc() object contains expected fields", {
 
 # ── summary() ─────────────────────────────────────────────────────────────────
 
-test_that("summary.ddc returns a summary.ddc object with correct fields", {
+test_that("summary.ddcm returns a summary.ddcm object with correct fields", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -236,7 +236,7 @@ test_that("summary.ddc returns a summary.ddc object with correct fields", {
     control    = list(eval.max = 200L, iter.max = 150L)
   )
   s <- summary(fit)
-  expect_s3_class(s, "summary.ddc")
+  expect_s3_class(s, "summary.ddcm")
   expect_true(!is.null(s$coef_tbl))
   expect_equal(nrow(s$coef_tbl), length(fit$theta))
   expect_equal(s$n_obs, fit$n_obs)
@@ -244,9 +244,9 @@ test_that("summary.ddc returns a summary.ddc object with correct fields", {
   expect_true(is.logical(s$converged))
 })
 
-test_that("print.summary.ddc produces output without error", {
+test_that("print.summary.ddcm produces output without error", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -262,9 +262,9 @@ test_that("print.summary.ddc produces output without error", {
 
 # ── coef() / logLik() ─────────────────────────────────────────────────────────
 
-test_that("coef.ddc returns named numeric vector", {
+test_that("coef.ddcm returns named numeric vector", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -280,9 +280,9 @@ test_that("coef.ddc returns named numeric vector", {
   expect_equal(names(theta), c("cost", "RC"))
 })
 
-test_that("logLik.ddc returns a logLik object", {
+test_that("logLik.ddcm returns a logLik object", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -301,9 +301,9 @@ test_that("logLik.ddc returns a logLik object", {
 
 # ── predict() ─────────────────────────────────────────────────────────────────
 
-test_that("predict.ddc returns an n x K probability matrix (in-sample)", {
+test_that("predict.ddcm returns an n x K probability matrix (in-sample)", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -323,9 +323,9 @@ test_that("predict.ddc returns an n x K probability matrix (in-sample)", {
   expect_true(all(probs >= 0 & probs <= 1))
 })
 
-test_that("predict.ddc type='value' returns a numeric vector", {
+test_that("predict.ddcm type='value' returns a numeric vector", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -341,9 +341,9 @@ test_that("predict.ddc type='value' returns a numeric vector", {
   expect_true(all(is.finite(vals)))
 })
 
-test_that("predict.ddc with newdata returns correct dimensions", {
+test_that("predict.ddcm with newdata returns correct dimensions", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -361,9 +361,9 @@ test_that("predict.ddc with newdata returns correct dimensions", {
   expect_true(all(abs(rowSums(probs2) - 1) < 1e-9))
 })
 
-test_that("predict.ddc warns and returns NA for unseen states", {
+test_that("predict.ddcm warns and returns NA for unseen states", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -384,9 +384,9 @@ test_that("predict.ddc warns and returns NA for unseen states", {
 
 # ── simulate() ────────────────────────────────────────────────────────────────
 
-test_that("simulate.ddc returns a data.table with correct structure", {
+test_that("simulate.ddcm returns a data.table with correct structure", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -402,9 +402,9 @@ test_that("simulate.ddc returns a data.table with correct structure", {
   expect_true(all(c("sim_id", "period", "state_id", "action") %in% names(sim)))
 })
 
-test_that("simulate.ddc sim_id and period ranges are correct", {
+test_that("simulate.ddcm sim_id and period ranges are correct", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -420,9 +420,9 @@ test_that("simulate.ddc sim_id and period ranges are correct", {
   expect_true(all(sim$state_id >= 1L & sim$state_id <= fit$state_space$n_states))
 })
 
-test_that("simulate.ddc seed produces reproducible results", {
+test_that("simulate.ddcm seed produces reproducible results", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -438,9 +438,9 @@ test_that("simulate.ddc seed produces reproducible results", {
   expect_equal(s1$action,   s2$action)
 })
 
-test_that("simulate.ddc errors on wrong start_state length", {
+test_that("simulate.ddcm errors on wrong start_state length", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -456,9 +456,9 @@ test_that("simulate.ddc errors on wrong start_state length", {
   )
 })
 
-test_that("simulate.ddc finite-horizon caps n_periods at horizon", {
+test_that("simulate.ddcm finite-horizon caps n_periods at horizon", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -472,18 +472,18 @@ test_that("simulate.ddc finite-horizon caps n_periods at horizon", {
   sim <- simulate(fit, nsim = 3L, n_periods = 20L, seed = 7L)
   expect_equal(max(sim$period), 5L)
 })
-# ── ddc_space class ───────────────────────────────────────────────────────────
+# ── ddcm_space class ───────────────────────────────────────────────────────────
 
-test_that("build_state_space returns a ddc_space object", {
+test_that("build_state_space returns a ddcm_space object", {
   dt <- data.table::data.table(x = c(1L, 1L, 2L, 2L), y = c(1L, 2L, 1L, 2L))
   ss <- build_state_space(dt, state_vars = c("x", "y"))
-  expect_s3_class(ss, "ddc_space")
-  expect_output(print(ss), "ddc_space")
+  expect_s3_class(ss, "ddcm_space")
+  expect_output(print(ss), "ddcm_space")
 })
 
-test_that("ddc() state_space is a ddc_space object", {
+test_that("ddcm() state_space is a ddcm_space object", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -493,12 +493,12 @@ test_that("ddc() state_space is a ddc_space object", {
     algorithm  = "nfxp",
     control    = list(eval.max = 200L, iter.max = 150L)
   )
-  expect_s3_class(fit$state_space, "ddc_space")
+  expect_s3_class(fit$state_space, "ddcm_space")
 })
 
-# ── ddc_transition class ──────────────────────────────────────────────────────
+# ── ddcm_transition class ──────────────────────────────────────────────────────
 
-test_that("estimate_transitions returns a ddc_transition object", {
+test_that("estimate_transitions returns a ddcm_transition object", {
   dt <- data.table::data.table(
     id       = rep(1:5, each = 4L),
     t        = rep(1:4, 5L),
@@ -507,14 +507,14 @@ test_that("estimate_transitions returns a ddc_transition object", {
   )
   P <- estimate_transitions(dt, action_var = "action",
                             id_var = "id", time_var = "t")
-  expect_s3_class(P, "ddc_transition")
+  expect_s3_class(P, "ddcm_transition")
   expect_s3_class(P, "ddcm_transitions")   # backward compat
-  expect_output(print(P), "ddc_transition")
+  expect_output(print(P), "ddcm_transition")
 })
 
-test_that("ddc() P field inherits ddc_transition", {
+test_that("ddcm() P field inherits ddcm_transition", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -524,15 +524,15 @@ test_that("ddc() P field inherits ddc_transition", {
     algorithm  = "nfxp",
     control    = list(eval.max = 200L, iter.max = 150L)
   )
-  expect_s3_class(fit$P, "ddc_transition")
+  expect_s3_class(fit$P, "ddcm_transition")
   expect_s3_class(fit$P, "ddcm_transitions")   # backward compat
 })
 
-# ── simulate() returns ddc_sim ────────────────────────────────────────────────
+# ── simulate() returns ddcm_sim ────────────────────────────────────────────────
 
-test_that("simulate.ddc returns a ddc_sim object", {
+test_that("simulate.ddcm returns a ddcm_sim object", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -543,17 +543,17 @@ test_that("simulate.ddc returns a ddc_sim object", {
     control    = list(eval.max = 200L, iter.max = 150L)
   )
   sim <- simulate(fit, nsim = 5L, n_periods = 3L, seed = 1L)
-  expect_s3_class(sim, "ddc_sim")
+  expect_s3_class(sim, "ddcm_sim")
   expect_s3_class(sim, "data.table")   # still usable as data.table
   expect_equal(attr(sim, "n_agents"),  5L)
   expect_equal(attr(sim, "n_periods"), 3L)
 })
 
-# ── ddc_sim methods ───────────────────────────────────────────────────────────
+# ── ddcm_sim methods ───────────────────────────────────────────────────────────
 
-test_that("print.ddc_sim produces output mentioning ddc_sim", {
+test_that("print.ddcm_sim produces output mentioning ddcm_sim", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -564,12 +564,12 @@ test_that("print.ddc_sim produces output mentioning ddc_sim", {
     control    = list(eval.max = 200L, iter.max = 150L)
   )
   sim <- simulate(fit, nsim = 5L, n_periods = 3L)
-  expect_output(print(sim), "ddc_sim")
+  expect_output(print(sim), "ddcm_sim")
 })
 
-test_that("summary.ddc_sim produces output with Action frequencies", {
+test_that("summary.ddcm_sim produces output with Action frequencies", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -585,9 +585,9 @@ test_that("summary.ddc_sim produces output with Action frequencies", {
 
 # ── nobs() ────────────────────────────────────────────────────────────────────
 
-test_that("nobs.ddc returns n_obs integer", {
+test_that("nobs.ddcm returns n_obs integer", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -602,9 +602,9 @@ test_that("nobs.ddc returns n_obs integer", {
 
 # ── residuals() ───────────────────────────────────────────────────────────────
 
-test_that("residuals.ddc returns n x K matrix for type='response'", {
+test_that("residuals.ddcm returns n x K matrix for type='response'", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -622,9 +622,9 @@ test_that("residuals.ddc returns n x K matrix for type='response'", {
   expect_true(all(r >= -1.0 & r <= 1.0))
 })
 
-test_that("residuals.ddc type='pearson' returns standardised values", {
+test_that("residuals.ddcm type='pearson' returns standardised values", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -641,9 +641,9 @@ test_that("residuals.ddc type='pearson' returns standardised values", {
 
 # ── vcov() ────────────────────────────────────────────────────────────────────
 
-test_that("vcov.ddc returns a p x p named symmetric matrix", {
+test_that("vcov.ddcm returns a p x p named symmetric matrix", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -662,9 +662,9 @@ test_that("vcov.ddc returns a p x p named symmetric matrix", {
   expect_equal(vc[1L, 2L], vc[2L, 1L])
 })
 
-test_that("vcov.ddc diagonal entries are positive for well-identified model", {
+test_that("vcov.ddcm diagonal entries are positive for well-identified model", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -680,9 +680,9 @@ test_that("vcov.ddc diagonal entries are positive for well-identified model", {
 
 # ── summary() SE / AIC / BIC ─────────────────────────────────────────────────
 
-test_that("summary.ddc with vcov. = FALSE returns summary without SE", {
+test_that("summary.ddcm with vcov. = FALSE returns summary without SE", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -699,9 +699,9 @@ test_that("summary.ddc with vcov. = FALSE returns summary without SE", {
   expect_true(s$bic > s$aic)   # p > 0, n > e^2
 })
 
-test_that("summary.ddc AIC and BIC have correct formulae", {
+test_that("summary.ddcm AIC and BIC have correct formulae", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -719,9 +719,9 @@ test_that("summary.ddc AIC and BIC have correct formulae", {
 
 # ── plot() ────────────────────────────────────────────────────────────────────
 
-test_that("plot.ddc type=value runs silently", {
+test_that("plot.ddcm type=value runs silently", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -734,9 +734,9 @@ test_that("plot.ddc type=value runs silently", {
   expect_silent(plot(fit, type = "value"))
 })
 
-test_that("plot.ddc type=policy runs silently", {
+test_that("plot.ddcm type=policy runs silently", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -749,9 +749,9 @@ test_that("plot.ddc type=policy runs silently", {
   expect_silent(plot(fit, type = "policy"))
 })
 
-test_that("plot.ddc type=transitions runs silently", {
+test_that("plot.ddcm type=transitions runs silently", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -768,7 +768,7 @@ test_that("plot.ddc type=transitions runs silently", {
 
 test_that("value_function ex_ante returns the V vector (infinite horizon)", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -786,7 +786,7 @@ test_that("value_function ex_ante returns the V vector (infinite horizon)", {
 
 test_that("value_function conditional returns an S x K matrix", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -805,7 +805,7 @@ test_that("value_function conditional returns an S x K matrix", {
 
 test_that("value_function conditional finite returns a list of T matrices", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -825,7 +825,7 @@ test_that("value_function conditional finite returns a list of T matrices", {
 
 test_that("policy_function stochastic returns CCP matrix (infinite)", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -844,7 +844,7 @@ test_that("policy_function stochastic returns CCP matrix (infinite)", {
 
 test_that("policy_function deterministic returns action-label character vector", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -863,9 +863,9 @@ test_that("policy_function deterministic returns action-label character vector",
 
 # ── update() ──────────────────────────────────────────────────────────────────
 
-test_that("update.ddc re-estimates with a new algorithm", {
+test_that("update.ddcm re-estimates with a new algorithm", {
   dt <- make_bus_fixture()
-  fit_nfxp <- ddc(
+  fit_nfxp <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -876,14 +876,14 @@ test_that("update.ddc re-estimates with a new algorithm", {
     control    = list(eval.max = 200L, iter.max = 150L)
   )
   fit_ccp <- update(fit_nfxp, algorithm = "ccp")
-  expect_s3_class(fit_ccp, "ddc")
+  expect_s3_class(fit_ccp, "ddcm")
   expect_equal(fit_ccp$algorithm, "ccp")
   expect_true(is.finite(fit_ccp$loglik))
 })
 
-test_that("update.ddc evaluate=FALSE returns an unevaluated call", {
+test_that("update.ddcm evaluate=FALSE returns an unevaluated call", {
   dt <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -900,9 +900,9 @@ test_that("update.ddc evaluate=FALSE returns an unevaluated call", {
 
 # ── time_ids stored in finite-horizon models ──────────────────────────────────
 
-test_that("finite-horizon ddc object stores time_ids", {
+test_that("finite-horizon ddcm object stores time_ids", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,
@@ -917,9 +917,9 @@ test_that("finite-horizon ddc object stores time_ids", {
   expect_true(all(fit$time_ids >= 1L & fit$time_ids <= 5L))
 })
 
-test_that("infinite-horizon ddc object has NULL time_ids", {
+test_that("infinite-horizon ddcm object has NULL time_ids", {
   dt  <- make_bus_fixture()
-  fit <- ddc(
+  fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
     util_fn    = util_fn_bus,

@@ -171,22 +171,22 @@ build_state_space <- function(dt, state_vars, min_obs = 0L) {
       data     = dt,
       n_states = nrow(states)
     ),
-    class = "ddc_space"
+    class = "ddcm_space"
   )
 }
 
 
-# ── ddc_space S3 method ───────────────────────────────────────────────────────
+# ── ddcm_space S3 method ───────────────────────────────────────────────────────
 
 #' Print a discretised state space
 #'
-#' @param x   A `"ddc_space"` object returned by [build_state_space()].
+#' @param x   A `"ddcm_space"` object returned by [build_state_space()].
 #' @param ... Ignored.
 #' @return Invisibly returns `x`.
 #' @export
-print.ddc_space <- function(x, ...) {
+print.ddcm_space <- function(x, ...) {
   sv <- setdiff(names(x$states), c("n_obs", "state_id"))
-  cat(sprintf("<ddc_space>  %d state(s)  |  variables: %s\n",
+  cat(sprintf("<ddcm_space>  %d state(s)  |  variables: %s\n",
               x$n_states, paste(sv, collapse = ", ")))
   cat(sprintf("  Obs per state: min = %d,  max = %d\n",
               min(x$states$n_obs), max(x$states$n_obs)))

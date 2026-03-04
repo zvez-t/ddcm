@@ -1,6 +1,6 @@
 # Smart algorithm selection and solver dispatching.
 # These internal functions measure the state space dimensions and route
-# execution to either NFXP or CCP.  They are called by ddc() and should not
+# execution to either NFXP or CCP.  They are called by ddcm() and should not
 # be invoked directly by users.
 
 
@@ -19,7 +19,7 @@
 #'
 #' @return Character scalar, either `"nfxp"` or `"ccp"`.
 #' @keywords internal
-ddc_dispatch <- function(n_states, n_actions, algorithm,
+ddcm_dispatch <- function(n_states, n_actions, algorithm,
                           ccp_threshold = 500L) {
   algorithm <- check_algorithm(algorithm)
 
@@ -39,7 +39,7 @@ ddc_dispatch <- function(n_states, n_actions, algorithm,
 #' Route to the appropriate infinite-horizon solver
 #'
 #' Wraps [nfxp_solve()] and [ccp_solve()] behind a common interface so that
-#' [ddc()] only needs to know which algorithm to use.
+#' [ddcm()] only needs to know which algorithm to use.
 #'
 #' @param dt           data.table with state_var and action_var columns.
 #' @param P            ddcm_transitions object.
@@ -57,7 +57,7 @@ ddc_dispatch <- function(n_states, n_actions, algorithm,
 #'
 #' @return A `ddcm_nfxp` or `ddcm_ccp` object.
 #' @keywords internal
-ddc_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
+ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 algorithm, state_var, action_var,
                                 npl_iter, lower, upper, control,
                                 bellman_tol, bellman_iter) {
@@ -126,7 +126,7 @@ ddc_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
 #'     \item{`converged`}{Logical convergence flag.}
 #'   }
 #' @keywords internal
-ddc_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
+ddcm_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
                               state_var, action_var, time_var,
                               lower, upper, control) {
   S             <- attr(P, "n_states")

@@ -1,6 +1,6 @@
 # Domain-specific DDC methods.
 #
-# These methods extend the "ddc" class with econometric functionality beyond
+# These methods extend the "ddcm" class with econometric functionality beyond
 # standard R generics: extracting the value function and policy rule from a
 # fitted model, and re-estimating the model with modified settings.
 
@@ -13,10 +13,10 @@
 #' (conditional) value functions \eqn{V_k(s)} stored in or derived from the
 #' fitted model.
 #'
-#' @param object A `"ddc"` object.
+#' @param object A `"ddcm"` object.
 #' @param ...    Additional arguments passed to methods.
 #'
-#' @return See [value_function.ddc()].
+#' @return See [value_function.ddcm()].
 #' @export
 value_function <- function(object, ...) UseMethod("value_function")
 
@@ -36,7 +36,7 @@ value_function <- function(object, ...) UseMethod("value_function")
 #'   horizon).
 #'
 #' @export
-value_function.ddc <- function(object,
+value_function.ddcm <- function(object,
                                 which = c("ex_ante", "conditional"), ...) {
   which       <- match.arg(which)
   is_infinite <- identical(object$horizon, "infinite")
@@ -76,10 +76,10 @@ value_function.ddc <- function(object,
 #' Returns either the full stochastic policy (conditional choice probabilities)
 #' or the deterministic argmax policy for all states.
 #'
-#' @param object A `"ddc"` object.
+#' @param object A `"ddcm"` object.
 #' @param ...    Additional arguments passed to methods.
 #'
-#' @return See [policy_function.ddc()].
+#' @return See [policy_function.ddcm()].
 #' @export
 policy_function <- function(object, ...) UseMethod("policy_function")
 
@@ -97,7 +97,7 @@ policy_function <- function(object, ...) UseMethod("policy_function")
 #' * `type = "deterministic"`: Named character vector or list of T vectors.
 #'
 #' @export
-policy_function.ddc <- function(object,
+policy_function.ddcm <- function(object,
                                  type = c("stochastic", "deterministic"), ...) {
   type        <- match.arg(type)
   is_infinite <- identical(object$horizon, "infinite")
@@ -124,7 +124,7 @@ policy_function.ddc <- function(object,
 
 #' Re-estimate a DDC model with modified arguments
 #'
-#' Re-evaluates the original `ddc()` call with any supplied arguments
+#' Re-evaluates the original `ddcm()` call with any supplied arguments
 #' substituted. Requires that the data object named in the original call is
 #' still available in the calling environment (standard R behaviour, identical
 #' to [update.lm()]).
@@ -132,20 +132,20 @@ policy_function.ddc <- function(object,
 #' By default, the current estimates are used as starting values
 #' (`theta_init`) so the optimiser warm-starts from a good point.
 #'
-#' @param object   A `"ddc"` object.
-#' @param ...      Named arguments to override in the original `ddc()` call.
+#' @param object   A `"ddcm"` object.
+#' @param ...      Named arguments to override in the original `ddcm()` call.
 #'   Common uses: `algorithm`, `beta`, `horizon`, `npl_iter`, `breaks`,
 #'   `control`.
 #' @param evaluate Logical. If `TRUE` (default) the updated call is evaluated
-#'   and the new `"ddc"` object returned. If `FALSE`, the updated (unevaluated)
+#'   and the new `"ddcm"` object returned. If `FALSE`, the updated (unevaluated)
 #'   [call] is returned invisibly.
 #'
-#' @return A new `"ddc"` object, or an unevaluated `call` if
+#' @return A new `"ddcm"` object, or an unevaluated `call` if
 #'   `evaluate = FALSE`.
 #'
 #' @examples
 #' \dontrun{
-#' fit_nfxp <- ddc(choice ~ mileage_bin | t, data = dt, ...)
+#' fit_nfxp <- ddcm(choice ~ mileage_bin | t, data = dt, ...)
 #' # Switch algorithm without rebuilding state space data
 #' fit_ccp  <- update(fit_nfxp, algorithm = "ccp")
 #' # Change discount factor
@@ -154,7 +154,7 @@ policy_function.ddc <- function(object,
 #'
 #' @importFrom stats update
 #' @export
-update.ddc <- function(object, ..., evaluate = TRUE) {
+update.ddcm <- function(object, ..., evaluate = TRUE) {
   cl   <- object$call
   dots <- list(...)
   dots$evaluate <- NULL          # strip meta-argument from substitution list

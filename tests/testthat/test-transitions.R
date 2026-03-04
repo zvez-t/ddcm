@@ -136,7 +136,7 @@ test_that("time gaps are excluded from transition counts", {
 test_that("print.ddcm_transitions() produces output without error", {
   P <- estimate_transitions(make_panel(), action_var = "action",
                             id_var = "id", time_var = "t", n_states = 3L)
-  expect_output(print(P), regexp = "ddc_transition")  # primary class
+  expect_output(print(P), regexp = "ddcm_transition")  # primary class
   expect_output(print(P), regexp = "S = 3")
   expect_output(print(P), regexp = "K = 2")
 })

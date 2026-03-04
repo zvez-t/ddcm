@@ -1,4 +1,4 @@
-Package: ddc
+Package: ddcm
 Type: Package
 Title: Solvers for Dynamic Discrete Choice Models
 Version: 0.1.0

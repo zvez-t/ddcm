@@ -74,7 +74,7 @@ where $\varepsilon_t(a) \sim$ Type I Extreme Value (logit errors).
 # Data Preparation
 
 ```{r load}
-library(ddc)
+library(ddcm)
 library(data.table)
 
 data(bus_raw)
@@ -115,7 +115,7 @@ dt[, t_diff := NULL]
 
 Mileage is continuous; the DDC model requires a finite state space. We cut the
 odometer into **`n_bins = 10` quantile-based bins** so each bin contains roughly
-the same number of observations. The `breaks` argument in `ddc()` accepts
+the same number of observations. The `breaks` argument in `ddcm()` accepts
 either an integer (number of quantile bins) or an explicit numeric vector of
 cut-points.
 
@@ -130,7 +130,7 @@ print(round(qs / 1e3, 1))
 
 ## Defining the Choice Variable
 
-The raw `replace` column is 0/1.  We recode it as a factor so that `ddc()`
+The raw `replace` column is 0/1.  We recode it as a factor so that `ddcm()`
 uses meaningful action labels throughout.
 
 ```{r recode-choice}
@@ -185,7 +185,7 @@ NFXP (Rust 1987) embeds a full Bellman VFI **inside** every likelihood
 evaluation. It is exact but expensive for large state spaces.
 
 ```{r nfxp-fit, message=TRUE}
-fit_nfxp <- ddc(
+fit_nfxp <- ddcm(
   formula    = choice ~ miles | t,
   data       = dt,
   util_fn    = util_bus,
@@ -222,14 +222,14 @@ iterations to refine the initial CCP estimates.
 
 > **Note on convergence.** The CCP pseudo-likelihood is evaluated on a
 > fixed CCP matrix rather than the full Bellman solution, so its curvature
-> depends heavily on parameter scale. `ddc()` automatically sets
+> depends heavily on parameter scale. `ddcm()` automatically sets
 > `nlminb`'s `scale` argument to `|theta_init|`, which is critical for
 > well-conditioned convergence when the two cost parameters differ in
 > magnitude (here `cost` acts on bin indices 1–10 while `RC` is a one-time
 > fixed cost).
 
 ```{r ccp-fit, message=TRUE}
-fit_ccp <- ddc(
+fit_ccp <- ddcm(
   formula    = choice ~ miles | t,
   data       = dt,
   util_fn    = util_bus,
@@ -269,12 +269,12 @@ lower computational cost for large state spaces.
 
 # Auto-Dispatch
 
-When `algorithm = "auto"` (the default), `ddc()` inspects the number of states
+When `algorithm = "auto"` (the default), `ddcm()` inspects the number of states
 and automatically routes to NFXP (≤ 500 states) or CCP (> 500 states). A
 message announces which estimator was selected.
 
 ```{r auto-fit, message=TRUE}
-fit_auto <- ddc(
+fit_auto <- ddcm(
   formula    = choice ~ miles | t,
   data       = dt,
   util_fn    = util_bus,
@@ -303,7 +303,7 @@ solved recursively. The utility function and CCPs now vary with $t$.
 We set $T = 50$ months — the approximate median observation window in the data.
 
 ```{r finite-fit}
-fit_fin <- ddc(
+fit_fin <- ddcm(
   formula    = choice ~ miles | t,
   data       = dt,
   util_fn    = util_bus,
@@ -357,7 +357,7 @@ You can also score **new observations** that were not in the training data:
 
 ```{r predict-newdata}
 # Predict at three hypothetical odometer readings.
-# ddc() stored the exact training quantile cut-points, so new data are
+# ddcm() stored the exact training quantile cut-points, so new data are
 # binned onto the same 10 mileage states used during fitting.
 new_obs <- data.table::data.table(miles = c(5000, 120000, 300000))
 p_new   <- predict(fit_nfxp, newdata = new_obs, type = "prob")
@@ -612,7 +612,7 @@ print(pol_d)
 
 ## `update()` — Re-Estimate with Changed Settings
 
-`update()` re-runs `ddc()` with any subset of arguments changed, warm-starting
+`update()` re-runs `ddcm()` with any subset of arguments changed, warm-starting
 from the current estimates.
 
 ```{r update-fit}

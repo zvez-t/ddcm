@@ -1,4 +1,4 @@
 library(testthat)
-library(ddc)
+library(ddcm)
 
-test_check("ddc")
+test_check("ddcm")

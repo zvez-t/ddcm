@@ -2,15 +2,15 @@
 % Please edit documentation in R/domain.R
 \name{policy_function}
 \alias{policy_function}
-\alias{policy_function.ddc}
+\alias{policy_function.ddcm}
 \title{Extract the policy function from a fitted DDC model}
 \usage{
 policy_function(object, ...)
 
-\method{policy_function}{ddc}(object, type = c("stochastic", "deterministic"), ...)
+\method{policy_function}{ddcm}(object, type = c("stochastic", "deterministic"), ...)
 }
 \arguments{
-\item{object}{A `"ddc"` object.}
+\item{object}{A `"ddcm"` object.}
 
 \item{...}{Additional arguments passed to methods.}
 
@@ -22,7 +22,7 @@ policy_function(object, ...)
   such vectors for finite horizon).}
 }
 \value{
-See [policy_function.ddc()].
+See [policy_function.ddcm()].
 
 * `type = "stochastic"`: S \eqn{\times} K matrix or list of T matrices.
 * `type = "deterministic"`: Named character vector or list of T vectors.

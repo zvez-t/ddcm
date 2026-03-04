@@ -36,20 +36,20 @@ make_util2 <- function() matrix(c(0, 0, -1, -1), nrow = 2L, ncol = 2L)
 test_that("emax_logsum() satisfies the logit Emax identity on a known case", {
   # v = [0, 0]: emax = log(2) + gamma
   v <- matrix(c(0, 0, 0, 0), nrow = 2L)
-  em <- ddc:::emax_logsum(v)
+  em <- ddcm:::emax_logsum(v)
   expected <- log(2) + 0.5772156649015329
   expect_equal(em, c(expected, expected), tolerance = 1e-12)
 })
 
 test_that("emax_logsum() is strictly greater than the column-wise max", {
   v  <- matrix(c(1, 3, 2, 4), nrow = 2L)
-  em <- ddc:::emax_logsum(v)
+  em <- ddcm:::emax_logsum(v)
   expect_true(all(em > apply(v, 1L, max)))
 })
 
 test_that("emax_logsum() is numerically stable for large v differences", {
   v  <- matrix(c(0, 0, 1000, 1000), nrow = 2L)
-  em <- ddc:::emax_logsum(v)
+  em <- ddcm:::emax_logsum(v)
   expect_false(any(is.infinite(em)))
   expect_false(anyNA(em))
 })
@@ -59,7 +59,7 @@ test_that("emax_logsum() is numerically stable for large v differences", {
 test_that("compute_ev() gives correct EV for identity-transition matrices", {
   P <- make_P2()
   V <- c(10.0, 20.0)
-  EV <- ddc:::compute_ev(P, V)
+  EV <- ddcm:::compute_ev(P, V)
   # P[[0]] = identity  → EV[s,0] = V[s]
   expect_equal(EV[1, 1], 10.0)
   expect_equal(EV[2, 1], 20.0)
@@ -71,7 +71,7 @@ test_that("compute_ev() gives correct EV for identity-transition matrices", {
 test_that("compute_ev() returns an S x K matrix", {
   P  <- make_P2()
   V  <- c(1.0, 2.0)
-  EV <- ddc:::compute_ev(P, V)
+  EV <- ddcm:::compute_ev(P, V)
   expect_true(is.matrix(EV))
   expect_equal(dim(EV), c(2L, 2L))
 })
@@ -175,7 +175,7 @@ test_that("bellman_finite() with T=1 equals a single Bellman application", {
   out  <- bellman_finite(make_util2(), make_P2(), beta = 0.9, T = 1L)
   util <- make_util2()
   # EV at terminal = 0, so v = util + 0
-  expected_V1 <- ddc:::emax_logsum(util)
+  expected_V1 <- ddcm:::emax_logsum(util)
   expect_equal(out$V[, 1L], expected_V1, tolerance = 1e-12)
 })
 

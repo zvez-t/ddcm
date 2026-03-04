@@ -8,7 +8,7 @@ knitr::opts_chunk$set(
 )
 
 ## ----load---------------------------------------------------------------------
-library(ddc)
+library(ddcm)
 library(data.table)
 
 data(bus_raw)
@@ -66,7 +66,7 @@ lower_bounds <- c(-Inf, -Inf)
 upper_bounds <- c(0,    0)    # both costs must be non-positive
 
 ## ----nfxp-fit, message=TRUE---------------------------------------------------
-fit_nfxp <- ddc(
+fit_nfxp <- ddcm(
   formula    = choice ~ miles | t,
   data       = dt,
   util_fn    = util_bus,
@@ -88,7 +88,7 @@ coef(fit_nfxp)
 logLik(fit_nfxp)
 
 ## ----ccp-fit, message=TRUE----------------------------------------------------
-fit_ccp <- ddc(
+fit_ccp <- ddcm(
   formula    = choice ~ miles | t,
   data       = dt,
   util_fn    = util_bus,
@@ -116,7 +116,7 @@ tbl <- cbind(tbl, logLik = c(as.numeric(logLik(fit_nfxp)),
 print(round(tbl, 4))
 
 ## ----auto-fit, message=TRUE---------------------------------------------------
-fit_auto <- ddc(
+fit_auto <- ddcm(
   formula    = choice ~ miles | t,
   data       = dt,
   util_fn    = util_bus,
@@ -133,7 +133,7 @@ cat("Algorithm selected:", fit_auto$algorithm, "\n")
 cat("State space size  :", fit_auto$state_space$n_states, "\n")
 
 ## ----finite-fit---------------------------------------------------------------
-fit_fin <- ddc(
+fit_fin <- ddcm(
   formula    = choice ~ miles | t,
   data       = dt,
   util_fn    = util_bus,

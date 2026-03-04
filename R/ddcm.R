@@ -1,6 +1,6 @@
 # Main user-facing entry point for DDC estimation.
-# ddc() parses a formula, builds the state space and transition matrix,
-# dispatches to the appropriate solver, and returns a unified "ddc" S3 object.
+# ddcm() parses a formula, builds the state space and transition matrix,
+# dispatches to the appropriate solver, and returns a unified "ddcm" S3 object.
 
 
 # ── Formula parser ─────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@
 #' @return The same named list returned by [check_formula()]:
 #'   `list(choice, state_vars, time_var)`.
 #' @keywords internal
-parse_ddc_formula <- function(formula, data) {
+parse_ddcm_formula <- function(formula, data) {
   parsed   <- check_formula(formula)
   all_vars <- c(parsed$choice, parsed$state_vars)
   if (!is.null(parsed$time_var)) all_vars <- c(all_vars, parsed$time_var)
@@ -40,7 +40,7 @@ parse_ddc_formula <- function(formula, data) {
 #' High-level entry point that parses a formula, optionally discretises
 #' continuous state variables, builds the state space, estimates the transition
 #' matrix, selects an algorithm (NFXP or CCP), solves the model, and returns a
-#' fitted `"ddc"` object ready for `summary()`, `predict()`, and `simulate()`.
+#' fitted `"ddcm"` object ready for `summary()`, `predict()`, and `simulate()`.
 #'
 #' @param formula A formula of the form
 #'   `choice ~ sv1 + sv2 | time_var`. \cr
@@ -83,9 +83,9 @@ parse_ddc_formula <- function(formula, data) {
 #' @param bellman_iter Positive integer. Maximum Bellman VFI iterations (NFXP
 #'   only).  Default `10000L`.
 #'
-#' @return A fitted `"ddc"` object.  Use [summary()][summary.ddc],
-#'   [predict()][predict.ddc], [simulate()][simulate.ddc],
-#'   [coef()][coef.ddc], and [logLik()][logLik.ddc] for post-estimation
+#' @return A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],
+#'   [predict()][predict.ddcm], [simulate()][simulate.ddcm],
+#'   [coef()][coef.ddcm], and [logLik()][logLik.ddcm] for post-estimation
 #'   analysis.
 #'
 #' @seealso [nfxp_solve()], [ccp_solve()], [build_state_space()],
@@ -101,7 +101,7 @@ parse_ddc_formula <- function(formula, data) {
 #'     theta[1] * 1 + theta[2]     # replace: reset + replacement cost
 #'   )
 #' }
-#' fit <- ddc(
+#' fit <- ddcm(
 #'   formula    = choice ~ mileage_bin | t,
 #'   data       = bus_data,
 #'   util_fn    = util_fn,
@@ -114,7 +114,7 @@ parse_ddc_formula <- function(formula, data) {
 #' }
 #'
 #' @export
-ddc <- function(formula,
+ddcm <- function(formula,
                 data,
                 util_fn,
                 theta_init,
@@ -136,7 +136,7 @@ ddc <- function(formula,
 
   # ── Input validation ────────────────────────────────────────────────────────
   dt          <- check_data(data, required = character(0L))
-  parsed      <- parse_ddc_formula(formula, dt)
+  parsed      <- parse_ddcm_formula(formula, dt)
   beta        <- check_discount(beta)
   horizon_val <- check_horizon(horizon)
   check_algorithm(algorithm)
@@ -223,18 +223,18 @@ ddc <- function(formula,
   action_levels <- attr(P, "action_levels")
 
   # ── Algorithm dispatch ───────────────────────────────────────────────────────
-  algorithm_used <- ddc_dispatch(n_states, n_actions, algorithm, ccp_threshold)
+  algorithm_used <- ddcm_dispatch(n_states, n_actions, algorithm, ccp_threshold)
 
   if (algorithm == "auto") {
     message(sprintf(
-      "[ddc] %d states \u00d7 %d actions \u2014 selected %s estimator.",
+      "[ddcm] %d states \u00d7 %d actions \u2014 selected %s estimator.",
       n_states, n_actions, toupper(algorithm_used)
     ))
   }
 
   # ── Solve ────────────────────────────────────────────────────────────────────
   if (identical(horizon_val, "infinite")) {
-    fit <- ddc_solve_infinite(
+    fit <- ddcm_solve_infinite(
       dt           = dt,
       P            = P,
       util_fn      = util_fn,
@@ -252,7 +252,7 @@ ddc <- function(formula,
     )
   } else {
     # Finite horizon: backward induction inner loop
-    fit <- ddc_solve_finite(
+    fit <- ddcm_solve_finite(
       dt         = dt,
       P          = P,
       util_fn    = util_fn,
@@ -278,8 +278,8 @@ ddc <- function(formula,
     NULL
   }
 
-  # ── Assemble "ddc" object ────────────────────────────────────────────────────
-  new_ddc(
+  # ── Assemble "ddcm" object ────────────────────────────────────────────────────
+  new_ddcm(
     call           = cl,
     formula        = formula,
     formula_parsed = parsed,
@@ -309,12 +309,12 @@ ddc <- function(formula,
 
 # ── S3 constructor ─────────────────────────────────────────────────────────────
 
-#' Construct a \code{"ddc"} S3 object
+#' Construct a \code{"ddcm"} S3 object
 #'
-#' Low-level constructor.  Prefer [ddc()] for interactive use.
+#' Low-level constructor.  Prefer [ddcm()] for interactive use.
 #'
 #' @param call,formula,formula_parsed,beta,algorithm,horizon
-#'   Metadata fields — see [ddc()] for descriptions.
+#'   Metadata fields — see [ddcm()] for descriptions.
 #' @param theta,loglik,converged Estimation results.
 #' @param V Value function (`numeric` vector for infinite horizon, `S x T`
 #'   matrix for finite horizon).
@@ -322,7 +322,7 @@ ddc <- function(formula,
 #'   horizon, list of T `S x K` matrices for finite horizon).
 #' @param P A `ddcm_transitions` object.
 #' @param state_space List returned by [build_state_space()].
-#' @param breaks The `breaks` argument that was passed to [ddc()].
+#' @param breaks The `breaks` argument that was passed to [ddcm()].
 #' @param n_obs Integer. Number of observations in the estimation data.
 #' @param state_ids,action_ids Integer vectors of in-sample state and action
 #'   indices.
@@ -330,9 +330,9 @@ ddc <- function(formula,
 #' @param inner The raw solver output (`ddcm_nfxp`, `ddcm_ccp`, or a plain
 #'   list for finite-horizon).
 #'
-#' @return An object of class `"ddc"`.
+#' @return An object of class `"ddcm"`.
 #' @keywords internal
-new_ddc <- function(call, formula, formula_parsed, beta, algorithm, horizon,
+new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
                      theta, loglik, converged, V, ccp, P, state_space,
                      breaks, n_obs, state_ids, action_ids, util_fn, inner,
                      time_ids = NULL) {
@@ -359,6 +359,6 @@ new_ddc <- function(call, formula, formula_parsed, beta, algorithm, horizon,
       inner          = inner,
       time_ids       = time_ids
     ),
-    class = "ddc"
+    class = "ddcm"
   )
 }
