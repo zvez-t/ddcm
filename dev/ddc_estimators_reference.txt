@@ -1,0 +1,187 @@
+Dynamic Discrete Choice (DDC): Inner-Loop Solvers and Outer-Loop Estimators
+
+This file summarizes the main inner-loop solution methods and outer-loop estimation methods used in dynamic discrete choice models, with representative references.
+
+==================================================
+INNER LOOP: SOLVING OR BYPASSING THE DYNAMIC PROGRAM
+==================================================
+
+1. Nested Fixed Point inner solve: Value Function Iteration (VFI)
+Given structural parameters, iterate on the Bellman operator until the value function converges. This is the canonical Rust setup.
+Reference: Rust (1987).
+
+2. Choice-specific value iteration / Expected value iteration (EV iteration)
+Instead of iterating on the full value function, iterate on choice-specific or expected value objects, which is especially convenient under type I extreme value errors. This is part of the Rust tradition and remains the default implementation in many applications.
+Reference: Rust (1987).
+
+3. Policy function iteration and Howard improvement
+Alternate between evaluating a fixed policy and improving it, often much faster than plain VFI. These are numerical accelerators for the same Bellman fixed point rather than distinct estimators.
+Reference: Rust (1987) and later computational treatments.
+
+4. Finite-horizon backward recursion
+In finite-horizon models, the inner loop is solved by stepping backward from the terminal period instead of iterating to a stationary fixed point.
+Reference: Arcidiacono and Miller (2011).
+
+5. Linear-system policy evaluation
+Once a policy is fixed, continuation values can often be recovered by solving a linear system implied by the transition matrix and discount factor, rather than repeated Bellman updates. This is standard in policy-iteration implementations and MPEC formulations.
+Reference: Su and Judd (2012).
+
+6. Approximation methods: interpolation, basis projection, sieve, collocation
+When the state space is large or partly continuous, solve the Bellman problem approximately with basis functions, interpolation, or projection. These are implementation strategies rather than separate estimators, but they are core inner-loop tools in modern DDC practice.
+Reference: Aguirregabiria and Mira (2010).
+
+7. Simulation-based evaluation of continuation values
+Replace exact expectations with simulated expectations when transitions or latent states make exact integration difficult. This appears in simulated likelihood, simulated moments, and dynamic game estimation.
+Reference: Bajari, Benkard, and Levin (2007) and related work.
+
+8. Conditional choice probability inversion, Hotz-Miller mapping
+Bypass repeated Bellman solution by recovering value differences from observed or estimated conditional choice probabilities (CCPs). This is the key inner-loop shortcut in the Hotz-Miller class.
+Reference: Hotz and Miller (1993).
+
+9. Forward simulation with CCPs
+Rather than solve recursively, estimate CCPs and simulate forward paths to evaluate continuation values and moments. This is the Hotz, Miller, Sanders, and Smith idea and part of the broader CCP family.
+Reference: discussed in Aguirregabiria and Mira (2010).
+
+10. CCP iteration / policy iteration in probability space
+Iterate on the mapping from CCPs into model-implied CCPs instead of on the value function. This is the core computational idea behind the nested pseudo-likelihood family.
+Reference: Aguirregabiria and Mira (2002).
+
+11. Finite-dependence reductions
+In some models, the continuation term depends only on a short finite horizon after a choice, which sharply simplifies the inner loop.
+Reference: Arcidiacono and Miller (2011).
+
+12. Latent-state filtering inside the dynamic program
+If the econometrician does not observe the full state, the inner loop may require hidden-state filtering such as Hidden Markov Model or particle-filter methods. This is less canonical in classic single-agent DDC but standard in richer modern variants.
+Reference: Aguirregabiria and Mira (2010).
+
+13. Equilibrium fixed-point solvers for dynamic games
+In dynamic games, the inner loop is no longer just a single-agent Bellman equation but a Markov Perfect Equilibrium fixed point over players’ policies.
+Reference: Bajari, Benkard, and Levin (2007).
+
+==============================================
+OUTER LOOP: ESTIMATORS OF STRUCTURAL PARAMETERS
+==============================================
+
+1. Nested Fixed Point maximum likelihood (NFXP)
+For each trial parameter vector, solve the dynamic program in the inner loop, then maximize the implied likelihood in the outer loop. This is the canonical full-solution estimator.
+Reference: Rust (1987).
+
+2. Full-information maximum likelihood (FIML)
+General label for likelihood-based estimation that uses the full solved model. In classic infinite-horizon single-agent DDC, Rust’s NFXP is the main implementation of this idea.
+Reference: Rust (1987).
+
+3. Maximum simulated likelihood (MSL)
+When likelihood contributions involve intractable integrals or latent heterogeneity, simulate them and maximize the simulated likelihood. This is common in richer DDC variants with persistent heterogeneity or incomplete information.
+Reference: Arcidiacono and Miller (2011) and related work.
+
+4. Mathematical Programming with Equilibrium Constraints (MPEC)
+Instead of nesting the Bellman solve inside the likelihood maximization, treat value objects and structural parameters jointly and impose Bellman equations as constraints.
+Reference: Su and Judd (2012).
+
+5. Hotz-Miller two-step CCP estimator
+First estimate CCPs from the data, then use the Hotz-Miller inversion to recover structural objects and estimate utility parameters. This is the main alternative to NFXP when computational burden is high.
+Reference: Hotz and Miller (1993).
+
+6. CCP pseudo-likelihood estimators
+Plug first-stage estimated CCPs into a pseudo-likelihood or related criterion instead of the full structural likelihood. These reduce computational cost but can have finite-sample bias from generated regressors.
+Reference: discussed in the CCP literature and surveys.
+
+7. Nested Pseudo-Likelihood (NPL)
+Start from initial CCPs, estimate parameters by pseudo-likelihood, update implied CCPs, and iterate. This swaps the usual fixed-point order and is the canonical policy-iteration estimator.
+Reference: Aguirregabiria and Mira (2002).
+
+8. K-stage policy iteration estimators
+Stop the NPL-style updates after a finite number of iterations rather than taking them to convergence. These estimators interpolate between plain CCP two-step methods and fully iterated NPL.
+Reference: Aguirregabiria and Mira (2002) and follow-up work.
+
+9. Minimum distance estimators
+Estimate parameters by matching model-implied CCPs, value differences, hazards, or other reduced-form objects to first-stage estimates. This is a broad class encompassing many CCP-based and dynamic-game methods.
+Reference: Bajari, Benkard, and Levin (2007) and related work.
+
+10. Generalized Method of Moments (GMM)
+Use optimality conditions, transition restrictions, or Euler-type implications as moments rather than a full likelihood. This is broader and more flexible than NFXP, especially under weaker distributional assumptions.
+Reference: surveys such as Aguirregabiria and Mira (2010).
+
+11. Simulated Method of Moments (SMM)
+Simulate the model at candidate parameters and match simulated moments to empirical moments. This is standard when likelihood evaluation is difficult but forward simulation is feasible.
+Reference: structural simulation literature and dynamic game estimation.
+
+12. Indirect inference
+Estimate an auxiliary model in both real and simulated data, then choose structural parameters to match the auxiliary estimates. This is another simulation-based alternative to likelihood estimation used in complex structural dynamic models.
+Reference: general structural econometrics literature.
+
+13. Efficient Method of Moments (EMM)
+A refined indirect-inference style approach using auxiliary score functions as moments. Less common in applied DDC than NFXP, CCP, or SMM, but part of the general structural toolkit.
+Reference: general structural econometrics literature.
+
+14. Semiparametric estimators
+Relax full parametric assumptions on utility shocks, transitions, or unobserved heterogeneity. These include semiparametric dynamic binary choice methods and semiparametric CCP approaches.
+Reference: Magnac and Thesmar (2002) and related identification work.
+
+15. Nonparametric and sieve-based estimators
+Use flexible first-stage or structural approximations instead of rigid parametric forms. Fully nonparametric DDC is difficult, but nonparametric CCPs and sieve approximations are important in the literature.
+Reference: identification and semiparametric DDC literature.
+
+16. Bayesian estimators
+Put priors on structural parameters and sample from the posterior using Markov Chain Monte Carlo or related methods. This is less canonical than frequentist DDC estimation in the classic literature, but fully valid and increasingly used in richer latent-state environments.
+Reference: broader Bayesian structural estimation literature.
+
+17. Expectation Maximization (EM) and Monte Carlo EM
+Used when latent states, missing states, or mixture heterogeneity make direct likelihood maximization difficult. These are implementation strategies for richer incomplete-data DDC models.
+Reference: broader latent-variable structural estimation literature.
+
+18. Dynamic game two-step estimators
+Estimate policies and transitions first, then recover structural payoffs from equilibrium conditions.
+Reference: Bajari, Benkard, and Levin (2007).
+
+19. Set estimators and partial-identification approaches
+Used especially in dynamic games or semiparametric environments where multiple equilibria or weak exclusion restrictions prevent point identification. These are part of the broader DDC identification literature.
+Reference: Magnac and Thesmar (2002) and related work.
+
+=====================================
+CORE CANONICAL REFERENCES TO KEEP HANDY
+=====================================
+
+1. Rust, J. (1987)
+Optimal replacement of GMC bus engines: An empirical model of Harold Zurcher.
+Canonical source for NFXP and full-solution DDC estimation.
+
+2. Hotz, V. J. and Miller, R. A. (1993)
+Conditional choice probabilities and the estimation of dynamic models.
+Canonical source for CCP inversion and two-step estimation.
+
+3. Aguirregabiria, V. and Mira, P. (2002)
+Swapping the nested fixed point algorithm: A class of estimators for discrete Markov decision models.
+Canonical source for NPL and CCP-space policy iteration.
+
+4. Su, C.-L. and Judd, K. L. (2012)
+Constrained optimization approaches to estimation of structural models.
+Canonical source for MPEC.
+
+5. Arcidiacono, P. and Miller, R. A. (2011)
+Conditional choice probability estimation of dynamic discrete choice models with unobserved heterogeneity.
+Important source for CCP estimation with unobserved heterogeneity and finite dependence.
+
+6. Bajari, P., Benkard, C. L., and Levin, J. (2007)
+Estimating dynamic models of imperfect competition.
+Canonical source for dynamic games and simulation/minimum-distance style two-step estimation.
+
+7. Magnac, T. and Thesmar, D. (2002)
+Identifying dynamic discrete decision processes.
+Canonical source for identification in DDC.
+
+8. Aguirregabiria, V. and Mira, P. (2010)
+Dynamic discrete choice structural models: A survey.
+Best single survey reference for the whole field.
+
+================
+FINAL NOTE
+================
+
+If “exhaustive” is taken literally at the paper-by-paper level, the list is open-ended because many contributions differ only by:
+- criterion function: likelihood, pseudo-likelihood, moments, minimum distance
+- object iterated on: values, CCPs, policies, equilibrium mappings
+- optimizer: Newton, BFGS, interior point, simplex, etc.
+- information structure: observed states, latent states, games, finite horizon, partial identification
+
+The list in this file is exhaustive at the method-family level used in the DDC literature.

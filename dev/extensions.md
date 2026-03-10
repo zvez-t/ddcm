@@ -1,34 +1,139 @@
 # Extension Roadmap
 
 This document specifies the files, tests, vignette sections, and mathematical
-foundations needed to extend `ddcm` across ten major directions.  Extensions
-are presented in the order they should be implemented so that each one stands
-on the shoulders of the previous ones.
+foundations needed to extend `ddcm`.  Extensions are presented in the order
+they should be implemented so that each one stands on the shoulders of the
+previous ones.
+
+The reference file `ddc_estimators_reference.txt` provides an exhaustive
+taxonomy of inner-loop and outer-loop methods in the DDC literature.  The
+extensions in the **core roadmap** below are selected because each one
+materially expands the methodological frontier of the package and is a
+prerequisite for at least one other extension.  Methods that are interesting
+but narrower in scope, or that follow naturally from the core extensions
+without requiring separate architectural work, are catalogued in the
+**Contributor Exercise List** at the end of this document.
+
+---
+
+## How the Reference List Changes the Plan
+
+### Inner-loop changes
+
+The original plan already covered VFI (Bellman iteration, Extension 1),
+Hotz-Miller CCP inversion (existing CCP solver), and MPEC (Extension 3).
+The reference list adds several inner-loop ideas worth reconsidering:
+
+**Howard / Policy function iteration** is a drop-in numerical accelerator for
+the existing Bellman loop — switching between policy evaluation and policy
+improvement converges in far fewer iterations than plain VFI on problems with
+well-behaved value functions.  This is worth adding inside Extension 1 (Rcpp)
+as an optional `inner_algo = "vfi" | "howard"` switch rather than a
+separate extension, since it does not change the estimator at all.
+
+**Linear-system policy evaluation** (Su & Judd, 2012) — once a policy is
+fixed, continuation values satisfy $(I - \beta P_a)V = u_a$, a sparse linear
+system solvable with `Matrix::solve()`.  This is relevant in both MPEC
+(Extension 3) and Bayesian estimation (Extension 8) and should be folded into
+those extensions rather than treated separately.
+
+**Finite-dependence** (Arcidiacono & Miller, 2011) is a structural simplification
+that reduces the continuation value integral to a finite sum over a short
+horizon.  It requires specific exclusion restrictions in the utility function
+and is best implemented as an option within the CCP solver (`finite_dep = TRUE`).
+This belongs in the contributor list — it is valuable but niche.
+
+**Latent-state filtering / HMM** is a distinct inner-loop tool for models
+where the econometrician does not observe the full state.  This is a
+significant architectural addition that sits between Extensions 5 (correlated
+errors / latent types) and 10 (multi-agent) and deserves its own future
+extension slot.  It is **elevated from the contributor list to a named
+extension (Extension 5b)** and placed after the correlated-errors extension.
+
+**Forward simulation for continuation values** (Hotz, Miller, Sanders &
+Smith) belongs inside the CCP family already in the package.  It is an
+alternative to the exact Hotz-Miller matrix inversion when transitions are
+complex, and should be an option in the CCP solver rather than a separate
+extension.
+
+### Outer-loop changes
+
+**Maximum Simulated Likelihood (MSL)** — not in the original plan.  Once
+Extensions 4 (error distributions) and 5 (non-separable errors) introduce
+simulation draws, wrapping these into a proper MSL estimator is a small step.
+MSL is elevated into the core roadmap as a sub-component of Extension 5,
+not a separate extension, because it shares all infrastructure.
+
+**GMM / SMM / Indirect Inference** — these are important for robustness to
+distributional assumptions and for cases where the likelihood is intractable.
+SMM is the most practical for this package because `simulate.ddcm()` already
+provides the forward simulator.  **GMM / SMM is added as Extension 3b**,
+placed between MPEC and the error-distribution extension.  It is a natural
+outer-loop complement to the inner-loop solvers.
+
+**K-stage NPL and CCP pseudo-likelihood** — the existing CCP solver already
+implements NPL iteration.  K-stage stopping (running only K < convergence
+updates) is a minor option (`npl_iter = K`) already partially supported.
+No new extension needed; document the existing argument better.
+
+**EM and Monte Carlo EM** — already planned inside Extension 5 (latent types)
+as `em_iterate()`.  No change needed.
+
+**Semiparametric and nonparametric estimators**, **set estimators** — these
+are theoretically important but require substantial identification theory work
+beyond the scope of a solver-focused package.  They belong in the contributor
+list.
+
+**Efficient Method of Moments (EMM)** and **Indirect Inference** — both
+require an auxiliary model and score-based matching.  Interesting but niche;
+contributor list.
+
+### Summary of plan changes
+
+| Change | Decision |
+|---|---|
+| Howard / policy iteration | Add as `inner_algo` option inside Extension 1 |
+| Linear-system policy eval | Fold into Extensions 3 and 8 |
+| Finite dependence | Contributor list |
+| Latent-state HMM filtering | **New Extension 5b** |
+| Forward simulation for CCPs | Option inside existing CCP solver |
+| Maximum Simulated Likelihood | Sub-component of Extension 5 |
+| GMM / SMM | **New Extension 3b** |
+| K-stage NPL | Already supported via `npl_iter`; document only |
+| Semiparametric / nonparametric | Contributor list |
+| Set estimators | Contributor list |
+| EMM / Indirect Inference | Contributor list |
+
+The revised core roadmap therefore has **12 extensions** (the original 10
+plus 3b and 5b).
 
 ---
 
 ## Recommended Implementation Order
 
 ```
-1. Rcpp acceleration            ← foundational speed layer
-2. Custom utility specification ← cleaner interface before everything else
-3. MPEC solver                  ← third solver alongside NFXP / CCP
-4. Generalised error distribution ← unlocks 5, 8, 9
-5. Non-separable / correlated errors ← builds on 4
-6. Jointly estimated transition parameters ← builds on 1, 2, 4
-7. Approximate value function (GAM / NN) ← builds on 1, 6; unlocks 10
-8. Full Bayesian estimation     ← builds on 4, 6
-9. Approximate Bayesian (SBI / neural) ← builds on 7 (torch), 8
-10. Multi-agent / dynamic games  ← builds on 1, 6, 7
+1.  Rcpp acceleration               ← foundational speed layer
+2.  Custom utility specification    ← cleaner interface before everything else
+3.  MPEC solver                     ← exact inner-loop alternative to NFXP
+3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required
+4.  Generalised error distribution  ← unlocks 5, 5b, 8, 9
+5.  Non-separable / correlated errors + MSL ← builds on 4
+5b. Latent-state HMM filtering      ← builds on 4, 5
+6.  Jointly estimated transition parameters ← builds on 1, 2, 4
+7.  Approximate value function (GAM / NN) ← builds on 1, 6; unlocks 10
+8.  Full Bayesian estimation (Stan) ← builds on 4, 6
+9.  Approximate Bayesian / SBI      ← builds on 7, 8
+10. Multi-agent / dynamic games     ← builds on 1, 6, 7
 ```
 
 The key structural dependency chain is:
 
 ```
 Rcpp → (everything is faster)
-Custom utility → (cleaner interface for joint estimation, Bayes, multi-agent)
-Error dist → Non-sep → Bayesian → Approx Bayesian
+Custom utility → (consistent interface for joint estimation, Bayes, multi-agent)
+Error dist → Non-sep + MSL → HMM → Bayesian → Approx Bayesian
 Joint transitions → Approx VF → Multi-agent
+GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–5)
 ```
 
 ---
@@ -93,6 +198,18 @@ test_that("C++ Bellman is materially faster than R", { ... })
 
 New section in `bus-replacement.Rmd`: *"Computational notes"* — benchmark
 table showing R vs C++ run times for 10 / 100 / 1,000 state grids.
+
+### Additional inner-loop accelerator: Howard's policy iteration
+
+As part of this extension, add an optional `inner_algo = "vfi" | "howard"`
+switch to `ddcm_solve_infinite()`.  Howard improvement alternates between
+policy evaluation (solving the linear system $(I - \beta P_{\pi})V = u_\pi$)
+and a single greedy policy update.  It converges in far fewer iterations than
+plain VFI and costs only one sparse linear solve per Howard sweep.  This is a
+numerical accelerator — the estimator and likelihood are unchanged — so it
+requires no new tests beyond numerical equivalence and a timing benchmark.  The
+linear-system solver (`Matrix::solve()` on a sparse $(I - \beta P_\pi)$) is
+also the building block for the MPEC formulation in Extension 3.
 
 ### Dependencies
 
@@ -208,13 +325,90 @@ test_that("MPEC dispatched via algorithm = 'mpec'", { ... })
 New section in `bus-replacement.Rmd`: *"MPEC vs NFXP"* — parameter estimates,
 log-likelihoods, and wall-clock times for both algorithms on the bus example.
 
+### Linear-system policy evaluation inside MPEC
+
+The Bellman equality constraint $V = \mathcal{T}(V;\theta)$ can be reformulated
+as $(I - \beta P_\pi(\theta))V = u_\pi(\theta)$ once a policy $\pi$ is fixed.
+This sparse linear system should be used inside `mpec_solve()` to evaluate the
+constraint Jacobian analytically rather than numerically: $\partial V / \partial
+\theta = (I - \beta P_\pi)^{-1} \partial u_\pi / \partial \theta$.  Passing the
+analytic Jacobian to `nloptr` significantly improves convergence speed and is
+the approach used in Su & Judd (2012).
+
 ### Dependencies
 
 Extension 1 (Rcpp) for fast Bellman residual evaluation inside `nloptr` callback.
 
 ---
 
-## Extension 4 — Generalised Error Distribution
+## Extension 3b — GMM / Simulated Method of Moments
+
+### Motivation
+
+NFXP, CCP, and MPEC all require a parametric likelihood.  A moments-based outer
+loop is valuable when: (i) the researcher wants robustness to the distributional
+assumption on $\varepsilon$; (ii) the model has measurement error or partial
+observability; or (iii) a quick, low-assumption benchmark is needed before
+committing to full MLE.  Because `simulate.ddcm()` already provides a forward
+simulator, SMM costs very little additional infrastructure.
+
+### Mathematics
+
+Choose $\theta$ to minimise the weighted distance between simulated and empirical
+moments:
+
+$$\hat\theta_\text{SMM} = \arg\min_\theta \bigl[m(\theta) - \hat m\bigr]^\top W \bigl[m(\theta) - \hat m\bigr]$$
+
+where $m(\theta) = \frac{1}{R}\sum_r g(\text{simulated path}^{(r)}(\theta))$ and
+$\hat m = g(\text{data})$ for a vector of moment functions $g$ (e.g. action
+frequencies by state, mean sojourn times, auto-covariances of choices).
+
+The optimal weight matrix $W = \Omega^{-1}$ is the inverse of the long-run
+variance of $\hat m$, estimated by a HAC estimator.
+
+For GMM (no simulation), the moments are analytic functions of the model's CCPs
+and transitions, e.g. Euler-type optimality conditions or CCP-implied moment
+restrictions.
+
+### New files
+
+```
+R/solver_smm.R       # smm_solve(): simulation loop, moment matching, nlminb outer loop
+                     # gmm_solve(): analytic-moment version
+                     # compute_moments(): action frequencies, transition moments,
+                     #   auto-covariances — default moment vector
+R/weight_matrix.R    # hac_weight(): Newey-West HAC estimator for W
+                     # optimal_weight(): two-step efficient W update
+```
+
+### Modified files
+
+| File | Change |
+|---|---|
+| `R/dispatch.R` | `ddcm_dispatch()` recognises `algorithm = "smm"` and `"gmm"` |
+| `R/ddcm.R` | New arguments: `moments_fn`, `n_sim_smm`, `weight_matrix` |
+| `R/methods.R` | `vcov.ddcm()` for SMM uses delta-method via `sandwich` variance |
+
+### Unit tests — `tests/testthat/test-smm.R`
+
+```r
+test_that("SMM recovers theta from bus DGP with default moments (tol 5%)", { ... })
+test_that("GMM moment conditions are exactly zero at true theta (simulated DGP)", { ... })
+test_that("two-step efficient SMM reduces variance vs identity W", { ... })
+test_that("SMM dispatched via algorithm = 'smm'", { ... })
+```
+
+### Vignette addition
+
+New section in `bus-replacement.Rmd`: *"SMM: a likelihood-free estimator"* —
+moment selection, weight matrix, and comparison of SMM vs NFXP estimates.
+
+### Dependencies
+
+Extension 2 (custom utility) for consistent moment parameterisation; Extension 1
+(Rcpp) for the fast forward simulator called inside the SMM loop.  Notably,
+Extension 3b does **not** depend on MPEC and can be implemented in parallel with
+or even before it.
 
 ### Motivation
 
@@ -305,6 +499,19 @@ integrated out via particle filtering / importance sampling.
 **Finite mixture / latent types:** $\varepsilon \sim \sum_k \pi_k F_k$ —
 the EM algorithm iterates between type-assignment posteriors and MLE.
 
+### Maximum Simulated Likelihood as a sub-component
+
+Once simulation draws exist, wrapping them into a proper MSL estimator is
+straightforward.  The MSL log-likelihood contribution is:
+
+$$\ell^\text{MSL}_{it}(\theta) = \log \frac{1}{R} \sum_{r=1}^R P(a_{it} \mid s_{it}, \varepsilon^{(r)};\theta)$$
+
+This is computed inside `emax_mc_cpp()` and returned alongside the draw-level
+utilities.  MSL is therefore a natural outer-loop mode within the non-sep path,
+not a separate extension.  It is activated via `estimator = "msl"` inside the
+NFXP outer loop when `error_sep = FALSE`.  Standard errors use the outer product
+of gradients sandwich formula, consistent under MSL.
+
 ### New files
 
 ```
@@ -339,7 +546,81 @@ Extension 1 (Rcpp) for the GHK sampler.
 
 ---
 
-## Extension 6 — Jointly Estimated Transition Parameters
+## Extension 5b — Latent-State HMM Filtering
+
+### Motivation
+
+Extensions 1–5 all assume the econometrician observes the payoff-relevant state
+$s_t$ perfectly.  Many empirical applications violate this: a firm's productivity
+is latent, a consumer's preference type is unobserved, or the state is measured
+with error.  When the state is partially observed, the Bellman equation must be
+solved in the *belief* space, and the likelihood requires integrating out the
+unobserved state via a filter.
+
+The canonical approach treats the observed state as an emission from a Hidden
+Markov Model (HMM):
+
+$$s_t^\text{obs} \mid s_t \sim F_\text{obs}(\cdot \mid s_t)$$
+$$s_{t+1} \mid s_t, a_t \sim P(\cdot \mid s_t, a_t;\gamma)$$
+
+The agent's belief $b_t = P(s_t \mid \text{history})$ becomes the relevant state
+variable, and the inner loop must propagate beliefs forward alongside the Bellman
+recursion.
+
+### Mathematics
+
+**Belief update (Bayes filter):**
+
+$$b_{t+1}(s') = \frac{F_\text{obs}(s_{t+1}^\text{obs} \mid s')\sum_s P(s' \mid s, a_t) b_t(s)}{\sum_{s''} F_\text{obs}(s_{t+1}^\text{obs} \mid s'')\sum_s P(s'' \mid s, a_t) b_t(s)}$$
+
+**Likelihood (forward algorithm):**
+
+$$p(\{a_t, s_t^\text{obs}\} \mid \theta) = \prod_t \sum_s b_t(s)\, P(a_t \mid s;\theta)$$
+
+For tractable discrete state spaces this is exact; for large spaces a particle
+filter replaces the exact sum.
+
+### New files
+
+```
+R/hmm.R              # new_hmm_obs(): specifies emission distribution
+                     # hmm_filter(): exact forward algorithm on discrete grid
+                     # hmm_smoother(): backward pass for posterior state sequence
+                     # ddcm_hmm(): top-level wrapper that augments ddcm() with
+                     #   HMM filtering
+
+src/hmm_filter.cpp   # fast C++ forward-backward for discrete HMM
+```
+
+### Modified files
+
+| File | Change |
+|---|---|
+| `R/dispatch.R` | Routes to `hmm_filter()` when `obs_model` argument non-null |
+| `R/ddcm.R` | New argument `obs_model`; belief state stored in fitted object |
+| `R/methods.R` | `predict.ddcm()` returns belief-weighted CCPs when HMM active |
+
+### Unit tests — `tests/testthat/test-hmm.R`
+
+```r
+test_that("exact filter with identity emission recovers standard ddcm result", { ... })
+test_that("forward algorithm log-likelihood matches brute-force sum", { ... })
+test_that("filter recovers true latent state sequence in simulated HMM DGP", { ... })
+test_that("structural parameters recovered from HMM DGP (tol 5%)", { ... })
+```
+
+### Vignette addition
+
+New vignette `vignettes/hidden-state.Rmd`: *"DDC with latent states: HMM
+filtering"* — simulated example where mileage accumulation is partially
+observed, showing filter output, smoothed state probabilities, and structural
+estimates.
+
+### Dependencies
+
+Extension 5 (correlated errors) for the simulation infrastructure; Extension 1
+(Rcpp) for the fast forward-backward C++ implementation; Extension 6 (joint
+transitions) if the emission parameters $F_\text{obs}$ are also estimated jointly.
 
 ### Motivation
 
@@ -751,3 +1032,157 @@ Each extension adds its own `test-<name>.R` file.  Additionally:
 Hard dependencies go in `Imports:` in `DESCRIPTION`; soft dependencies go in
 `Suggests:` with `requireNamespace()` guards in the R code and a clear error
 message directing the user to install the optional package.
+
+---
+
+## Contributor Exercise List
+
+The methods below are well-defined, have clear positions in the literature, and
+would add genuine value to the package, but they are narrower in scope, more
+niche in applied use, or follow so directly from the core extensions that they
+do not require separate architectural planning.  They are listed here as
+starting points for new contributors or future implementation sprints.
+
+Each item references the extension(s) it builds on and the primary literature
+reference.
+
+### Inner-loop numerical methods
+
+- **Finite-horizon backward recursion with terminal scrap value** — extend
+  `ddcm_solve_finite()` to accept an arbitrary terminal value function $V_T(s)$
+  rather than assuming $V_T = 0$.  Straightforward given the existing backward
+  induction loop.  Ref: Arcidiacono & Miller (2011).
+
+- **Finite dependence reduction** — when the utility function satisfies the
+  finite-dependence condition (two action sequences that lead to the same state
+  distribution after $D$ periods), the continuation value collapses to a finite
+  sum.  Implement as `finite_dep = TRUE` inside the CCP solver.  Requires a
+  check that the user's utility satisfies the condition.  Ref: Arcidiacono &
+  Miller (2011).
+
+- **K-stage NPL stopping** — the existing `npl_iter` argument already
+  implements this partially.  Document the asymptotic properties for finite K
+  and add a test confirming that K=1 matches the plain Hotz-Miller estimator.
+  Ref: Aguirregabiria & Mira (2002).
+
+- **Multigrid / hierarchical Bellman** — solve on a coarse grid first, use the
+  coarse solution to warm-start a finer grid.  Useful for continuous-state
+  approximations in Extension 7.  No new file needed; add as an option in
+  `approx_bellman_iterate()`.
+
+- **Forward simulation for CCP continuation values** (Hotz, Miller, Sanders &
+  Smith) — instead of inverting the Hotz-Miller mapping algebraically, estimate
+  continuation values by simulating forward paths from the first-stage CCPs.
+  Implement as `inner_ccp = "inversion" | "simulation"` option in
+  `solver_ccp.R`.  Ref: discussed in Aguirregabiria & Mira (2010) survey.
+
+- **Spectral / Chebyshev collocation for the Bellman equation** — represent $V$
+  as a Chebyshev polynomial and solve the Bellman operator as a collocation
+  problem.  More accurate than linear interpolation for smooth value functions.
+  Implement as `method = "chebychev"` inside Extension 7's `approx_vf`.  No new
+  extension needed.  Ref: Aguirregabiria & Mira (2010) survey.
+
+### Outer-loop estimators
+
+- **CCP pseudo-likelihood with generated regressors bias correction** — the
+  two-step CCP estimator has finite-sample bias because the first-stage CCPs
+  are estimated.  Several analytic and bootstrap corrections exist.  Implement
+  as `bias_correct = TRUE` option in `solver_ccp.R`.  Ref: CCP pseudo-likelihood
+  literature.
+
+- **Efficient Method of Moments (EMM)** — use the score of an auxiliary
+  model as moment conditions and minimise their distance from zero under the
+  structural model.  Requires Extension 3b (SMM infrastructure) and an
+  auxiliary model class.  Ref: general structural econometrics literature.
+
+- **Indirect Inference** — simulate data at candidate $\theta$, estimate an
+  auxiliary model on both real and simulated data, and match the auxiliary
+  estimates.  Requires Extension 3b (SMM / simulation infrastructure).  Ref:
+  general structural econometrics literature.
+
+- **Minimum distance on CCP differences** — estimate $\theta$ by minimising
+  the weighted distance between model-implied CCPs $P(a \mid s;\theta)$ and
+  first-stage empirical CCPs $\hat P(a \mid s)$.  A computationally cheap
+  alternative to pseudo-likelihood that does not require the inner Bellman solve.
+  Implement as `algorithm = "md_ccp"` in `dispatch.R`.  Ref: Hotz & Miller (1993).
+
+- **Semiparametric DDC** — relax the distributional assumption on $\varepsilon$
+  to only require mean independence.  Identification follows from Magnac &
+  Thesmar (2002).  This requires substantial econometric scaffolding (discrete
+  instruments, normalisation) and is better suited to a companion package.
+  Ref: Magnac & Thesmar (2002).
+
+- **Nonparametric first-stage CCPs with regularisation** — replace the
+  empirical frequency CCP estimator with a regularised version (kernel, LASSO
+  logit, or random forest).  Implement as `ccp_method = "empirical" | "kernel"
+  | "lasso"` argument to `estimate_transitions()` / `solver_ccp.R`.
+
+- **Set estimators for partially identified models** — when multiple equilibria
+  exist (dynamic games) or exclusion restrictions are weak, point identification
+  fails.  Computing identified sets requires linear programming; implement via
+  `lpSolve` or `Rglpk`.  Ref: Magnac & Thesmar (2002) and dynamic games
+  literature.
+
+### Heterogeneity and unobservables
+
+- **Observed individual fixed effects** — allow $u(s, a, x_i;\theta)$ where
+  $x_i$ is a time-invariant individual characteristic.  Straightforward given
+  Extension 2 (custom utility): add $x_i$ columns to the state space table.
+
+- **Random effects / random coefficients** — $\theta \sim F(\mu, \Sigma)$
+  across individuals.  Integrate out $\theta$ via MSL (Extension 5) or
+  Gaussian quadrature.  Implement as `random_effects = list(theta = ...)` in
+  `ddcm()`.  Ref: MSL literature.
+
+- **Finite mixture of types with EM** — the `em_iterate()` function in
+  Extension 5 handles this.  A contributor exercise is to add: (i) BIC-based
+  type-count selection, (ii) posterior type-assignment export via `predict()`,
+  and (iii) a vignette section.  Ref: Arcidiacono & Miller (2011).
+
+- **Duration / renewal models** — DDC models where the state includes time
+  since last action.  Implement as a special state-space construction helper
+  `build_duration_space()` that augments the user's state table with a duration
+  counter.  No solver changes needed.
+
+### Dynamic games (extensions to Extension 10)
+
+- **Correlated equilibrium estimation** — extend Extension 10 beyond MPE to
+  allow for correlated equilibria, which require only one round of CCP
+  estimation rather than a fixed-point iteration.  Ref: Pakes et al. (2007).
+
+- **Entry / exit games** — dynamic oligopoly with free entry and exit.  The
+  state includes the number of active competitors; payoffs depend on the
+  industry structure.  Standard BBL approach applies after Extension 10.
+  Ref: Bajari, Benkard & Levin (2007).
+
+- **Asymmetric information games** — agents observe private signals; the
+  equilibrium concept is Bayesian MPE.  Requires augmenting the belief state
+  and is closely related to Extension 5b (HMM filtering).  For a future
+  contributor after Extensions 5b and 10 are complete.
+
+- **Mean-field / large-N approximation** — when N is large, the cross-sectional
+  distribution of states becomes a sufficient statistic for aggregate behaviour.
+  The Bellman equation is solved in the mean-field limit, avoiding the
+  exponential state-space blowup.  Particularly useful combined with Extension 7
+  (approximate VF).  Ref: mean-field game literature.
+
+### Bayesian extensions (after Extensions 8–9)
+
+- **Hierarchical Bayes** — multi-level prior $\theta_i \sim N(\mu, \Sigma)$
+  with hyperpriors on $(\mu, \Sigma)$.  Natural extension of Extension 8 using
+  Stan's hierarchical modelling.  Enables partial pooling across agents or
+  markets.
+
+- **Posterior predictive policy analysis** — use posterior draws from
+  Extension 8 to propagate parameter uncertainty into counterfactual policy
+  simulations, reporting credible intervals on welfare measures rather than
+  point estimates.
+
+- **Variational Bayes** — mean-field variational approximation to the posterior
+  as a faster alternative to MCMC.  Implement via `torch` (autograd for the
+  ELBO) as an option within Extension 9's SBI infrastructure.
+
+- **MCMC with particle Marginal MH (PMMH)** — for HMM models (Extension 5b),
+  the exact likelihood is expensive.  PMMH uses a particle filter inside
+  Metropolis-Hastings, giving exact-in-expectation inference.  Builds on
+  Extensions 5b and 8.  Ref: Andrieu, Doucet & Holenstein (2010).
