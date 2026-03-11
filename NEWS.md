@@ -1,3 +1,72 @@
+# ddcm 0.3.0
+
+### C++/Rcpp acceleration layer (Extension 1)
+
+* Added compiled C++ inner-loop via `Rcpp` and `RcppArmadillo`.  The Bellman
+  VFI iteration (`src/bellman.cpp`), the CCP log-likelihood
+  (`src/loglik.cpp`), and the standalone Emax functions (`src/emax.cpp`) are
+  now implemented in C++ with sparse Armadillo mat–vec operations.
+* All solver entry points — `bellman_operator()`, `bellman_finite()`,
+  `nfxp_solve()`, `ccp_solve()`, and the top-level `ddcm()` — accept two new
+  arguments:
+  - `engine = "auto" | "cpp" | "r"` — selects the compute backend.  `"auto"`
+    (default) uses C++ when the package was compiled with Rcpp and silently
+    falls back to pure R otherwise.
+  - `inner_algo = "vfi" | "howard"` — selects the Bellman iteration strategy.
+    `"howard"` runs Howard's policy-function iteration, which converges in
+    substantially fewer outer iterations than plain VFI by alternating between
+    a greedy policy-improvement step and an exact sparse linear-system solve
+    $(I - \beta P_{\pi})V = u_{\pi}$.
+* `.ddcm_rcpp_loaded()` — internal helper that probes for the native symbol
+  at runtime so the engine check works correctly in all load contexts
+  (installed package, `pkgload::load_all()`, vignette builds).
+* `.resolve_engine()` — internal helper that converts `"auto"` to a concrete
+  `"cpp"` or `"r"` decision and emits a message when the C++ engine is
+  requested but unavailable.
+* `.onAttach()` in `zzz.R` prints a one-line startup message reporting
+  whether the C++ engine is active (interactive sessions only).
+
+### Pure-R build opt-out (`configure` script)
+
+* Added a `configure` shell script.  Pass
+  `--configure-args="--without-rcpp"` to build a pure-R version with no C++
+  compilation requirement.  All solvers automatically route to the pure-R
+  fallback; the user-facing API is identical in both build modes.
+* `src/Makevars` updated: removed non-portable `-O3` and `-march=native`
+  flags to comply with CRAN policy.  Armadillo BLAS/LAPACK defines
+  (`-DARMA_USE_LAPACK -DARMA_USE_BLAS`) are retained.
+
+### New tests
+
+* Added `tests/testthat/test-rcpp.R` with 35 tests covering engine detection
+  helpers, numerical equivalence between C++ and pure-R paths (sup-norm <
+  1e-8), API parity, graceful fallback on pure-R builds, Howard's PI
+  correctness, and NFXP/CCP integration with the `engine` argument.
+* Total test count: **361** (up from 326).
+
+### Documentation and vignette
+
+* `man/bellman_operator.Rd`, `man/bellman_finite.Rd`, `man/nfxp_solve.Rd`,
+  `man/ccp_solve.Rd`, `man/ddcm.Rd` — updated `\usage{}` and `\arguments{}`
+  with the new `engine` and `inner_algo` parameters.
+* `vignettes/bus-replacement.Rmd` — new *"Computation Engine"* section
+  documenting `engine` and `inner_algo`, including a runtime detection chunk
+  and `eval=FALSE` examples comparing C++ vs pure-R estimates.
+* `README.md` — expanded *Installation* section with standard, pure-R
+  opt-out, and local source install instructions.  New *Computation Engine*
+  section with reference table for `engine` and `inner_algo`.  Updated
+  package structure to include `src/`.
+
+### Infrastructure
+
+* `DESCRIPTION`: added `Rcpp (>= 1.0.0)` to `Imports:` and
+  `LinkingTo: Rcpp, RcppArmadillo`.
+* `NAMESPACE`: added `useDynLib(ddcm, .registration = TRUE)` and
+  `importFrom(Rcpp, evalCpp)` via `@useDynLib` / `@importFrom` roxygen tags
+  in `R/zzz.R` so the directives survive `devtools::document()` regeneration.
+
+---
+
 # ddcm 0.2.0
 
 ### Package renamed: `ddc` → `ddcm`

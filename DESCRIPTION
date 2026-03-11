@@ -1,7 +1,7 @@
 Package: ddcm
 Type: Package
 Title: Solvers for Dynamic Discrete Choice Models
-Version: 0.2.0
+Version: 0.3.0
 Author: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Maintainer: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Description: Solves and simulates single-agent dynamic discrete choice models 
