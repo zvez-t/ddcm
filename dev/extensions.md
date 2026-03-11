@@ -92,7 +92,7 @@ contributor list.
 
 | Change | Decision |
 |---|---|
-| Howard / policy iteration | Add as `inner_algo` option inside Extension 1 |
+| Howard / policy iteration | Add as `inner_algo` option inside Extension 1 ✅ DONE |
 | Linear-system policy eval | Fold into Extensions 3 and 8 |
 | Finite dependence | Contributor list |
 | Latent-state HMM filtering | **New Extension 5b** |
@@ -112,7 +112,7 @@ plus 3b and 5b).
 ## Recommended Implementation Order
 
 ```
-1.  Rcpp acceleration               ← foundational speed layer
+1.  Rcpp acceleration               ← foundational speed layer  ✅ DONE
 2.  Custom utility specification    ← cleaner interface before everything else
 3.  MPEC solver                     ← exact inner-loop alternative to NFXP
 3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required
@@ -138,7 +138,7 @@ GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–
 
 ---
 
-## Extension 1 — Rcpp Acceleration
+## Extension 1 — Rcpp Acceleration ✅ DONE
 
 ### Motivation
 

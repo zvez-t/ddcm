@@ -41,6 +41,7 @@ bundled with the package. Along the way we demonstrate:
 * Infinite-horizon estimation with **CCP** (Conditional Choice Probabilities /
   Hotz-Miller)
 * Finite-horizon estimation via backward induction
+* Controlling the **computation engine** (`engine` and `inner_algo` arguments)
 * Post-estimation: `summary()`, `predict()`, `simulate()`
 * Comparing estimates across algorithms and horizons
 
@@ -184,6 +185,11 @@ solved by **value function iteration** (VFI) inside the likelihood.
 NFXP (Rust 1987) embeds a full Bellman VFI **inside** every likelihood
 evaluation. It is exact but expensive for large state spaces.
 
+By default `ddcm()` uses `engine = "auto"`, which runs the Bellman iteration
+and log-likelihood in C++ when the package was compiled with Rcpp, and silently
+falls back to pure R otherwise. You can also pass `engine = "r"` to force pure
+R or `engine = "cpp"` to require the C++ engine explicitly.
+
 ```{r nfxp-fit, message=TRUE}
 fit_nfxp <- ddcm(
   formula    = choice ~ miles | t,
@@ -196,6 +202,7 @@ fit_nfxp <- ddcm(
   breaks     = list(miles = n_bins),   # discretise on the fly
   lower      = lower_bounds,
   upper      = upper_bounds,
+  engine     = "auto",                 # C++ if compiled, R otherwise
   control    = list(eval.max = 500L, iter.max = 400L)
 )
 ```
@@ -289,6 +296,81 @@ fit_auto <- ddcm(
 
 cat("Algorithm selected:", fit_auto$algorithm, "\n")
 cat("State space size  :", fit_auto$state_space$n_states, "\n")
+```
+
+---
+
+# Computation Engine
+
+`ddcm()` — and all underlying solvers — expose two arguments that control
+how the computations are carried out:
+
+| Argument | Values | Default | Effect |
+|---|---|---|---|
+| `engine` | `"auto"` / `"cpp"` / `"r"` | `"auto"` | C++ or pure-R backend |
+| `inner_algo` | `"vfi"` / `"howard"` | `"vfi"` | Bellman VFI vs. Howard's policy iteration |
+
+## `engine`: C++ vs pure-R backend
+
+```{r engine-check}
+# Check whether the C++ engine is compiled and available
+ddcm:::.ddcm_rcpp_loaded()
+```
+
+- **`"auto"`** (default) — uses C++ when compiled with Rcpp; silently falls
+  back to pure R otherwise.
+- **`"cpp"`** — explicitly requests C++; emits a message and falls back to R if
+  unavailable.
+- **`"r"`** — always uses the pure-R implementation, useful for comparisons or
+  environments without a C++ toolchain.
+
+```{r engine-compare, eval=FALSE}
+# Force C++ engine
+fit_cpp <- ddcm(
+  formula = choice ~ miles | t, data = dt,
+  util_fn = util_bus, theta_init = theta_start,
+  beta = 0.9, id_var = "id", algorithm = "nfxp",
+  breaks = list(miles = n_bins), lower = lower_bounds, upper = upper_bounds,
+  engine = "cpp"
+)
+
+# Force pure-R engine
+fit_r <- ddcm(
+  formula = choice ~ miles | t, data = dt,
+  util_fn = util_bus, theta_init = theta_start,
+  beta = 0.9, id_var = "id", algorithm = "nfxp",
+  breaks = list(miles = n_bins), lower = lower_bounds, upper = upper_bounds,
+  engine = "r"
+)
+
+# Both should produce identical estimates:
+all.equal(coef(fit_cpp), coef(fit_r), tolerance = 1e-6)
+```
+
+## `inner_algo`: VFI vs. Howard's policy iteration
+
+**VFI** (`"vfi"`, default) iterates the Bellman operator until the value
+function converges. **Howard's policy iteration** (`"howard"`) alternates
+between a greedy policy-improvement step and an exact linear-system solve
+$(I - \beta A)^{-1}$ for the implied policy value. It typically converges in
+far fewer outer iterations than VFI.
+
+```{r howard-fit, eval=FALSE}
+# Howard's PI (always pure-R; faster convergence on smooth utility surfaces)
+fit_howard <- ddcm(
+  formula    = choice ~ miles | t,
+  data       = dt,
+  util_fn    = util_bus,
+  theta_init = theta_start,
+  beta       = 0.9,
+  id_var     = "id",
+  algorithm  = "nfxp",
+  breaks     = list(miles = n_bins),
+  lower      = lower_bounds,
+  upper      = upper_bounds,
+  inner_algo = "howard"
+)
+coef(fit_howard)   # same estimates as VFI
 ```
 
 ---

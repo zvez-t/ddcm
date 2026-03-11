@@ -4,7 +4,14 @@
 \alias{bellman_finite}
 \title{Finite-horizon DDC solver via backward induction}
 \usage{
-bellman_finite(util, P, beta, T, V_terminal = NULL)
+bellman_finite(
+  util,
+  P,
+  beta,
+  T,
+  V_terminal = NULL,
+  engine = c("auto", "cpp", "r")
+)
 }
 \arguments{
 \item{util}{Either:
@@ -21,6 +28,11 @@ time-varying transitions).}
 
 \item{V_terminal}{Numeric vector of length S giving the terminal period
 value \eqn{V_{T+1}(s)}.  Defaults to zero (the most common assumption).}
+
+\item{engine}{Character.  One of `"auto"` (default), `"cpp"`, or `"r"`.
+When `"cpp"` (or `"auto"` with Rcpp compiled in), each backward-induction
+step is executed by the Rcpp/Armadillo kernel for a speed gain proportional
+to T.  See [bellman_operator()] for full details.}
 }
 \value{
 A named list:

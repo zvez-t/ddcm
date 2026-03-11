@@ -19,7 +19,11 @@ Depends:
 Imports:
     data.table,
     Matrix,
+    Rcpp (>= 1.0.0),
     stats
+LinkingTo:
+    Rcpp,
+    RcppArmadillo
 Suggests: 
     testthat (>= 3.0.0),
     knitr,

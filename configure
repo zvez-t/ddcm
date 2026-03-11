@@ -1,0 +1,54 @@
+#!/bin/sh
+# configure — build-time opt-out from Rcpp/Armadillo compilation.
+#
+# By default ddcm compiles its C++ acceleration layer (Rcpp + RcppArmadillo).
+# Pass --configure-args="--without-rcpp" to build a pure-R version that
+# still exposes the same user API but routes all calls to the pure-R fallbacks.
+#
+# Usage
+#   R CMD INSTALL ddcm                               # default: with Rcpp
+#   R CMD INSTALL --configure-args="--without-rcpp" ddcm
+#
+#   # via remotes / pak:
+#   remotes::install_github("zvez-t/ddcm", configure.args = "--without-rcpp")
+#   pak::pkg_install("zvez-t/ddcm", configure.args = "--without-rcpp")
+
+USE_RCPP="yes"
+
+for arg in "$@"; do
+  case "$arg" in
+    --without-rcpp) USE_RCPP="no" ;;
+  esac
+done
+
+if [ "$USE_RCPP" = "no" ]; then
+  echo "---------------------------------------------------------------"
+  echo " ddcm: building WITHOUT Rcpp (pure-R mode)."
+  echo " All solvers will use the pure-R fallback implementations."
+  echo " Pass --configure-args=\"\" to re-enable C++ acceleration."
+  echo "---------------------------------------------------------------"
+  # Write a Makevars that lists no sources so nothing is compiled.
+  cat > src/Makevars <<EOF
+# Pure-R build: no C++ sources compiled.
+# Re-install without --without-rcpp to enable Rcpp acceleration.
+PKG_CXXFLAGS =
+PKG_LIBS     =
+SOURCES      =
+OBJECTS      =
+EOF
+else
+  echo "---------------------------------------------------------------"
+  echo " ddcm: building WITH Rcpp/Armadillo acceleration (default)."
+  echo " Pass --configure-args=\"--without-rcpp\" for pure-R fallback."
+  echo "---------------------------------------------------------------"
+  # Write the production Makevars with optimisation flags.
+  cat > src/Makevars <<EOF
+PKG_CXXFLAGS = \$(SHLIB_OPENMP_CXXFLAGS) \\
+               -DARMA_USE_LAPACK -DARMA_USE_BLAS
+
+PKG_LIBS     = \$(SHLIB_OPENMP_CXXFLAGS) \$(LAPACK_LIBS) \$(BLAS_LIBS) \\
+               \$(FLIBS)
+EOF
+fi
+
+exit 0

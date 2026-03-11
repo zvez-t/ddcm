@@ -138,6 +138,12 @@ ccp_policy_value <- function(util, P, ccp, beta,
 #' @param control      Control list for [stats::nlminb()].
 #' @param policy_iterative Passed to [ccp_policy_value()].  `NULL` means
 #'   auto (direct for S <= 500, iterative otherwise).
+#' @param engine Character.  Compute engine: `"auto"` (default), `"cpp"`, or
+#'   `"r"`.  When C++ is active, the pseudo log-likelihood extraction inside
+#'   each NPL iteration delegates to `ddcm_loglik_cpp()` for a speed gain
+#'   proportional to the number of observations.  The policy-value linear
+#'   solve in [ccp_policy_value()] always uses the pure-R path via
+#'   [Matrix::solve()].  See [bellman_operator()] for full details.
 #'
 #' @return An S3 object of class `"ddcm_ccp"` with elements:
 #' \describe{
@@ -164,7 +170,8 @@ ccp_solve <- function(dt,
                        lower             = -Inf,
                        upper             =  Inf,
                        control           = list(),
-                       policy_iterative  = NULL) {
+                       policy_iterative  = NULL,
+                       engine            = c("auto", "cpp", "r")) {
 
   dt <- check_data(dt, required = c(state_var, action_var))
   check_discount(beta)
@@ -180,6 +187,9 @@ ccp_solve <- function(dt,
   S             <- attr(P, "n_states")
   K             <- attr(P, "n_actions")
   action_levels <- attr(P, "action_levels")
+
+  # Resolve engine once; all NPL iterations use the same path
+  eng <- .resolve_engine(engine)
 
   obs_action_idx <- match(dt[[action_var]], action_levels)
   obs_state_idx  <- as.integer(dt[[state_var]])
@@ -236,6 +246,11 @@ ccp_solve <- function(dt,
                                 iterative = policy_iterative)
       EV   <- compute_ev(P, V)           # S x K
       v    <- util + beta * EV           # choice-specific values
+
+      if (eng == "cpp") {
+        return(-ddcm_loglik_cpp(v, obs_state_idx, obs_action_idx))
+      }
+
       rm_v <- apply(v, 1L, max)
       ev_v <- exp(v - rm_v)
       ccp_new <- ev_v / rowSums(ev_v)    # S x K

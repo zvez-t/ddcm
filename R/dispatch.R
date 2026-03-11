@@ -54,13 +54,17 @@ ddcm_dispatch <- function(n_states, n_actions, algorithm,
 #' @param control      `nlminb` control list.
 #' @param bellman_tol  VFI convergence tolerance (NFXP only).
 #' @param bellman_iter Maximum VFI iterations (NFXP only).
+#' @param inner_algo   Inner-loop algorithm, `"vfi"` or `"howard"` (NFXP only).
+#' @param engine       Compute engine, `"auto"`, `"cpp"`, or `"r"`.
 #'
 #' @return A `ddcm_nfxp` or `ddcm_ccp` object.
 #' @keywords internal
 ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 algorithm, state_var, action_var,
                                 npl_iter, lower, upper, control,
-                                bellman_tol, bellman_iter) {
+                                bellman_tol, bellman_iter,
+                                inner_algo = "vfi",
+                                engine     = "auto") {
   if (algorithm == "nfxp") {
     nfxp_solve(
       dt           = dt,
@@ -74,7 +78,9 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       upper        = upper,
       control      = control,
       bellman_tol  = bellman_tol,
-      bellman_iter = bellman_iter
+      bellman_iter = bellman_iter,
+      inner_algo   = inner_algo,
+      engine       = engine
     )
   } else {
     ccp_solve(
@@ -88,7 +94,8 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       npl_iter   = npl_iter,
       lower      = lower,
       upper      = upper,
-      control    = control
+      control    = control,
+      engine     = engine
     )
   }
 }
@@ -115,6 +122,7 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
 #' @param time_var   Name of the time/period column.
 #' @param lower,upper Parameter bounds for `nlminb`.
 #' @param control    `nlminb` control list.
+#' @param engine     Compute engine, `"auto"`, `"cpp"`, or `"r"`.
 #'
 #' @return A list with elements:
 #'   \describe{
@@ -128,7 +136,8 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
 #' @keywords internal
 ddcm_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
                               state_var, action_var, time_var,
-                              lower, upper, control) {
+                              lower, upper, control,
+                              engine = "auto") {
   S             <- attr(P, "n_states")
   K             <- attr(P, "n_actions")
   action_levels <- attr(P, "action_levels")
@@ -146,7 +155,7 @@ ddcm_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
 
   nll <- function(theta) {
     util <- util_fn(theta, S, K)
-    bel  <- bellman_finite(util, P, beta, T)   # list: V[S,T], ccp[list of T]
+    bel  <- bellman_finite(util, P, beta, T, engine = engine)   # list: V[S,T], ccp[list of T]
 
     log_p <- numeric(nrow(dt))
     for (i in seq_along(log_p)) {
@@ -173,7 +182,7 @@ ddcm_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
   if (!is.null(names(theta_init))) names(theta_hat) <- names(theta_init)
 
   util_hat <- util_fn(theta_hat, S, K)
-  bel_hat  <- bellman_finite(util_hat, P, beta, T)
+  bel_hat  <- bellman_finite(util_hat, P, beta, T, engine = engine)
 
   list(
     theta     = theta_hat,

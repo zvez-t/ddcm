@@ -29,17 +29,44 @@ recovery — with smart algorithm dispatch and built-in post-estimation methods.
 | **Sparse transitions** | `dgCMatrix` transition matrices via `Matrix` — memory-efficient for large grids |
 | **S3 methods** | `print`, `summary`, `coef`, `logLik`, `predict`, `simulate`, `vcov`, `nobs`, `residuals`, `plot`, `update` |
 | **Domain methods** | `value_function()`, `policy_function()` for extracting model objects |
-| **High-performance internals** | `data.table` throughout; optimised sparse linear algebra via `Matrix` |
-| **326 unit tests** | Full `testthat` suite covering all layers |
+| **C++/Rcpp engine** | Bellman VFI and log-likelihood in C++ (Rcpp + RcppArmadillo) with automatic pure-R fallback |
+| **Computation engine control** | `engine = "auto"/"cpp"/"r"` and `inner_algo = "vfi"/"howard"` on every solver |
+| **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
+| **361 unit tests** | Full `testthat` suite covering all layers, including C++ equivalence and Howard's PI tests |
 
 ---
 
 ## Installation
 
+### Standard (recommended)
+
+Requires a C++ compiler — g++/clang++ on Linux/macOS, or
+[Rtools](https://cran.r-project.org/bin/windows/Rtools/) on Windows. The
+build compiles the Rcpp/RcppArmadillo engine automatically.
+
 ```r
-# Install the development version from GitHub:
 # install.packages("remotes")
 remotes::install_github("zvez-t/ddcm")
+```
+
+### Pure-R build (no compiler required)
+
+If you do not have a C++ compiler, or simply want to skip native compilation,
+pass `--without-rcpp` via `configure.args`. All functionality is identical;
+computations fall back to pure-R implementations automatically.
+
+```r
+remotes::install_github("zvez-t/ddcm", configure.args = "--without-rcpp")
+```
+
+### Local source install
+
+```r
+# Standard
+R CMD INSTALL /path/to/ddcm
+
+# Pure-R opt-out
+R CMD INSTALL --configure-args="--without-rcpp" /path/to/ddcm
 ```
 
 ---
@@ -121,6 +148,52 @@ The default `algorithm = "auto"` compares the number of states against
 
 ---
 
+## Computation Engine
+
+All solvers expose two additional arguments that control the underlying
+computation:
+
+| Argument | Values | Default | Effect |
+|---|---|---|---|
+| `engine` | `"auto"` / `"cpp"` / `"r"` | `"auto"` | Select C++ or pure-R backend |
+| `inner_algo` | `"vfi"` / `"howard"` | `"vfi"` | Bellman iteration vs. Howard's policy iteration |
+
+### `engine`
+
+- **`"auto"`** — uses C++ when the package was compiled with Rcpp; silently
+  falls back to pure R otherwise. *(Recommended default.)*
+- **`"cpp"`** — requires C++ engine; prints a message and falls back to R if
+  unavailable.
+- **`"r"`** — always uses the pure-R implementation, regardless of whether C++
+  is compiled.
+
+```r
+# Explicit engine selection
+fit_cpp <- ddcm(..., engine = "cpp")   # C++ VFI + C++ log-likelihood
+fit_r   <- ddcm(..., engine = "r")     # pure-R throughout
+fit_auto <- ddcm(..., engine = "auto") # default — C++ if available
+```
+
+### `inner_algo`
+
+- **`"vfi"`** — standard contraction-mapping value function iteration
+  (default; compatible with `engine = "cpp"`).
+- **`"howard"`** — Howard's policy iteration: a greedy policy improvement step
+  followed by an exact linear-system solve. Converges in far fewer outer
+  iterations than VFI for smooth utility functions; always runs in pure R.
+
+```r
+fit_howard <- ddcm(..., inner_algo = "howard")
+```
+
+Check at runtime whether the C++ engine is active:
+
+```r
+ddcm:::.ddcm_rcpp_loaded()  # TRUE if compiled with Rcpp
+```
+
+---
+
 ## Post-estimation
 
 ```r
@@ -189,19 +262,26 @@ breaks = list(
 ## Package structure
 
 ```
+src/
+├── bellman.cpp     # C++ Bellman VFI (sparse mat-vec, emax, softmax)
+├── loglik.cpp      # C++ vectorised log-likelihood
+├── emax.cpp        # Standalone Emax functions (EV1 and normal errors)
+└── RcppExports.cpp # Auto-generated Rcpp registration (do not edit)
 R/
 ├── ddcm.R          # Main entry point — ddcm() and formula parser
 ├── dispatch.R      # Algorithm selection and finite/infinite-horizon solvers
 ├── solver_nfxp.R   # NFXP: contraction mapping + MLE
 ├── solver_ccp.R    # CCP/NPL: Hotz-Miller + pseudo-likelihood
-├── solver_bellman.R# Pure Bellman iteration utilities
+├── solver_bellman.R# Bellman iteration; engine dispatch (.resolve_engine())
 ├── state_space.R   # build_state_space(), discretize(), impute_panel()
 ├── transitions.R   # estimate_transitions() → sparse dgCMatrix list
 ├── methods.R       # S3: print, summary, coef, logLik, predict, simulate,
 │                   #     vcov, nobs, residuals, plot, and ddcm_sim methods
 ├── domain.R        # value_function(), policy_function(), update()
 ├── utils.R         # Input validation helpers
-└── globals.R       # utils::globalVariables() for data.table CMD check
+├── globals.R       # utils::globalVariables() for data.table CMD check
+├── RcppExports.R   # Auto-generated R wrappers for C++ functions (do not edit)
+└── zzz.R           # Engine detection (.ddcm_rcpp_loaded()) and .onAttach()
 ```
 
 ---

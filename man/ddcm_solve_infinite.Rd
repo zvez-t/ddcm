@@ -18,7 +18,9 @@ ddcm_solve_infinite(
   upper,
   control,
   bellman_tol,
-  bellman_iter
+  bellman_iter,
+  inner_algo = "vfi",
+  engine = "auto"
 )
 }
 \arguments{
@@ -47,6 +49,10 @@ ddcm_solve_infinite(
 \item{bellman_tol}{VFI convergence tolerance (NFXP only).}
 
 \item{bellman_iter}{Maximum VFI iterations (NFXP only).}
+
+\item{inner_algo}{Inner-loop algorithm, `"vfi"` or `"howard"` (NFXP only).}
+
+\item{engine}{Compute engine, `"auto"`, `"cpp"`, or `"r"`.}
 }
 \value{
 A `ddcm_nfxp` or `ddcm_ccp` object.

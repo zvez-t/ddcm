@@ -21,7 +21,9 @@ ddcm(
   upper = Inf,
   control = list(),
   bellman_tol = 1e-10,
-  bellman_iter = 10000L
+  bellman_iter = 10000L,
+  inner_algo = c("vfi", "howard"),
+  engine = c("auto", "cpp", "r")
 )
 }
 \arguments{
@@ -80,6 +82,17 @@ loop (NFXP only).  Default `1e-10`.}
 
 \item{bellman_iter}{Positive integer. Maximum Bellman VFI iterations (NFXP
 only).  Default `10000L`.}
+
+\item{inner_algo}{Character.  Inner-loop algorithm for the Bellman operator:
+`"vfi"` (default, value-function iteration) or `"howard"` (Howard's
+policy-function iteration, pure-R only).  Ignored for CCP.  See
+[bellman_operator()] for details.}
+
+\item{engine}{Character.  Compute engine: `"auto"` (default), `"cpp"`, or
+`"r"`.  `"auto"` uses the Rcpp/Armadillo C++ kernel when the package was
+compiled with Rcpp and falls back to pure R silently when it is not
+available.  `"r"` always uses the pure-R reference implementation.
+Passed to [bellman_operator()], [nfxp_solve()], and [ccp_solve()].}
 }
 \value{
 A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],

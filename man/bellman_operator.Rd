@@ -4,7 +4,16 @@
 \alias{bellman_operator}
 \title{Bellman operator for the infinite-horizon DDC model}
 \usage{
-bellman_operator(util, P, beta, tol = 1e-10, max_iter = 10000L, V_init = NULL)
+bellman_operator(
+  util,
+  P,
+  beta,
+  tol = 1e-10,
+  max_iter = 10000L,
+  V_init = NULL,
+  inner_algo = c("vfi", "howard"),
+  engine = c("auto", "cpp", "r")
+)
 }
 \arguments{
 \item{util}{Numeric matrix, S rows × K columns.  Per-period utility
@@ -22,6 +31,25 @@ matrices produced by [estimate_transitions()].}
 
 \item{V_init}{Optional starting value vector of length S.  Defaults to
 zero.}
+
+\item{inner_algo}{Character.  One of `"vfi"` (default) or `"howard"`.
+`"vfi"` runs plain value-function iteration (Bellman contraction).
+`"howard"` runs Howard's policy-function iteration, which alternates
+between exact policy evaluation — solving the sparse linear system
+\eqn{(I - \beta P_\pi)V = u_\pi} — and a greedy CCP update.  Howard
+converges in substantially fewer iterations than VFI for well-behaved
+problems.  Howard always uses the pure-R path (via [Matrix::solve()]);
+the `engine` argument has no effect when `inner_algo = "howard"`.}
+
+\item{engine}{Character.  One of `"auto"` (default), `"cpp"`, or `"r"`.
+Controls the compute engine for the VFI inner loop:
+\describe{
+  \item{`"auto"`}{Uses the Rcpp/Armadillo C++ loop when the package was
+    compiled with Rcpp; falls back to pure R otherwise.}
+  \item{`"cpp"`}{Forces the C++ path.  Falls back to pure R with a
+    message if Rcpp is not available.}
+  \item{`"r"`}{Always uses the pure-R reference implementation.}
+}}
 }
 \value{
 A named list:

@@ -92,6 +92,15 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #'   loop (NFXP only).  Default `1e-10`.
 #' @param bellman_iter Positive integer. Maximum Bellman VFI iterations (NFXP
 #'   only).  Default `10000L`.
+#' @param inner_algo Character.  Inner-loop algorithm for the Bellman operator:
+#'   `"vfi"` (default, value-function iteration) or `"howard"` (Howard's
+#'   policy-function iteration, pure-R only).  Ignored for CCP.  See
+#'   [bellman_operator()] for details.
+#' @param engine Character.  Compute engine: `"auto"` (default), `"cpp"`, or
+#'   `"r"`.  `"auto"` uses the Rcpp/Armadillo C++ kernel when the package was
+#'   compiled with Rcpp and falls back to pure R silently when it is not
+#'   available.  `"r"` always uses the pure-R reference implementation.
+#'   Passed to [bellman_operator()], [nfxp_solve()], and [ccp_solve()].
 #'
 #' @return A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],
 #'   [predict()][predict.ddcm], [simulate()][simulate.ddcm],
@@ -140,7 +149,9 @@ ddcm <- function(formula,
                 upper         =  Inf,
                 control       = list(),
                 bellman_tol   = 1e-10,
-                bellman_iter  = 10000L) {
+                bellman_iter  = 10000L,
+                inner_algo    = c("vfi", "howard"),
+                engine        = c("auto", "cpp", "r")) {
 
   cl <- match.call()
 
@@ -153,6 +164,8 @@ ddcm <- function(formula,
   ccp_threshold <- check_positive_integer(ccp_threshold, "ccp_threshold")
   npl_iter      <- check_positive_integer(npl_iter, "npl_iter")
   min_obs       <- check_positive_integer(min_obs + 1L, "min_obs") - 1L  # allow 0
+  inner_algo    <- match.arg(inner_algo)
+  engine        <- match.arg(engine)
 
   if (!is.null(id_var)) {
     check_data(dt, required = id_var)
@@ -251,7 +264,9 @@ ddcm <- function(formula,
       upper        = upper,
       control      = control,
       bellman_tol  = bellman_tol,
-      bellman_iter = bellman_iter
+      bellman_iter = bellman_iter,
+      inner_algo   = inner_algo,
+      engine       = engine
     )
   } else {
     # Finite horizon: backward induction inner loop
@@ -267,7 +282,8 @@ ddcm <- function(formula,
       time_var   = time_var,
       lower      = lower,
       upper      = upper,
-      control    = control
+      control    = control,
+      engine     = engine
     )
     algorithm_used <- "nfxp_finite"
   }

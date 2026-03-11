@@ -16,7 +16,9 @@ nfxp_solve(
   upper = Inf,
   control = list(),
   bellman_tol = 1e-10,
-  bellman_iter = 10000L
+  bellman_iter = 10000L,
+  inner_algo = c("vfi", "howard"),
+  engine = c("auto", "cpp", "r")
 )
 }
 \arguments{
@@ -49,6 +51,16 @@ per-period utilities at the candidate parameter vector `theta`.}
 Default `1e-10`.}
 
 \item{bellman_iter}{Maximum Bellman iterations.  Default `10000L`.}
+
+\item{inner_algo}{Character.  Inner-loop algorithm: `"vfi"` (default) for
+plain value-function iteration or `"howard"` for Howard's
+policy-function iteration (fewer iterations, pure-R only).
+See [bellman_operator()] for details.}
+
+\item{engine}{Character.  Compute engine for the Bellman loop and
+log-likelihood extraction: `"auto"` (default), `"cpp"`, or `"r"`.
+`"auto"` picks C++ when the package was compiled with Rcpp; `"r"` forces
+the pure-R reference path regardless.}
 }
 \value{
 An S3 object of class `"ddcm_nfxp"` with elements:

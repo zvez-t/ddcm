@@ -16,7 +16,8 @@ ccp_solve(
   lower = -Inf,
   upper = Inf,
   control = list(),
-  policy_iterative = NULL
+  policy_iterative = NULL,
+  engine = c("auto", "cpp", "r")
 )
 }
 \arguments{
@@ -45,6 +46,13 @@ ccp_solve(
 
 \item{policy_iterative}{Passed to [ccp_policy_value()].  `NULL` means
 auto (direct for S <= 500, iterative otherwise).}
+
+\item{engine}{Character.  Compute engine: `"auto"` (default), `"cpp"`, or
+`"r"`.  When C++ is active, the pseudo log-likelihood extraction inside
+each NPL iteration delegates to `ddcm_loglik_cpp()` for a speed gain
+proportional to the number of observations.  The policy-value linear
+solve in [ccp_policy_value()] always uses the pure-R path via
+[Matrix::solve()].  See [bellman_operator()] for full details.}
 }
 \value{
 An S3 object of class `"ddcm_ccp"` with elements:

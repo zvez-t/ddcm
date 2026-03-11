@@ -16,7 +16,8 @@ ddcm_solve_finite(
   time_var,
   lower,
   upper,
-  control
+  control,
+  engine = "auto"
 )
 }
 \arguments{
@@ -43,6 +44,8 @@ ddcm_solve_finite(
 \item{lower, upper}{Parameter bounds for `nlminb`.}
 
 \item{control}{`nlminb` control list.}
+
+\item{engine}{Compute engine, `"auto"`, `"cpp"`, or `"r"`.}
 }
 \value{
 A list with elements:

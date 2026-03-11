@@ -9,6 +9,10 @@
 #
 # The utility specification is supplied by the caller as a closure
 # `util_fn(theta, s, a)` so the estimator is model-agnostic.
+#
+# When the package is compiled with Rcpp/Armadillo, the Bellman inner loop
+# and the log-likelihood extraction both delegate to C++ for a substantial
+# speed-up.  Pass engine = "r" to force the pure-R fallback.
 
 
 #' Estimate a DDC model via the Nested Fixed Point algorithm
@@ -45,6 +49,14 @@
 #' @param bellman_tol Convergence tolerance for the inner Bellman loop.
 #'   Default `1e-10`.
 #' @param bellman_iter Maximum Bellman iterations.  Default `10000L`.
+#' @param inner_algo Character.  Inner-loop algorithm: `"vfi"` (default) for
+#'   plain value-function iteration or `"howard"` for Howard's
+#'   policy-function iteration (fewer iterations, pure-R only).
+#'   See [bellman_operator()] for details.
+#' @param engine Character.  Compute engine for the Bellman loop and
+#'   log-likelihood extraction: `"auto"` (default), `"cpp"`, or `"r"`.
+#'   `"auto"` picks C++ when the package was compiled with Rcpp; `"r"` forces
+#'   the pure-R reference path regardless.
 #'
 #' @return An S3 object of class `"ddcm_nfxp"` with elements:
 #' \describe{
@@ -70,7 +82,9 @@ nfxp_solve <- function(dt,
                         upper        =  Inf,
                         control      = list(),
                         bellman_tol  = 1e-10,
-                        bellman_iter = 10000L) {
+                        bellman_iter = 10000L,
+                        inner_algo   = c("vfi", "howard"),
+                        engine       = c("auto", "cpp", "r")) {
 
   dt <- check_data(dt, required = c(state_var, action_var))
   check_discount(beta)
@@ -87,6 +101,10 @@ nfxp_solve <- function(dt,
 
   S <- attr(P, "n_states")
   K <- attr(P, "n_actions")
+
+  # Resolve engine once so every nll() call uses the same path
+  inner_algo <- match.arg(inner_algo)
+  eng        <- .resolve_engine(engine)
 
   # Map observed actions to 1-indexed integers aligned with P
   action_levels <- attr(P, "action_levels")
@@ -114,16 +132,24 @@ nfxp_solve <- function(dt,
     }
 
     bel <- bellman_operator(
-      util     = util,
-      P        = P,
-      beta     = beta,
-      tol      = bellman_tol,
-      max_iter = bellman_iter
+      util       = util,
+      P          = P,
+      beta       = beta,
+      tol        = bellman_tol,
+      max_iter   = bellman_iter,
+      inner_algo = inner_algo,
+      engine     = eng
     )
 
-    ccp <- bel$ccp   # S x K
+    if (eng == "cpp") {
+      # C++ fast-path: ddcm_loglik_cpp() operates on choice-specific values
+      # directly, saving one extra softmax allocation vs. indexing ccp[]
+      EV  <- bel$EV
+      v   <- util + beta * EV
+      return(-ddcm_loglik_cpp(v, obs_state_idx, obs_action_idx))
+    }
 
-    # Log-likelihood: sum over observations of log P(a_it | s_it; theta)
+    ccp   <- bel$ccp   # S x K
     log_p <- log(pmax(ccp[cbind(obs_state_idx, obs_action_idx)], .Machine$double.eps))
     -sum(log_p)
   }
@@ -152,11 +178,13 @@ nfxp_solve <- function(dt,
   # Solve once more at the optimum to recover full Bellman output
   util_hat <- util_fn(theta_hat, S, K)
   bel_hat  <- bellman_operator(
-    util     = util_hat,
-    P        = P,
-    beta     = beta,
-    tol      = bellman_tol,
-    max_iter = bellman_iter
+    util       = util_hat,
+    P          = P,
+    beta       = beta,
+    tol        = bellman_tol,
+    max_iter   = bellman_iter,
+    inner_algo = inner_algo,
+    engine     = eng
   )
 
   structure(
