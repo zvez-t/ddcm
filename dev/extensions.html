@@ -455,7 +455,8 @@ and score-based matching. Interesting but niche; contributor list.</p>
 <tbody>
 <tr class="odd">
 <td>Howard / policy iteration</td>
-<td>Add as <code>inner_algo</code> option inside Extension 1</td>
+<td>Add as <code>inner_algo</code> option inside Extension 1 ✅
+DONE</td>
 </tr>
 <tr class="even">
 <td>Linear-system policy eval</td>
@@ -506,7 +507,7 @@ and score-based matching. Interesting but niche; contributor list.</p>
 </div>
 <div id="recommended-implementation-order" class="section level2">
 <h2>Recommended Implementation Order</h2>
-<pre><code>1.  Rcpp acceleration               ← foundational speed layer
+<pre><code>1.  Rcpp acceleration               ← foundational speed layer  ✅ DONE
 2.  Custom utility specification    ← cleaner interface before everything else
 3.  MPEC solver                     ← exact inner-loop alternative to NFXP
 3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required
@@ -526,8 +527,8 @@ Joint transitions → Approx VF → Multi-agent
 GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–5)</code></pre>
 <hr />
 </div>
-<div id="extension-1-rcpp-acceleration" class="section level2">
-<h2>Extension 1 — Rcpp Acceleration</h2>
+<div id="extension-1-rcpp-acceleration-done" class="section level2">
+<h2>Extension 1 — Rcpp Acceleration ✅ DONE</h2>
 <div id="motivation" class="section level3">
 <h3>Motivation</h3>
 <p>The inner Bellman contraction loop and the CCP log-likelihood are

@@ -106,6 +106,11 @@ nfxp_solve <- function(dt,
   inner_algo <- match.arg(inner_algo)
   eng        <- .resolve_engine(engine)
 
+  # Pre-convert transition matrices to plain CSC arrays once.
+  # bellman_prebuilt_cpp / howard_prebuilt_cpp then skip the S4 slot parse
+  # on every likelihood evaluation (can be called thousands of times).
+  P_prebuilt <- .ddcm_prebuilt_transitions(P)
+
   # Map observed actions to 1-indexed integers aligned with P
   action_levels <- attr(P, "action_levels")
   obs_action_idx <- match(dt[[action_var]], action_levels)
@@ -131,14 +136,16 @@ nfxp_solve <- function(dt,
       )
     }
 
-    bel <- bellman_operator(
+    bel <- .bellman_operator_prebuilt(
+      prebuilt   = P_prebuilt,
       util       = util,
       P          = P,
       beta       = beta,
       tol        = bellman_tol,
       max_iter   = bellman_iter,
       inner_algo = inner_algo,
-      engine     = eng
+      eng        = eng,
+      V          = rep(0.0, S)
     )
 
     if (eng == "cpp") {
@@ -177,14 +184,16 @@ nfxp_solve <- function(dt,
 
   # Solve once more at the optimum to recover full Bellman output
   util_hat <- util_fn(theta_hat, S, K)
-  bel_hat  <- bellman_operator(
+  bel_hat  <- .bellman_operator_prebuilt(
+    prebuilt   = P_prebuilt,
     util       = util_hat,
     P          = P,
     beta       = beta,
     tol        = bellman_tol,
     max_iter   = bellman_iter,
     inner_algo = inner_algo,
-    engine     = eng
+    eng        = eng,
+    V          = rep(0.0, S)
   )
 
   structure(

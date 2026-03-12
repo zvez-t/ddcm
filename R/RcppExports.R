@@ -3,24 +3,77 @@
 
 #' Bellman value-function iteration — C++/Armadillo inner loop
 #'
-#' Drop-in replacement for the pure-R Bellman contraction loop.
-#' Called by [bellman_operator()] when `engine = "cpp"` (or `"auto"` with
-#' Rcpp compiled in).  Returns a named list with exactly the same structure
-#' as the pure-R implementation so the R dispatch wrapper works unchanged.
-#'
-#' @param P_list   R list of K dgCMatrix sparse S × S transition matrices.
-#' @param util     Numeric matrix, S × K.  Per-period utilities.
+#' @param P_list   R list of K dgCMatrix sparse S x S transition matrices.
+#' @param util     Numeric matrix, S x K.  Per-period utilities.
 #' @param V_init   Numeric vector, length S.  Starting value function.
-#' @param beta     Discount factor in \[0, 1).
-#' @param tol      Sup-norm convergence tolerance.  Default `1e-10`.
-#' @param max_iter Maximum VFI iterations.  Default `10000`.
-#' @param warn     If `TRUE` (default), warn when `max_iter` is reached
-#'   without convergence.  Set `FALSE` for finite-horizon single-step calls.
-#'
-#' @return Named list: `V`, `EV`, `ccp`, `iter`, `tol_achieved`, `converged`.
+#' @param beta     Discount factor in [0, 1).
+#' @param tol      Sup-norm convergence tolerance.
+#' @param max_iter Maximum VFI iterations.
+#' @param warn     Warn when max_iter reached without convergence.
+#' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
 #' @keywords internal
 bellman_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
     .Call(`_ddcm_bellman_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
+}
+
+#' Howard's policy-function iteration — C++/Armadillo
+#'
+#' Alternates between a greedy CCP policy-improvement step and policy
+#' evaluation.  For smaller problems this uses an exact sparse direct solve;
+#' for larger problems it switches to modified policy iteration, which avoids
+#' repeatedly rebuilding the policy-weighted sparse matrix and is often
+#' substantially faster in practice.
+#'
+#' @param P_list   R list of K dgCMatrix sparse S x S transition matrices.
+#' @param util     Numeric matrix, S x K.
+#' @param V_init   Numeric vector, length S.
+#' @param beta     Discount factor in [0, 1).
+#' @param tol      Convergence tolerance on sup-norm of delta-V.
+#' @param max_iter Maximum Howard sweeps.
+#' @param warn     Warn on non-convergence.
+#' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
+#' @keywords internal
+howard_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 500L, warn = TRUE) {
+    .Call(`_ddcm_howard_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
+}
+
+#' Convert a dgCMatrix list to a cached C++ sp_mat collection (XPtr)
+#'
+#' Parses each S4 dgCMatrix slot exactly once and stores the resulting
+#' `arma::sp_mat` objects in a heap-allocated struct managed by an R external
+#' pointer.  Pass the returned object to [bellman_prebuilt_cpp()] or
+#' [howard_prebuilt_cpp()] to eliminate per-call S4 parsing overhead.
+#'
+#' @param P_list R list of K dgCMatrix S x S transition matrices.
+#' @return An R external pointer wrapping the cached sp_mat collection.
+#' @keywords internal
+pack_transitions_cpp <- function(P_list) {
+    .Call(`_ddcm_pack_transitions_cpp`, P_list)
+}
+
+#' Bellman VFI using a pre-cached sp_mat collection
+#'
+#' Identical to [bellman_iterate_cpp()] but accepts the `XPtr` returned by
+#' [pack_transitions_cpp()], so the dgCMatrix S4 parse is skipped entirely.
+#'
+#' @param cache  External pointer from [pack_transitions_cpp()].
+#' @param util   Numeric matrix, S x K.
+#' @param V_init Numeric vector, length S.
+#' @param beta,tol,max_iter,warn Same as [bellman_iterate_cpp()].
+#' @return Same named list as [bellman_iterate_cpp()].
+#' @keywords internal
+bellman_prebuilt_cpp <- function(cache, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
+    .Call(`_ddcm_bellman_prebuilt_cpp`, cache, util, V_init, beta, tol, max_iter, warn)
+}
+
+#' Howard's PI using a pre-cached sp_mat collection
+#'
+#' @param cache  External pointer from [pack_transitions_cpp()].
+#' @param util,V_init,beta,tol,max_iter,warn Same as [howard_iterate_cpp()].
+#' @return Same named list as [howard_iterate_cpp()].
+#' @keywords internal
+howard_prebuilt_cpp <- function(cache, util, V_init, beta, tol = 1e-10, max_iter = 500L, warn = TRUE) {
+    .Call(`_ddcm_howard_prebuilt_cpp`, cache, util, V_init, beta, tol, max_iter, warn)
 }
 
 #' Emax under Type I extreme-value (logit) errors — C++/Armadillo
@@ -70,6 +123,7 @@ emax_normal_cpp <- function(v, sigma = 1.0) {
 #'   \bigl[v(s_i, a_i) - \log \sum_a \exp v(s_i, a)\bigr]}
 #'
 #' Numerically stable: the log-sum-exp is computed with a per-row max shift.
+#' Only rows that appear in \code{state_idx} are processed.
 #'
 #' @param v          Numeric matrix, S × K.  Choice-specific values.
 #' @param state_idx  Integer vector (1-based), length N.  State index per obs.

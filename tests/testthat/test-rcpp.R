@@ -218,6 +218,58 @@ test_that("inner_algo='howard' uses fewer iterations than 'vfi' on 10-state prob
   expect_equal(how$V, vfi$V, tolerance = 1e-7)
 })
 
+# ── howard_iterate_cpp direct tests ──────────────────────────────────────────
+
+test_that("howard_iterate_cpp matches R Howard fixed-point (2-state model)", {
+  skip_if_not(ddcm:::.ddcm_rcpp_loaded(), "Rcpp not available")
+  P    <- make_P2()
+  util <- make_util2()
+  how_r   <- bellman_operator(util, P, beta = 0.9, inner_algo = "howard", engine = "r")
+  how_cpp <- bellman_operator(util, P, beta = 0.9, inner_algo = "howard", engine = "cpp")
+  expect_equal(how_cpp$V,   how_r$V,   tolerance = 1e-7)
+  expect_equal(how_cpp$ccp, how_r$ccp, tolerance = 1e-7)
+  expect_true(how_cpp$converged)
+})
+
+test_that("howard_iterate_cpp converges faster than VFI cpp (10-state model)", {
+  skip_if_not(ddcm:::.ddcm_rcpp_loaded(), "Rcpp not available")
+  S <- 10L
+  P0_sp <- Matrix::sparseMatrix(
+    i = seq_len(S), j = c(seq(2L, S), 1L), x = rep(1.0, S), dims = c(S, S)
+  )
+  P1_sp <- Matrix::sparseMatrix(
+    i = seq_len(S), j = rep(1L, S), x = rep(1.0, S), dims = c(S, S)
+  )
+  P10 <- structure(
+    list("0" = P0_sp, "1" = P1_sp),
+    class = c("ddcm_transitions", "list"), n_states = S, n_actions = 2L,
+    action_levels = c(0L, 1L)
+  )
+  util10 <- cbind(-seq_len(S) * 0.05, rep(-1.0, S))
+
+  vfi_cpp <- bellman_operator(util10, P10, beta = 0.9, inner_algo = "vfi",    engine = "cpp")
+  how_cpp <- bellman_operator(util10, P10, beta = 0.9, inner_algo = "howard", engine = "cpp")
+
+  expect_true(how_cpp$converged)
+  expect_lt(how_cpp$iter, vfi_cpp$iter)
+  expect_equal(how_cpp$V, vfi_cpp$V, tolerance = 1e-7)
+})
+
+test_that("howard_iterate_cpp returns correct list structure", {
+  skip_if_not(ddcm:::.ddcm_rcpp_loaded(), "Rcpp not available")
+  P   <- make_P2()
+  out <- ddcm:::howard_iterate_cpp(
+    P_list = unclass(P), util = make_util2(),
+    V_init = rep(0, 2), beta = 0.9
+  )
+  expect_named(out, c("V", "EV", "ccp", "iter", "tol_achieved", "converged"))
+  expect_length(out$V, 2L)
+  expect_equal(dim(out$EV),  c(2L, 2L))
+  expect_equal(dim(out$ccp), c(2L, 2L))
+  expect_true(is.integer(out$iter) || is.numeric(out$iter))
+  expect_true(out$converged)
+})
+
 
 # ── bellman_finite() engine dispatch ─────────────────────────────────────────
 

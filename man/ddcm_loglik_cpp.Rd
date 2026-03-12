@@ -26,5 +26,6 @@ conditional log-likelihood under logit errors:
 }
 \details{
 Numerically stable: the log-sum-exp is computed with a per-row max shift.
+Only rows that appear in \code{state_idx} are processed.
 }
 \keyword{internal}

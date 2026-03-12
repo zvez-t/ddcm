@@ -24,7 +24,12 @@ new_ddcm(
   action_ids,
   util_fn,
   inner,
-  time_ids = NULL
+  time_ids = NULL,
+  engine = "auto",
+  engine_used = NULL,
+  inner_algo = "vfi",
+  bellman_tol = 1e-10,
+  bellman_iter = 10000L
 )
 }
 \arguments{

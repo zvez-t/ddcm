@@ -166,6 +166,7 @@ ddcm <- function(formula,
   min_obs       <- check_positive_integer(min_obs + 1L, "min_obs") - 1L  # allow 0
   inner_algo    <- match.arg(inner_algo)
   engine        <- match.arg(engine)
+  engine_used   <- .resolve_engine(engine)
 
   if (!is.null(id_var)) {
     check_data(dt, required = id_var)
@@ -321,6 +322,11 @@ ddcm <- function(formula,
     ),
     util_fn        = util_fn,
     inner          = fit,
+    engine         = engine,
+    engine_used    = engine_used,
+    inner_algo     = inner_algo,
+    bellman_tol    = bellman_tol,
+    bellman_iter   = bellman_iter,
     time_ids       = time_ids
   )
 }
@@ -354,7 +360,12 @@ ddcm <- function(formula,
 new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
                      theta, loglik, converged, V, ccp, P, state_space,
                      breaks, n_obs, state_ids, action_ids, util_fn, inner,
-                     time_ids = NULL) {
+                     time_ids    = NULL,
+                     engine      = "auto",
+                     engine_used = NULL,
+                     inner_algo  = "vfi",
+                     bellman_tol  = 1e-10,
+                     bellman_iter = 10000L) {
   structure(
     list(
       call           = call,
@@ -376,6 +387,11 @@ new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
       action_ids     = action_ids,
       util_fn        = util_fn,
       inner          = inner,
+      engine         = engine,
+      engine_used    = engine_used,
+      inner_algo     = inner_algo,
+      bellman_tol    = bellman_tol,
+      bellman_iter   = bellman_iter,
       time_ids       = time_ids
     ),
     class = "ddcm"

@@ -38,8 +38,9 @@ zero.}
 between exact policy evaluation — solving the sparse linear system
 \eqn{(I - \beta P_\pi)V = u_\pi} — and a greedy CCP update.  Howard
 converges in substantially fewer iterations than VFI for well-behaved
-problems.  Howard always uses the pure-R path (via [Matrix::solve()]);
-the `engine` argument has no effect when `inner_algo = "howard"`.}
+problems.  When `engine = "cpp"` (or `"auto"` with Rcpp available),
+the full Howard loop runs in C++ via `howard_iterate_cpp()`;
+otherwise the pure-R path via [Matrix::solve()] is used.}
 
 \item{engine}{Character.  One of `"auto"` (default), `"cpp"`, or `"r"`.
 Controls the compute engine for the VFI inner loop:

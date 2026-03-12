@@ -1,12 +1,21 @@
 // loglik.cpp — Vectorised conditional log-likelihood for DDC models.
 //
 // ddcm_loglik_cpp() replaces the pure-R per-observation log-extraction used
-// in nfxp_solve() and ccp_solve().  Operating on the raw S × K matrix of
-// choice-specific values v(s, a) rather than on an already-formed CCP matrix
-// saves one S × K allocation and one softmax pass per likelihood evaluation.
+// in nfxp_solve() and ccp_solve().
+//
+// Optimisation: only compute log-normaliser for states that actually appear
+// in state_idx.  For large state spaces with sparse observation coverage this
+// can eliminate the vast majority of log-sum-exp work.
+
+#if defined(__GNUC__) || defined(__clang__)
+#  pragma GCC optimize("O3,unroll-loops")
+#  pragma GCC target("avx2,fma")
+#endif
 
 #include <RcppArmadillo.h>
 // [[Rcpp::depends(RcppArmadillo)]]
+#include <vector>
+#include <cmath>
 
 using namespace Rcpp;
 using namespace arma;
@@ -22,6 +31,7 @@ using namespace arma;
 //'   \bigl[v(s_i, a_i) - \log \sum_a \exp v(s_i, a)\bigr]}
 //'
 //' Numerically stable: the log-sum-exp is computed with a per-row max shift.
+//' Only rows that appear in \code{state_idx} are processed.
 //'
 //' @param v          Numeric matrix, S × K.  Choice-specific values.
 //' @param state_idx  Integer vector (1-based), length N.  State index per obs.
@@ -33,21 +43,43 @@ using namespace arma;
 double ddcm_loglik_cpp(NumericMatrix v,
                        IntegerVector state_idx,
                        IntegerVector action_idx) {
-  int n = state_idx.size();
+  const int n = state_idx.size();
+  const int S = v.nrow();
+  const int K = v.ncol();
 
-  // Borrow R memory for the value matrix — read-only, no copy
-  mat V(v.begin(), v.nrow(), v.ncol(), false);
+  mat V(v.begin(), S, K, false);   // borrow R memory, no copy
 
-  // Pre-compute row-wise log-normaliser log(Σ_a exp(v(s, a))) for all states
-  vec rm  = max(V, 1);                 // row-wise max  S × 1
-  mat vs  = exp(V.each_col() - rm);   // numerically shifted exponentials
-  vec lse = log(sum(vs, 1)) + rm;     // log-sum-exp per state  S × 1
+  // Mark only the states we actually need
+  std::vector<bool> needed(S, false);
+  std::vector<int> needed_states;
+  needed_states.reserve(std::min(S, n));
+  for (int i = 0; i < n; i++) {
+    const int s = state_idx[i] - 1;
+    if (!needed[s]) {
+      needed[s] = true;
+      needed_states.push_back(s);
+    }
+  }
+
+  // Compute log-normaliser only for needed rows
+  vec lse(S, fill::zeros);
+  for (int idx = 0, n_needed = static_cast<int>(needed_states.size());
+       idx < n_needed; ++idx) {
+    const int s = needed_states[idx];
+    double rm = V(s, 0);
+    for (int a = 1; a < K; ++a) {
+      if (V(s, a) > rm) rm = V(s, a);
+    }
+    double acc = 0.0;
+    for (int a = 0; a < K; a++) acc += std::exp(V(s, a) - rm);
+    lse[s] = std::log(acc) + rm;
+  }
 
   double ll = 0.0;
   for (int i = 0; i < n; i++) {
-    int s = state_idx[i]  - 1;   // convert from 1-based to 0-based
+    int s = state_idx[i]  - 1;
     int a = action_idx[i] - 1;
-    ll += V(s, a) - lse[s];       // log P(a | s) = v(s,a) − log Σ_a exp(v)
+    ll += V(s, a) - lse[s];
   }
   return ll;
 }

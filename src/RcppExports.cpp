@@ -28,6 +28,68 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// howard_iterate_cpp
+List howard_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn);
+RcppExport SEXP _ddcm_howard_iterate_cpp(SEXP P_listSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    rcpp_result_gen = Rcpp::wrap(howard_iterate_cpp(P_list, util, V_init, beta, tol, max_iter, warn));
+    return rcpp_result_gen;
+END_RCPP
+}
+// pack_transitions_cpp
+SEXP pack_transitions_cpp(List P_list);
+RcppExport SEXP _ddcm_pack_transitions_cpp(SEXP P_listSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    rcpp_result_gen = Rcpp::wrap(pack_transitions_cpp(P_list));
+    return rcpp_result_gen;
+END_RCPP
+}
+// bellman_prebuilt_cpp
+List bellman_prebuilt_cpp(SEXP cache, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn);
+RcppExport SEXP _ddcm_bellman_prebuilt_cpp(SEXP cacheSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type cache(cacheSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    rcpp_result_gen = Rcpp::wrap(bellman_prebuilt_cpp(cache, util, V_init, beta, tol, max_iter, warn));
+    return rcpp_result_gen;
+END_RCPP
+}
+// howard_prebuilt_cpp
+List howard_prebuilt_cpp(SEXP cache, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn);
+RcppExport SEXP _ddcm_howard_prebuilt_cpp(SEXP cacheSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type cache(cacheSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    rcpp_result_gen = Rcpp::wrap(howard_prebuilt_cpp(cache, util, V_init, beta, tol, max_iter, warn));
+    return rcpp_result_gen;
+END_RCPP
+}
 // emax_ev1_cpp
 NumericVector emax_ev1_cpp(NumericMatrix v);
 RcppExport SEXP _ddcm_emax_ev1_cpp(SEXP vSEXP) {
@@ -67,6 +129,10 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_ddcm_bellman_iterate_cpp", (DL_FUNC) &_ddcm_bellman_iterate_cpp, 7},
+    {"_ddcm_howard_iterate_cpp", (DL_FUNC) &_ddcm_howard_iterate_cpp, 7},
+    {"_ddcm_pack_transitions_cpp", (DL_FUNC) &_ddcm_pack_transitions_cpp, 1},
+    {"_ddcm_bellman_prebuilt_cpp", (DL_FUNC) &_ddcm_bellman_prebuilt_cpp, 7},
+    {"_ddcm_howard_prebuilt_cpp", (DL_FUNC) &_ddcm_howard_prebuilt_cpp, 7},
     {"_ddcm_emax_ev1_cpp", (DL_FUNC) &_ddcm_emax_ev1_cpp, 1},
     {"_ddcm_emax_normal_cpp", (DL_FUNC) &_ddcm_emax_normal_cpp, 2},
     {"_ddcm_ddcm_loglik_cpp", (DL_FUNC) &_ddcm_ddcm_loglik_cpp, 3},

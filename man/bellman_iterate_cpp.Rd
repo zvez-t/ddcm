@@ -15,28 +15,24 @@ bellman_iterate_cpp(
 )
 }
 \arguments{
-\item{P_list}{R list of K dgCMatrix sparse S × S transition matrices.}
+\item{P_list}{R list of K dgCMatrix sparse S x S transition matrices.}
 
-\item{util}{Numeric matrix, S × K.  Per-period utilities.}
+\item{util}{Numeric matrix, S x K.  Per-period utilities.}
 
 \item{V_init}{Numeric vector, length S.  Starting value function.}
 
-\item{beta}{Discount factor in \[0, 1).}
+\item{beta}{Discount factor in [0, 1).}
 
-\item{tol}{Sup-norm convergence tolerance.  Default `1e-10`.}
+\item{tol}{Sup-norm convergence tolerance.}
 
-\item{max_iter}{Maximum VFI iterations.  Default `10000`.}
+\item{max_iter}{Maximum VFI iterations.}
 
-\item{warn}{If `TRUE` (default), warn when `max_iter` is reached
-without convergence.  Set `FALSE` for finite-horizon single-step calls.}
+\item{warn}{Warn when max_iter reached without convergence.}
 }
 \value{
-Named list: `V`, `EV`, `ccp`, `iter`, `tol_achieved`, `converged`.
+Named list: V, EV, ccp, iter, tol_achieved, converged.
 }
 \description{
-Drop-in replacement for the pure-R Bellman contraction loop.
-Called by [bellman_operator()] when `engine = "cpp"` (or `"auto"` with
-Rcpp compiled in).  Returns a named list with exactly the same structure
-as the pure-R implementation so the R dispatch wrapper works unchanged.
+Bellman value-function iteration — C++/Armadillo inner loop
 }
 \keyword{internal}

@@ -20,6 +20,10 @@ print.ddcm <- function(x, ...) {
   cat(sprintf("  Algorithm : %s\n", toupper(x$algorithm)))
   cat(sprintf("  Horizon   : %s\n", hor_str))
   cat(sprintf("  Beta      : %.4f\n", x$beta))
+  if (!is.null(x$engine_used))
+    cat(sprintf("  Engine    : %s (specified: %s)\n", x$engine_used, x$engine))
+  if (!is.null(x$inner_algo))
+    cat(sprintf("  Inner algo: %s\n", x$inner_algo))
   cat(sprintf("  States    : %d\n",   x$state_space$n_states))
   cat(sprintf("  N obs     : %d\n",   x$n_obs))
   cat(sprintf("  Converged : %s\n",   x$converged))
@@ -83,12 +87,23 @@ summary.ddcm <- function(object, vcov. = TRUE, ...) {
     }
   }
 
+  eng      <- if (!is.null(object$engine))       object$engine       else "auto"
+  eng_used <- if (!is.null(object$engine_used))  object$engine_used  else .resolve_engine(eng)
+  ialgo    <- if (!is.null(object$inner_algo))   object$inner_algo   else "vfi"
+  btol     <- if (!is.null(object$bellman_tol))  object$bellman_tol  else 1e-10
+  biter    <- if (!is.null(object$bellman_iter)) object$bellman_iter else 10000L
+
   structure(
     list(
-      formula   = object$formula,
-      algorithm = object$algorithm,
-      horizon   = object$horizon,
-      beta      = object$beta,
+      formula      = object$formula,
+      algorithm    = object$algorithm,
+      horizon      = object$horizon,
+      beta         = object$beta,
+      engine       = eng,
+      engine_used  = eng_used,
+      inner_algo   = ialgo,
+      bellman_tol  = btol,
+      bellman_iter = biter,
       n_obs     = object$n_obs,
       n_states  = object$state_space$n_states,
       n_actions = attr(object$P, "n_actions"),
@@ -115,6 +130,9 @@ print.summary.ddcm <- function(x, ...) {
   cat(sprintf("Algorithm : %s\n",    toupper(x$algorithm)))
   cat(sprintf("Horizon   : %s\n",    hor_str))
   cat(sprintf("Beta      : %.4f\n",  x$beta))
+  cat(sprintf("Engine    : %s (specified: %s)\n", x$engine_used, x$engine))
+  cat(sprintf("Inner algo: %s\n",    x$inner_algo))
+  cat(sprintf("Bellman   : tol = %.2g,  max_iter = %d\n", x$bellman_tol, x$bellman_iter))
   cat(sprintf("N obs     : %d\n",    x$n_obs))
   cat(sprintf("States    : %d\n",    x$n_states))
   cat(sprintf("Actions   : %d\n",    x$n_actions))

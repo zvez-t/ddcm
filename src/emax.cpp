@@ -1,5 +1,11 @@
 // emax.cpp — Standalone Emax / social-surplus functions (C++/Armadillo).
 //
+// Per-TU optimisation pragmas (CRAN-safe — no Makevars changes needed).
+#if defined(__GNUC__) || defined(__clang__)
+#  pragma GCC optimize("O3,unroll-loops")
+#  pragma GCC target("avx2,fma")
+#endif
+//
 // emax_ev1_cpp():    Type I extreme-value (logit) errors.  This is the same
 //                    computation performed inside bellman_iterate_cpp() and is
 //                    exposed here so that Extension 4 (generalised errors) and
@@ -38,9 +44,8 @@ using namespace arma;
 // [[Rcpp::export]]
 NumericVector emax_ev1_cpp(NumericMatrix v) {
   mat V(v.begin(), v.nrow(), v.ncol(), false);
-  vec rm  = max(V, 1);
-  mat vs  = exp(V.each_col() - rm);
-  vec out = log(sum(vs, 1)) + rm + 0.5772156649015329;
+  vec rm = max(V, 1);
+  vec out = log(sum(exp(V.each_col() - rm), 1)) + rm + 0.5772156649015329;
   return NumericVector(out.begin(), out.end());
 }
 
@@ -67,8 +72,7 @@ NumericVector emax_normal_cpp(NumericMatrix v, double sigma = 1.0) {
   (void) sigma;   // suppress unused-parameter warning until Extension 4
 
   mat V(v.begin(), v.nrow(), v.ncol(), false);
-  vec rm  = max(V, 1);
-  mat vs  = exp(V.each_col() - rm);
-  vec out = log(sum(vs, 1)) + rm + 0.5772156649015329;
+  vec rm = max(V, 1);
+  vec out = log(sum(exp(V.each_col() - rm), 1)) + rm + 0.5772156649015329;
   return NumericVector(out.begin(), out.end());
 }

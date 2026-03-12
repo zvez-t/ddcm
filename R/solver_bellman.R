@@ -78,6 +78,27 @@
 }
 
 
+# ── Prebuilt transition cache ─────────────────────────────────────────────────
+
+#' Pre-convert a ddcm_transitions object for the C++ hot path
+#'
+#' Calls [pack_transitions_cpp()] once to parse the R S4 dgCMatrix slots and
+#' store the resulting `arma::sp_mat` objects in a heap-allocated C++ struct
+#' managed by an R external pointer (`XPtr`).  Pass the returned object to
+#' [bellman_prebuilt_cpp()] / [howard_prebuilt_cpp()] so the conversion is
+#' done exactly once per NFXP estimation, not on every likelihood evaluation.
+#'
+#' Returns `NULL` silently when Rcpp is not available.
+#'
+#' @param P A `ddcm_transitions` object.
+#' @return An R external pointer (`XPtr<SpMatCache>`), or `NULL`.
+#' @keywords internal
+.ddcm_prebuilt_transitions <- function(P) {
+  if (!.ddcm_rcpp_loaded()) return(NULL)
+  pack_transitions_cpp(unclass(P))   # returns XPtr<SpMatCache>
+}
+
+
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 #' Log-sum-exp across actions (the Emax / social surplus function)
@@ -157,8 +178,9 @@ compute_ev <- function(P, V) {
 #'   between exact policy evaluation — solving the sparse linear system
 #'   \eqn{(I - \beta P_\pi)V = u_\pi} — and a greedy CCP update.  Howard
 #'   converges in substantially fewer iterations than VFI for well-behaved
-#'   problems.  Howard always uses the pure-R path (via [Matrix::solve()]);
-#'   the `engine` argument has no effect when `inner_algo = "howard"`.
+#'   problems.  When `engine = "cpp"` (or `"auto"` with Rcpp available),
+#'   the full Howard loop runs in C++ via `howard_iterate_cpp()`;
+#'   otherwise the pure-R path via [Matrix::solve()] is used.
 #' @param engine Character.  One of `"auto"` (default), `"cpp"`, or `"r"`.
 #'   Controls the compute engine for the VFI inner loop:
 #'   \describe{
@@ -210,8 +232,22 @@ bellman_operator <- function(util, P, beta,
 
   inner_algo <- match.arg(inner_algo)
 
-  # ── Howard's policy-function iteration (always pure-R) ─────────────────────
+  # ── Howard's policy-function iteration ─────────────────────────────────────
   if (inner_algo == "howard") {
+    eng <- .resolve_engine(engine)
+    if (eng == "cpp") {
+      return(
+        howard_iterate_cpp(
+          P_list   = unclass(P),
+          util     = util,
+          V_init   = V,
+          beta     = beta,
+          tol      = tol,
+          max_iter = as.integer(max_iter),
+          warn     = TRUE
+        )
+      )
+    }
     return(.bellman_howard_r(util, P, beta, tol, max_iter, V))
   }
 
@@ -275,6 +311,27 @@ bellman_operator <- function(util, P, beta,
     tol_achieved = delta,
     converged    = conv
   )
+}
+
+
+# ── Fast internal Bellman using XPtr-cached sp_mat objects ───────────────────
+
+# Called by nfxp_solve() so the dgCMatrix S4 parse happens once, not per
+# likelihood evaluation.  `prebuilt` is the XPtr returned by
+# .ddcm_prebuilt_transitions(); when NULL (pure-R build) falls back to the
+# normal bellman_operator() path.
+.bellman_operator_prebuilt <- function(prebuilt, util, P, beta,
+                                       tol, max_iter, inner_algo, eng, V) {
+  if (is.null(prebuilt) || eng == "r") {
+    return(bellman_operator(util, P, beta, tol, max_iter, V,
+                            inner_algo = inner_algo, engine = eng))
+  }
+  if (inner_algo == "howard") {
+    return(howard_prebuilt_cpp(prebuilt, util, V, beta, tol,
+                               as.integer(max_iter), TRUE))
+  }
+  bellman_prebuilt_cpp(prebuilt, util, V, beta, tol,
+                       as.integer(max_iter), TRUE)
 }
 
 
