@@ -1,3 +1,32 @@
+# ddcm 0.3.1
+
+### Improved solver transparency
+
+* `summary.ddcm()` and `print.ddcm()` now display solver parameters regardless
+  of whether their values match the defaults:
+  - **Engine** — the resolved backend actually used (`"cpp"` or `"r"`) alongside
+    the user-specified value (e.g. `"auto"`).
+  - **Inner algo** — the Bellman iteration strategy (`"vfi"` or `"howard"`).
+  - **Bellman settings** — convergence tolerance (`bellman_tol`) and maximum
+    iteration count (`bellman_iter`).
+* `engine`, `engine_used`, `inner_algo`, `bellman_tol`, and `bellman_iter` are
+  now stored as named fields on the `ddcm` object so they can be inspected
+  programmatically (e.g. `m$engine_used`).
+* Old serialised `ddcm` objects (pre-0.3.1) are handled gracefully: `summary()`
+  falls back to safe defaults when the new fields are absent.
+
+### Performance
+
+* Sparse transition matrix (`SpMatCache`) is now cached via an Rcpp `XPtr` and
+  reused across all NFXP likelihood evaluations — eliminating repeated S4
+  re-parsing on every call to `bellman_prebuilt_cpp()` /
+  `howard_prebuilt_cpp()`.
+* Howard's policy iteration exact-solve threshold lowered from `S ≤ 128` to
+  `S ≤ 50`; `policy_eval_steps` fixed at 20 for larger state spaces. Both
+  changes prevent LAPACK overhead from erasing the Howard speedup at moderate
+  state-space sizes.
+* Bus-replacement benchmark: C++/Howard is **~61×** faster than pure-R/VFI.
+
 # ddcm 0.3.0
 
 ### C++/Rcpp acceleration layer (Extension 1)
