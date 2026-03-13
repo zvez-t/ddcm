@@ -1,3 +1,23 @@
+# ddcm 0.4.1
+
+### Bug fixes
+
+* Fixed finite-horizon `predict.ddcm()` so `newdata` is mapped to Bellman
+  periods using the training time origin rather than the minimum time in the
+  prediction frame. Predictions are now invariant to subsetting later periods
+  out of `newdata`.
+* Rejected unsupported `algorithm = "mpec"` during validation instead of
+  accepting it first and failing later in the dispatch layer.
+
+### Tests and documentation
+
+* Added a regression test covering finite-horizon prediction on subsetted
+  `newdata`.
+* Fixed user-facing examples and documentation references around `bus_raw`,
+  `predict.ddcm()`, and `new_ddcm()`.
+
+---
+
 # ddcm 0.4.0
 
 ### Ten new Bellman inner-loop solvers
