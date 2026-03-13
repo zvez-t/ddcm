@@ -92,15 +92,35 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #'   loop (NFXP only).  Default `1e-10`.
 #' @param bellman_iter Positive integer. Maximum Bellman VFI iterations (NFXP
 #'   only).  Default `10000L`.
-#' @param inner_algo Character.  Inner-loop algorithm for the Bellman operator:
-#'   `"vfi"` (default, value-function iteration) or `"howard"` (Howard's
-#'   policy-function iteration, pure-R only).  Ignored for CCP.  See
-#'   [bellman_operator()] for details.
+#' @param inner_algo Character.  Inner-loop algorithm for the Bellman operator.
+#'   One of `"auto"` (heuristic selection by state-space size), `"vfi"`,
+#'   `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
+#'   `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
+#'   or `"concave_monotone"`.  Ignored for CCP.  See [bellman_operator()] for
+#'   details and algorithm-specific tuning parameters.
 #' @param engine Character.  Compute engine: `"auto"` (default), `"cpp"`, or
 #'   `"r"`.  `"auto"` uses the Rcpp/Armadillo C++ kernel when the package was
 #'   compiled with Rcpp and falls back to pure R silently when it is not
 #'   available.  `"r"` always uses the pure-R reference implementation.
 #'   Passed to [bellman_operator()], [nfxp_solve()], and [ccp_solve()].
+#' @param m Integer.  Anderson-mixing window size.  Passed to
+#'   [bellman_operator()] when `inner_algo = "anderson"`.  Default `5L`.
+#' @param k_eval Integer.  Policy-evaluation steps per Newton-MPI sweep.
+#'   Passed to [bellman_operator()] when `inner_algo = "newton_mpi"`.
+#'   Default `20L`.
+#' @param omega Numeric.  SOR relaxation parameter in (0, 2).  Passed to
+#'   [bellman_operator()] when `inner_algo = "sor"`.  Default `1.5`.
+#' @param frac Numeric.  Fraction of states updated per randomized sweep.
+#'   Passed to [bellman_operator()] when `inner_algo = "randomized"`.
+#'   Default `0.3`.
+#' @param seed Integer.  Random seed for the randomized async sweep.  Passed
+#'   to [bellman_operator()] when `inner_algo = "randomized"`.  Default `42L`.
+#' @param n_coarse Integer.  Number of coarse state groups for multigrid warm
+#'   start.  Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
+#'   Default `NULL` (auto-sized to `max(2, min(S/5, 20))`).
+#' @param coarse_tol Numeric.  Coarse-grid convergence tolerance for multigrid.
+#'   Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
+#'   Default `NULL` (auto-set to `bellman_tol * 100`).
 #'
 #' @return A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],
 #'   [predict()][predict.ddcm], [simulate()][simulate.ddcm],
@@ -150,8 +170,19 @@ ddcm <- function(formula,
                 control       = list(),
                 bellman_tol   = 1e-10,
                 bellman_iter  = 10000L,
-                inner_algo    = c("vfi", "howard"),
-                engine        = c("auto", "cpp", "r")) {
+                inner_algo    = c("auto", "vfi", "howard",
+                                  "aitken", "steffensen", "squarem",
+                                  "anderson", "epsilon", "newton_mpi",
+                                  "sor", "randomized", "multigrid",
+                                  "concave_monotone"),
+                engine        = c("auto", "cpp", "r"),
+                m             = 5L,
+                k_eval        = 20L,
+                omega         = 1.5,
+                frac          = 0.3,
+                seed          = 42L,
+                n_coarse      = NULL,
+                coarse_tol    = NULL) {
 
   cl <- match.call()
 
@@ -267,7 +298,14 @@ ddcm <- function(formula,
       bellman_tol  = bellman_tol,
       bellman_iter = bellman_iter,
       inner_algo   = inner_algo,
-      engine       = engine
+      engine       = engine,
+      m            = m,
+      k_eval       = k_eval,
+      omega        = omega,
+      frac         = frac,
+      seed         = seed,
+      n_coarse     = n_coarse,
+      coarse_tol   = coarse_tol
     )
   } else {
     # Finite horizon: backward induction inner loop

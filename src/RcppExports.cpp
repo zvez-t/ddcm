@@ -90,6 +90,183 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// aitken_iterate_cpp
+List aitken_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn);
+RcppExport SEXP _ddcm_aitken_iterate_cpp(SEXP P_listSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    rcpp_result_gen = Rcpp::wrap(aitken_iterate_cpp(P_list, util, V_init, beta, tol, max_iter, warn));
+    return rcpp_result_gen;
+END_RCPP
+}
+// steffensen_iterate_cpp
+List steffensen_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn);
+RcppExport SEXP _ddcm_steffensen_iterate_cpp(SEXP P_listSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    rcpp_result_gen = Rcpp::wrap(steffensen_iterate_cpp(P_list, util, V_init, beta, tol, max_iter, warn));
+    return rcpp_result_gen;
+END_RCPP
+}
+// squarem_iterate_cpp
+List squarem_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn);
+RcppExport SEXP _ddcm_squarem_iterate_cpp(SEXP P_listSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    rcpp_result_gen = Rcpp::wrap(squarem_iterate_cpp(P_list, util, V_init, beta, tol, max_iter, warn));
+    return rcpp_result_gen;
+END_RCPP
+}
+// anderson_iterate_cpp
+List anderson_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn, int m);
+RcppExport SEXP _ddcm_anderson_iterate_cpp(SEXP P_listSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP, SEXP mSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    Rcpp::traits::input_parameter< int >::type m(mSEXP);
+    rcpp_result_gen = Rcpp::wrap(anderson_iterate_cpp(P_list, util, V_init, beta, tol, max_iter, warn, m));
+    return rcpp_result_gen;
+END_RCPP
+}
+// epsilon_iterate_cpp
+List epsilon_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn);
+RcppExport SEXP _ddcm_epsilon_iterate_cpp(SEXP P_listSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    rcpp_result_gen = Rcpp::wrap(epsilon_iterate_cpp(P_list, util, V_init, beta, tol, max_iter, warn));
+    return rcpp_result_gen;
+END_RCPP
+}
+// newton_mpi_iterate_cpp
+List newton_mpi_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn, int k_eval);
+RcppExport SEXP _ddcm_newton_mpi_iterate_cpp(SEXP P_listSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP, SEXP k_evalSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    Rcpp::traits::input_parameter< int >::type k_eval(k_evalSEXP);
+    rcpp_result_gen = Rcpp::wrap(newton_mpi_iterate_cpp(P_list, util, V_init, beta, tol, max_iter, warn, k_eval));
+    return rcpp_result_gen;
+END_RCPP
+}
+// sor_iterate_cpp
+List sor_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn, double omega);
+RcppExport SEXP _ddcm_sor_iterate_cpp(SEXP P_listSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP, SEXP omegaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    Rcpp::traits::input_parameter< double >::type omega(omegaSEXP);
+    rcpp_result_gen = Rcpp::wrap(sor_iterate_cpp(P_list, util, V_init, beta, tol, max_iter, warn, omega));
+    return rcpp_result_gen;
+END_RCPP
+}
+// randomized_iterate_cpp
+List randomized_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn, double frac, int seed);
+RcppExport SEXP _ddcm_randomized_iterate_cpp(SEXP P_listSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP, SEXP fracSEXP, SEXP seedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    Rcpp::traits::input_parameter< double >::type frac(fracSEXP);
+    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(randomized_iterate_cpp(P_list, util, V_init, beta, tol, max_iter, warn, frac, seed));
+    return rcpp_result_gen;
+END_RCPP
+}
+// multigrid_iterate_cpp
+List multigrid_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn, int n_coarse, double coarse_tol);
+RcppExport SEXP _ddcm_multigrid_iterate_cpp(SEXP P_listSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP, SEXP n_coarseSEXP, SEXP coarse_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    Rcpp::traits::input_parameter< int >::type n_coarse(n_coarseSEXP);
+    Rcpp::traits::input_parameter< double >::type coarse_tol(coarse_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(multigrid_iterate_cpp(P_list, util, V_init, beta, tol, max_iter, warn, n_coarse, coarse_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// concave_monotone_iterate_cpp
+List concave_monotone_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta, double tol, int max_iter, bool warn);
+RcppExport SEXP _ddcm_concave_monotone_iterate_cpp(SEXP P_listSEXP, SEXP utilSEXP, SEXP V_initSEXP, SEXP betaSEXP, SEXP tolSEXP, SEXP max_iterSEXP, SEXP warnSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util(utilSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type V_init(V_initSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
+    rcpp_result_gen = Rcpp::wrap(concave_monotone_iterate_cpp(P_list, util, V_init, beta, tol, max_iter, warn));
+    return rcpp_result_gen;
+END_RCPP
+}
 // emax_ev1_cpp
 NumericVector emax_ev1_cpp(NumericMatrix v);
 RcppExport SEXP _ddcm_emax_ev1_cpp(SEXP vSEXP) {
@@ -133,6 +310,16 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ddcm_pack_transitions_cpp", (DL_FUNC) &_ddcm_pack_transitions_cpp, 1},
     {"_ddcm_bellman_prebuilt_cpp", (DL_FUNC) &_ddcm_bellman_prebuilt_cpp, 7},
     {"_ddcm_howard_prebuilt_cpp", (DL_FUNC) &_ddcm_howard_prebuilt_cpp, 7},
+    {"_ddcm_aitken_iterate_cpp", (DL_FUNC) &_ddcm_aitken_iterate_cpp, 7},
+    {"_ddcm_steffensen_iterate_cpp", (DL_FUNC) &_ddcm_steffensen_iterate_cpp, 7},
+    {"_ddcm_squarem_iterate_cpp", (DL_FUNC) &_ddcm_squarem_iterate_cpp, 7},
+    {"_ddcm_anderson_iterate_cpp", (DL_FUNC) &_ddcm_anderson_iterate_cpp, 8},
+    {"_ddcm_epsilon_iterate_cpp", (DL_FUNC) &_ddcm_epsilon_iterate_cpp, 7},
+    {"_ddcm_newton_mpi_iterate_cpp", (DL_FUNC) &_ddcm_newton_mpi_iterate_cpp, 8},
+    {"_ddcm_sor_iterate_cpp", (DL_FUNC) &_ddcm_sor_iterate_cpp, 8},
+    {"_ddcm_randomized_iterate_cpp", (DL_FUNC) &_ddcm_randomized_iterate_cpp, 9},
+    {"_ddcm_multigrid_iterate_cpp", (DL_FUNC) &_ddcm_multigrid_iterate_cpp, 9},
+    {"_ddcm_concave_monotone_iterate_cpp", (DL_FUNC) &_ddcm_concave_monotone_iterate_cpp, 7},
     {"_ddcm_emax_ev1_cpp", (DL_FUNC) &_ddcm_emax_ev1_cpp, 1},
     {"_ddcm_emax_normal_cpp", (DL_FUNC) &_ddcm_emax_normal_cpp, 2},
     {"_ddcm_ddcm_loglik_cpp", (DL_FUNC) &_ddcm_ddcm_loglik_cpp, 3},

@@ -308,7 +308,39 @@ how the computations are carried out:
 | Argument | Values | Default | Effect |
 |---|---|---|---|
 | `engine` | `"auto"` / `"cpp"` / `"r"` | `"auto"` | C++ or pure-R backend |
-| `inner_algo` | `"vfi"` / `"howard"` | `"vfi"` | Bellman VFI vs. Howard's policy iteration |
+| `inner_algo` | see table below | `"auto"` | Bellman solver / acceleration algorithm |
+
+## `inner_algo` reference
+
+| `inner_algo` | Class | Description | Best for |
+|---|---|---|---|
+| `"auto"` | — | Selects automatically by state-space size (Howard ≤50, SQUAREM ≤500, Anderson >500) | Default: let the package decide |
+| `"vfi"` | Classic | Plain Bellman iteration until $\|V_{n+1}-V_n\|_\infty < \varepsilon$ | Baseline / debugging |
+| `"howard"` | Classic | Howard's policy iteration with exact $(I-\beta A)^{-1}$ solve | Small state spaces ($S \lesssim 50$) |
+| `"aitken"` | Extrapolation | Aitken $\Delta^2$ component-wise acceleration every 2 Bellman steps | Moderate $S$, smooth convergence |
+| `"steffensen"` | Extrapolation | Steffensen's method applied to $g(V) = T(V) - V$ | Same as Aitken, slightly more robust |
+| `"squarem"` | Extrapolation | SQUAREM scalar step-length with monotone safeguard (Varadhan & Roland 2008) | Medium $S$ (100–500); few extra evaluations |
+| `"anderson"` | Mixing | Anderson mixing: window-$m$ least-squares affine combination of past iterates | Large $S$ (>500); best iteration economy |
+| `"epsilon"` | Extrapolation | Wynn epsilon / Shanks sequence acceleration (3-column rolling table) | Slowly converging problems |
+| `"newton_mpi"` | Policy iter | Modified policy iteration: $k$ evaluation steps per improvement sweep | Replaces Howard when full solve is expensive |
+| `"sor"` | Sequential | SOR/Gauss-Seidel sequential state updates with over-relaxation $\omega$ | Problems with strong state ordering |
+| `"randomized"` | Async | Random subset (fraction `frac`) of states updated per sweep | Very large state spaces; approximate convergence |
+| `"multigrid"` | Warm start | Two-level coarse→fine warm-start VFI | Problems with smooth structure across states |
+| `"concave_monotone"` | Structure | Monotone argmax bounding using concavity of the value function | Monotone / ordered state spaces |
+
+### Algorithm-specific parameters
+
+All extra arguments are forwarded from `ddcm()` / `bellman_operator()` through `...`:
+
+| `inner_algo` | Parameter | Default | Meaning |
+|---|---|---|---|
+| `"anderson"` | `m` | `5L` | History window size |
+| `"newton_mpi"` | `k_eval` | `20L` | Policy evaluation steps per sweep |
+| `"sor"` | `omega` | `1.5` | Over-relaxation factor $\omega \in (0,2)$ |
+| `"randomized"` | `frac` | `0.3` | Fraction of states updated each sweep |
+| `"randomized"` | `seed` | `42L` | Random seed for reproducibility |
+| `"multigrid"` | `n_coarse` | `S/5` | Coarse-grid state count |
+| `"multigrid"` | `coarse_tol` | `tol×10` | Coarse-grid convergence tolerance |
 
 ## `engine`: C++ vs pure-R backend
 
@@ -368,8 +400,16 @@ fit_args <- list(
 configs <- list(
   list(engine = "r",   inner_algo = "vfi"),
   list(engine = "r",   inner_algo = "howard"),
+  list(engine = "r",   inner_algo = "squarem"),
+  list(engine = "r",   inner_algo = "anderson"),
+  list(engine = "r",   inner_algo = "aitken"),
+  list(engine = "r",   inner_algo = "newton_mpi"),
   list(engine = "cpp", inner_algo = "vfi"),
-  list(engine = "cpp", inner_algo = "howard")
+  list(engine = "cpp", inner_algo = "howard"),
+  list(engine = "cpp", inner_algo = "squarem"),
+  list(engine = "cpp", inner_algo = "anderson"),
+  list(engine = "cpp", inner_algo = "aitken"),
+  list(engine = "cpp", inner_algo = "newton_mpi")
 )
 
 timing_tbl <- do.call(rbind, lapply(configs, function(cfg) {
@@ -393,17 +433,44 @@ timing_tbl$speedup[1L] <- "—"
 print(timing_tbl, row.names = FALSE)
 ```
 
-## `inner_algo`: VFI vs. Howard's policy iteration
+## `inner_algo`: choosing and tuning the Bellman solver
 
-**VFI** (`"vfi"`, default) iterates the Bellman operator until the value
+**VFI** (`"vfi"`) iterates the Bellman operator until the value
 function converges. **Howard's policy iteration** (`"howard"`) alternates
 between a greedy policy-improvement step and an exact linear-system solve
 $(I - \beta A)^{-1}$ for the implied policy value. It typically converges in
 far fewer outer iterations than VFI.
 
-```{r howard-fit, eval=FALSE}
-# Howard's PI — fewer Bellman sweeps than VFI; use engine="cpp" for maximum speed.
-fit_howard <- ddcm(
+The 10 **Phase-4 acceleration algorithms** extend this menu with extrapolation,
+mixing, and structural methods that are especially effective at larger state
+spaces:
+
+* **SQUAREM** and **Anderson** reduce the number of Bellman sweeps by
+  constructing an accelerated step from a short history of iterates.
+  Anderson mixing with a window of $m = 5$ typically halves the iteration
+  count compared with VFI.
+* **Aitken / Steffensen / Epsilon** apply classic sequence-acceleration
+  transforms to the Bellman iterate sequence.  They add minimal overhead per
+  step and are a safe drop-in when convergence is slow.
+* **Newton-MPI** replaces the expensive exact linear solve of Howard's PI with
+  $k$ cheap power-iteration evaluation steps, offering a tunable
+  speed/accuracy trade-off.
+* **SOR** updates states sequentially with over-relaxation $\omega \in (0,2)$,
+  exploiting state ordering (e.g. mileage grids).
+* **Randomised** updates only a random fraction of states per sweep — useful
+  when $S$ is very large and full sweeps are prohibitive.
+* **Multigrid** warm-starts VFI from a low-resolution coarse-grid solution,
+  reducing the number of fine-grid sweeps needed.
+* **Concave-Monotone** prunes the argmax search using monotonicity of the
+  optimal policy, cutting inner-loop cost on ordered state spaces.
+
+All algorithms accept `"auto"` selection (the default `inner_algo`), which
+uses a simple heuristic: Howard for $S \le 50$, SQUAREM for $S \le 500$, and
+Anderson for larger problems.
+
+```{r accel-example, eval=FALSE}
+# SQUAREM — good default for medium state spaces
+fit_squarem <- ddcm(
   formula    = choice ~ miles | t,
   data       = dt,
   util_fn    = util_bus,
@@ -414,9 +481,29 @@ fit_howard <- ddcm(
   breaks     = list(miles = n_bins),
   lower      = lower_bounds,
   upper      = upper_bounds,
-  inner_algo = "howard"
+  engine     = "cpp",
+  inner_algo = "squarem"
 )
-coef(fit_howard)   # same estimates as VFI
+
+# Anderson mixing with window m=3 — fast on larger state spaces
+fit_anderson <- ddcm(
+  formula    = choice ~ miles | t,
+  data       = dt,
+  util_fn    = util_bus,
+  theta_init = theta_start,
+  beta       = 0.9,
+  id_var     = "id",
+  algorithm  = "nfxp",
+  breaks     = list(miles = n_bins),
+  lower      = lower_bounds,
+  upper      = upper_bounds,
+  engine     = "cpp",
+  inner_algo = "anderson",
+  m          = 3L       # forwarded to anderson_iterate_cpp()
+)
+
+# All three should produce the same parameter estimates:
+all.equal(coef(fit_squarem), coef(fit_anderson), tolerance = 1e-5)
 ```
 
 ---

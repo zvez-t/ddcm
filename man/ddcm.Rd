@@ -22,8 +22,16 @@ ddcm(
   control = list(),
   bellman_tol = 1e-10,
   bellman_iter = 10000L,
-  inner_algo = c("vfi", "howard"),
-  engine = c("auto", "cpp", "r")
+  inner_algo = c("auto", "vfi", "howard", "aitken", "steffensen", "squarem", "anderson",
+    "epsilon", "newton_mpi", "sor", "randomized", "multigrid", "concave_monotone"),
+  engine = c("auto", "cpp", "r"),
+  m = 5L,
+  k_eval = 20L,
+  omega = 1.5,
+  frac = 0.3,
+  seed = 42L,
+  n_coarse = NULL,
+  coarse_tol = NULL
 )
 }
 \arguments{
@@ -83,16 +91,43 @@ loop (NFXP only).  Default `1e-10`.}
 \item{bellman_iter}{Positive integer. Maximum Bellman VFI iterations (NFXP
 only).  Default `10000L`.}
 
-\item{inner_algo}{Character.  Inner-loop algorithm for the Bellman operator:
-`"vfi"` (default, value-function iteration) or `"howard"` (Howard's
-policy-function iteration, pure-R only).  Ignored for CCP.  See
-[bellman_operator()] for details.}
+\item{inner_algo}{Character.  Inner-loop algorithm for the Bellman operator.
+One of `"auto"` (heuristic selection by state-space size), `"vfi"`,
+`"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
+`"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
+or `"concave_monotone"`.  Ignored for CCP.  See [bellman_operator()] for
+details and algorithm-specific tuning parameters.}
 
 \item{engine}{Character.  Compute engine: `"auto"` (default), `"cpp"`, or
 `"r"`.  `"auto"` uses the Rcpp/Armadillo C++ kernel when the package was
 compiled with Rcpp and falls back to pure R silently when it is not
 available.  `"r"` always uses the pure-R reference implementation.
 Passed to [bellman_operator()], [nfxp_solve()], and [ccp_solve()].}
+
+\item{m}{Integer.  Anderson-mixing window size.  Passed to
+[bellman_operator()] when `inner_algo = "anderson"`.  Default `5L`.}
+
+\item{k_eval}{Integer.  Policy-evaluation steps per Newton-MPI sweep.
+Passed to [bellman_operator()] when `inner_algo = "newton_mpi"`.
+Default `20L`.}
+
+\item{omega}{Numeric.  SOR relaxation parameter in (0, 2).  Passed to
+[bellman_operator()] when `inner_algo = "sor"`.  Default `1.5`.}
+
+\item{frac}{Numeric.  Fraction of states updated per randomized sweep.
+Passed to [bellman_operator()] when `inner_algo = "randomized"`.
+Default `0.3`.}
+
+\item{seed}{Integer.  Random seed for the randomized async sweep.  Passed
+to [bellman_operator()] when `inner_algo = "randomized"`.  Default `42L`.}
+
+\item{n_coarse}{Integer.  Number of coarse state groups for multigrid warm
+start.  Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
+Default `NULL` (auto-sized to `max(2, min(S/5, 20))`).}
+
+\item{coarse_tol}{Numeric.  Coarse-grid convergence tolerance for multigrid.
+Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
+Default `NULL` (auto-set to `bellman_tol * 100`).}
 }
 \value{
 A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],

@@ -20,7 +20,14 @@ ddcm_solve_infinite(
   bellman_tol,
   bellman_iter,
   inner_algo = "vfi",
-  engine = "auto"
+  engine = "auto",
+  m = 5L,
+  k_eval = 20L,
+  omega = 1.5,
+  frac = 0.3,
+  seed = 42L,
+  n_coarse = NULL,
+  coarse_tol = NULL
 )
 }
 \arguments{
@@ -50,7 +57,10 @@ ddcm_solve_infinite(
 
 \item{bellman_iter}{Maximum VFI iterations (NFXP only).}
 
-\item{inner_algo}{Inner-loop algorithm, `"vfi"` or `"howard"` (NFXP only).}
+\item{inner_algo}{Inner-loop algorithm.  One of `"auto"`, `"vfi"`,
+`"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
+`"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
+or `"concave_monotone"`.}
 
 \item{engine}{Compute engine, `"auto"`, `"cpp"`, or `"r"`.}
 }

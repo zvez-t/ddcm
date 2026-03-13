@@ -11,8 +11,17 @@ bellman_operator(
   tol = 1e-10,
   max_iter = 10000L,
   V_init = NULL,
-  inner_algo = c("vfi", "howard"),
-  engine = c("auto", "cpp", "r")
+  inner_algo = c("auto", "vfi", "howard", "aitken", "steffensen", "squarem", "anderson",
+    "epsilon", "newton_mpi", "sor", "randomized", "multigrid", "concave_monotone"),
+  engine = c("auto", "cpp", "r"),
+  m = 5L,
+  k_eval = 20L,
+  omega = 1.5,
+  frac = 0.3,
+  seed = 42L,
+  n_coarse = NULL,
+  coarse_tol = NULL,
+  ...
 )
 }
 \arguments{
@@ -32,15 +41,14 @@ matrices produced by [estimate_transitions()].}
 \item{V_init}{Optional starting value vector of length S.  Defaults to
 zero.}
 
-\item{inner_algo}{Character.  One of `"vfi"` (default) or `"howard"`.
-`"vfi"` runs plain value-function iteration (Bellman contraction).
-`"howard"` runs Howard's policy-function iteration, which alternates
-between exact policy evaluation — solving the sparse linear system
-\eqn{(I - \beta P_\pi)V = u_\pi} — and a greedy CCP update.  Howard
-converges in substantially fewer iterations than VFI for well-behaved
-problems.  When `engine = "cpp"` (or `"auto"` with Rcpp available),
-the full Howard loop runs in C++ via `howard_iterate_cpp()`;
-otherwise the pure-R path via [Matrix::solve()] is used.}
+\item{inner_algo}{Character.  One of `"vfi"` (default), `"howard"`,
+`"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`, `"epsilon"`,
+`"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`, or
+`"concave_monotone"`.  When `"auto"` the solver selects the best method
+based on the state-space size:
+* S ≤ 50  → `"howard"` (exact sparse solve)
+* S ≤ 500 → `"squarem"` (fast scalar extrapolation)
+* S > 500 → `"anderson"` (window mixing for large spaces)}
 
 \item{engine}{Character.  One of `"auto"` (default), `"cpp"`, or `"r"`.
 Controls the compute engine for the VFI inner loop:
@@ -51,6 +59,31 @@ Controls the compute engine for the VFI inner loop:
     message if Rcpp is not available.}
   \item{`"r"`}{Always uses the pure-R reference implementation.}
 }}
+
+\item{m}{Integer.  Anderson-mixing window size (number of past iterates).
+Used when `inner_algo = "anderson"`.  Default `5L`.}
+
+\item{k_eval}{Integer.  Policy-evaluation steps per Newton-MPI improvement
+sweep.  Used when `inner_algo = "newton_mpi"`.  Default `20L`.}
+
+\item{omega}{Numeric.  Successive-over-relaxation parameter in (0, 2).
+Used when `inner_algo = "sor"`.  Default `1.5`.}
+
+\item{frac}{Numeric.  Fraction of states updated per asynchronous sweep.
+Used when `inner_algo = "randomized"`.  Default `0.3`.}
+
+\item{seed}{Integer.  Random seed for reproducibility of the randomized
+async sweep.  Used when `inner_algo = "randomized"`.  Default `42L`.}
+
+\item{n_coarse}{Integer.  Number of coarse state groups for the multigrid
+warm start.  Used when `inner_algo = "multigrid"`.
+Default `max(2, min(S/5, 20))`.}
+
+\item{coarse_tol}{Numeric.  Convergence tolerance for the coarse-grid
+sub-problem.  Used when `inner_algo = "multigrid"`.
+Default `tol * 100`.}
+
+\item{...}{Additional arguments passed to the selected inner-loop function.}
 }
 \value{
 A named list:

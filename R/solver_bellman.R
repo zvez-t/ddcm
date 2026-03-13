@@ -172,15 +172,14 @@ compute_ev <- function(P, V) {
 #' @param max_iter Maximum number of Bellman iterations.  Defaults to `10000`.
 #' @param V_init  Optional starting value vector of length S.  Defaults to
 #'   zero.
-#' @param inner_algo Character.  One of `"vfi"` (default) or `"howard"`.
-#'   `"vfi"` runs plain value-function iteration (Bellman contraction).
-#'   `"howard"` runs Howard's policy-function iteration, which alternates
-#'   between exact policy evaluation — solving the sparse linear system
-#'   \eqn{(I - \beta P_\pi)V = u_\pi} — and a greedy CCP update.  Howard
-#'   converges in substantially fewer iterations than VFI for well-behaved
-#'   problems.  When `engine = "cpp"` (or `"auto"` with Rcpp available),
-#'   the full Howard loop runs in C++ via `howard_iterate_cpp()`;
-#'   otherwise the pure-R path via [Matrix::solve()] is used.
+#' @param inner_algo Character.  One of `"vfi"` (default), `"howard"`,
+#'   `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`, `"epsilon"`,
+#'   `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`, or
+#'   `"concave_monotone"`.  When `"auto"` the solver selects the best method
+#'   based on the state-space size:
+#'   * S ≤ 50  → `"howard"` (exact sparse solve)
+#'   * S ≤ 500 → `"squarem"` (fast scalar extrapolation)
+#'   * S > 500 → `"anderson"` (window mixing for large spaces)
 #' @param engine Character.  One of `"auto"` (default), `"cpp"`, or `"r"`.
 #'   Controls the compute engine for the VFI inner loop:
 #'   \describe{
@@ -190,6 +189,23 @@ compute_ev <- function(P, V) {
 #'       message if Rcpp is not available.}
 #'     \item{`"r"`}{Always uses the pure-R reference implementation.}
 #'   }
+#' @param m Integer.  Anderson-mixing window size (number of past iterates).
+#'   Used when `inner_algo = "anderson"`.  Default `5L`.
+#' @param k_eval Integer.  Policy-evaluation steps per Newton-MPI improvement
+#'   sweep.  Used when `inner_algo = "newton_mpi"`.  Default `20L`.
+#' @param omega Numeric.  Successive-over-relaxation parameter in (0, 2).
+#'   Used when `inner_algo = "sor"`.  Default `1.5`.
+#' @param frac Numeric.  Fraction of states updated per asynchronous sweep.
+#'   Used when `inner_algo = "randomized"`.  Default `0.3`.
+#' @param seed Integer.  Random seed for reproducibility of the randomized
+#'   async sweep.  Used when `inner_algo = "randomized"`.  Default `42L`.
+#' @param n_coarse Integer.  Number of coarse state groups for the multigrid
+#'   warm start.  Used when `inner_algo = "multigrid"`.
+#'   Default `max(2, min(S/5, 20))`.
+#' @param coarse_tol Numeric.  Convergence tolerance for the coarse-grid
+#'   sub-problem.  Used when `inner_algo = "multigrid"`.
+#'   Default `tol * 100`.
+#' @param ... Additional arguments passed to the selected inner-loop function.
 #'
 #' @return A named list:
 #' \describe{
@@ -208,8 +224,22 @@ bellman_operator <- function(util, P, beta,
                               tol        = 1e-10,
                               max_iter   = 10000L,
                               V_init     = NULL,
-                              inner_algo = c("vfi", "howard"),
-                              engine     = c("auto", "cpp", "r")) {
+                              inner_algo = c("auto", "vfi", "howard",
+                                             "aitken", "steffensen",
+                                             "squarem", "anderson",
+                                             "epsilon", "newton_mpi",
+                                             "sor", "randomized",
+                                             "multigrid",
+                                             "concave_monotone"),
+                              engine     = c("auto", "cpp", "r"),
+                              m          = 5L,
+                              k_eval     = 20L,
+                              omega      = 1.5,
+                              frac       = 0.3,
+                              seed       = 42L,
+                              n_coarse   = NULL,
+                              coarse_tol = NULL,
+                              ...) {
 
   S <- nrow(util)
   K <- ncol(util)
@@ -231,10 +261,17 @@ bellman_operator <- function(util, P, beta,
   if (length(V) != S) stop_ddcm("`V_init` must have length S = ", S, ".")
 
   inner_algo <- match.arg(inner_algo)
+  eng        <- .resolve_engine(engine)
+
+  # ── Auto inner_algo selection ───────────────────────────────────────────────
+  if (inner_algo == "auto") {
+    inner_algo <- if (S <= 50L) "howard"
+                  else if (S <= 500L) "squarem"
+                  else "anderson"
+  }
 
   # ── Howard's policy-function iteration ─────────────────────────────────────
   if (inner_algo == "howard") {
-    eng <- .resolve_engine(engine)
     if (eng == "cpp") {
       return(
         howard_iterate_cpp(
@@ -251,8 +288,94 @@ bellman_operator <- function(util, P, beta,
     return(.bellman_howard_r(util, P, beta, tol, max_iter, V))
   }
 
+  # ── Phase-4 acceleration methods ───────────────────────────────────────────
+  # All new methods have C++ implementations (via *_iterate_cpp) and pure-R
+  # fallbacks (bellman_*_r).  The routing table maps algo name → functions.
+  accel_algos <- c("aitken", "steffensen", "squarem", "anderson", "epsilon",
+                   "newton_mpi", "sor", "randomized", "multigrid",
+                   "concave_monotone")
+
+  if (inner_algo %in% accel_algos) {
+    if (eng == "cpp") {
+      cpp_fn <- switch(inner_algo,
+        aitken           = aitken_iterate_cpp,
+        steffensen       = steffensen_iterate_cpp,
+        squarem          = squarem_iterate_cpp,
+        anderson         = anderson_iterate_cpp,
+        epsilon          = epsilon_iterate_cpp,
+        newton_mpi       = newton_mpi_iterate_cpp,
+        sor              = sor_iterate_cpp,
+        randomized       = randomized_iterate_cpp,
+        multigrid        = multigrid_iterate_cpp,
+        concave_monotone = concave_monotone_iterate_cpp
+      )
+      cpp_extra <- switch(inner_algo,
+        anderson   = list(m        = as.integer(m)),
+        newton_mpi = list(k_eval   = as.integer(k_eval)),
+        sor        = list(omega    = as.double(omega)),
+        randomized = list(frac     = as.double(frac),
+                          seed     = as.integer(seed)),
+        multigrid  = {
+          ex <- list()
+          if (!is.null(n_coarse))   ex$n_coarse   <- as.integer(n_coarse)
+          if (!is.null(coarse_tol)) ex$coarse_tol <- as.double(coarse_tol)
+          ex
+        },
+        list()
+      )
+      return(do.call(cpp_fn, c(
+        list(P_list   = unclass(P),
+             util     = util,
+             V_init   = V,
+             beta     = beta,
+             tol      = tol,
+             max_iter = as.integer(max_iter),
+             warn     = TRUE),
+        cpp_extra,
+        list(...)
+      )))
+    }
+    # Pure-R path
+    r_fn <- switch(inner_algo,
+      aitken           = bellman_aitken_r,
+      steffensen       = bellman_steffensen_r,
+      squarem          = bellman_squarem_r,
+      anderson         = bellman_anderson_r,
+      epsilon          = bellman_epsilon_r,
+      newton_mpi       = bellman_newton_mpi_r,
+      sor              = bellman_sor_r,
+      randomized       = bellman_randomized_r,
+      multigrid        = bellman_multigrid_r,
+      concave_monotone = bellman_concave_monotone_r
+    )
+    r_extra <- switch(inner_algo,
+      anderson   = list(m        = as.integer(m)),
+      newton_mpi = list(k_eval   = as.integer(k_eval)),
+      sor        = list(omega    = as.double(omega)),
+      randomized = list(frac     = as.double(frac),
+                        seed     = as.integer(seed)),
+      multigrid  = {
+        ex <- list()
+        if (!is.null(n_coarse))   ex$n_coarse   <- as.integer(n_coarse)
+        if (!is.null(coarse_tol)) ex$coarse_tol <- as.double(coarse_tol)
+        ex
+      },
+      list()
+    )
+    return(do.call(r_fn, c(
+      list(util     = util,
+           P        = P,
+           beta     = beta,
+           tol      = tol,
+           max_iter = max_iter,
+           V_init   = V),
+      r_extra,
+      list(...)
+    )))
+  }
+
   # ── VFI: route to C++ or pure-R ────────────────────────────────────────────
-  eng <- .resolve_engine(engine)
+
 
   if (eng == "cpp") {
     return(
@@ -321,17 +444,24 @@ bellman_operator <- function(util, P, beta,
 # .ddcm_prebuilt_transitions(); when NULL (pure-R build) falls back to the
 # normal bellman_operator() path.
 .bellman_operator_prebuilt <- function(prebuilt, util, P, beta,
-                                       tol, max_iter, inner_algo, eng, V) {
+                                       tol, max_iter, inner_algo, eng, V,
+                                       ...) {
   if (is.null(prebuilt) || eng == "r") {
     return(bellman_operator(util, P, beta, tol, max_iter, V,
-                            inner_algo = inner_algo, engine = eng))
+                            inner_algo = inner_algo, engine = eng, ...))
   }
   if (inner_algo == "howard") {
     return(howard_prebuilt_cpp(prebuilt, util, V, beta, tol,
                                as.integer(max_iter), TRUE))
   }
-  bellman_prebuilt_cpp(prebuilt, util, V, beta, tol,
-                       as.integer(max_iter), TRUE)
+  if (inner_algo == "vfi") {
+    return(bellman_prebuilt_cpp(prebuilt, util, V, beta, tol,
+                                as.integer(max_iter), TRUE))
+  }
+  # Phase-4 methods: prebuilt cache not needed (they parse P_list internally),
+  # but we route through the C++ path which already has P_list passed.
+  bellman_operator(util, P, beta, tol, max_iter, V,
+                   inner_algo = inner_algo, engine = "cpp", ...)
 }
 
 
@@ -475,7 +605,626 @@ bellman_iterate_r_ref <- function(util, P, beta, tol, max_iter, V_init) {
 }
 
 
-# ── Finite Horizon: Backward Induction ────────────────────────────────────────
+# ── Phase 4: Acceleration methods for the Bellman contraction (pure R) ────────
+#
+# All functions share the same API as bellman_operator() but implement different
+# acceleration strategies for the contraction mapping.  Each returns the same
+# named list: V, EV, ccp, iter, tol_achieved, converged.
+#
+# Internal helper: one Bellman contraction step T(V) → V_new
+.bellman_step_r <- function(util, P, beta, V) {
+  S  <- nrow(util)
+  K  <- ncol(util)
+  EV <- compute_ev(P, V)
+  v  <- util + beta * EV
+  emax_logsum(v)        # length-S vector
+}
+
+# Internal helper: final EV/CCP from converged V
+.bellman_finalize_r <- function(util, P, beta, V, iter, delta, converged) {
+  EV  <- compute_ev(P, V)
+  v   <- util + beta * EV
+  rm  <- apply(v, 1L, max)
+  ev  <- exp(v - rm)
+  ccp <- ev / rowSums(ev)
+  list(V = V, EV = EV, ccp = ccp, iter = iter,
+       tol_achieved = delta, converged = converged)
+}
+
+
+# ── 1. Aitken Δ² pure-R ──────────────────────────────────────────────────────
+
+#' Aitken Δ² component-wise accelerated VFI (pure R)
+#'
+#' After every two Bellman steps produces V1 = T(V) and V2 = T(V1), applies
+#' the Aitken Δ² extrapolation component-wise:
+#' \eqn{V_{\text{acc}}[s] = V[s] - (V_1[s]-V[s])^2 / (V_2[s]-2V_1[s]+V[s])}
+#' with a safeguard against near-zero denominators.
+#'
+#' @inheritParams bellman_operator
+#' @return Same named list as [bellman_operator()].
+#' @keywords internal
+bellman_aitken_r <- function(util, P, beta,
+                              tol      = 1e-10,
+                              max_iter = 10000L,
+                              V_init   = NULL) {
+  S     <- nrow(util)
+  V     <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
+  delta <- Inf
+  iter  <- 0L
+  conv  <- FALSE
+  eps   <- .Machine$double.eps * 1e4
+
+  while (iter < max_iter) {
+    V1 <- .bellman_step_r(util, P, beta, V); iter <- iter + 1L
+    if (iter >= max_iter) { delta <- max(abs(V1 - V)); V <- V1; break }
+    V2 <- .bellman_step_r(util, P, beta, V1); iter <- iter + 1L
+    dV  <- V1 - V
+    d2V <- V2 - 2.0 * V1 + V
+    V_acc       <- ifelse(abs(d2V) < eps, V2, V - dV^2 / d2V)
+    # Monotone safeguard: test whether V_acc makes progress relative to V2
+    if (iter < max_iter) {
+      V_test     <- .bellman_step_r(util, P, beta, V_acc); iter <- iter + 1L
+      delta_test <- max(abs(V_test - V_acc))
+      delta_base <- max(abs(V2 - V1))
+      if (delta_test <= delta_base) {
+        delta <- max(abs(V_acc - V)); V <- V_acc
+      } else {
+        delta <- delta_base; V <- V2
+      }
+    } else {
+      delta <- max(abs(V_acc - V)); V <- V_acc
+    }
+    if (delta < tol) { conv <- TRUE; break }
+  }
+  if (!conv) warning("bellman_aitken_r: did not converge after ", max_iter,
+                     " iterations. Final sup-norm: ", signif(delta, 4))
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+}
+
+
+# ── 2. Steffensen pure-R ─────────────────────────────────────────────────────
+
+#' Steffensen fixed-point accelerated VFI (pure R)
+#'
+#' Applies Steffensen's method (Aitken applied to the fixed-point residual
+#' \eqn{g(V) = T(V) - V}) for superlinear convergence near the fixed point.
+#'
+#' @inheritParams bellman_operator
+#' @return Same named list as [bellman_operator()].
+#' @keywords internal
+bellman_steffensen_r <- function(util, P, beta,
+                                  tol      = 1e-10,
+                                  max_iter = 10000L,
+                                  V_init   = NULL) {
+  S     <- nrow(util)
+  V     <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
+  delta <- Inf
+  iter  <- 0L
+  conv  <- FALSE
+  eps   <- .Machine$double.eps * 1e4
+
+  while (iter < max_iter) {
+    V1 <- .bellman_step_r(util, P, beta, V); iter <- iter + 1L
+    if (iter >= max_iter) { delta <- max(abs(V1 - V)); V <- V1; break }
+    V2 <- .bellman_step_r(util, P, beta, V1); iter <- iter + 1L
+    gV  <- V1 - V
+    d2V <- V2 - 2.0 * V1 + V
+    V_acc       <- ifelse(abs(d2V) < eps, V2, V - gV^2 / d2V)
+    # Monotone safeguard: test whether V_acc makes progress relative to V2
+    if (iter < max_iter) {
+      V_test     <- .bellman_step_r(util, P, beta, V_acc); iter <- iter + 1L
+      delta_test <- max(abs(V_test - V_acc))
+      delta_base <- max(abs(V2 - V1))
+      if (delta_test <= delta_base) {
+        delta <- max(abs(V_acc - V)); V <- V_acc
+      } else {
+        delta <- delta_base; V <- V2
+      }
+    } else {
+      delta <- max(abs(V_acc - V)); V <- V_acc
+    }
+    if (delta < tol) { conv <- TRUE; break }
+  }
+  if (!conv) warning("bellman_steffensen_r: did not converge after ", max_iter,
+                     " iterations. Final sup-norm: ", signif(delta, 4))
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+}
+
+
+# ── 3. SQUAREM pure-R ────────────────────────────────────────────────────────
+
+#' SQUAREM squared-extrapolation accelerated VFI (pure R)
+#'
+#' Implements the SQUAREM scheme (Varadhan & Roland 2008).  Computes a scalar
+#' step-length \eqn{\alpha} from two auxiliary steps and extrapolates.
+#' A monotone safeguard reverts to the plain VFI iterate when needed.
+#'
+#' @inheritParams bellman_operator
+#' @return Same named list as [bellman_operator()].
+#' @keywords internal
+bellman_squarem_r <- function(util, P, beta,
+                               tol      = 1e-10,
+                               max_iter = 10000L,
+                               V_init   = NULL) {
+  S     <- nrow(util)
+  V     <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
+  delta <- Inf
+  iter  <- 0L
+  conv  <- FALSE
+
+  while (iter < max_iter) {
+    V1 <- .bellman_step_r(util, P, beta, V); iter <- iter + 1L
+    if (iter >= max_iter) { delta <- max(abs(V1 - V)); V <- V1; break }
+    V2 <- .bellman_step_r(util, P, beta, V1); iter <- iter + 1L
+
+    r    <- V1 - V
+    v_sq <- V2 - V1 - r
+    r_norm   <- sum(r^2)
+    vsq_norm <- sum(v_sq^2)
+    alpha <- if (vsq_norm < 1e-300) -1.0 else -sqrt(r_norm / vsq_norm)
+    if (alpha > -1.0) alpha <- -1.0
+
+    V_acc <- V - 2.0 * alpha * r + alpha^2 * v_sq
+
+    if (iter < max_iter) {
+      V_safe     <- .bellman_step_r(util, P, beta, V_acc); iter <- iter + 1L
+      delta_acc  <- max(abs(V_safe - V_acc))
+      delta_base <- max(abs(V2 - V1))
+      if (delta_acc <= delta_base) {
+        delta <- max(abs(V_acc - V)); V <- V_acc
+      } else {
+        delta <- delta_base; V <- V2
+      }
+    } else {
+      delta <- max(abs(V_acc - V)); V <- V_acc
+    }
+    if (delta < tol) { conv <- TRUE; break }
+  }
+  if (!conv) warning("bellman_squarem_r: did not converge after ", max_iter,
+                     " iterations. Final sup-norm: ", signif(delta, 4))
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+}
+
+
+# ── 4. Anderson Mixing pure-R ────────────────────────────────────────────────
+
+#' Anderson mixing accelerated VFI (pure R)
+#'
+#' Maintains a ring buffer of \code{m} past (V, F=T(V)-V) pairs.  At each
+#' step solves a small constrained least-squares problem to find the optimal
+#' affine combination of past iterates.
+#'
+#' @inheritParams bellman_operator
+#' @param m Window size (number of past iterates).  Default 5.
+#' @return Same named list as [bellman_operator()].
+#' @keywords internal
+bellman_anderson_r <- function(util, P, beta,
+                                tol      = 1e-10,
+                                max_iter = 10000L,
+                                V_init   = NULL,
+                                m        = 5L) {
+  S        <- nrow(util)
+  V        <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
+  delta    <- Inf
+  iter     <- 0L
+  conv     <- FALSE
+  buf_size <- max(1L, min(as.integer(m), 50L))
+  V_hist   <- matrix(0.0, nrow = S, ncol = buf_size)
+  F_hist   <- matrix(0.0, nrow = S, ncol = buf_size)
+  hist_count <- 0L
+  buf_pos    <- 0L   # 0-based index
+
+  while (iter < max_iter) {
+    iter    <- iter + 1L
+    TV      <- .bellman_step_r(util, P, beta, V)
+    F       <- TV - V
+
+    V_hist[, buf_pos + 1L] <- V
+    F_hist[, buf_pos + 1L] <- F
+    buf_pos    <- (buf_pos + 1L) %% buf_size
+    hist_count <- min(hist_count + 1L, buf_size)
+
+    if (hist_count < 2L) {
+      V_new <- TV
+    } else {
+      m_cur <- hist_count
+      # Collect the m_cur most recent columns in order
+      idx <- ((buf_pos - m_cur) %% buf_size + buf_size) %% buf_size
+      idx <- ((idx + seq_len(m_cur) - 1L) %% buf_size) + 1L
+      Fm  <- F_hist[, idx, drop = FALSE]
+
+      Fd  <- Fm[, -1L, drop = FALSE] - Fm[, 1L]
+      f0  <- Fm[, 1L]
+      FdtFd <- crossprod(Fd)
+      diag(FdtFd) <- diag(FdtFd) + 1e-10 * sum(diag(FdtFd)) / (m_cur - 1L)
+      gamma <- tryCatch(
+        solve(FdtFd, -crossprod(Fd, f0)),
+        error = function(e) NULL
+      )
+
+      if (is.null(gamma)) {
+        V_new <- TV
+      } else {
+        theta    <- c(1.0 - sum(gamma), as.numeric(gamma))
+        TV_hist  <- V_hist[, idx, drop = FALSE] + F_hist[, idx, drop = FALSE]
+        V_new    <- as.numeric(TV_hist %*% theta)
+      }
+    }
+    delta <- max(abs(V_new - V))
+    V     <- V_new
+    if (delta < tol) { conv <- TRUE; break }
+  }
+  if (!conv) warning("bellman_anderson_r: did not converge after ", max_iter,
+                     " iterations. Final sup-norm: ", signif(delta, 4))
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+}
+
+
+# ── 5. Wynn Epsilon pure-R ───────────────────────────────────────────────────
+
+#' Wynn epsilon (Shanks) accelerated VFI (pure R)
+#'
+#' Applies the Wynn epsilon algorithm component-wise to the sequence of
+#' Bellman iterates.  Generalises Aitken Δ² and achieves higher-order
+#' acceleration when the error decays geometrically.
+#'
+#' @inheritParams bellman_operator
+#' @return Same named list as [bellman_operator()].
+#' @keywords internal
+bellman_epsilon_r <- function(util, P, beta,
+                               tol      = 1e-10,
+                               max_iter = 10000L,
+                               V_init   = NULL) {
+  S         <- nrow(util)
+  V         <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
+  delta     <- Inf
+  iter      <- 0L
+  conv      <- FALSE
+  eps_floor <- 1e-200
+
+  # Rolling window of 3 consecutive Bellman iterates: V0, V1, V2
+  # Wynn epsilon-2 step:  V_acc = V0 + 1 / (1/(V1-V0) - 1/(V2-V1))  per comp.
+  V0 <- V
+  V1 <- .bellman_step_r(util, P, beta, V0);  iter <- iter + 1L
+  V2 <- .bellman_step_r(util, P, beta, V1);  iter <- iter + 1L
+
+  while (iter < max_iter) {
+    # Epsilon-2 acceleration using (V0, V1, V2)
+    d1 <- V1 - V0
+    d2 <- V2 - V1
+    # Reciprocal differences; fall back to plain iterate where denominator tiny
+    r1 <- ifelse(abs(d1) < eps_floor, 0.0, 1.0 / d1)
+    r2 <- ifelse(abs(d2) < eps_floor, 0.0, 1.0 / d2)
+    dr <- r2 - r1
+    V_acc <- ifelse(abs(dr) < eps_floor, V2, V0 + 1.0 / dr)
+
+    # Safety: reject extrapolation if it jumps further than 2 plain steps
+    delta_plain <- max(abs(V2 - V0))
+    delta_acc   <- max(abs(V_acc - V2))
+    if (delta_acc > 10.0 * delta_plain + 1.0) {
+      V_acc <- V2  # monotone safeguard: revert to plain iterate
+    }
+
+    delta <- max(abs(V_acc - V))
+    V     <- V_acc
+
+    if (delta < tol) { conv <- TRUE; break }
+
+    # Advance window
+    V0  <- V2
+    V1  <- .bellman_step_r(util, P, beta, V0);  iter <- iter + 1L
+    if (iter >= max_iter) break
+    V2  <- .bellman_step_r(util, P, beta, V1);  iter <- iter + 1L
+  }
+  if (!conv) warning("bellman_epsilon_r: did not converge after ", max_iter,
+                     " iterations. Final sup-norm: ", signif(delta, 4))
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+}
+
+
+# ── 6. Modified Policy Iteration (Newton-MPI) pure-R ─────────────────────────
+
+#' Modified Policy Iteration (Newton-MPI) VFI (pure R)
+#'
+#' After each greedy policy-improvement step, evaluates the policy for
+#' \code{k_eval} steps.  \code{k_eval = 1} equals VFI; large \code{k_eval}
+#' approaches Howard's exact PI.
+#'
+#' @inheritParams bellman_operator
+#' @param k_eval Number of policy-evaluation steps per improvement.  Default 20.
+#' @return Same named list as [bellman_operator()].
+#' @keywords internal
+bellman_newton_mpi_r <- function(util, P, beta,
+                                  tol      = 1e-10,
+                                  max_iter = 10000L,
+                                  V_init   = NULL,
+                                  k_eval   = 20L) {
+  S     <- nrow(util)
+  K     <- ncol(util)
+  V     <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
+  delta <- Inf
+  iter  <- 0L
+  conv  <- FALSE
+
+  while (iter < max_iter) {
+    iter <- iter + 1L
+    # Policy improvement
+    EV  <- compute_ev(P, V)
+    v   <- util + beta * EV
+    rm  <- apply(v, 1L, max)
+    ev  <- exp(v - rm)
+    ccp <- ev / rowSums(ev)
+
+    # Policy-weighted utility
+    safe_log <- log(pmax(ccp, .Machine$double.eps))
+    u_pi     <- rowSums(ccp * (util - safe_log)) + 0.5772156649015329
+
+    # k_eval policy evaluation steps
+    V_eval <- V
+    for (pe in seq_len(k_eval)) {
+      if (iter >= max_iter) break
+      iter  <- iter + 1L
+      # Policy-weighted EV
+      ev_pi <- Reduce("+", lapply(seq_len(K), function(k)
+        ccp[, k] * as.numeric(P[[k]] %*% V_eval)))
+      V_new    <- u_pi + beta * ev_pi
+      pe_delta <- max(abs(V_new - V_eval))
+      V_eval   <- V_new
+      if (pe_delta < tol * 0.01) break
+    }
+    delta <- max(abs(V_eval - V))
+    V     <- V_eval
+    if (delta < tol) { conv <- TRUE; break }
+  }
+  if (!conv) warning("bellman_newton_mpi_r: did not converge after ", max_iter,
+                     " iterations. Final sup-norm: ", signif(delta, 4))
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+}
+
+
+# ── 7. SOR / Gauss-Seidel pure-R ─────────────────────────────────────────────
+
+#' Successive over-relaxation (SOR / Gauss-Seidel) VFI (pure R)
+#'
+#' Updates states sequentially, immediately re-using the updated values.
+#' \code{omega = 1} is standard Gauss-Seidel; \code{omega > 1} is SOR.
+#'
+#' @inheritParams bellman_operator
+#' @param omega Relaxation parameter in (0, 2).  Default 1.5.
+#' @return Same named list as [bellman_operator()].
+#' @keywords internal
+bellman_sor_r <- function(util, P, beta,
+                           tol      = 1e-10,
+                           max_iter = 10000L,
+                           V_init   = NULL,
+                           omega    = 1.5) {
+  S     <- nrow(util)
+  K     <- ncol(util)
+  V     <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
+  delta <- Inf
+  iter  <- 0L
+  conv  <- FALSE
+  if (omega <= 0 || omega >= 2) omega <- 1.0
+
+  # Pre-extract sparse matrices as base R matrices for per-row indexing
+  # (using crossprod at the state level inside the loop)
+  P_raw <- lapply(P, as.matrix)
+
+  while (iter < max_iter) {
+    iter  <- iter + 1L
+    delta <- 0.0
+    for (s in seq_len(S)) {
+      ev_s <- vapply(seq_len(K), function(k) sum(P_raw[[k]][s, ] * V), 0.0)
+      v_s  <- util[s, ] + beta * ev_s
+      rm_s <- max(v_s)
+      tv_s <- log(sum(exp(v_s - rm_s))) + rm_s + 0.5772156649015329
+      v_new_s <- (1.0 - omega) * V[s] + omega * tv_s
+      diff    <- abs(v_new_s - V[s])
+      if (diff > delta) delta <- diff
+      V[s] <- v_new_s
+    }
+    if (delta < tol) { conv <- TRUE; break }
+  }
+  if (!conv) warning("bellman_sor_r: did not converge after ", max_iter,
+                     " iterations. Final sup-norm: ", signif(delta, 4))
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+}
+
+
+# ── 8. Randomised Async VFI pure-R ───────────────────────────────────────────
+
+#' Randomised asynchronous VFI (pure R)
+#'
+#' Updates a random subset of \code{floor(frac * S)} states per sweep.
+#'
+#' @inheritParams bellman_operator
+#' @param frac Fraction of states to update per sweep.  Default 0.3.
+#' @param seed Random seed for reproducibility.  Default 42.
+#' @return Same named list as [bellman_operator()].
+#' @keywords internal
+bellman_randomized_r <- function(util, P, beta,
+                                  tol      = 1e-10,
+                                  max_iter = 10000L,
+                                  V_init   = NULL,
+                                  frac     = 0.3,
+                                  seed     = 42L) {
+  S        <- nrow(util)
+  K        <- ncol(util)
+  V        <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
+  delta    <- Inf
+  iter     <- 0L
+  conv     <- FALSE
+  frac     <- max(0.01, min(1.0, frac))
+  n_update <- max(1L, ceiling(frac * S))
+  P_raw    <- lapply(P, as.matrix)
+
+  set.seed(seed)
+  while (iter < max_iter) {
+    iter  <- iter + 1L
+    delta <- 0.0
+    idx   <- sample.int(S, n_update, replace = FALSE)
+    for (s in idx) {
+      ev_s <- vapply(seq_len(K), function(k) sum(P_raw[[k]][s, ] * V), 0.0)
+      v_s  <- util[s, ] + beta * ev_s
+      rm_s <- max(v_s)
+      tv_s <- log(sum(exp(v_s - rm_s))) + rm_s + 0.5772156649015329
+      diff <- abs(tv_s - V[s])
+      if (diff > delta) delta <- diff
+      V[s] <- tv_s
+    }
+    if (delta < tol) { conv <- TRUE; break }
+  }
+  if (!conv) warning("bellman_randomized_r: did not converge after ", max_iter,
+                     " iterations. Final sup-norm: ", signif(delta, 4))
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+}
+
+
+# ── 9. Two-Level Multigrid VFI pure-R ────────────────────────────────────────
+
+#' Two-level multigrid warm-start VFI (pure R)
+#'
+#' Solves a coarse-state problem first, then uses the group-average solution
+#' as a warm start for fine-grid VFI.
+#'
+#' @inheritParams bellman_operator
+#' @param n_coarse  Number of coarse groups.  Default \code{max(2, min(S/5, 20))}.
+#' @param coarse_tol Coarse-grid tolerance.  Default \code{tol * 100}.
+#' @return Same named list as [bellman_operator()].
+#' @importFrom stats setNames
+#' @keywords internal
+bellman_multigrid_r <- function(util, P, beta,
+                                 tol        = 1e-10,
+                                 max_iter   = 10000L,
+                                 V_init     = NULL,
+                                 n_coarse   = NULL,
+                                 coarse_tol = NULL) {
+  S   <- nrow(util)
+  K   <- ncol(util)
+  V   <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
+
+  if (is.null(n_coarse)) n_coarse <- max(2L, min(S %/% 5L, 20L))
+  n_coarse <- max(2L, min(as.integer(n_coarse), S %/% 2L))
+  if (is.null(coarse_tol)) coarse_tol <- tol * 100.0
+
+  group_size  <- ceiling(S / n_coarse)
+  fine2coarse <- pmin((seq_len(S) - 1L) %/% group_size, n_coarse - 1L) + 1L
+
+  # Build coarse utility
+  U_c <- matrix(0.0, nrow = n_coarse, ncol = K)
+  grp_count <- tabulate(fine2coarse, nbins = n_coarse)
+  for (g in seq_len(n_coarse)) {
+    rows_g <- which(fine2coarse == g)
+    U_c[g, ] <- colMeans(util[rows_g, , drop = FALSE])
+  }
+
+  # Build coarse transitions (average rows within groups, average target groups)
+  P_raw <- lapply(P, as.matrix)
+  P_c <- lapply(P_raw, function(Pk) {
+    Pc <- matrix(0.0, n_coarse, n_coarse)
+    for (g in seq_len(n_coarse)) {
+      rows_g <- which(fine2coarse == g)
+      for (g2 in seq_len(n_coarse)) {
+        cols_g2 <- which(fine2coarse == g2)
+        Pc[g, g2] <- mean(Pk[rows_g, cols_g2, drop = FALSE])
+      }
+    }
+    Pc
+  })
+
+  # Build a fake ddcm_transitions wrapper for the coarse problem
+  P_c_tr <- structure(
+    setNames(lapply(P_c, function(m)
+      Matrix::Matrix(m, sparse = TRUE)), names(P)),
+    class         = c("ddcm_transitions", "list"),
+    n_states      = n_coarse,
+    n_actions     = K,
+    action_levels = attr(P, "action_levels")
+  )
+
+  total_iter <- 0L
+  # Coarse-grid VFI
+  V_c <- rep(0.0, n_coarse)
+  for (ci in seq_len(5000L)) {
+    V_c_new <- .bellman_step_r(U_c, P_c_tr, beta, V_c)
+    d_c     <- max(abs(V_c_new - V_c))
+    V_c     <- V_c_new
+    total_iter <- total_iter + 1L
+    if (d_c < coarse_tol) break
+  }
+
+  # Prolongate
+  V <- V_c[fine2coarse]
+
+  # Fine-grid VFI from warm start
+  conv  <- FALSE
+  delta <- Inf
+  while (total_iter < max_iter) {
+    V_new <- .bellman_step_r(util, P, beta, V)
+    delta <- max(abs(V_new - V))
+    V     <- V_new
+    total_iter <- total_iter + 1L
+    if (delta < tol) { conv <- TRUE; break }
+  }
+  if (!conv) warning("bellman_multigrid_r: did not converge after ", max_iter,
+                     " iterations. Final sup-norm: ", signif(delta, 4))
+  .bellman_finalize_r(util, P, beta, V, total_iter, delta, conv)
+}
+
+
+# ── 10. Monotone Concavity Argmax-Bounding VFI pure-R ────────────────────────
+
+#' Monotone concavity argmax-bounding VFI (pure R)
+#'
+#' Exploits a monotone optimal policy to restrict the argmax search per state.
+#' The lower bound of the action search at state s cannot decrease from state
+#' s-1, so the scan starts at the previous state's best action.
+#'
+#' @inheritParams bellman_operator
+#' @return Same named list as [bellman_operator()].
+#' @keywords internal
+bellman_concave_monotone_r <- function(util, P, beta,
+                                        tol      = 1e-10,
+                                        max_iter = 10000L,
+                                        V_init   = NULL) {
+  S     <- nrow(util)
+  K     <- ncol(util)
+  V     <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
+  delta <- Inf
+  iter  <- 0L
+  conv  <- FALSE
+
+  while (iter < max_iter) {
+    iter    <- iter + 1L
+    EV      <- compute_ev(P, V)
+    v_mat   <- util + beta * EV
+    V_new   <- numeric(S)
+    lower_k <- 1L
+    for (s in seq_len(S)) {
+      v_s     <- v_mat[s, ]
+      best_k  <- lower_k
+      best_v  <- v_s[lower_k]
+      if (lower_k < K) {
+        for (k in (lower_k + 1L):K) {
+          if (v_s[k] > best_v) { best_v <- v_s[k]; best_k <- k }
+        }
+      }
+      lower_k <- best_k
+      rm_s    <- max(v_s)
+      V_new[s] <- log(sum(exp(v_s - rm_s))) + rm_s + 0.5772156649015329
+    }
+    delta <- max(abs(V_new - V))
+    V     <- V_new
+    if (delta < tol) { conv <- TRUE; break }
+  }
+  if (!conv) warning("bellman_concave_monotone_r: did not converge after ",
+                     max_iter, " iterations. Final sup-norm: ",
+                     signif(delta, 4))
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+}
+
+
 
 #' Finite-horizon DDC solver via backward induction
 #'

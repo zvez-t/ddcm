@@ -76,6 +76,140 @@ howard_prebuilt_cpp <- function(cache, util, V_init, beta, tol = 1e-10, max_iter
     .Call(`_ddcm_howard_prebuilt_cpp`, cache, util, V_init, beta, tol, max_iter, warn)
 }
 
+#' Aitken Δ² component-wise accelerated VFI (C++)
+#'
+#' After every pair of Bellman steps, applies the Aitken Δ² extrapolation
+#' component-wise to accelerate convergence.
+#'
+#' @param P_list   R list of K dgCMatrix sparse S × S transition matrices.
+#' @param util     S × K numeric utility matrix.
+#' @param V_init   Starting value vector, length S.
+#' @param beta     Discount factor.
+#' @param tol      Sup-norm convergence tolerance.
+#' @param max_iter Maximum iterations.
+#' @param warn     Warn on non-convergence.
+#' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
+#' @keywords internal
+aitken_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
+    .Call(`_ddcm_aitken_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
+}
+
+#' Steffensen fixed-point accelerated VFI (C++)
+#'
+#' Applies Steffensen's method (Aitken applied to the fixed-point residual).
+#'
+#' @inheritParams aitken_iterate_cpp
+#' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
+#' @keywords internal
+steffensen_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
+    .Call(`_ddcm_steffensen_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
+}
+
+#' SQUAREM squared-extrapolation accelerated VFI (C++)
+#'
+#' Implements the SQUAREM scheme (Varadhan & Roland 2008).  Computes a scalar
+#' step-length from two auxiliary Bellman steps and extrapolates V.  A
+#' monotone safeguard restores the plain VFI step when extrapolation overshoots.
+#'
+#' @inheritParams aitken_iterate_cpp
+#' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
+#' @keywords internal
+squarem_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
+    .Call(`_ddcm_squarem_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
+}
+
+#' Anderson mixing accelerated VFI (C++)
+#'
+#' Maintains a window of \code{m} past residuals and solves a small
+#' least-squares problem to find the optimal affine combination.
+#'
+#' @inheritParams aitken_iterate_cpp
+#' @param m  Window size (past iterates to retain).  Default 5.
+#' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
+#' @keywords internal
+anderson_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, m = 5L) {
+    .Call(`_ddcm_anderson_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, m)
+}
+
+#' Wynn epsilon (Shanks) accelerated VFI (C++)
+#'
+#' Applies the Wynn epsilon algorithm component-wise to the Bellman iterates.
+#'
+#' @inheritParams aitken_iterate_cpp
+#' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
+#' @keywords internal
+epsilon_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
+    .Call(`_ddcm_epsilon_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
+}
+
+#' Modified Policy Iteration (Newton-MPI) VFI (C++)
+#'
+#' Alternates between policy improvement and \code{k_eval} policy-evaluation
+#' steps.  \code{k_eval = 1} equals VFI; large \code{k_eval} approaches
+#' Howard's exact PI.
+#'
+#' @inheritParams aitken_iterate_cpp
+#' @param k_eval  Policy-evaluation steps per improvement.  Default 20.
+#' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
+#' @keywords internal
+newton_mpi_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, k_eval = 20L) {
+    .Call(`_ddcm_newton_mpi_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, k_eval)
+}
+
+#' Successive over-relaxation (SOR) Gauss-Seidel VFI (C++)
+#'
+#' Updates states sequentially, immediately re-using updated values.
+#' \code{omega = 1} is Gauss-Seidel; \code{omega > 1} is SOR.
+#'
+#' @inheritParams aitken_iterate_cpp
+#' @param omega  Relaxation parameter in (0, 2).  Default 1.5.
+#' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
+#' @keywords internal
+sor_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, omega = 1.5) {
+    .Call(`_ddcm_sor_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, omega)
+}
+
+#' Randomised asynchronous VFI (C++)
+#'
+#' Updates a random subset of states per sweep.
+#'
+#' @inheritParams aitken_iterate_cpp
+#' @param frac  Fraction of states updated per sweep.  Default 0.3.
+#' @param seed  Random seed.  Default 42.
+#' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
+#' @keywords internal
+randomized_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, frac = 0.3, seed = 42L) {
+    .Call(`_ddcm_randomized_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, frac, seed)
+}
+
+#' Two-level multigrid warm-start VFI (C++)
+#'
+#' Solves a coarse-grid problem first, then uses the interpolated solution as
+#' a warm start for fine-grid VFI.
+#'
+#' @inheritParams aitken_iterate_cpp
+#' @param n_coarse   Number of coarse groups.  Default \code{max(2, min(S/5, 20))}.
+#' @param coarse_tol Coarse-grid tolerance.  Default \code{tol * 100}.
+#' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
+#' @keywords internal
+multigrid_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, n_coarse = 0L, coarse_tol = 0.0) {
+    .Call(`_ddcm_multigrid_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, n_coarse, coarse_tol)
+}
+
+#' Monotone concavity argmax-bounding VFI (C++)
+#'
+#' Exploits a monotone optimal policy to restrict per-state argmax search.
+#' The lower bound of the argmax scan is advanced from the previous state's
+#' optimum.  Best for problems with a concave value function and ordered
+#' action space.
+#'
+#' @inheritParams aitken_iterate_cpp
+#' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
+#' @keywords internal
+concave_monotone_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
+    .Call(`_ddcm_concave_monotone_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
+}
+
 #' Emax under Type I extreme-value (logit) errors — C++/Armadillo
 #'
 #' Computes the integrated expected maximum utility (social surplus function)

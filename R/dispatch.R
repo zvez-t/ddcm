@@ -54,7 +54,10 @@ ddcm_dispatch <- function(n_states, n_actions, algorithm,
 #' @param control      `nlminb` control list.
 #' @param bellman_tol  VFI convergence tolerance (NFXP only).
 #' @param bellman_iter Maximum VFI iterations (NFXP only).
-#' @param inner_algo   Inner-loop algorithm, `"vfi"` or `"howard"` (NFXP only).
+#' @param inner_algo   Inner-loop algorithm.  One of `"auto"`, `"vfi"`,
+#'   `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
+#'   `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
+#'   or `"concave_monotone"`.
 #' @param engine       Compute engine, `"auto"`, `"cpp"`, or `"r"`.
 #'
 #' @return A `ddcm_nfxp` or `ddcm_ccp` object.
@@ -64,7 +67,14 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 npl_iter, lower, upper, control,
                                 bellman_tol, bellman_iter,
                                 inner_algo = "vfi",
-                                engine     = "auto") {
+                                engine     = "auto",
+                                m          = 5L,
+                                k_eval     = 20L,
+                                omega      = 1.5,
+                                frac       = 0.3,
+                                seed       = 42L,
+                                n_coarse   = NULL,
+                                coarse_tol = NULL) {
   if (algorithm == "nfxp") {
     nfxp_solve(
       dt           = dt,
@@ -80,7 +90,14 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       bellman_tol  = bellman_tol,
       bellman_iter = bellman_iter,
       inner_algo   = inner_algo,
-      engine       = engine
+      engine       = engine,
+      m            = m,
+      k_eval       = k_eval,
+      omega        = omega,
+      frac         = frac,
+      seed         = seed,
+      n_coarse     = n_coarse,
+      coarse_tol   = coarse_tol
     )
   } else {
     ccp_solve(

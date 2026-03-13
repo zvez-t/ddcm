@@ -49,14 +49,33 @@
 #' @param bellman_tol Convergence tolerance for the inner Bellman loop.
 #'   Default `1e-10`.
 #' @param bellman_iter Maximum Bellman iterations.  Default `10000L`.
-#' @param inner_algo Character.  Inner-loop algorithm: `"vfi"` (default) for
-#'   plain value-function iteration or `"howard"` for Howard's
-#'   policy-function iteration (fewer iterations, pure-R only).
-#'   See [bellman_operator()] for details.
+#' @param inner_algo Character.  Inner-loop algorithm for the Bellman operator.
+#'   One of `"auto"` (heuristic selection by state-space size), `"vfi"`,
+#'   `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
+#'   `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
+#'   or `"concave_monotone"`.  See [bellman_operator()] for details.
 #' @param engine Character.  Compute engine for the Bellman loop and
 #'   log-likelihood extraction: `"auto"` (default), `"cpp"`, or `"r"`.
 #'   `"auto"` picks C++ when the package was compiled with Rcpp; `"r"` forces
 #'   the pure-R reference path regardless.
+#' @param m Integer.  Anderson-mixing window size.  Passed to
+#'   [bellman_operator()] when `inner_algo = "anderson"`.  Default `5L`.
+#' @param k_eval Integer.  Policy-evaluation steps per Newton-MPI sweep.
+#'   Passed to [bellman_operator()] when `inner_algo = "newton_mpi"`.
+#'   Default `20L`.
+#' @param omega Numeric.  SOR relaxation parameter in (0, 2).  Passed to
+#'   [bellman_operator()] when `inner_algo = "sor"`.  Default `1.5`.
+#' @param frac Numeric.  Fraction of states updated per randomized sweep.
+#'   Passed to [bellman_operator()] when `inner_algo = "randomized"`.
+#'   Default `0.3`.
+#' @param seed Integer.  Random seed for the randomized async sweep.  Passed
+#'   to [bellman_operator()] when `inner_algo = "randomized"`.  Default `42L`.
+#' @param n_coarse Integer.  Number of coarse state groups for multigrid warm
+#'   start.  Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
+#'   Default `NULL` (auto-sized to `max(2, min(S/5, 20))`).
+#' @param coarse_tol Numeric.  Coarse-grid convergence tolerance for multigrid.
+#'   Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
+#'   Default `NULL` (auto-set to `bellman_tol * 100`).
 #'
 #' @return An S3 object of class `"ddcm_nfxp"` with elements:
 #' \describe{
@@ -83,8 +102,19 @@ nfxp_solve <- function(dt,
                         control      = list(),
                         bellman_tol  = 1e-10,
                         bellman_iter = 10000L,
-                        inner_algo   = c("vfi", "howard"),
-                        engine       = c("auto", "cpp", "r")) {
+                        inner_algo   = c("auto", "vfi", "howard",
+                                         "aitken", "steffensen", "squarem",
+                                         "anderson", "epsilon", "newton_mpi",
+                                         "sor", "randomized", "multigrid",
+                                         "concave_monotone"),
+                        engine       = c("auto", "cpp", "r"),
+                        m            = 5L,
+                        k_eval       = 20L,
+                        omega        = 1.5,
+                        frac         = 0.3,
+                        seed         = 42L,
+                        n_coarse     = NULL,
+                        coarse_tol   = NULL) {
 
   dt <- check_data(dt, required = c(state_var, action_var))
   check_discount(beta)
@@ -145,7 +175,14 @@ nfxp_solve <- function(dt,
       max_iter   = bellman_iter,
       inner_algo = inner_algo,
       eng        = eng,
-      V          = rep(0.0, S)
+      V          = rep(0.0, S),
+      m          = m,
+      k_eval     = k_eval,
+      omega      = omega,
+      frac       = frac,
+      seed       = seed,
+      n_coarse   = n_coarse,
+      coarse_tol = coarse_tol
     )
 
     if (eng == "cpp") {

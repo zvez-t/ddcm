@@ -30,9 +30,10 @@ recovery — with smart algorithm dispatch and built-in post-estimation methods.
 | **S3 methods** | `print`, `summary`, `coef`, `logLik`, `predict`, `simulate`, `vcov`, `nobs`, `residuals`, `plot`, `update` |
 | **Domain methods** | `value_function()`, `policy_function()` for extracting model objects |
 | **C++/Rcpp engine** | Bellman VFI and log-likelihood in C++ (Rcpp + RcppArmadillo) with automatic pure-R fallback |
-| **Computation engine control** | `engine = "auto"/"cpp"/"r"` and `inner_algo = "vfi"/"howard"` on every solver |
+| **Computation engine control** | `engine = "auto"/"cpp"/"r"` on every solver |
+| **12 inner-loop solvers** | `inner_algo = "auto"` selects the best method; explicit choices: `"vfi"`, `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`, `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`, `"concave_monotone"` |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **361 unit tests** | Full `testthat` suite covering all layers, including C++ equivalence and Howard's PI tests |
+| **660 unit tests** | Full `testthat` suite covering all layers, including C++ equivalence, all 12 inner-loop algorithms, and NFXP/CCP integration |
 
 ---
 
@@ -156,7 +157,7 @@ computation:
 | Argument | Values | Default | Effect |
 |---|---|---|---|
 | `engine` | `"auto"` / `"cpp"` / `"r"` | `"auto"` | Select C++ or pure-R backend |
-| `inner_algo` | `"vfi"` / `"howard"` | `"vfi"` | Bellman iteration vs. Howard's policy iteration |
+| `inner_algo` | see table below | `"auto"` | Bellman fixed-point acceleration strategy |
 
 ### `engine`
 
@@ -168,22 +169,57 @@ computation:
   is compiled.
 
 ```r
-# Explicit engine selection
-fit_cpp <- ddcm(..., engine = "cpp")   # C++ VFI + C++ log-likelihood
-fit_r   <- ddcm(..., engine = "r")     # pure-R throughout
+fit_cpp  <- ddcm(..., engine = "cpp")   # C++ inner loop + C++ log-likelihood
+fit_r    <- ddcm(..., engine = "r")     # pure-R throughout
 fit_auto <- ddcm(..., engine = "auto") # default — C++ if available
 ```
 
-### `inner_algo`
+### `inner_algo` — 12 Bellman solvers
 
-- **`"vfi"`** — standard contraction-mapping value function iteration
-  (default; compatible with `engine = "cpp"`).
-- **`"howard"`** — Howard's policy iteration: a greedy policy improvement step
-  followed by an exact linear-system solve. Converges in far fewer outer
-  iterations than VFI for smooth utility functions; always runs in pure R.
+The `inner_algo` argument selects the fixed-point acceleration strategy used
+inside every NFXP outer-loop evaluation.  All 12 choices are available with
+both `engine = "cpp"` and `engine = "r"`.
+
+| `inner_algo` | Strategy | Best for |
+|---|---|---|
+| `"auto"` | Selects Howard / SQUAREM / Anderson by state-space size | Default; recommended |
+| `"vfi"` | Standard contraction-mapping iteration | Reference baseline, $S \le 20$ |
+| `"howard"` | Howard's policy iteration (exact linear solve) | $S \le 200$, superlinear convergence |
+| `"aitken"` | Aitken $\Delta^2$ component-wise extrapolation | High $\beta$, uniform convergence |
+| `"steffensen"` | Steffensen residual extrapolation | High $\beta$, heterogeneous convergence |
+| `"squarem"` | SQUAREM squared-iterative scheme (Varadhan & Roland 2008) | $50 < S \le 500$, robust |
+| `"anderson"` | Anderson mixing / quasi-Newton window (Anderson 1965) | $S > 500$, smooth $V^*$ |
+| `"epsilon"` | Wynn epsilon / Shanks transformation | Single dominant eigenmode |
+| `"newton_mpi"` | Modified Policy Iteration (Puterman & Shin 1978) | Any $S$, high $\beta$ |
+| `"sor"` | Successive over-relaxation Gauss-Seidel | Sparse triangular transitions |
+| `"randomized"` | Randomised asynchronous partial sweeps | Very large $S$, warm starts |
+| `"multigrid"` | Two-level coarse-to-fine warm start | Large $S$, smooth $V^*$ |
+| `"concave_monotone"` | Monotone argmax bounding | Large $K$, monotone policy problems |
+
+Algorithm-specific parameters are passed directly to the solver:
 
 ```r
-fit_howard <- ddcm(..., inner_algo = "howard")
+# Anderson mixing with window m = 10
+ddcm(..., inner_algo = "anderson",       m         = 10L)
+
+# Modified Policy Iteration with 30 evaluation steps
+ddcm(..., inner_algo = "newton_mpi",     k_eval    = 30L)
+
+# Successive over-relaxation with omega = 1.6
+ddcm(..., inner_algo = "sor",            omega     = 1.6)
+
+# Randomised async VFI covering 40 % of states per sweep
+ddcm(..., inner_algo = "randomized",     frac      = 0.4, seed = 123L)
+
+# Two-level multigrid with 25 coarse groups
+ddcm(..., inner_algo = "multigrid",      n_coarse  = 25L)
+```
+
+For full mathematical derivations, convergence theory, and selection guidance
+see:
+
+```r
+vignette("bellman-solvers", package = "ddcm")
 ```
 
 Check at runtime whether the C++ engine is active:
@@ -263,7 +299,9 @@ breaks = list(
 
 ```
 src/
-├── bellman.cpp     # C++ Bellman VFI (sparse mat-vec, emax, softmax)
+├── bellman.cpp     # 12 C++ inner-loop solvers (VFI, Howard, Aitken, Steffensen,
+│                   # SQUAREM, Anderson, epsilon, Newton-MPI, SOR, randomised,
+│                   # multigrid, concave-monotone) + prebuilt-transition cache
 ├── loglik.cpp      # C++ vectorised log-likelihood
 ├── emax.cpp        # Standalone Emax functions (EV1 and normal errors)
 └── RcppExports.cpp # Auto-generated Rcpp registration (do not edit)
@@ -272,7 +310,8 @@ R/
 ├── dispatch.R      # Algorithm selection and finite/infinite-horizon solvers
 ├── solver_nfxp.R   # NFXP: contraction mapping + MLE
 ├── solver_ccp.R    # CCP/NPL: Hotz-Miller + pseudo-likelihood
-├── solver_bellman.R# Bellman iteration; engine dispatch (.resolve_engine())
+├── solver_bellman.R# 12 pure-R inner-loop algorithms; bellman_operator() dispatch;
+│                   # engine resolution; bellman_finite(); emax_logsum()
 ├── state_space.R   # build_state_space(), discretize(), impute_panel()
 ├── transitions.R   # estimate_transitions() → sparse dgCMatrix list
 ├── methods.R       # S3: print, summary, coef, logLik, predict, simulate,
@@ -286,23 +325,42 @@ R/
 
 ---
 
-## Vignette
+## Vignettes
 
-A full worked example replicating Rust (1987) — including data preparation,
-utility specification, NFXP, CCP, finite-horizon estimation, and
-post-estimation comparisons — is available in:
+**Bus engine replacement** — full Rust (1987) replication: data preparation,
+utility specification, NFXP, CCP, finite-horizon estimation, computation
+engine section, and post-estimation comparisons.
 
 ```r
 vignette("bus-replacement", package = "ddcm")
+```
+
+**Bellman solvers** — mathematical foundations, convergence theory, paper
+citations, and selection guidance for all 12 inner-loop algorithms.
+
+```r
+vignette("bellman-solvers", package = "ddcm")
 ```
 
 ---
 
 ## References
 
+**Estimators**
 - Rust, J. (1987). Optimal replacement of GMC bus engines: An empirical model of Harold Zurcher. *Econometrica*, 55(5), 999–1033.
 - Hotz, V. J., & Miller, R. A. (1993). Conditional choice probabilities and the estimation of dynamic models. *Review of Economic Studies*, 60(3), 497–529.
 - Aguirregabiria, V., & Mira, P. (2002). Swapping the nested fixed point algorithm: A class of estimators for discrete Markov decision models. *Econometrica*, 70(4), 1519–1543.
+
+**Inner-loop solvers**
+- Anderson, D. G. (1965). Iterative procedures for nonlinear integral equations. *Journal of the ACM*, 12(4), 547–560.
+- Blackwell, D. (1965). Discounted dynamic programming. *Annals of Mathematical Statistics*, 36(1), 226–235.
+- Brandt, A. (1977). Multi-level adaptive solutions to boundary-value problems. *Mathematics of Computation*, 31(138), 333–390.
+- Howard, R. A. (1960). *Dynamic Programming and Markov Processes*. MIT Press.
+- Puterman, M. L., & Shin, M. C. (1978). Modified policy iteration algorithms for discounted Markov decision problems. *Management Science*, 24(11), 1127–1137.
+- Shanks, D. (1955). Non-linear transformations of divergent and slowly convergent sequences. *Journal of Mathematics and Physics*, 34(1), 1–42.
+- Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods for accelerating the convergence of any EM algorithm. *Scandinavian Journal of Statistics*, 35(2), 335–353.
+- Walker, H. F., & Ni, P. (2011). Anderson acceleration for fixed-point iterations. *SIAM Journal on Numerical Analysis*, 49(4), 1715–1735.
+- Wynn, P. (1956). On a device for computing the eₘ(Sₙ) transformation. *Mathematical Tables and Other Aids to Computation*, 10(54), 91–96.
 
 ---
 

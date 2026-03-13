@@ -130,7 +130,7 @@ test_that("bellman_operator() V_init does not affect the fixed point", {
 test_that("bellman_operator() warns and still returns when max_iter is tiny", {
   expect_warning(
     out <- bellman_operator(make_util2(), make_P2(), beta = 0.9,
-                             max_iter = 2L),
+                             max_iter = 2L, inner_algo = "vfi"),
     regexp = "did not converge"
   )
   expect_false(out$converged)

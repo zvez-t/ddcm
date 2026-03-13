@@ -2,5 +2,11 @@
 ^\.Rproj\.user$
 ^LICENSE\.md$
 ^dev$
-^ddc\.Rcheck$
-^ddc\.Rcheck/
+Rcheck$
+Rcheck/
+^src/.*\.o$
+^src/.*\.so$
+^src/.*\.a$
+^\.gitignore$
+^doc$
+^Meta$
