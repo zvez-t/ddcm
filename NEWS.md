@@ -1,3 +1,77 @@
+# ddcm 0.4.0
+
+### Ten new Bellman inner-loop solvers
+
+The `inner_algo` argument now accepts 12 values (up from two).  Every
+algorithm is available with both `engine = "cpp"` and `engine = "r"`;
+C++ paths use Armadillo sparse mat-vec throughout.
+
+| `inner_algo` | Method | Reference |
+|---|---|---|
+| `"aitken"` | Aitken Δ² component-wise extrapolation | Aitken (1926) |
+| `"steffensen"` | Steffensen residual extrapolation | Steffensen (1933) |
+| `"squarem"` | Squared-iterative scheme | Varadhan & Roland (2008) |
+| `"anderson"` | Anderson mixing / quasi-Newton window | Anderson (1965) |
+| `"epsilon"` | Wynn epsilon / Shanks transformation | Wynn (1956) |
+| `"newton_mpi"` | Modified Policy Iteration | Puterman & Shin (1978) |
+| `"sor"` | Successive over-relaxation Gauss-Seidel | Young (1954) |
+| `"randomized"` | Randomised asynchronous partial sweeps | Bertsekas & Tsitsiklis (1989) |
+| `"multigrid"` | Two-level coarse-to-fine warm start | Brandt (1977) |
+| `"concave_monotone"` | Monotone argmax bounding | Santos (1991) |
+
+* `inner_algo = "auto"` (new default) selects by state-space size:
+  $S \le 50$ → `"howard"`, $50 < S \le 500$ → `"squarem"`,
+  $S > 500$ → `"anderson"`.
+* Algorithm-specific parameters are threaded through all solver entry
+  points: `m` (Anderson window size), `k_eval` (newton_mpi / howard
+  evaluation steps), `omega` (SOR relaxation), `frac` + `seed`
+  (randomized), `n_coarse` + `coarse_tol` (multigrid).
+
+### Robustness fixes
+
+* **Monotone test-step safeguard** added to the Aitken and Steffensen
+  algorithms (both R and C++).  After forming the extrapolated iterate
+  $\hat{V}$, a test Bellman step is computed; $\hat{V}$ is accepted only
+  when $\|T\hat{V} - \hat{V}\| \le \|V^2 - V^1\|$, otherwise the plain
+  second iterate is used.  Prevents divergence during NFXP outer-loop
+  calls at off-optimum parameters where the Aitken denominator is
+  near zero.
+* **`do.call()` dispatch** in `bellman_operator()` uses explicit formals
+  for all seven algo-specific parameters to prevent R partial-argument
+  matching from silently routing `m` to `max_iter`.
+
+### New tests
+
+* `tests/testthat/test-bellman-accel.R` — pure-R convergence tests for
+  all 10 new algorithms (2-state and 20-state problems, `V_init`
+  agnosticism, `max_iter` warning).
+* `tests/testthat/test-rcpp-accel.R` — C++ equivalence tests: each new
+  algorithm in `engine = "cpp"` must match `engine = "r"` to
+  sup-norm `< 1e-8`.
+* `tests/testthat/test-speed-bench.R` — speed regression guard.
+* Total: **660 tests** (up from 361), `FAIL 0 | WARN 0 | SKIP 0`.
+
+### New vignette
+
+* `vignettes/bellman-solvers.Rmd` — standalone mathematical reference:
+  Bellman fixed-point theory, per-algorithm derivations with convergence
+  proofs, original paper citations, a decision tree for algorithm
+  selection, and a full parameter reference table.
+
+### Documentation
+
+* `bellman_operator()`, `nfxp_solve()`, `ddcm_solve_infinite()`, and
+  `ddcm()` Rd pages updated with all 12 `inner_algo` values and the
+  seven new algo-specific `@param` entries.
+* `README.md` — expanded *Computation Engine* section with full
+  `inner_algo` table, algo-specific parameter examples, and pointer to
+  the new vignette.
+* `dev/arcitecture.md` — updated with the complete C++ export list, R
+  function registry, new test files, layer diagram, algorithm registry
+  table, and four key design invariants.
+
+---
+
 # ddcm 0.3.1
 
 ### Improved solver transparency
