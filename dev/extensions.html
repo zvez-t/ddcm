@@ -498,6 +498,12 @@ DONE</td>
 <td>EMM / Indirect Inference</td>
 <td>Contributor list</td>
 </tr>
+<tr class="even">
+<td>All other inner-loop accelerators (Aitken, Steffensen, SQUAREM,
+Anderson, ε, Newton-MPI, SOR, randomised, multigrid,
+concave-monotone)</td>
+<td>✅ DONE (v0.3.2)</td>
+</tr>
 </tbody>
 </table>
 <p>The revised core roadmap therefore has <strong>12 extensions</strong>
@@ -508,6 +514,9 @@ DONE</td>
 <div id="recommended-implementation-order" class="section level2">
 <h2>Recommended Implementation Order</h2>
 <pre><code>1.  Rcpp acceleration               ← foundational speed layer  ✅ DONE
+    └── Inner-loop accelerators     ← Aitken/Steff/SQUAREM/Anderson/ε/
+                                       Newton-MPI/SOR/randomised/multigrid/
+                                       concave-monotone  ✅ DONE (v0.3.2)
 2.  Custom utility specification    ← cleaner interface before everything else
 3.  MPEC solver                     ← exact inner-loop alternative to NFXP
 3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required

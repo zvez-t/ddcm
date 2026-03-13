@@ -182,13 +182,12 @@ check_positive_integer <- function(x, name = deparse(substitute(x))) {
 
 #' Validate the solver algorithm name
 #'
-#' @param algorithm Character scalar. One of `"nfxp"`, `"ccp"`, `"mpec"`, or
-#'   `"auto"`.
+#' @param algorithm Character scalar. One of `"nfxp"`, `"ccp"`, or `"auto"`.
 #'
 #' @return Invisibly returns the lower-cased `algorithm` string.
 #' @keywords internal
 check_algorithm <- function(algorithm) {
-  valid <- c("auto", "nfxp", "ccp", "mpec")
+  valid <- c("auto", "nfxp", "ccp")
   algorithm <- tryCatch(
     match.arg(tolower(algorithm), valid),
     error = function(e) {

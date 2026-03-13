@@ -142,7 +142,7 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #' }
 #' fit <- ddcm(
 #'   formula    = choice ~ mileage_bin | t,
-#'   data       = bus_data,
+#'   data       = bus_raw,
 #'   util_fn    = util_fn,
 #'   theta_init = c(cost = -0.05, RC = -1.0),
 #'   beta       = 0.9,
@@ -365,7 +365,8 @@ ddcm <- function(formula,
     inner_algo     = inner_algo,
     bellman_tol    = bellman_tol,
     bellman_iter   = bellman_iter,
-    time_ids       = time_ids
+    time_ids       = time_ids,
+    time_origin    = if (!is.null(time_ids)) min(as.integer(dt[[time_var]]), na.rm = TRUE) else NULL
   )
 }
 
@@ -389,6 +390,10 @@ ddcm <- function(formula,
 #' @param n_obs Integer. Number of observations in the estimation data.
 #' @param state_ids,action_ids Integer vectors of in-sample state and action
 #'   indices.
+#' @param time_ids Integer vector of in-sample finite-horizon period indices,
+#'   or `NULL` for infinite-horizon models.
+#' @param time_origin Integer scalar giving the minimum observed calendar time
+#'   used to map future data onto finite-horizon period indices.
 #' @param util_fn The utility function closure.
 #' @param inner The raw solver output (`ddcm_nfxp`, `ddcm_ccp`, or a plain
 #'   list for finite-horizon).
@@ -399,6 +404,7 @@ new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
                      theta, loglik, converged, V, ccp, P, state_space,
                      breaks, n_obs, state_ids, action_ids, util_fn, inner,
                      time_ids    = NULL,
+                     time_origin = NULL,
                      engine      = "auto",
                      engine_used = NULL,
                      inner_algo  = "vfi",
@@ -430,7 +436,8 @@ new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
       inner_algo     = inner_algo,
       bellman_tol    = bellman_tol,
       bellman_iter   = bellman_iter,
-      time_ids       = time_ids
+      time_ids       = time_ids,
+      time_origin    = time_origin
     ),
     class = "ddcm"
   )

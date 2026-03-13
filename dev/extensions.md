@@ -103,7 +103,7 @@ contributor list.
 | Semiparametric / nonparametric | Contributor list |
 | Set estimators | Contributor list |
 | EMM / Indirect Inference | Contributor list |
-| All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.3.2) |
+| All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
 
 The revised core roadmap therefore has **12 extensions** (the original 10
 plus 3b and 5b).
@@ -116,7 +116,7 @@ plus 3b and 5b).
 1.  Rcpp acceleration               ← foundational speed layer  ✅ DONE
     └── Inner-loop accelerators     ← Aitken/Steff/SQUAREM/Anderson/ε/
                                        Newton-MPI/SOR/randomised/multigrid/
-                                       concave-monotone  ✅ DONE (v0.3.2)
+                                       concave-monotone  ✅ DONE (v0.4.0)
 2.  Custom utility specification    ← cleaner interface before everything else
 3.  MPEC solver                     ← exact inner-loop alternative to NFXP
 3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required

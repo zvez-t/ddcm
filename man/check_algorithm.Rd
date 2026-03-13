@@ -7,8 +7,7 @@
 check_algorithm(algorithm)
 }
 \arguments{
-\item{algorithm}{Character scalar. One of `"nfxp"`, `"ccp"`, `"mpec"`, or
-`"auto"`.}
+\item{algorithm}{Character scalar. One of `"nfxp"`, `"ccp"`, or `"auto"`.}
 }
 \value{
 Invisibly returns the lower-cased `algorithm` string.

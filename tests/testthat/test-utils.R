@@ -138,7 +138,6 @@ test_that("check_algorithm() accepts valid names (case-insensitive)", {
   expect_equal(ddcm:::check_algorithm("auto"), "auto")
   expect_equal(ddcm:::check_algorithm("NFXP"), "nfxp")
   expect_equal(ddcm:::check_algorithm("CCP"),  "ccp")
-  expect_equal(ddcm:::check_algorithm("mpec"), "mpec")
 })
 
 test_that("check_algorithm() errors on invalid algorithm name", {

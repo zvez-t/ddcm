@@ -23,10 +23,6 @@ ddcm_dispatch <- function(n_states, n_actions, algorithm,
                           ccp_threshold = 500L) {
   algorithm <- check_algorithm(algorithm)
 
-  if (algorithm == "mpec") {
-    stop_ddcm("The MPEC solver is not yet implemented. Use 'nfxp' or 'ccp'.")
-  }
-
   if (algorithm != "auto") return(algorithm)
 
   # Auto: NFXP inner loop is O(S * K * iter), CCP avoids it
@@ -76,7 +72,7 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 n_coarse   = NULL,
                                 coarse_tol = NULL) {
   if (algorithm == "nfxp") {
-    nfxp_solve(
+    do.call(nfxp_solve, list(
       dt           = dt,
       P            = P,
       util_fn      = util_fn,
@@ -98,7 +94,7 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       seed         = seed,
       n_coarse     = n_coarse,
       coarse_tol   = coarse_tol
-    )
+    ))
   } else {
     ccp_solve(
       dt         = dt,

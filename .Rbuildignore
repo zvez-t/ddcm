@@ -4,9 +4,14 @@
 ^dev$
 Rcheck$
 Rcheck/
+^\.\.Rcheck$
+^\.\.Rcheck/
+^\.Rhistory$
 ^src/.*\.o$
 ^src/.*\.so$
 ^src/.*\.a$
+^src/.*\.dll$
 ^\.gitignore$
+^\.git$
 ^doc$
 ^Meta$

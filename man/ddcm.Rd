@@ -153,7 +153,7 @@ util_fn <- function(theta, S, K) {
 }
 fit <- ddcm(
   formula    = choice ~ mileage_bin | t,
-  data       = bus_data,
+  data       = bus_raw,
   util_fn    = util_fn,
   theta_init = c(cost = -0.05, RC = -1.0),
   beta       = 0.9,

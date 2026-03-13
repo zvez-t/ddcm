@@ -25,6 +25,7 @@ new_ddcm(
   util_fn,
   inner,
   time_ids = NULL,
+  time_origin = NULL,
   engine = "auto",
   engine_used = NULL,
   inner_algo = "vfi",
@@ -58,6 +59,12 @@ indices.}
 
 \item{inner}{The raw solver output (`ddcm_nfxp`, `ddcm_ccp`, or a plain
 list for finite-horizon).}
+
+\item{time_ids}{Integer vector of in-sample finite-horizon period indices,
+or `NULL` for infinite-horizon models.}
+
+\item{time_origin}{Integer scalar giving the minimum observed calendar time
+used to map future data onto finite-horizon period indices.}
 }
 \value{
 An object of class `"ddcm"`.

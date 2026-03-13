@@ -213,6 +213,7 @@ predict.ddcm <- function(object, newdata = NULL, type = c("prob", "value"), ...)
   type        <- match.arg(type)
   is_infinite <- identical(object$horizon, "infinite")
   state_vars  <- object$formula_parsed$state_vars
+  time_origin <- object$time_origin
 
   # ── Resolve state_ids and (for finite horizon) time indices ─────────────────
   if (is.null(newdata)) {
@@ -275,11 +276,14 @@ predict.ddcm <- function(object, newdata = NULL, type = c("prob", "value"), ...)
         warning("[ddcm] No time variable available for finite-horizon prediction; ",
                 "using period 1.")
         tids <- rep(1L, n)
+      } else if (is.null(time_origin)) {
+        warning("[ddcm] Finite-horizon model is missing its training time origin; ",
+                "re-basing on `newdata` time values.")
+        time_origin <- min(tids, na.rm = TRUE)
       }
 
       # Map calendar time to 1..T indices
-      t_min <- min(tids, na.rm = TRUE)
-      t_idx <- pmin(tids - t_min + 1L, T_max)
+      t_idx <- pmax(1L, pmin(tids - time_origin + 1L, T_max))
 
       for (i in seq_len(n)) {
         if (!is.na(sids[i])) {
@@ -299,9 +303,12 @@ predict.ddcm <- function(object, newdata = NULL, type = c("prob", "value"), ...)
       warning("[ddcm] No time variable available for finite-horizon value; ",
               "using period 1.")
       return(object$V[sids, 1L])
+    } else if (is.null(time_origin)) {
+      warning("[ddcm] Finite-horizon model is missing its training time origin; ",
+              "re-basing on `newdata` time values.")
+      time_origin <- min(tids, na.rm = TRUE)
     }
-    t_min <- min(tids, na.rm = TRUE)
-    t_idx <- pmin(tids - t_min + 1L, T_max)
+    t_idx <- pmax(1L, pmin(tids - time_origin + 1L, T_max))
     return(object$V[cbind(sids, t_idx)])
   }
 }

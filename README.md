@@ -88,7 +88,7 @@ dt <- as.data.table(bus_raw)
 # theta[1] = per-unit mileage cost (< 0)
 # theta[2] = one-time engine replacement cost (< 0)
 util_bus <- function(theta, S, K) {
-  miles <- S[, miles_bin]
+  miles <- seq_len(S)
   matrix(
     c(theta[1] * miles,            # action 0: keep operating
       theta[1] * 1 + theta[2]),    # action 1: replace (odometer resets)
@@ -96,9 +96,11 @@ util_bus <- function(theta, S, K) {
   )
 }
 
+dt[, t := seq_len(.N), by = id]
+
 # ── 2. Fit with NFXP ───────────────────────────────────────────────────────
 fit <- ddcm(
-  formula    = choice ~ miles | t,
+  formula    = replace ~ miles | t,
   data       = dt,
   util_fn    = util_bus,
   theta_init = c(cost = -0.5, RC = -5.0),

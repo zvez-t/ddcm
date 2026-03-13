@@ -16,8 +16,8 @@ test_that("ddcm_dispatch respects explicit algorithm choice", {
   expect_equal(ddcm_dispatch(2L, 2L, "ccp"), "ccp")
 })
 
-test_that("ddcm_dispatch rejects mpec", {
-  expect_error(ddcm_dispatch(10L, 2L, "mpec"), "MPEC")
+test_that("ddcm_dispatch rejects unsupported algorithms", {
+  expect_error(ddcm_dispatch(10L, 2L, "mpec"), class = "ddcm_error")
 })
 
 test_that("ddcm_dispatch validates algorithm string", {
@@ -380,6 +380,31 @@ test_that("predict.ddcm warns and returns NA for unseen states", {
     regexp = "unseen"
   )
   expect_true(is.na(probs3[2L, 1L]))
+})
+
+test_that("finite-horizon predict.ddcm uses training time origin for newdata", {
+  dt  <- make_bus_fixture(n_bus = 20L, n_t = 8L, S = 5L)
+  fit <- ddcm(
+    formula    = choice ~ mileage_bin | t,
+    data       = dt,
+    util_fn    = util_fn_bus,
+    theta_init = c(cost = -0.05, RC = -1.0),
+    beta       = 0.9,
+    id_var     = "bus_id",
+    horizon    = 8L,
+    control    = list(eval.max = 100L, iter.max = 80L)
+  )
+
+  bus1_idx <- dt[, which(bus_id == 1L)]
+  late_idx <- dt[, which(bus_id == 1L & t >= 5L)]
+
+  full_probs <- predict(fit, newdata = dt[bus_id == 1L], type = "prob")
+  late_probs <- predict(fit, newdata = dt[bus_id == 1L & t >= 5L], type = "prob")
+  expect_equal(late_probs, full_probs[match(late_idx, bus1_idx), , drop = FALSE])
+
+  full_vals <- predict(fit, newdata = dt[bus_id == 1L], type = "value")
+  late_vals <- predict(fit, newdata = dt[bus_id == 1L & t >= 5L], type = "value")
+  expect_equal(late_vals, full_vals[match(late_idx, bus1_idx)])
 })
 
 # ── simulate() ────────────────────────────────────────────────────────────────
