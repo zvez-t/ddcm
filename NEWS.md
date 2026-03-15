@@ -1,3 +1,56 @@
+# ddcm 0.6.0
+
+### New feature — MPEC estimator
+
+`ddcm()` now accepts `algorithm = "mpec"` to estimate the model using the
+Mathematical Programming with Equilibrium Constraints (MPEC) formulation of
+Su & Judd (2012).  MPEC treats the Bellman fixed-point condition as an
+explicit equality constraint and solves the constrained MLE jointly over
+parameters `θ` and the value function `V` using SLSQP (via **nloptr**).
+
+* **New exported solver** — `mpec_solve()` handles the full optimisation:
+  analytical gradient of the log-likelihood w.r.t. `V`; finite-difference
+  gradient w.r.t. `θ`; analytical constraint Jacobian `∂c/∂V = I − β A_π`;
+  finite-difference Jacobian `∂c/∂θ`.
+* **C++ acceleration** — the Bellman residual and the V-gradient are computed
+  by `mpec_bellman_residual_cpp()` and `mpec_loglik_grad_V_cpp()` when the
+  package is compiled with Rcpp; falls back to pure R transparently.
+* **`engine` argument** — `mpec_solve()` and `ddcm(..., algorithm = "mpec")`
+  both accept `engine = c("auto", "cpp", "r")`.
+* **Warm start** — an optional `V_init` argument seeds the SLSQP solver;
+  when `NULL` a Bellman fixed-point at `theta_init` is used.
+* MPEC is restricted to infinite-horizon models; a clear error is raised for
+  finite-horizon calls.
+
+### New feature — developer vignette
+
+New vignette `vignette("adding-a-solver", package = "ddcm")` walks through all
+seven files that must be touched to integrate a new solver (pure R and C++ via
+Rcpp), using a concrete `lbfgs_solve()` worked example.
+
+### New exports
+
+* `mpec_solve(dt, P, util_fn, theta_init, beta, ...)` — standalone MPEC
+  estimator, callable independently of `ddcm()`.
+
+### Tests and documentation
+
+* 41 new tests in `test-mpec.R` covering smoke, required slots, constraint
+  satisfaction, S3 methods, `ddcm()` routing, error handling, and C++ vs R
+  numerical equivalence.
+* MPEC section added to the bus-replacement vignette with side-by-side
+  comparison of NFXP, CCP, and MPEC estimates and constraint-norm diagnostics.
+* Benchmark section 9 updated: `MPEC-R` and `MPEC-C++` added to `ALL_ALGOS`;
+  Bellman-inner-loop sections now use `bellman_algos` partition; MPEC timing
+  rows show R vs C++ engine side-by-side.
+
+### Dependencies
+
+* **nloptr** (≥ 2.0) added to `Suggests`; guarded with
+  `requireNamespace("nloptr", quietly = TRUE)` inside `mpec_solve()`.
+
+---
+
 # ddcm 0.5.0
 
 ### New feature — flexible utility specification
