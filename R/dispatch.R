@@ -13,14 +13,15 @@
 #'
 #' @param n_states      Integer. Number of discrete states S.
 #' @param n_actions     Integer. Number of discrete actions K.
-#' @param algorithm     Character. One of `"auto"`, `"nfxp"`, `"ccp"`, or
-#'   `"mpec"`.  Explicit choices are returned unchanged.  `"auto"` routes to
-#'   `"nfxp"` or `"ccp"` based on state-space cardinality; it does **not**
-#'   automatically select MPEC (specify `algorithm = "mpec"` explicitly).
+#' @param algorithm     Character. One of `"auto"`, `"nfxp"`, `"ccp"`,
+#'   `"mpec"`, `"smm"`, or `"gmm"`.  Explicit choices are returned unchanged.
+#'   `"auto"` routes to `"nfxp"` or `"ccp"` based on state-space cardinality;
+#'   it does **not** automatically select MPEC, SMM, or GMM.
 #' @param ccp_threshold Integer. States above this threshold use CCP when
 #'   `algorithm = "auto"`.
 #'
-#' @return Character scalar — `"nfxp"`, `"ccp"`, or `"mpec"`.
+#' @return Character scalar — `"nfxp"`, `"ccp"`, `"mpec"`, `"smm"`, or
+#'   `"gmm"`.
 #' @keywords internal
 ddcm_dispatch <- function(n_states, n_actions, algorithm,
                           ccp_threshold = 500L) {
@@ -57,7 +58,7 @@ ddcm_dispatch <- function(n_states, n_actions, algorithm,
 #' @param inner_algo   Inner-loop algorithm.  One of `"auto"`, `"vfi"`,
 #'   `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
 #'   `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
-#'   or `"concave_monotone"`.  Ignored for MPEC.
+#'   or `"concave_monotone"`.  Ignored for MPEC, SMM, and GMM.
 #' @param engine       Compute engine, `"auto"`, `"cpp"`, or `"r"`.
 #' @param V_init       Optional numeric vector (length S).  MPEC warm-start
 #'   value function.  Default `NULL` (auto from Bellman at `theta_init`).
@@ -67,8 +68,18 @@ ddcm_dispatch <- function(n_states, n_actions, algorithm,
 #'   solution.  Default `1e-6`.
 #' @param grad_h       Finite-difference step for MPEC theta gradients.
 #'   Default `1e-6`.
+#' @param moments_fn   Optional function `function(dt, P)` for custom moment
+#'   conditions.  `NULL` (default) uses joint state-action frequencies.
+#'   Passed to [smm_solve()] and [gmm_solve()].
+#' @param n_sim_smm    Integer.  Agents simulated per SMM evaluation.
+#'   Default `200L`.
+#' @param weight_matrix Optional SMM/GMM weight matrix.  Default `NULL`
+#'   (identity).  Use [hac_weight()] for the efficient weight.
+#' @param smm_seed     Integer random seed for SMM forward simulation.
+#'   Default `42L`.
 #'
-#' @return A `ddcm_nfxp`, `ddcm_ccp`, or `ddcm_mpec` object.
+#' @return A `ddcm_nfxp`, `ddcm_ccp`, `ddcm_mpec`, `ddcm_smm`, or
+#'   `ddcm_gmm` object.
 #' @keywords internal
 ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 algorithm, state_var, action_var,
@@ -87,7 +98,11 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 mpec_tol        = 1e-6,
                                 mpec_iter       = 2000L,
                                 constraint_tol  = 1e-6,
-                                grad_h          = 1e-6) {
+                                grad_h          = 1e-6,
+                                moments_fn      = NULL,
+                                n_sim_smm       = 200L,
+                                weight_matrix   = NULL,
+                                smm_seed        = 42L) {
   if (algorithm == "nfxp") {
     do.call(nfxp_solve, list(
       dt           = dt,
@@ -129,6 +144,48 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       constraint_tol = constraint_tol,
       engine         = engine,
       grad_h         = grad_h
+    )
+  } else if (algorithm == "smm") {
+    smm_solve(
+      dt           = dt,
+      P            = P,
+      util_fn      = util_fn,
+      theta_init   = theta_init,
+      beta         = beta,
+      state_var    = state_var,
+      action_var   = action_var,
+      moments_fn   = moments_fn,
+      n_sim_smm    = n_sim_smm,
+      weight_matrix = weight_matrix,
+      smm_seed     = smm_seed,
+      lower        = lower,
+      upper        = upper,
+      control      = control,
+      bellman_tol  = bellman_tol,
+      bellman_iter = bellman_iter,
+      inner_algo   = inner_algo,
+      engine       = engine
+    )
+  } else if (algorithm == "gmm") {
+    gmm_solve(
+      dt           = dt,
+      P            = P,
+      util_fn      = util_fn,
+      theta_init   = theta_init,
+      beta         = beta,
+      state_var    = state_var,
+      action_var   = action_var,
+      moments_fn   = moments_fn,
+      n_sim_smm    = n_sim_smm,
+      weight_matrix = weight_matrix,
+      smm_seed     = smm_seed,
+      lower        = lower,
+      upper        = upper,
+      control      = control,
+      bellman_tol  = bellman_tol,
+      bellman_iter = bellman_iter,
+      inner_algo   = inner_algo,
+      engine       = engine
     )
   } else {
     ccp_solve(

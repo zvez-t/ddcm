@@ -32,7 +32,11 @@ ddcm_solve_infinite(
   mpec_tol = 1e-06,
   mpec_iter = 2000L,
   constraint_tol = 1e-06,
-  grad_h = 1e-06
+  grad_h = 1e-06,
+  moments_fn = NULL,
+  n_sim_smm = 200L,
+  weight_matrix = NULL,
+  smm_seed = 42L
 )
 }
 \arguments{
@@ -65,7 +69,7 @@ ddcm_solve_infinite(
 \item{inner_algo}{Inner-loop algorithm.  One of `"auto"`, `"vfi"`,
 `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
 `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
-or `"concave_monotone"`.  Ignored for MPEC.}
+or `"concave_monotone"`.  Ignored for MPEC, SMM, and GMM.}
 
 \item{engine}{Compute engine, `"auto"`, `"cpp"`, or `"r"`.}
 
@@ -81,9 +85,23 @@ solution.  Default `1e-6`.}
 
 \item{grad_h}{Finite-difference step for MPEC theta gradients.
 Default `1e-6`.}
+
+\item{moments_fn}{Optional function `function(dt, P)` for custom moment
+conditions.  `NULL` (default) uses joint state-action frequencies.
+Passed to [smm_solve()] and [gmm_solve()].}
+
+\item{n_sim_smm}{Integer.  Agents simulated per SMM evaluation.
+Default `200L`.}
+
+\item{weight_matrix}{Optional SMM/GMM weight matrix.  Default `NULL`
+(identity).  Use [hac_weight()] for the efficient weight.}
+
+\item{smm_seed}{Integer random seed for SMM forward simulation.
+Default `42L`.}
 }
 \value{
-A `ddcm_nfxp`, `ddcm_ccp`, or `ddcm_mpec` object.
+A `ddcm_nfxp`, `ddcm_ccp`, `ddcm_mpec`, `ddcm_smm`, or
+  `ddcm_gmm` object.
 }
 \description{
 Wraps [nfxp_solve()] and [ccp_solve()] behind a common interface so that

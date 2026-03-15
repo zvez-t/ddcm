@@ -449,6 +449,14 @@ simulate.ddcm <- function(object, nsim = 100L, seed = NULL,
 #' MLE). The log-likelihood is reconstructed from stored model components so
 #' no original data is needed.
 #'
+#' For SMM and GMM models, the sandwich delta-method variance is used instead:
+#' \deqn{V(\hat\theta) = \frac{1}{n}(J^\top W J)^{-1} J^\top W \Omega W J
+#'   (J^\top W J)^{-1}}
+#' where \eqn{J = \partial m(\hat\theta)/\partial\theta'} is the numerical
+#' Jacobian of the model moments, \eqn{W} is the weight matrix used in
+#' estimation, and \eqn{\Omega = \text{diag}(\hat{m}) - \hat{m}\hat{m}'} is
+#' the multinomial variance of the empirical moments.
+#'
 #' @param object A `"ddcm"` object.
 #' @param ...    Ignored.
 #'
@@ -477,6 +485,86 @@ vcov.ddcm <- function(object, ...) {
     m <- matrix(NA_real_, np, np)
     dimnames(m) <- list(nms, nms)
     m
+  }
+
+  # ── SMM / GMM: delta-method sandwich variance ─────────────────────────────
+  if (object$algorithm %in% c("smm", "gmm")) {
+    m_hat   <- object$inner$moments_hat
+    W       <- object$inner$weight_matrix
+    P_obj   <- object$P
+    beta    <- object$beta
+    ufn     <- object$util_fn
+    eng     <- .resolve_engine(if (is.null(object$engine_used)) "auto" else object$engine_used)
+    theta0  <- object$theta
+    n_obs   <- object$n_obs
+    L       <- length(m_hat)
+
+    # Model moment function
+    m_fn <- if (object$algorithm == "smm") {
+      function(theta) {
+        util <- ufn(theta, S, K)
+        bel  <- tryCatch(
+          bellman_operator(util, P_obj, beta),
+          error = function(e) NULL
+        )
+        if (is.null(bel)) return(rep(NA_real_, L))
+        .smm_forward_moments(
+          ccp       = bel$ccp,
+          P         = P_obj,
+          S         = S,
+          K         = K,
+          n_agents  = object$inner$n_sim_smm,
+          n_periods = object$inner$n_sim_smm,
+          burn_in   = 50L,
+          seed      = object$inner$smm_seed
+        )
+      }
+    } else {
+      # gmm: analytic ergodic moments
+      function(theta) {
+        util <- ufn(theta, S, K)
+        bel  <- tryCatch(
+          bellman_operator(util, P_obj, beta),
+          error = function(e) NULL
+        )
+        if (is.null(bel)) return(rep(NA_real_, L))
+        .gmm_ergodic_moments(bel$ccp, P_obj, S, K)
+      }
+    }
+
+    # Numerical Jacobian: J (L x p)
+    m0  <- m_fn(theta0)
+    if (anyNA(m0)) return(na_mat())
+    h   <- 1e-5
+    J   <- matrix(0.0, L, np)
+    for (j in seq_len(np)) {
+      th_h     <- theta0
+      th_h[j]  <- th_h[j] + h
+      m_h      <- m_fn(th_h)
+      if (anyNA(m_h)) return(na_mat())
+      J[, j]   <- (m_h - m0) / h
+    }
+
+    # Omega: multinomial variance of m_hat (L x L)
+    Omega <- diag(m_hat) - tcrossprod(m_hat)
+
+    # Sandwich: A = J'WJ  (p x p);  B = J'W*Omega*W*J  (p x p)
+    JtW <- t(J) %*% W
+    A   <- JtW %*% J
+    B   <- JtW %*% Omega %*% W %*% J
+
+    Ainv <- tryCatch(
+      solve(A),
+      error = function(e) {
+        warning("[ddcm] SMM/GMM: J'WJ is singular; standard errors unavailable.")
+        NULL
+      }
+    )
+    if (is.null(Ainv)) return(na_mat())
+
+    vc <- (Ainv %*% B %*% Ainv) / n_obs
+    dimnames(vc) <- list(nms, nms)
+    return(vc)
   }
 
   # Snapshot variables for closure (avoids capturing the full ddcm object)

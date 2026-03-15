@@ -112,7 +112,7 @@ contributor list.
 | Latent-state HMM filtering | **New Extension 5b** |
 | Forward simulation for CCPs | Option inside existing CCP solver |
 | Maximum Simulated Likelihood | Sub-component of Extension 5 |
-| GMM / SMM | **New Extension 3b** |
+| GMM / SMM | **Extension 3b** ✅ DONE (v0.7.0) |
 | K-stage NPL | Already supported via `npl_iter`; document only |
 | Semiparametric / nonparametric | Contributor list |
 | Set estimators | Contributor list |
@@ -133,7 +133,7 @@ The roadmap now comprises **three shipped foundational extensions** (1–3) and
                                        concave-monotone  ✅ DONE (v0.4.0)
 2.  Custom utility specification    ← cleaner interface before everything else  ✅ DONE
 3.  MPEC solver                     ← exact inner-loop alternative to NFXP  ✅ DONE
-3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required
+3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required ✅ DONE
 4.  Generalised error distribution  ← unlocks 5, 5b, 8, 9
 5.  Non-separable / correlated errors + MSL ← builds on 4
 5b. Latent-state HMM filtering      ← builds on 4, 5
@@ -373,7 +373,7 @@ Extension 1 (Rcpp) for fast Bellman residual evaluation inside `nloptr` callback
 
 ---
 
-## Extension 3b — GMM / Simulated Method of Moments
+## Extension 3b — GMM / Simulated Method of Moments ✅ DONE (v0.7.0)
 
 ### Motivation
 

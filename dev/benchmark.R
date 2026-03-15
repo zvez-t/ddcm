@@ -68,14 +68,21 @@ ALL_ALGOS <- list(
   list(tag = "MPEC-R",        algo = "mpec",             engine = "r",
        extra = list(mpec_tol = 1e-6, mpec_iter = 2000L, constraint_tol = 1e-6)),
   list(tag = "MPEC-C++",      algo = "mpec",             engine = "cpp",
-       extra = list(mpec_tol = 1e-6, mpec_iter = 2000L, constraint_tol = 1e-6))
+       extra = list(mpec_tol = 1e-6, mpec_iter = 2000L, constraint_tol = 1e-6)),
+  # ── SMM / GMM (likelihood-free — no Bellman inner_algo, no engine variant) ─
+  list(tag = "SMM-R",         algo = "smm",              engine = "r",
+       extra = list(n_sim_smm = 50L, smm_seed = 42L)),
+  list(tag = "GMM-R",         algo = "gmm",              engine = "r",
+       extra = list())
 )
 
 rcpp_ok <- ddcm:::.ddcm_rcpp_loaded()
 
 active_algos  <- Filter(function(a) a$engine == "r" || rcpp_ok, ALL_ALGOS)
-bellman_algos <- Filter(function(a) a$algo != "mpec", active_algos)
+bellman_algos <- Filter(function(a) !a$algo %in% c("mpec", "smm", "gmm"), active_algos)
 mpec_algos    <- Filter(function(a) a$algo == "mpec", active_algos)
+smm_algos     <- Filter(function(a) a$algo == "smm", active_algos)
+gmm_algos     <- Filter(function(a) a$algo == "gmm", active_algos)
 
 # ── fixtures ──────────────────────────────────────────────────────────────────
 
@@ -139,11 +146,12 @@ cat(" ddcm — acceleration algorithms benchmark (v0.6.0)\n")
 cat(sprintf(" Date  : %s\n", Sys.time()))
 cat(sprintf(" R     : %s\n", R.version$version.string))
 cat(sprintf(" Rcpp  : %s\n", if (rcpp_ok) "✔  compiled" else "✗  pure-R build"))
-cat(sprintf(" Algos : %d Bellman (%d R, %d C++) + %d MPEC\n",
+cat(sprintf(" Algos : %d Bellman (%d R, %d C++) + %d MPEC + %d SMM/GMM\n",
             length(bellman_algos),
             sum(sapply(bellman_algos, `[[`, "engine") == "r"),
             sum(sapply(bellman_algos, `[[`, "engine") == "cpp"),
-            length(mpec_algos)))
+            length(mpec_algos),
+            length(smm_algos) + length(gmm_algos)))
 hr("═")
 
 # ── 1. Equivalence guard ──────────────────────────────────────────────────────
@@ -539,12 +547,118 @@ if (length(mpec_algos) == 0L || !requireNamespace("nloptr", quietly = TRUE)) {
   }
 }
 
-# ── footer ────────────────────────────────────────────────────────────────────
+# ── 10. SMM/GMM timing and theta recovery ───────────────────────────────────────────────────
+
+hdr("10. SMM / GMM — theta recovery and timing  (S=10, 50, 100, 200)")
+
+smm_gmm_algos <- c(smm_algos, gmm_algos)
+if (length(smm_gmm_algos) == 0L) {
+  cat("  [skipped] no SMM/GMM entries active.\n\n")
+} else {
+
+  sg_sizes <- c(10L, 50L, 100L, 200L)
+
+  for (S_g in sg_sizes) {
+    set.seed(888L)
+    p_inc_g <- 0.7; beta_g <- 0.9; n_b_g <- 80L; n_t_g <- 40L
+    rows0g <- integer(0); cols0g <- integer(0); vals0g <- numeric(0)
+    for (s in seq_len(S_g)) {
+      sn <- min(s + 1L, S_g)
+      if (sn == s) {
+        rows0g <- c(rows0g, s); cols0g <- c(cols0g, s); vals0g <- c(vals0g, 1.0)
+      } else {
+        rows0g <- c(rows0g, s, s); cols0g <- c(cols0g, s, sn)
+        vals0g <- c(vals0g, 1 - p_inc_g, p_inc_g)
+      }
+    }
+    P_g <- structure(
+      list(
+        "0" = Matrix::sparseMatrix(i=rows0g, j=cols0g, x=vals0g, dims=c(S_g,S_g)),
+        "1" = Matrix::sparseMatrix(i=seq_len(S_g), j=rep(1L,S_g),
+                                    x=rep(1.0,S_g), dims=c(S_g,S_g))
+      ),
+      class = c("ddcm_transitions","list"),
+      n_states = S_g, n_actions = 2L, action_levels = c(0L, 1L)
+    )
+    util_g <- function(theta, S, K) {
+      u <- matrix(0.0, S, K)
+      u[,1L] <- -theta[1L]*seq_len(S); u[,2L] <- -theta[2L]-theta[1L]
+      u
+    }
+    util_t_g <- util_g(c(0.05, 1.0), S_g, 2L)
+    bel_t_g  <- bellman_operator(util_t_g, P_g, beta=beta_g, engine="r")
+    ccp_t_g  <- bel_t_g$ccp
+    sim_g    <- vector("list", n_b_g)
+    for (i in seq_len(n_b_g)) {
+      s_cur <- 1L; stsg <- integer(n_t_g); acsg <- integer(n_t_g)
+      for (tt in seq_len(n_t_g)) {
+        stsg[tt] <- s_cur
+        a <- if (runif(1L) < ccp_t_g[s_cur,2L]) 1L else 0L
+        acsg[tt] <- a
+        s_cur <- if (a==1L) 1L else if (runif(1L)<p_inc_g) min(s_cur+1L,S_g) else s_cur
+      }
+      sim_g[[i]] <- data.table::data.table(id=i, t=seq_len(n_t_g),
+                                             state_id=stsg, action=acsg)
+    }
+    dt_g <- data.table::rbindlist(sim_g)
+    th0_g <- c(theta1=0.10, RC=0.50); lb_g <- c(1e-4, 1e-4)
+
+    # NFXP reference for this size
+    t_nfxp_g <- system.time(
+      fit_n_g <- suppressWarnings(nfxp_solve(dt=dt_g, P=P_g, util_fn=util_g,
+               theta_init=th0_g, beta=beta_g, action_var="action",
+               lower=lb_g, engine="r"))
+    )["elapsed"]
+
+    for (a_g in smm_gmm_algos) {
+
+      if (a_g$algo == "smm") {
+        # n_sim_smm from extra; solver auto-scales if needed for gradient reliability
+        t_sg <- system.time(
+          fit_sg <- tryCatch(
+            smm_solve(dt=dt_g, P=P_g, util_fn=util_g,
+                      theta_init=th0_g, beta=beta_g,
+                      action_var="action", lower=lb_g,
+                      engine="r", n_sim_smm=a_g$extra[["n_sim_smm"]],
+                      smm_seed=a_g$extra[["smm_seed"]],
+                      control=list(maxit=200L)),
+            error = function(e) NULL
+          )
+        )["elapsed"]
+      } else {
+        t_sg <- system.time(
+          fit_sg <- tryCatch(
+            gmm_solve(dt=dt_g, P=P_g, util_fn=util_g,
+                      theta_init=th0_g, beta=beta_g,
+                      action_var="action", lower=lb_g,
+                      engine="r", control=list(maxit=200L)),
+            error = function(e) NULL
+          )
+        )["elapsed"]
+      }
+
+      if (is.null(fit_sg)) {
+        cat(sprintf("  S=%3d  %-8s  NFXP: %5.2fs  %s: ERR\n",
+                    S_g, a_g$tag, t_nfxp_g, toupper(a_g$algo)))
+      } else {
+        delta_theta_g <- max(abs(fit_sg$theta - fit_n_g$theta))
+        cat(sprintf(
+          "  S=%3d  %-8s  NFXP: %5.2fs  %s: %5.2fs  ratio: %4.2fx  |\u0394\u03b8|_inf: %.4f  obj: %.6g  cvg: %s\n",
+          S_g, a_g$tag, t_nfxp_g, toupper(a_g$algo), t_sg, t_sg/t_nfxp_g,
+          delta_theta_g, fit_sg$obj_value,
+          if (fit_sg$converged) "\u2714" else "\u2717"))
+      }
+    }
+  }
+}
+
+# ── footer ────────────────────────────────────────────────────────────────────────
 
 cat("\n"); hr("═")
 cat(" Benchmark complete.\n")
-cat(sprintf(" Total configurations tested : %d (%d Bellman + %d MPEC)\n",
-            length(active_algos), length(bellman_algos), length(mpec_algos)))
+cat(sprintf(" Total configurations tested : %d (%d Bellman + %d MPEC + %d SMM/GMM)\n",
+            length(active_algos), length(bellman_algos), length(mpec_algos),
+            length(smm_algos) + length(gmm_algos)))
 cat(sprintf(" State space sizes           : %s\n", paste(SIZES, collapse = ", ")))
 cat(sprintf(" Rcpp engine                 : %s\n",
             if (rcpp_ok) "✔" else "✗  (recompile to enable C++ columns)"))

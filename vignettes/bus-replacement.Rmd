@@ -44,6 +44,8 @@ bundled with the package. Along the way we demonstrate:
 * Controlling the **computation engine** (`engine` and `inner_algo` arguments)
 * Post-estimation: `summary()`, `predict()`, `simulate()`
 * Comparing estimates across algorithms and horizons
+* **SMM** (Simulated Method of Moments): a likelihood-free estimator
+* **GMM** (Generalised Method of Moments): analytic ergodic moment conditions
 
 ## The Economic Model
 
@@ -1102,6 +1104,181 @@ cat("Original beta:", fit_nfxp$beta, "  Updated beta:", fit_b95$beta, "\n")
 
 ---
 
+# SMM and GMM: likelihood-free estimators
+
+The `ddcm` package also supports two **simulation-based / moment-based**
+estimators that do not require the log-likelihood:
+
+| Estimator | Moments | Simulation required |
+|---|---|---|
+| **SMM** | joint (state, action) frequencies | yes — forward paths |
+| **GMM** | ergodic distribution under policy | no — analytic |
+
+## Empirical moment vector
+
+Both estimators match the empirical joint frequencies
+\(\hat{m} \in \mathbb{R}^{SK}\):
+
+```{r smm-moments}
+# Discretise and build state space (reuse dt prepared above)
+bus_disc <- discretize(dt, cols = "miles", breaks = list(miles = 10L))
+ss       <- build_state_space(bus_disc, state_vars = "miles_bin")
+bus_disc <- ss$data
+P        <- estimate_transitions(bus_disc, "state_id", "choice",
+                                  id_var = "id", time_var = "t")
+
+m_hat <- compute_moments(bus_disc, P, state_var = "state_id",
+                          action_var = "choice")
+cat("Empirical moment vector (first 6):\n")
+print(head(m_hat))
+cat("\nMoment vector sums to:", round(sum(m_hat), 10), "\n")
+```
+
+## SMM: Simulated Method of Moments
+
+SMM minimises
+\[
+\hat{\theta}_{\text{SMM}} = \arg\min_\theta
+  [\,m(\theta) - \hat{m}\,]^\top W [\,m(\theta) - \hat{m}\,]
+\]
+where \(m(\theta)\) is computed by forward-simulating agent paths at
+candidate \(\theta\) and computing the resulting joint (state, action)
+frequencies.
+
+```{r smm-fit, eval=FALSE}
+util_fn <- function(theta, S, K) {
+  u <- matrix(0.0, S, K)
+  u[, 1L] <- -theta[1L] * seq_len(S)      # maintain: mileage cost
+  u[, 2L] <- -theta[2L] - theta[1L] * 1L  # replace: RC + reset cost
+  u
+}
+
+# First-step SMM with identity weight matrix
+fit_smm <- smm_solve(
+  dt          = bus_disc,
+  P           = P,
+  util_fn     = util_fn,
+  theta_init  = c(theta1 = 0.10, RC = 0.5),
+  beta        = 0.9,
+  state_var   = "state_id",
+  action_var  = "choice",
+  n_sim_smm   = 200L,
+  smm_seed    = 42L,
+  lower       = c(1e-4, 1e-4),
+  engine      = "r"
+)
+print(fit_smm)
+cat("SMM estimates:", round(coef(fit_smm), 4), "\n")
+```
+
+### Two-step efficient SMM
+
+For asymptotically efficient estimates, use the optimal weight matrix from
+`hac_weight()` or `optimal_weight()` and re-estimate:
+
+```{r smm-twostep, eval=FALSE}
+W_opt <- optimal_weight(bus_disc, P,
+                         state_var  = "state_id",
+                         action_var = "decision")
+
+fit_smm2 <- smm_solve(
+  dt            = bus_disc,
+  P             = P,
+  util_fn       = util_fn,
+  theta_init    = coef(fit_smm),   # warm-start from first step
+  beta          = 0.9,
+  state_var     = "state_id",
+  action_var    = "choice",
+  n_sim_smm     = 200L,
+  smm_seed      = 42L,
+  weight_matrix = W_opt,
+  lower         = c(1e-4, 1e-4),
+  engine        = "r"
+)
+cat("Two-step SMM estimates:", round(coef(fit_smm2), 4), "\n")
+```
+
+## GMM: Generalised Method of Moments
+
+GMM uses the same quadratic objective but replaces the simulation with an
+**analytic** computation of the ergodic (state, action) distribution under
+the policy implied by \(\theta\).  This is faster and deterministic:
+
+\[
+m(\theta) = \pi(\theta) \otimes P(a \mid s; \theta)
+\]
+where \(\pi(\theta)\) is the stationary distribution of the aggregate
+transition matrix \(Q_\pi(s, s') = \sum_a P(a|s;\theta) P_a(s, s')\).
+
+```{r gmm-fit, eval=FALSE}
+fit_gmm <- gmm_solve(
+  dt          = bus_disc,
+  P           = P,
+  util_fn     = util_fn,
+  theta_init  = c(theta1 = 0.10, RC = 0.5),
+  beta        = 0.9,
+  state_var   = "state_id",
+  action_var  = "choice",
+  lower       = c(1e-4, 1e-4),
+  engine      = "r"
+)
+print(fit_gmm)
+```
+
+## SMM/GMM via `ddcm()`
+
+Both estimators are available through the unified `ddcm()` entry point:
+
+```{r ddcm-smm-gmm, eval=FALSE}
+fit_ddcm_smm <- ddcm(
+  formula    = choice ~ miles | t,
+  data       = dt,
+  util_fn    = util_fn,
+  theta_init = c(theta1 = 0.10, RC = 0.5),
+  beta       = 0.9,
+  id_var     = "id",
+  breaks     = list(miles = 10L),
+  algorithm  = "smm",
+  n_sim_smm  = 200L,
+  engine     = "r"
+)
+cat("ddcm() SMM algorithm:", fit_ddcm_smm$algorithm, "\n")
+
+fit_ddcm_gmm <- ddcm(
+  formula    = choice ~ miles | t,
+  data       = dt,
+  util_fn    = util_fn,
+  theta_init = c(theta1 = 0.10, RC = 0.5),
+  beta       = 0.9,
+  id_var     = "id",
+  breaks     = list(miles = 10L),
+  algorithm  = "gmm",
+  engine     = "r"
+)
+cat("ddcm() GMM algorithm:", fit_ddcm_gmm$algorithm, "\n")
+```
+
+## Standard errors for GMM
+
+`vcov()` computes the delta-method sandwich variance for GMM:
+\[
+V(\hat\theta) = \frac{1}{n}(J^\top W J)^{-1} J^\top W \Omega W J (J^\top W J)^{-1}
+\]
+where \(J = \partial m(\hat\theta)/\partial\theta'\) is the numerical Jacobian
+of the ergodic moments and \(\Omega = \text{diag}(\hat{m}) - \hat{m}\hat{m}'\):
+
+```{r gmm-vcov, eval=FALSE}
+vc  <- vcov(fit_ddcm_gmm)
+se  <- sqrt(diag(vc))
+cat("GMM standard errors:", round(se, 4), "\n")
+```
+
+> **Note**: SMM and GMM have no log-likelihood, so `logLik()`, `AIC()`, and
+> `BIC()` will signal an informative error.  Use `$obj_value` to access the
+> minimised objective.
+
+---
+
 # See also
 
 * `vignette("adding-a-solver", package = "ddcm")` — developer guide:
@@ -1119,3 +1296,10 @@ cat("Original beta:", fit_nfxp$beta, "  Updated beta:", fit_b95$beta, "\n")
 * Aguirregabiria, V., & Mira, P. (2002). Swapping the nested fixed point
   algorithm: A class of estimators for discrete Markov decision models.
   *Econometrica*, 70(4), 1519–1543.
+* Su, C.-L., & Judd, K. L. (2012). Constrained optimization approaches to
+  estimation of structural models. *Econometrica*, 80(5), 2213–2230.
+* McFadden, D. (1989). A method of simulated moments for estimation of
+  discrete response models without numerical integration.
+  *Econometrica*, 57(5), 995–1026.
+* Pakes, A., & Pollard, D. (1989). Simulation and the asymptotics of
+  optimization estimators. *Econometrica*, 57(5), 1027–1057.

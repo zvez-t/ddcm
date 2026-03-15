@@ -10,8 +10,8 @@
 estimating **single-agent dynamic discrete choice (DDC)** models. It covers
 the full estimation pipeline — state-space construction, empirical transition
 estimation, Bellman-equation solution, and maximum-likelihood parameter
-recovery — with smart algorithm dispatch, optional MPEC estimation, and built-in
-post-estimation methods.
+recovery — with smart algorithm dispatch, optional MPEC estimation,
+likelihood-free SMM/GMM estimation, and built-in post-estimation methods.
 
 ---
 
@@ -34,8 +34,10 @@ post-estimation methods.
 | **Computation engine control** | `engine = "auto"/"cpp"/"r"` on every solver |
 | **12 inner-loop solvers** | `inner_algo = "auto"` selects the best method; explicit choices: `"vfi"`, `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`, `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`, `"concave_monotone"` |
 | **MPEC solver** | Su & Judd (2012) constrained MLE; joint (θ,V) optimisation via `nloptr` SLSQP; analytical V gradient; Bellman constraint Jacobian; `algorithm = "mpec"` |
+| **SMM solver** | McFadden (1989) Simulated Method of Moments; forward-simulates ergodic paths at each candidate θ; vectorised inverse-CDF sampler; two-step efficient weight via `hac_weight()` / `optimal_weight()`; `algorithm = "smm"` |
+| **GMM solver** | Analytic ergodic-distribution moments (no simulation); stationary distribution via linear solve; delta-method `vcov()`; `algorithm = "gmm"` |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC integration, and utility specification |
+| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM integration, and utility specification |
 
 ---
 
@@ -182,6 +184,57 @@ fit_mpec <- ddcm(
 MPEC is **never auto-selected** — it must be requested explicitly with
 `algorithm = "mpec"`. It is available for infinite-horizon problems only.
 The `nloptr` package must be installed (`install.packages("nloptr")`).
+
+---
+
+### SMM — Simulated Method of Moments
+
+SMM (McFadden 1989, Pakes & Pollard 1989) is a **likelihood-free** estimator
+that minimises the weighted distance between empirical and simulated
+joint (state, action) frequencies:
+
+$$\hat\theta_{\text{SMM}} = \arg\min_\theta\; [\,m(\theta) - \hat{m}\,]^\top W\, [\,m(\theta) - \hat{m}\,]$$
+
+At each candidate $\theta$, the Bellman equation is solved once and $R$ agent
+paths are forward-simulated to compute $m(\theta)$.
+
+```r
+# First-step SMM (identity weight matrix)
+fit_smm <- ddcm(
+  ...,
+  algorithm = "smm",
+  n_sim_smm = 200L,     # agents simulated per evaluation (default)
+  smm_seed  = 42L       # random seed (default)
+)
+
+# Two-step efficient SMM
+W <- optimal_weight(dt, P, state_var = "state_id", action_var = "choice")
+fit_smm2 <- smm_solve(..., weight_matrix = W, theta_init = coef(fit_smm))
+```
+
+SMM is available for **infinite-horizon** problems only; `logLik()` signals
+an informative error (there is no likelihood).
+
+---
+
+### GMM — Generalised Method of Moments
+
+GMM uses the same objective as SMM but computes the model moments
+**analytically** from the ergodic (stationary) distribution induced by the
+policy $P(a \mid s; \theta)$ — no forward simulation is required:
+
+$$m(\theta) = \pi(\theta) \odot P(a \mid s; \theta), \quad \pi(\theta) Q_\pi(\theta) = \pi(\theta)$$
+
+This makes GMM deterministic and faster than SMM.  Standard errors are
+available via the delta-method sandwich formula in `vcov()`.
+
+```r
+fit_gmm <- ddcm(
+  ...,
+  algorithm = "gmm"
+)
+se_gmm <- sqrt(diag(vcov(fit_gmm)))   # delta-method standard errors
+```
 
 ---
 

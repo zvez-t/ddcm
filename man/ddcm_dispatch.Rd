@@ -11,16 +11,17 @@ ddcm_dispatch(n_states, n_actions, algorithm, ccp_threshold = 500L)
 
 \item{n_actions}{Integer. Number of discrete actions K.}
 
-\item{algorithm}{Character. One of `"auto"`, `"nfxp"`, `"ccp"`, or
-`"mpec"`.  Explicit choices are returned unchanged.  `"auto"` routes to
-`"nfxp"` or `"ccp"` based on state-space cardinality; it does **not**
-automatically select MPEC (specify `algorithm = "mpec"` explicitly).}
+\item{algorithm}{Character. One of `"auto"`, `"nfxp"`, `"ccp"`,
+`"mpec"`, `"smm"`, or `"gmm"`.  Explicit choices are returned unchanged.
+`"auto"` routes to `"nfxp"` or `"ccp"` based on state-space cardinality;
+it does **not** automatically select MPEC, SMM, or GMM.}
 
 \item{ccp_threshold}{Integer. States above this threshold use CCP when
 `algorithm = "auto"`.}
 }
 \value{
-Character scalar — `"nfxp"`, `"ccp"`, or `"mpec"`.
+Character scalar — `"nfxp"`, `"ccp"`, `"mpec"`, `"smm"`, or
+  `"gmm"`.
 }
 \description{
 When `algorithm = "auto"`, compares `n_states` against `ccp_threshold`

@@ -204,12 +204,12 @@ check_util_fn <- function(util_fn) {
 #' Validate the solver algorithm name
 #'
 #' @param algorithm Character scalar.  One of `"auto"`, `"nfxp"`, `"ccp"`,
-#'   or `"mpec"`.
+#'   `"mpec"`, `"smm"`, or `"gmm"`.
 #'
 #' @return Invisibly returns the lower-cased `algorithm` string.
 #' @keywords internal
 check_algorithm <- function(algorithm) {
-  valid <- c("auto", "nfxp", "ccp", "mpec")
+  valid <- c("auto", "nfxp", "ccp", "mpec", "smm", "gmm")
   algorithm <- tryCatch(
     match.arg(tolower(algorithm), valid),
     error = function(e) {

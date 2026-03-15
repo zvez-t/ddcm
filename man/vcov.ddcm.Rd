@@ -22,6 +22,15 @@ MLE). The log-likelihood is reconstructed from stored model components so
 no original data is needed.
 }
 \details{
+For SMM and GMM models, the sandwich delta-method variance is used instead:
+\deqn{V(\hat\theta) = \frac{1}{n}(J^\top W J)^{-1} J^\top W \Omega W J
+  (J^\top W J)^{-1}}
+where \eqn{J = \partial m(\hat\theta)/\partial\theta'} is the numerical
+Jacobian of the model moments, \eqn{W} is the weight matrix used in
+estimation, and \eqn{\Omega = \text{diag}(\hat{m}) - \hat{m}\hat{m}'} is
+the multinomial variance of the empirical moments.
+
+
 The exact log-likelihood (Bellman-based) is used for all algorithms,
 including models originally estimated with `"ccp"`. Standard errors are
 therefore consistent and comparable with those from NFXP.

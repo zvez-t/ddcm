@@ -85,10 +85,13 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #'   `data`.  Used to prevent cross-unit transition bleed when estimating the
 #'   transition matrix.  Can be `NULL` for single-unit time-series data.
 #' @param algorithm Character. One of `"auto"` (default), `"nfxp"`, `"ccp"`,
-#'   or `"mpec"` (Mathematical Programming with Equilibrium Constraints, Su &
-#'   Judd 2012).  When `"auto"`, the state-space cardinality is compared
+#'   `"mpec"` (Mathematical Programming with Equilibrium Constraints, Su &
+#'   Judd 2012), `"smm"` (Simulated Method of Moments, McFadden 1989), or
+#'   `"gmm"` (Generalised Method of Moments via ergodic CCP distribution).
+#'   When `"auto"`, the state-space cardinality is compared
 #'   against `ccp_threshold` to select the faster algorithm automatically;
-#'   `"mpec"` is never selected automatically — specify it explicitly.
+#'   `"mpec"`, `"smm"`, and `"gmm"` are never selected automatically —
+#'   specify them explicitly.
 #' @param horizon Either `"infinite"` (default, stationary infinite horizon)
 #'   or a positive integer giving the number of periods for finite-horizon
 #'   backward induction.
@@ -151,6 +154,18 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #'   `1e-6`.  Ignored for NFXP and CCP.
 #' @param grad_h Numeric.  Forward finite-difference step size used for the
 #'   theta-gradient in MPEC.  Default `1e-6`.  Ignored for NFXP and CCP.
+#' @param moments_fn Optional function `function(dt, P)` returning a named
+#'   numeric vector of empirical moment conditions.  Default `NULL` uses joint
+#'   (state, action) frequencies.  Only used when `algorithm` is `"smm"` or
+#'   `"gmm"`.
+#' @param n_sim_smm Positive integer.  Number of agents simulated per SMM
+#'   objective evaluation.  Default `200L`.  Only used when
+#'   `algorithm = "smm"`.
+#' @param weight_matrix Optional \eqn{(SK \times SK)} positive semi-definite
+#'   weight matrix for SMM/GMM.  Default `NULL` uses the identity matrix.  Use
+#'   [hac_weight()] or [optimal_weight()] to obtain the efficient weight.
+#' @param smm_seed Integer.  Random seed for SMM forward simulation.
+#'   Default `42L`.  Only used when `algorithm = "smm"`.
 #'
 #' @return A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],
 #'   [predict()][predict.ddcm], [simulate()][simulate.ddcm],
@@ -254,7 +269,11 @@ ddcm <- function(formula,
                 mpec_tol      = 1e-6,
                 mpec_iter     = 2000L,
                 constraint_tol = 1e-6,
-                grad_h        = 1e-6) {
+                grad_h        = 1e-6,
+                moments_fn    = NULL,
+                n_sim_smm     = 200L,
+                weight_matrix = NULL,
+                smm_seed      = 42L) {
 
   cl <- match.call()
 
@@ -350,7 +369,15 @@ ddcm <- function(formula,
   if (algorithm_used == "mpec" && !identical(horizon_val, "infinite")) {
     stop_ddcm(
       'algorithm = "mpec" is only supported for infinite-horizon models. ',
-      'Set horizon = "infinite" or use algorithm = "nfxp".')
+      'Set horizon = "infinite" or use algorithm = "nfxp".'
+    )
+  }
+
+  if (algorithm_used %in% c("smm", "gmm") && !identical(horizon_val, "infinite")) {
+    stop_ddcm(
+      'algorithm = "', algorithm_used, '" is only supported for infinite-horizon models. ',
+      'Set horizon = "infinite" or use algorithm = "nfxp".'
+    )
   }
 
   if (algorithm == "auto") {
@@ -390,7 +417,11 @@ ddcm <- function(formula,
       mpec_tol        = mpec_tol,
       mpec_iter       = mpec_iter,
       constraint_tol  = constraint_tol,
-      grad_h          = grad_h
+      grad_h          = grad_h,
+      moments_fn      = moments_fn,
+      n_sim_smm       = n_sim_smm,
+      weight_matrix   = weight_matrix,
+      smm_seed        = smm_seed
     )
   } else {
     # Finite horizon: backward induction inner loop
