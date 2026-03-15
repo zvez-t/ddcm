@@ -1,3 +1,62 @@
+# ddcm 0.7.0
+
+### New feature — SMM (Simulated Method of Moments) estimator
+
+`ddcm()` now accepts `algorithm = "smm"` for a **likelihood-free** estimator
+based on the Simulated Method of Moments (McFadden 1989, Pakes & Pollard 1989).
+
+At each candidate `θ`, the Bellman equation is solved and `n_sim_smm` agent
+paths are forward-simulated to compute model moments `m(θ)` (joint state-action
+frequencies). The objective is the weighted quadratic distance
+`[m(θ) - m̂]' W [m(θ) - m̂]`, minimised by L-BFGS-B.
+
+#### New exported functions
+
+* `smm_solve()` — standalone SMM estimator; returns a `"ddcm_smm"` object.
+* `gmm_solve()` — standalone GMM estimator using analytic ergodic-distribution
+  moments (no simulation); returns a `"ddcm_gmm"` object.
+* `compute_moments()` — compute the empirical joint (state, action) frequency
+  vector `m̂` from a data.table and a transitions object.
+* `hac_weight()` — Newey-West HAC weight matrix `W = Ω⁻¹` for efficient SMM/GMM.
+* `optimal_weight()` — convenience alias for `hac_weight()`.
+
+#### `ddcm()` changes
+
+* New formal arguments: `moments_fn`, `n_sim_smm`, `weight_matrix`, `smm_seed`.
+* New `algorithm` values: `"smm"`, `"gmm"` (never auto-selected; infinite-horizon only).
+* `@param algorithm` documentation updated accordingly.
+
+#### `vcov.ddcm()` extension
+
+* For SMM/GMM fits, `vcov()` now returns the **delta-method sandwich variance**
+  `V = (1/n)(J'WJ)⁻¹ J'WΩW J(J'WJ)⁻¹` where `J` is the numerical Jacobian of
+  the model moments and `Ω = diag(m̂) - m̂m̂'`.
+
+#### S3 methods
+
+* `print.ddcm_smm`, `coef.ddcm_smm`, `logLik.ddcm_smm` (informative error).
+* `print.ddcm_gmm`, `coef.ddcm_gmm`, `logLik.ddcm_gmm` (informative error).
+
+#### Tests
+
+* `tests/testthat/test-smm.R` — 93 new tests covering:
+  `compute_moments()`, `hac_weight()`, `.smm_forward_moments()`,
+  `.gmm_ergodic_moments()`, `smm_solve()` API + S3 methods,
+  `gmm_solve()` API + S3 methods, `ddcm()` integration, `vcov()` delta method,
+  `optimal_weight()`, and input-validation error paths.
+
+#### Documentation
+
+* `vignettes/bus-replacement.Rmd` — new *"SMM and GMM: likelihood-free
+  estimators"* section with `compute_moments()`, one-step SMM, two-step
+  efficient SMM, GMM, `ddcm()` integration, and `vcov()` usage examples.
+* `README.md` — new `### SMM` and `### GMM` sections; updated features table.
+* `dev/extensions.md` — Extension 3b marked ✅ DONE (v0.7.0).
+* `dev/benchmark.R` — `SMM-R` and `GMM-R` entries in `ALL_ALGOS`;
+  `smm_algos`/`gmm_algos` partition variables; Section 10 benchmark.
+
+---
+
 # ddcm 0.6.0
 
 ### New feature — MPEC estimator
