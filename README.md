@@ -29,11 +29,12 @@ recovery — with smart algorithm dispatch and built-in post-estimation methods.
 | **Sparse transitions** | `dgCMatrix` transition matrices via `Matrix` — memory-efficient for large grids |
 | **S3 methods** | `print`, `summary`, `coef`, `logLik`, `predict`, `simulate`, `vcov`, `nobs`, `residuals`, `plot`, `update` |
 | **Domain methods** | `value_function()`, `policy_function()` for extracting model objects |
+| **Utility specification** | Function closure, per-action formula list, or single formula — all normalised via `make_util_fn()` |
 | **C++/Rcpp engine** | Bellman VFI and log-likelihood in C++ (Rcpp + RcppArmadillo) with automatic pure-R fallback |
 | **Computation engine control** | `engine = "auto"/"cpp"/"r"` on every solver |
 | **12 inner-loop solvers** | `inner_algo = "auto"` selects the best method; explicit choices: `"vfi"`, `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`, `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`, `"concave_monotone"` |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **660 unit tests** | Full `testthat` suite covering all layers, including C++ equivalence, all 12 inner-loop algorithms, and NFXP/CCP integration |
+| **703 unit tests** | Full `testthat` suite covering all layers, including C++ equivalence, all 12 inner-loop algorithms, and NFXP/CCP integration |
 
 ---
 
@@ -320,6 +321,9 @@ R/
 │                   #     vcov, nobs, residuals, plot, and ddcm_sim methods
 ├── domain.R        # value_function(), policy_function(), update()
 ├── utils.R         # Input validation helpers
+├── utility.R       # Utility specification: check_util_spec(), make_util_fn();
+│                   # converts function / formula / named-list specs to a standard
+│                   # function(theta, S, K) → S×K matrix
 ├── globals.R       # utils::globalVariables() for data.table CMD check
 ├── RcppExports.R   # Auto-generated R wrappers for C++ functions (do not edit)
 └── zzz.R           # Engine detection (.ddcm_rcpp_loaded()) and .onAttach()
@@ -330,8 +334,9 @@ R/
 ## Vignettes
 
 **Bus engine replacement** — full Rust (1987) replication: data preparation,
-utility specification, NFXP, CCP, finite-horizon estimation, computation
-engine section, and post-estimation comparisons.
+utility specification (all three styles: function, formula list, single formula),
+NFXP, CCP, finite-horizon estimation, computation engine section, and
+post-estimation comparisons.
 
 ```r
 vignette("bus-replacement", package = "ddcm")

@@ -44,9 +44,25 @@ panel-structured transition estimation.}
 
 \item{data}{A `data.frame` or `data.table` of panel observations.}
 
-\item{util_fn}{A utility function closure with signature
-`function(theta, S, K)` that returns an \eqn{S \times K} numeric matrix
-of flow utilities (rows = states, columns = actions).}
+\item{util_fn}{Per-period flow utility specification.  Three styles are
+accepted:
+\describe{
+  \item{Function}{A closure `function(theta, S, K)` that returns an
+    \eqn{S \times K} numeric matrix.  This is the existing interface and
+    is always accepted.}
+  \item{Formula}{A single `formula` object, e.g.
+    `~ 0 + miles_bin:maintain + replace`, applied to an expanded
+    state-action table (S × K rows) that includes state features and
+    one 0/1 indicator column per action.  Column names of the resulting
+    [stats::model.matrix()] become parameter names; `(Intercept)` is
+    automatically renamed to `intercept`.  `theta_init` must be named.}
+  \item{Named list of formulas}{A named list with one formula per action,
+    e.g. `list(maintain = ~ 0 + miles_bin, replace = ~ 1)`, each applied
+    to the S-row state-feature table.  Names must match the action levels
+    in `data`.  `theta_init` must be named.}
+}
+All three styles are converted internally to the standard function
+signature before estimation.  See [make_util_fn()] for full details.}
 
 \item{theta_init}{Numeric vector of starting parameter values passed to the
 outer optimiser.}
@@ -143,7 +159,10 @@ fitted `"ddcm"` object ready for `summary()`, `predict()`, and `simulate()`.
 }
 \examples{
 \dontrun{
-# Rust (1987) bus-engine replacement — 10 mileage states, 2 actions
+# Rust (1987) bus-engine replacement — 10 mileage states, 2 actions.
+# Three equivalent ways to specify the same utility function.
+
+# --- Style 1: Function (classic interface) ---
 util_fn <- function(theta, S, K) {
   states <- seq_len(S)
   cbind(
@@ -151,16 +170,50 @@ util_fn <- function(theta, S, K) {
     theta[1] * 1 + theta[2]     # replace: reset + replacement cost
   )
 }
-fit <- ddcm(
-  formula    = choice ~ mileage_bin | t,
+fit_fn <- ddcm(
+  formula    = choice ~ miles | t,
   data       = bus_raw,
   util_fn    = util_fn,
-  theta_init = c(cost = -0.05, RC = -1.0),
+  theta_init = c(cost = -0.5, RC = -5.0),
   beta       = 0.9,
-  id_var     = "bus_id"
+  id_var     = "id",
+  breaks     = list(miles = 10L)
 )
-summary(fit)
-predict(fit)[1:5, ]
+
+# --- Style 2: Per-action formula list ---
+# State feature "miles_bin" (created by breaks = list(miles = 10L)) enters
+# each action's formula.  The constant "intercept" (renamed from
+# "(Intercept)") captures the net replacement utility theta[1]*1 + theta[2].
+fit_list <- ddcm(
+  formula    = choice ~ miles | t,
+  data       = bus_raw,
+  util_fn    = list(
+    maintain = ~ 0 + miles_bin,   # theta["miles_bin"] * state_index
+    replace  = ~ 1                 # theta["intercept"] (constant)
+  ),
+  theta_init = c(miles_bin = -0.5, intercept = -5.5),
+  beta       = 0.9,
+  id_var     = "id",
+  breaks     = list(miles = 10L)
+)
+
+# --- Style 3: Single formula on the state-action table ---
+# Action indicators "maintain" and "replace" are auto-appended to the
+# state-action table by make_util_fn().
+fit_formula <- ddcm(
+  formula    = choice ~ miles | t,
+  data       = bus_raw,
+  util_fn    = ~ 0 + miles_bin:maintain + replace,
+  theta_init = c("miles_bin:maintain" = -0.5, replace = -5.5),
+  beta       = 0.9,
+  id_var     = "id",
+  breaks     = list(miles = 10L)
+)
+
+# All three produce the same log-likelihood and CCP predictions:
+stopifnot(isTRUE(all.equal(logLik(fit_fn),      logLik(fit_list),    tol = 1e-5)))
+stopifnot(isTRUE(all.equal(logLik(fit_fn),      logLik(fit_formula), tol = 1e-5)))
+stopifnot(isTRUE(all.equal(predict(fit_fn), predict(fit_list),    tol = 1e-5)))
 }
 
 }

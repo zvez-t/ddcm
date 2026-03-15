@@ -180,6 +180,27 @@ check_positive_integer <- function(x, name = deparse(substitute(x))) {
 
 # ── Algorithm name validation ─────────────────────────────────────────────────
 
+#' Validate a utility function or specification
+#'
+#' Thin wrapper around [check_util_spec()] that accepts all three utility
+#' specification styles — function, formula, or named list of formulas — and
+#' throws a descriptive `"ddcm_error"` for anything else.  The actual
+#' conversion to a standard function is deferred to [make_util_fn()], which
+#' requires the state space and action levels that are not yet available at
+#' early validation time.
+#'
+#' @param util_fn Object to validate.  Passed unchanged to [check_util_spec()].
+#'
+#' @return Invisibly returns the spec type string (`"function"`, `"formula"`,
+#'   or `"list"`).
+#' @keywords internal
+check_util_fn <- function(util_fn) {
+  invisible(check_util_spec(util_fn))
+}
+
+
+# ── Algorithm name validation ─────────────────────────────────────────────────
+
 #' Validate the solver algorithm name
 #'
 #' @param algorithm Character scalar. One of `"nfxp"`, `"ccp"`, or `"auto"`.

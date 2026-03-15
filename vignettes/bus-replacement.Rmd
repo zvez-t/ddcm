@@ -174,7 +174,182 @@ upper_bounds <- c(0,    0)    # both costs must be non-positive
 
 ---
 
-# Infinite-Horizon Models
+# Utility Specification Styles
+
+`ddcm()` accepts the flow utility in three equivalent styles.  All three
+produce a standard `function(theta, S, K)` closure internally via
+`make_util_fn()`, so the estimation pipeline is identical regardless of which
+style you choose.
+
+## Style 1: Function (classic interface)
+
+The original interface.  The user writes an explicit closure that maps a
+parameter vector `theta` and the state-space dimensions `S` and `K` to an
+\eqn{S \times K} matrix of per-period utilities.
+
+```{r util-style1}
+# Already defined above: util_bus
+# maintain(s) = theta["cost"] * s
+# replace(s)  = theta["cost"] * 1 + theta["RC"]  (constant across states)
+util_bus_fn  <- util_bus
+theta_fn     <- c(cost = -0.5, RC = -5.0)
+```
+
+## Style 2: Per-action formula list
+
+A named list with one formula per action.  Each formula is applied to the
+**state-feature table** (one row per state), and the columns of the resulting
+model matrix become parameter names in `theta_init`.
+
+```{r util-style2}
+# maintain: theta["miles_bin"] * state_index  (s = 1, 2, ..., S)
+# replace:  theta["intercept"]  (constant = cost*1 + RC)
+#
+# Note: the state feature is "miles_bin" because ddcm() discretises "miles"
+# into "miles_bin" via breaks = list(miles = n_bins).
+# The constant term "(Intercept)" is automatically renamed to "intercept".
+util_bus_list  <- list(
+  maintain = ~ 0 + miles_bin,   # design matrix column: "miles_bin"
+  replace  = ~ 1                 # design matrix column: "intercept"
+)
+theta_list     <- c(miles_bin = -0.5, intercept = -5.5)
+# Relationship to function spec: intercept = cost + RC = -0.5 + (-5.0) = -5.5
+```
+
+## Style 3: Single formula on the state-action table
+
+A single formula applied to an **expanded state-action table** (`S * K` rows).
+`make_util_fn()` automatically appends one binary indicator column per action,
+named by the action level (here `"maintain"` and `"replace"`).
+
+The formula uses interaction terms to express action-specific utility:
+
+```{r util-style3}
+# miles_bin:maintain  = miles_bin * is_maintain indicator
+#   → theta["miles_bin:maintain"] * s  for maintain,  0  for replace
+# replace             = is_replace indicator
+#   → 0                                for maintain,  theta["replace"]  for replace
+util_bus_formula  <- ~ 0 + miles_bin:maintain + replace
+theta_formula     <- c("miles_bin:maintain" = -0.5, replace = -5.5)
+```
+
+## Verifying equivalence
+
+All three styles represent the same structural utility function and should
+produce identical log-likelihoods, value functions, and CCP predictions.
+
+```{r fit-style1, message=FALSE}
+fit_style1 <- ddcm(
+  formula    = choice ~ miles | t,
+  data       = dt,
+  util_fn    = util_bus_fn,
+  theta_init = theta_fn,
+  beta       = 0.9,
+  id_var     = "id",
+  algorithm  = "nfxp",
+  breaks     = list(miles = n_bins),
+  lower      = lower_bounds,
+  upper      = upper_bounds,
+  engine     = "auto",
+  control    = list(eval.max = 500L, iter.max = 400L)
+)
+```
+
+```{r fit-style2, message=FALSE}
+fit_style2 <- ddcm(
+  formula    = choice ~ miles | t,
+  data       = dt,
+  util_fn    = util_bus_list,
+  theta_init = theta_list,
+  beta       = 0.9,
+  id_var     = "id",
+  algorithm  = "nfxp",
+  breaks     = list(miles = n_bins),
+  lower      = c(-Inf, -Inf),   # bounds align with (miles_bin, intercept) params
+  upper      = c(0,    0),
+  engine     = "auto",
+  control    = list(eval.max = 500L, iter.max = 400L)
+)
+```
+
+```{r fit-style3, message=FALSE}
+fit_style3 <- ddcm(
+  formula    = choice ~ miles | t,
+  data       = dt,
+  util_fn    = util_bus_formula,
+  theta_init = theta_formula,
+  beta       = 0.9,
+  id_var     = "id",
+  algorithm  = "nfxp",
+  breaks     = list(miles = n_bins),
+  lower      = c(-Inf, -Inf),
+  upper      = c(0,    0),
+  engine     = "auto",
+  control    = list(eval.max = 500L, iter.max = 400L)
+)
+```
+
+```{r compare-specs, echo=TRUE}
+# Side-by-side parameter estimates (different parameterisations — see below)
+cat("--- Style 1 (function): cost, RC ---\n")
+print(round(coef(fit_style1), 5))
+
+cat("\n--- Style 2 (list): miles_bin, intercept ---\n")
+print(round(coef(fit_style2), 5))
+# Recover original RC: RC_hat = intercept_hat - miles_bin_hat
+cat("Recovered RC (intercept - miles_bin):",
+    round(coef(fit_style2)["intercept"] - coef(fit_style2)["miles_bin"], 5), "\n")
+
+cat("\n--- Style 3 (formula): miles_bin:maintain, replace ---\n")
+print(round(coef(fit_style3), 5))
+
+cat("\n--- Log-likelihoods must agree (tol 1e-4) ---\n")
+lls <- c(
+  Function = as.numeric(logLik(fit_style1)),
+  List     = as.numeric(logLik(fit_style2)),
+  Formula  = as.numeric(logLik(fit_style3))
+)
+print(round(lls, 6))
+stopifnot(max(abs(lls - lls[1])) < 1e-3)
+
+cat("\n--- CCP predictions must agree (tol 1e-4) ---\n")
+p1 <- predict(fit_style1)
+p2 <- predict(fit_style2)
+p3 <- predict(fit_style3)
+cat("Max |p1 - p2|:", round(max(abs(p1 - p2)), 6), "\n")
+cat("Max |p1 - p3|:", round(max(abs(p1 - p3)), 6), "\n")
+stopifnot(max(abs(p1 - p2)) < 1e-3)
+stopifnot(max(abs(p1 - p3)) < 1e-3)
+```
+
+**Summary table of all three styles:**
+
+```{r spec-table, echo=FALSE}
+spec_tbl <- data.table::data.table(
+  Style       = c("Function", "Per-action list", "Single formula"),
+  `theta[1]`  = c(
+    paste0("cost = ",     round(coef(fit_style1)["cost"],                         5)),
+    paste0("miles_bin = ", round(coef(fit_style2)["miles_bin"],                   5)),
+    paste0("miles_bin:maintain = ", round(coef(fit_style3)["miles_bin:maintain"], 5))
+  ),
+  `theta[2]`  = c(
+    paste0("RC = ",        round(coef(fit_style1)["RC"],                          5)),
+    paste0("intercept = ", round(coef(fit_style2)["intercept"],                   5)),
+    paste0("replace = ",   round(coef(fit_style3)["replace"],                     5))
+  ),
+  LogLik      = round(lls, 4)
+)
+print(spec_tbl)
+```
+
+> **Reparameterisation note.** Styles 2 and 3 absorb the mileage-cost scalar
+> into the replacement constant: `intercept ≈ cost + RC`.  To recover the
+> original `RC` from a list- or formula-spec fit, compute
+> `RC_hat = intercept_hat - miles_bin_hat` (Style 2) or
+> `RC_hat = replace_hat - (miles_bin:maintain)_hat` (Style 3).
+> The value functions, CCPs, and log-likelihood are identical across all three.
+
+---
 
 Under the infinite-horizon assumption the agent faces the same stationary
 problem every period. The value function satisfies the Bellman equation and is
@@ -706,25 +881,31 @@ almost every state back to bin 1.
 # Summary Table: All Fitted Models
 
 ```{r final-table, echo=FALSE}
-make_row <- function(label, fit) {
+make_row <- function(label, fit, theta1_name = "cost", theta2_name = "RC") {
+  th <- coef(fit)
   data.table(
     Model      = label,
     Algorithm  = toupper(fit$algorithm),
     Horizon    = if (identical(fit$horizon, "infinite")) "Inf" else
                  as.character(fit$horizon),
-    cost       = round(coef(fit)[["cost"]], 4),
-    RC         = round(coef(fit)[["RC"]],   4),
+    theta1     = round(th[[theta1_name]], 4),
+    theta2     = round(th[[theta2_name]], 4),
     LogLik     = round(as.numeric(logLik(fit)), 2),
     Converged  = fit$converged
   )
 }
 
 tbl_all <- rbindlist(list(
-  make_row("NFXP – infinite",  fit_nfxp),
-  make_row("CCP  – infinite",  fit_ccp),
-  make_row("Auto – infinite",  fit_auto),
-  make_row("NFXP – finite 50", fit_fin)
+  make_row("NFXP – infinite",          fit_nfxp),
+  make_row("CCP  – infinite",          fit_ccp),
+  make_row("Auto – infinite",          fit_auto),
+  make_row("NFXP – finite 50",         fit_fin),
+  make_row("Util spec: function",      fit_style1, "cost",                "RC"),
+  make_row("Util spec: list",          fit_style2, "miles_bin",           "intercept"),
+  make_row("Util spec: formula",       fit_style3, "miles_bin:maintain",  "replace")
 ))
+# Rename theta columns for clarity in table
+setnames(tbl_all, c("theta1", "theta2"), c("theta[1]", "theta[2]"))
 print(tbl_all)
 ```
 

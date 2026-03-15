@@ -14,7 +14,7 @@ run_bm <- function(thunks, iters) {
   results <- lapply(names(thunks), function(nm) {
     bm <- tryCatch(
       bench::mark(thunks[[nm]](), iterations = iters,
-                  check = FALSE, memory = FALSE),
+                  check = FALSE, memory = FALSE, filter_gc = FALSE),
       error = function(e) NULL
     )
     data.frame(

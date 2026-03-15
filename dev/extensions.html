@@ -502,7 +502,7 @@ DONE</td>
 <td>All other inner-loop accelerators (Aitken, Steffensen, SQUAREM,
 Anderson, ε, Newton-MPI, SOR, randomised, multigrid,
 concave-monotone)</td>
-<td>✅ DONE (v0.3.2)</td>
+<td>✅ DONE (v0.4.0)</td>
 </tr>
 </tbody>
 </table>
@@ -516,8 +516,8 @@ concave-monotone)</td>
 <pre><code>1.  Rcpp acceleration               ← foundational speed layer  ✅ DONE
     └── Inner-loop accelerators     ← Aitken/Steff/SQUAREM/Anderson/ε/
                                        Newton-MPI/SOR/randomised/multigrid/
-                                       concave-monotone  ✅ DONE (v0.3.2)
-2.  Custom utility specification    ← cleaner interface before everything else
+                                       concave-monotone  ✅ DONE (v0.4.0)
+2.  Custom utility specification    ← cleaner interface before everything else  ✅ DONE
 3.  MPEC solver                     ← exact inner-loop alternative to NFXP
 3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required
 4.  Generalised error distribution  ← unlocks 5, 5b, 8, 9
@@ -647,8 +647,8 @@ the building block for the MPEC formulation in Extension 3.</p>
 <hr />
 </div>
 </div>
-<div id="extension-2-custom-utility-specification" class="section level2">
-<h2>Extension 2 — Custom Utility Specification</h2>
+<div id="extension-2-custom-utility-specification-done" class="section level2">
+<h2>Extension 2 — Custom Utility Specification ✅ DONE</h2>
 <div id="motivation-1" class="section level3">
 <h3>Motivation</h3>
 <p>Currently <code>util_fn</code> is an opaque
@@ -914,6 +914,9 @@ Extension 1 (Rcpp) for the fast forward simulator called inside the SMM
 loop. Notably, Extension 3b does <strong>not</strong> depend on MPEC and
 can be implemented in parallel with or even before it.</p>
 </div>
+</div>
+<div id="extension-4-generalised-error-distribution" class="section level2">
+<h2>Extension 4 — Generalised Error Distribution</h2>
 <div id="motivation-4" class="section level3">
 <h3>Motivation</h3>
 <p>The package currently assumes Type I Extreme Value (Gumbel) errors,
@@ -1233,6 +1236,9 @@ Extension 1 (Rcpp) for the fast forward-backward C++ implementation;
 Extension 6 (joint transitions) if the emission parameters <span class="math inline">\(F_\text{obs}\)</span> are also estimated
 jointly.</p>
 </div>
+</div>
+<div id="extension-6-jointly-estimated-transition-parameters" class="section level2">
+<h2>Extension 6 — Jointly Estimated Transition Parameters</h2>
 <div id="motivation-7" class="section level3">
 <h3>Motivation</h3>
 <p>The current two-step approach estimates <span class="math inline">\(P(s&#39; \mid s, a)\)</span> non-parametrically in

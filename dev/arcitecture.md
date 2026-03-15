@@ -77,7 +77,16 @@ ddcm/
 │   ├── domain.R              # Domain generics: value_function(), policy_function(), update().
 │   ├── utils.R               # Input validation: stop_ddcm(), check_formula(), check_data(),
 │   │                         #   check_discount(), check_horizon(), check_positive_integer(),
-│   │                         #   check_algorithm().
+│   │                         #   check_algorithm(), check_util_fn().
+│   ├── utility.R             # Utility specification module:
+│   │                         #   check_util_spec()       — classifies spec as "function",
+│   │                         #                             "formula", or "list".
+│   │                         #   make_util_fn()          — converts any spec to a standard
+│   │                         #                             function(theta, S, K) → S×K matrix.
+│   │                         #   .make_state_action_df() — S×K expanded state-action table.
+│   │                         #   .clean_model_colnames() — renames (Intercept) → intercept.
+│   │                         #   .check_util_colnames()  — validates theta names against
+│   │                         #                             design-matrix columns.
 │   ├── globals.R             # utils::globalVariables() to silence data.table CMD check warnings.
 │   ├── RcppExports.R         # Auto-generated R wrappers for all C++ functions — do not edit.
 │   └── zzz.R                 # @useDynLib / @importFrom Rcpp tags (survive devtools::document()).
@@ -101,10 +110,15 @@ ddcm/
 │       ├── test-state-space.R  # Unit tests for build_state_space(), discretize(), impute_panel().
 │       ├── test-transitions.R  # Unit tests for estimate_transitions() and sparse matrix output.
 │       ├── test-solvers.R      # Accuracy tests validating NFXP/CCP against known benchmarks.
-│       └── test-utils.R        # Unit tests for all input validation helpers.
-│                               # Total: 660 tests, FAIL 0 | WARN 0 | SKIP 0.
+│       ├── test-utils.R        # Unit tests for all input validation helpers.
+│       └── test-utility.R      # Unit tests for all three utility specification styles:
+│                               #   check_util_spec() classification, make_util_fn()
+│                               #   numerical equivalence across all three styles,
+│                               #   error cases, gradient correctness, end-to-end ddcm().
+│                               # Total: 703 tests, FAIL 0 | WARN 0 | SKIP 0.
 ├── vignettes/
-│   ├── bus-replacement.Rmd   # Full Rust (1987) replication: data prep, utility specification,
+│   ├── bus-replacement.Rmd   # Full Rust (1987) replication: data prep, utility specification
+│   │                         #   (all three styles: function, formula list, single formula),
 │   │                         #   NFXP, CCP, finite-horizon, computation engine section,
 │   │                         #   and post-estimation analysis.
 │   └── bellman-solvers.Rmd   # Mathematical reference for all 12 inner-loop solvers:
@@ -114,7 +128,8 @@ ddcm/
 ├── dev/
 │   ├── arcitecture.md          # This file — package layout and layer descriptions.
 │   ├── extensions.md           # Extension roadmap (Extension 1 ✅ done; inner-loop
-│   │                           #   accelerators ✅ done as part of Ext 1).
+│   │                           #   accelerators ✅ done as part of Ext 1;
+│   │                           #   Extension 2 ✅ done).
 │   ├── benchmark.R             # Comprehensive benchmark: 24 algorithm configurations
 │   │                           #   (12 inner_algo × 2 engines), 9 sections including
 │   │                           #   equivalence guard, inner-loop timing, NFXP MLE,

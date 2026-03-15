@@ -117,7 +117,7 @@ plus 3b and 5b).
     └── Inner-loop accelerators     ← Aitken/Steff/SQUAREM/Anderson/ε/
                                        Newton-MPI/SOR/randomised/multigrid/
                                        concave-monotone  ✅ DONE (v0.4.0)
-2.  Custom utility specification    ← cleaner interface before everything else
+2.  Custom utility specification    ← cleaner interface before everything else  ✅ DONE
 3.  MPEC solver                     ← exact inner-loop alternative to NFXP
 3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required
 4.  Generalised error distribution  ← unlocks 5, 5b, 8, 9
@@ -221,7 +221,7 @@ None — this is the foundation.
 
 ---
 
-## Extension 2 — Custom Utility Specification
+## Extension 2 — Custom Utility Specification ✅ DONE
 
 ### Motivation
 
@@ -413,6 +413,8 @@ Extension 2 (custom utility) for consistent moment parameterisation; Extension 1
 (Rcpp) for the fast forward simulator called inside the SMM loop.  Notably,
 Extension 3b does **not** depend on MPEC and can be implemented in parallel with
 or even before it.
+
+## Extension 4 — Generalised Error Distribution
 
 ### Motivation
 
@@ -625,6 +627,8 @@ estimates.
 Extension 5 (correlated errors) for the simulation infrastructure; Extension 1
 (Rcpp) for the fast forward-backward C++ implementation; Extension 6 (joint
 transitions) if the emission parameters $F_\text{obs}$ are also estimated jointly.
+
+## Extension 6 — Jointly Estimated Transition Parameters
 
 ### Motivation
 
