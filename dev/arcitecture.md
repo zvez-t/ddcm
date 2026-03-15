@@ -131,23 +131,26 @@ ddcm/
 │                               #   check_util_spec() classification, make_util_fn()
 │                               #   numerical equivalence across all three styles,
 │                               #   error cases, gradient correctness, end-to-end ddcm().
-│                               # Total: 733 tests, FAIL 0 | WARN 0 | SKIP 0.
+│                               # Test suite spans 12 testthat files across all layers.
 ├── vignettes/
 │   ├── bus-replacement.Rmd   # Full Rust (1987) replication: data prep, utility specification
 │   │                         #   (all three styles: function, formula list, single formula),
 │   │                         #   NFXP, CCP, finite-horizon, computation engine section,
 │   │                         #   and post-estimation analysis.
-│   └── bellman-solvers.Rmd   # Mathematical reference for all 12 inner-loop solvers:
-│                             #   Bellman fixed-point theory, per-algorithm derivations,
-│                             #   convergence proofs, paper citations, selection guide
-│                             #   (decision tree + summary table), and parameter reference.
+│   ├── bellman-solvers.Rmd   # Mathematical reference for all 12 inner-loop solvers:
+│   │                         #   Bellman fixed-point theory, per-algorithm derivations,
+│   │                         #   convergence proofs, paper citations, selection guide
+│   │                         #   (decision tree + summary table), and parameter reference.
+│   └── adding-a-solver.Rmd   # Developer vignette showing every integration point needed
+│                             #   to add a new solver, including dispatch, tests, docs,
+│                             #   and optional Rcpp hooks.
 ├── dev/
 │   ├── arcitecture.md          # This file — package layout and layer descriptions.
 │   ├── extensions.md           # Extension roadmap
-│   ├── benchmark.R             # Comprehensive benchmark: 24 algorithm configurations
-│   │                           #   (12 inner_algo × 2 engines), 10 sections including
-│   │                           #   equivalence guard, inner-loop timing, NFXP MLE,
-│   │                           #   CCP, finite-horizon, scaling, convergence quality,
+│   ├── benchmark.R             # Comprehensive benchmark: 24 Bellman configurations
+│   │                           #   (12 inner_algo × 2 engines) plus 2 MPEC engine runs;
+│   │                           #   10 sections including equivalence guard, inner-loop timing,
+│   │                           #   NFXP MLE, CCP, finite-horizon, scaling, convergence quality,
 │   │                           #   leaderboard, C++ speedup matrix, and MPEC vs NFXP.
 │   ├── check_algos.R           # Lightweight equivalence-only check: tests 10 specific
 │   │                           #   configs against VFI-R reference (69 lines).
@@ -155,5 +158,8 @@ ddcm/
 │   ├── ddc_estimators_reference.txt # Exhaustive taxonomy of DDC inner/outer-loop methods.
 │   ├── cicd-and-release.md     # CI/CD and release process documentation.
 │   └── cicd-and-release.html   # Rendered version of the above.
+├── man/                        # Auto-generated Rd reference pages for exported functions.
+├── doc/                        # Built vignette outputs shipped with the package tarball.
+├── Meta/                       # Package metadata generated during builds and installs.
 └── data/
     └── bus_raw.rda           # Harold Zurcher bus engine replacement dataset (Rust, 1987).

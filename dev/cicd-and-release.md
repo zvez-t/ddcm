@@ -9,6 +9,11 @@ tested, published, and grown.  It covers four areas:
 4. [Contributing infrastructure](#4-contributing-infrastructure)
 5. [Go-to-market strategy](#5-go-to-market-strategy)
 
+> **Current repo status (v0.6.0):** this file is a setup playbook, not a mirror
+> of files currently checked into the repository.  In particular, the repo does
+> not currently include `.github/workflows/` definitions, so README badges and
+> deployment references should only be enabled after those workflows exist.
+
 ---
 
 ## 1. GitHub Actions CI/CD Pipelines
@@ -16,10 +21,10 @@ tested, published, and grown.  It covers four areas:
 All pipelines are **free** for public repos on GitHub.  Each workflow file
 lives in `.github/workflows/`.  Create that directory if it does not exist.
 
-```
+```text
 .github/
 └── workflows/
-    ├── R-CMD-check.yaml    ← already referenced by the README badge
+    ├── R-CMD-check.yaml    ← proposed workflow
     ├── test-coverage.yaml
     ├── pkgdown.yaml
     └── cran-submission.yaml
@@ -83,7 +88,7 @@ jobs:
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
 ```
 
-**Badges to add to `README.md`** (already has ubuntu one — add the rest):
+**Badges to add to `README.md` once the workflows are live:**
 
 ```markdown
 [![R-CMD-check](https://github.com/zvez-t/ddcm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/zvez-t/ddcm/actions/workflows/R-CMD-check.yaml)

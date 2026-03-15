@@ -33,8 +33,9 @@ fmt_spd <- function(base, x)
   if (is.na(x) || is.na(base) || x == 0) "   N/A" else sprintf("%6.2fx", base / x)
 
 # ── algorithm registry ────────────────────────────────────────────────────────
-# All 12 valid inner_algo values × 2 engines = 24 configurations.
-# extra = algorithm-specific named parameters forwarded to bellman_operator().
+# 24 Bellman configurations (12 inner_algo × 2 engines) plus 2 MPEC engine
+# runs. extra = algorithm-specific named parameters forwarded to
+# bellman_operator() or MPEC.
 
 ALL_ALGOS <- list(
   # ── Pure-R ────────────────────────────────────────────────────────────────
@@ -134,7 +135,7 @@ SIZES      <- c(10L, 50L, 100L, 200L)
 # ── header ────────────────────────────────────────────────────────────────────
 
 cat("\n"); hr("═")
-cat(" ddcm — acceleration algorithms benchmark (v0.3.1)\n")
+cat(" ddcm — acceleration algorithms benchmark (v0.6.0)\n")
 cat(sprintf(" Date  : %s\n", Sys.time()))
 cat(sprintf(" R     : %s\n", R.version$version.string))
 cat(sprintf(" Rcpp  : %s\n", if (rcpp_ok) "✔  compiled" else "✗  pure-R build"))
@@ -454,13 +455,13 @@ if (rcpp_ok) {
 
 # ── 9. MPEC vs NFXP ──────────────────────────────────────────────────────────
 
-hdr("9. MPEC vs NFXP — theta recovery and timing  (S=10, 50, 100)")
+hdr("9. MPEC vs NFXP — theta recovery and timing  (S=10, 50, 100, 200)")
 
 if (length(mpec_algos) == 0L || !requireNamespace("nloptr", quietly = TRUE)) {
   cat("  [skipped] nloptr not installed or no MPEC entries active.\n\n")
 } else {
 
-  mpec_sizes <- c(10L, 50L, 100L)
+  mpec_sizes <- c(10L, 50L, 100L, 200L)
 
   for (S_m in mpec_sizes) {
     set.seed(999L)

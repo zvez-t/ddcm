@@ -5,6 +5,20 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
+As of `ddcm` 0.6.0, the first three roadmap items are already implemented:
+
+- **Extension 1** — Rcpp acceleration, pure-R fallback, and the full 12-method
+  Bellman inner-loop registry are shipped.
+- **Extension 2** — flexible utility specification via function closures,
+  single formulas, and named per-action formula lists is shipped.
+- **Extension 3** — the MPEC estimator (`algorithm = "mpec"` / `mpec_solve()`) is shipped.
+
+The roadmap below is therefore best read in two parts:
+
+- **Extensions 1–3** are retained as historical design notes documenting the
+  implementation intent and dependencies of features that now exist.
+- **Extension 3b onward** is the active forward-looking roadmap.
+
 The reference file `ddc_estimators_reference.txt` provides an exhaustive
 taxonomy of inner-loop and outer-loop methods in the DDC literature.  The
 extensions in the **core roadmap** below are selected because each one
@@ -105,8 +119,8 @@ contributor list.
 | EMM / Indirect Inference | Contributor list |
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
 
-The revised core roadmap therefore has **12 extensions** (the original 10
-plus 3b and 5b).
+The roadmap now comprises **three shipped foundational extensions** (1–3) and
+**ten forward-looking extensions**, counting the inserted items 3b and 5b.
 
 ---
 
@@ -143,6 +157,11 @@ GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–
 ---
 
 ## Extension 1 — Rcpp Acceleration ✅ DONE
+
+> Historical design note: the package now ships a broader implementation than
+> originally proposed here, including a pure-R fallback build and the full
+> 12-method Bellman inner-loop registry documented in `NEWS.md` and
+> `dev/arcitecture.md`.
 
 ### Motivation
 
@@ -223,6 +242,10 @@ None — this is the foundation.
 
 ## Extension 2 — Custom Utility Specification ✅ DONE
 
+> Historical design note: the implemented API keeps `util_fn` as the user-facing
+> argument and extends it to accept function, formula, and named-list specs via
+> `make_util_fn()`, rather than introducing a separate `util_spec` argument.
+
 ### Motivation
 
 Currently `util_fn` is an opaque `function(theta, S, K)` returning an $S
@@ -278,6 +301,11 @@ Extension 1 (Rcpp) — so the expanded model matrix can be passed to C++ efficie
 ---
 
 ## Extension 3 — MPEC Solver  ✅ DONE
+
+> Historical design note: the shipped MPEC implementation includes an exported
+> `mpec_solve()` entry point, engine selection (`"auto"`, `"cpp"`, `"r"`),
+> analytical gradients with respect to `V`, and C++ hot paths for the Bellman
+> residual and `∂ℓ/∂V`.
 
 ### Motivation
 

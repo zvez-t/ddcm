@@ -3,7 +3,6 @@
 > Solvers for Dynamic Discrete Choice Models in R
 
 <!-- badges: start -->
-[![R-CMD-check](https://github.com/zvez-t/ddcm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/zvez-t/ddcm/actions/workflows/R-CMD-check.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 <!-- badges: end -->
 
@@ -11,7 +10,8 @@
 estimating **single-agent dynamic discrete choice (DDC)** models. It covers
 the full estimation pipeline — state-space construction, empirical transition
 estimation, Bellman-equation solution, and maximum-likelihood parameter
-recovery — with smart algorithm dispatch and built-in post-estimation methods.
+recovery — with smart algorithm dispatch, optional MPEC estimation, and built-in
+post-estimation methods.
 
 ---
 
@@ -35,7 +35,7 @@ recovery — with smart algorithm dispatch and built-in post-estimation methods.
 | **12 inner-loop solvers** | `inner_algo = "auto"` selects the best method; explicit choices: `"vfi"`, `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`, `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`, `"concave_monotone"` |
 | **MPEC solver** | Su & Judd (2012) constrained MLE; joint (θ,V) optimisation via `nloptr` SLSQP; analytical V gradient; Bellman constraint Jacobian; `algorithm = "mpec"` |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **733 unit tests** | Full `testthat` suite covering all layers, including C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC integration, and utility specification |
+| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC integration, and utility specification |
 
 ---
 
@@ -70,6 +70,12 @@ R CMD INSTALL /path/to/ddcm
 
 # Pure-R opt-out
 R CMD INSTALL --configure-args="--without-rcpp" /path/to/ddcm
+```
+
+`algorithm = "mpec"` additionally requires the optional `nloptr` package:
+
+```r
+install.packages("nloptr")
 ```
 
 ---
@@ -351,20 +357,22 @@ ddcm(..., util_fn = util_bus, theta_init = c(cost = -0.1, RC = -2.0))
 ### Per-action formula list
 
 A named list of one-sided formulas, one per action. Terms become columns of
-a design matrix; `theta` names are inferred from the term labels.
+a design matrix evaluated on the state-feature table; `theta_init` names must
+match the resulting column names.
 
 ```r
 util_fn <- list(
-  maintain = ~ -cost * miles_bin,
-  replace  = ~ intercept + (-cost) * 1
+  maintain = ~ 0 + miles_bin,
+  replace  = ~ 1
 )
-ddcm(..., util_fn = util_fn, theta_init = c(cost = 0.1, intercept = -2.0))
+ddcm(..., util_fn = util_fn, theta_init = c(miles_bin = -0.1, intercept = -2.0))
 ```
 
 ### Single formula
 
 A single formula with interaction terms encoding both action identity and
-state. Each unique term becomes one `theta` parameter.
+state. The formula is evaluated on an expanded state-action table containing
+the state features plus one 0/1 indicator column per action level.
 
 ```r
 util_fn <- ~ miles_bin:maintain + replace
@@ -374,6 +382,28 @@ ddcm(..., util_fn = util_fn, theta_init = c("miles_bin:maintain" = -0.1, replace
 All three styles produce numerically identical estimates when the same model
 is specified. `theta_init` is validated against the inferred parameter names
 at construction time.
+
+---
+
+## Low-level API
+
+The top-level `ddcm()` wrapper is the easiest entry point, but the package also
+exports lower-level building blocks when you want to control the pipeline more
+directly:
+
+```r
+# state-space construction and preprocessing
+ss <- build_state_space(dt, state_vars = c("miles_bin"))
+dt_balanced <- impute_panel(dt, id_var = "id", time_var = "t")
+
+# empirical transitions
+P <- estimate_transitions(ss$data, action_var = "choice", id_var = "id", time_var = "t")
+
+# standalone estimators
+fit_nfxp <- nfxp_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
+fit_ccp  <- ccp_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
+fit_mpec <- mpec_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
+```
 
 ---
 
@@ -428,6 +458,14 @@ citations, and selection guidance for all 12 inner-loop algorithms.
 
 ```r
 vignette("bellman-solvers", package = "ddcm")
+```
+
+**Adding a solver** — developer guide showing how to integrate a new solver
+into `ddcm()`, the dispatch layer, tests, documentation, and optional C++
+hot-path.
+
+```r
+vignette("adding-a-solver", package = "ddcm")
 ```
 
 ---
