@@ -62,15 +62,19 @@ ALL_ALGOS <- list(
   list(tag = "SOR-C++",       algo = "sor",             engine = "cpp", extra = list(omega = 1.5)),
   list(tag = "Random-C++",    algo = "randomized",      engine = "cpp", extra = list(frac = 0.5, seed = 42L)),
   list(tag = "Multigrid-C++", algo = "multigrid",       engine = "cpp", extra = list(n_coarse = 10L)),
-  list(tag = "ConcMono-C++",  algo = "concave_monotone",engine = "cpp", extra = list())
+  list(tag = "ConcMono-C++",  algo = "concave_monotone",engine = "cpp", extra = list()),
+  # ── MPEC (full estimation algorithm — not a Bellman inner_algo) ────────────
+  list(tag = "MPEC-R",        algo = "mpec",             engine = "r",
+       extra = list(mpec_tol = 1e-6, mpec_iter = 2000L, constraint_tol = 1e-6)),
+  list(tag = "MPEC-C++",      algo = "mpec",             engine = "cpp",
+       extra = list(mpec_tol = 1e-6, mpec_iter = 2000L, constraint_tol = 1e-6))
 )
 
 rcpp_ok <- ddcm:::.ddcm_rcpp_loaded()
 
-active_algos <- Filter(
-  function(a) a$engine == "r" || rcpp_ok,
-  ALL_ALGOS
-)
+active_algos  <- Filter(function(a) a$engine == "r" || rcpp_ok, ALL_ALGOS)
+bellman_algos <- Filter(function(a) a$algo != "mpec", active_algos)
+mpec_algos    <- Filter(function(a) a$algo == "mpec", active_algos)
 
 # ── fixtures ──────────────────────────────────────────────────────────────────
 
@@ -134,10 +138,11 @@ cat(" ddcm — acceleration algorithms benchmark (v0.3.1)\n")
 cat(sprintf(" Date  : %s\n", Sys.time()))
 cat(sprintf(" R     : %s\n", R.version$version.string))
 cat(sprintf(" Rcpp  : %s\n", if (rcpp_ok) "✔  compiled" else "✗  pure-R build"))
-cat(sprintf(" Algos : %d active (%d R-only, %d with C++)\n",
-            length(active_algos),
-            sum(sapply(active_algos, `[[`, "engine") == "r"),
-            sum(sapply(active_algos, `[[`, "engine") == "cpp")))
+cat(sprintf(" Algos : %d Bellman (%d R, %d C++) + %d MPEC\n",
+            length(bellman_algos),
+            sum(sapply(bellman_algos, `[[`, "engine") == "r"),
+            sum(sapply(bellman_algos, `[[`, "engine") == "cpp"),
+            length(mpec_algos)))
 hr("═")
 
 # ── 1. Equivalence guard ──────────────────────────────────────────────────────
@@ -160,7 +165,7 @@ cat(sprintf("  %-14s  %-10s  %-10s  %-10s  %-10s  %s\n",
             "algo/engine", "θ₁", "RC", "|Δθ₁|", "|ΔRC|", "ok?"))
 hr()
 
-eq_results <- lapply(active_algos, function(a) {
+eq_results <- lapply(bellman_algos, function(a) {
   args <- c(base_eq, list(engine     = a$engine,
                           inner_algo = a$algo),
             a$extra)
@@ -191,7 +196,7 @@ cat("  (vs VFI-R at each S)\n"); hr()
 
 inner_medians <- list()
 
-for (a in active_algos) {
+for (a in bellman_algos) {
   tag_meds <- numeric(length(SIZES))
   for (i in seq_along(SIZES)) {
     S    <- SIZES[[i]]
@@ -210,7 +215,7 @@ for (a in active_algos) {
 
 vfi_r_meds <- inner_medians[["VFI-R"]]
 
-for (a in active_algos) {
+for (a in bellman_algos) {
   meds <- inner_medians[[a$tag]]
   cat(sprintf("  %-14s", a$tag))
   for (i in seq_along(SIZES)) cat(fmt_ms(meds[[i]]))
@@ -232,7 +237,7 @@ cat("\n"); hr()
 
 nfxp_medians <- list()
 
-for (a in active_algos) {
+for (a in bellman_algos) {
   tag_meds <- numeric(length(SIZES))
   N_total  <- 0L
   for (i in seq_along(SIZES)) {
@@ -261,7 +266,7 @@ for (a in active_algos) {
 vfi_r_nfxp <- nfxp_medians[["VFI-R"]]
 
 cat("\n  Speedup vs NFXP-VFI-R:\n")
-for (a in active_algos) {
+for (a in bellman_algos) {
   meds <- nfxp_medians[[a$tag]]
   cat(sprintf("  %-14s  [%s]\n", a$tag,
               paste(sapply(seq_along(SIZES), function(i)
@@ -357,7 +362,7 @@ cat(sprintf("  %-14s  %s\n",
                   collapse = "  ")))
 hr()
 
-for (a in active_algos) {
+for (a in bellman_algos) {
   meds   <- inner_medians[[a$tag]]
   ratios <- sapply(seq_along(SIZES[-1L]), function(i)
     meds[[i + 1L]] / meds[[i]])
@@ -383,7 +388,7 @@ cat(sprintf("  %-14s  %10s  %14s  %s\n",
             "algo/engine", "iters", "sup-norm", "converged?"))
 hr()
 
-for (a in active_algos) {
+for (a in bellman_algos) {
   args <- c(list(util = util_cv, P = P_cv, beta = BETA,
                  inner_algo = a$algo, engine = a$engine),
             a$extra)
@@ -404,7 +409,7 @@ for (a in active_algos) {
 hdr("8. Leaderboard — median ms at S=200 (inner-loop)")
 
 S_idx <- which(SIZES == 200L)
-board <- lapply(active_algos, function(a) {
+board <- lapply(bellman_algos, function(a) {
   list(tag = a$tag, ms = inner_medians[[a$tag]][[S_idx]])
 })
 board <- board[order(sapply(board, `[[`, "ms"))]
@@ -427,8 +432,8 @@ for (i in seq_along(board)) {
 if (rcpp_ok) {
   hdr("9. C++ vs R speedup matrix  (inner-loop, median ms)")
 
-  r_algos   <- Filter(function(a) a$engine == "r",   active_algos)
-  cpp_algos <- Filter(function(a) a$engine == "cpp", active_algos)
+  r_algos   <- Filter(function(a) a$engine == "r",   bellman_algos)
+  cpp_algos <- Filter(function(a) a$engine == "cpp", bellman_algos)
 
   cat(sprintf("  %-12s", "algorithm"))
   for (S in SIZES) cat(sprintf("  %9s", paste0("S=", S)))
@@ -447,11 +452,98 @@ if (rcpp_ok) {
   cat("\n  Each cell = C++ speedup over R for that algorithm and state-space size.\n")
 }
 
+# ── 9. MPEC vs NFXP ──────────────────────────────────────────────────────────
+
+hdr("9. MPEC vs NFXP — theta recovery and timing  (S=10, 50, 100)")
+
+if (length(mpec_algos) == 0L || !requireNamespace("nloptr", quietly = TRUE)) {
+  cat("  [skipped] nloptr not installed or no MPEC entries active.\n\n")
+} else {
+
+  mpec_sizes <- c(10L, 50L, 100L)
+
+  for (S_m in mpec_sizes) {
+    set.seed(999L)
+    # Build a minimal Rust-style fixture at this state size
+    p_inc  <- 0.7; beta_m <- 0.9; n_b <- 100L; n_t_m <- 30L
+    rows0 <- integer(0); cols0 <- integer(0); vals0 <- numeric(0)
+    for (s in seq_len(S_m)) {
+      sn <- min(s + 1L, S_m)
+      if (sn == s) {
+        rows0 <- c(rows0, s); cols0 <- c(cols0, s); vals0 <- c(vals0, 1.0)
+      } else {
+        rows0 <- c(rows0, s, s); cols0 <- c(cols0, s, sn)
+        vals0 <- c(vals0, 1 - p_inc, p_inc)
+      }
+    }
+    P_m <- structure(
+      list(
+        "0" = Matrix::sparseMatrix(i=rows0,j=cols0,x=vals0,dims=c(S_m,S_m)),
+        "1" = Matrix::sparseMatrix(i=seq_len(S_m),j=rep(1L,S_m),
+                                   x=rep(1.0,S_m),dims=c(S_m,S_m))
+      ),
+      class = c("ddcm_transitions","list"),
+      n_states = S_m, n_actions = 2L, action_levels = c(0L, 1L)
+    )
+    util_m <- function(theta, S, K) {
+      u <- matrix(0.0, S, K)
+      u[,1L] <- -theta[1L]*seq_len(S); u[,2L] <- -theta[2L]-theta[1L]
+      u
+    }
+    util_t <- util_m(c(0.05, 1.0), S_m, 2L)
+    bel_t  <- bellman_operator(util_t, P_m, beta=beta_m, engine="r")
+    ccp_t  <- bel_t$ccp
+    sim_m  <- vector("list", n_b)
+    for (i in seq_len(n_b)) {
+      s_cur <- 1L; sts <- integer(n_t_m); acs <- integer(n_t_m)
+      for (tt in seq_len(n_t_m)) {
+        sts[tt] <- s_cur
+        a <- if (runif(1L) < ccp_t[s_cur,2L]) 1L else 0L
+        acs[tt] <- a
+        s_cur <- if (a==1L) 1L else if (runif(1L)<p_inc) min(s_cur+1L,S_m) else s_cur
+      }
+      sim_m[[i]] <- data.table::data.table(id=i, t=seq_len(n_t_m),
+                                            state_id=sts, action=acs)
+    }
+    dt_m <- data.table::rbindlist(sim_m)
+    th0  <- c(theta1=0.10, RC=0.50); lb_m <- c(1e-4, 1e-4)
+
+    t_nfxp <- system.time(
+      fit_n <- suppressWarnings(nfxp_solve(dt=dt_m, P=P_m, util_fn=util_m,
+               theta_init=th0, beta=beta_m, action_var="action",
+               lower=lb_m, engine="r"))
+    )["elapsed"]
+
+    for (a_m in mpec_algos) {
+      args_m <- c(list(dt=dt_m, P=P_m, util_fn=util_m,
+                       theta_init=th0, beta=beta_m, action_var="action",
+                       lower=lb_m, engine=a_m$engine),
+                  a_m$extra)
+      t_mpec <- system.time(
+        fit_p <- tryCatch(do.call(mpec_solve, args_m), error = function(e) NULL)
+      )["elapsed"]
+
+      if (is.null(fit_p)) {
+        cat(sprintf("  S=%3d  %-8s  NFXP: %5.2fs  MPEC: ERR\n",
+                    S_m, a_m$tag, t_nfxp))
+      } else {
+        delta_theta <- max(abs(fit_p$theta - fit_n$theta))
+        cat(sprintf(
+          "  S=%3d  %-8s  NFXP: %5.2fs  MPEC: %5.2fs  ratio: %4.2fx  |Δθ|_inf: %.4f  constraint_norm: %.2e  cvg: %s\n",
+          S_m, a_m$tag, t_nfxp, t_mpec, t_mpec/t_nfxp,
+          delta_theta, fit_p$constraint_norm,
+          if (fit_p$converged) "✔" else "✗"))
+      }
+    }
+  }
+}
+
 # ── footer ────────────────────────────────────────────────────────────────────
 
 cat("\n"); hr("═")
 cat(" Benchmark complete.\n")
-cat(sprintf(" Total configurations tested : %d\n", length(active_algos)))
+cat(sprintf(" Total configurations tested : %d (%d Bellman + %d MPEC)\n",
+            length(active_algos), length(bellman_algos), length(mpec_algos)))
 cat(sprintf(" State space sizes           : %s\n", paste(SIZES, collapse = ", ")))
 cat(sprintf(" Rcpp engine                 : %s\n",
             if (rcpp_ok) "✔" else "✗  (recompile to enable C++ columns)"))

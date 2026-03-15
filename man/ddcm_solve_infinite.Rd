@@ -27,7 +27,12 @@ ddcm_solve_infinite(
   frac = 0.3,
   seed = 42L,
   n_coarse = NULL,
-  coarse_tol = NULL
+  coarse_tol = NULL,
+  V_init = NULL,
+  mpec_tol = 1e-06,
+  mpec_iter = 2000L,
+  constraint_tol = 1e-06,
+  grad_h = 1e-06
 )
 }
 \arguments{
@@ -60,12 +65,25 @@ ddcm_solve_infinite(
 \item{inner_algo}{Inner-loop algorithm.  One of `"auto"`, `"vfi"`,
 `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
 `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
-or `"concave_monotone"`.}
+or `"concave_monotone"`.  Ignored for MPEC.}
 
 \item{engine}{Compute engine, `"auto"`, `"cpp"`, or `"r"`.}
+
+\item{V_init}{Optional numeric vector (length S).  MPEC warm-start
+value function.  Default `NULL` (auto from Bellman at `theta_init`).}
+
+\item{mpec_tol}{SLSQP convergence tolerance for MPEC.  Default `1e-6`.}
+
+\item{mpec_iter}{Max SLSQP iterations for MPEC.  Default `2000L`.}
+
+\item{constraint_tol}{Max allowed Bellman residual norm at the MPEC
+solution.  Default `1e-6`.}
+
+\item{grad_h}{Finite-difference step for MPEC theta gradients.
+Default `1e-6`.}
 }
 \value{
-A `ddcm_nfxp` or `ddcm_ccp` object.
+A `ddcm_nfxp`, `ddcm_ccp`, or `ddcm_mpec` object.
 }
 \description{
 Wraps [nfxp_solve()] and [ccp_solve()] behind a common interface so that

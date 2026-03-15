@@ -16,8 +16,9 @@ test_that("ddcm_dispatch respects explicit algorithm choice", {
   expect_equal(ddcm_dispatch(2L, 2L, "ccp"), "ccp")
 })
 
-test_that("ddcm_dispatch rejects unsupported algorithms", {
-  expect_error(ddcm_dispatch(10L, 2L, "mpec"), class = "ddcm_error")
+test_that("ddcm_dispatch accepts 'mpec' and returns 'mpec'", {
+  expect_equal(ddcm_dispatch(10L, 2L, "mpec"), "mpec")
+  expect_equal(ddcm_dispatch(600L, 2L, "mpec"), "mpec")   # ignores n_states
 })
 
 test_that("ddcm_dispatch validates algorithm string", {

@@ -13,11 +13,14 @@
 #'
 #' @param n_states      Integer. Number of discrete states S.
 #' @param n_actions     Integer. Number of discrete actions K.
-#' @param algorithm     Character. One of `"auto"`, `"nfxp"`, `"ccp"`.
+#' @param algorithm     Character. One of `"auto"`, `"nfxp"`, `"ccp"`, or
+#'   `"mpec"`.  Explicit choices are returned unchanged.  `"auto"` routes to
+#'   `"nfxp"` or `"ccp"` based on state-space cardinality; it does **not**
+#'   automatically select MPEC (specify `algorithm = "mpec"` explicitly).
 #' @param ccp_threshold Integer. States above this threshold use CCP when
 #'   `algorithm = "auto"`.
 #'
-#' @return Character scalar, either `"nfxp"` or `"ccp"`.
+#' @return Character scalar — `"nfxp"`, `"ccp"`, or `"mpec"`.
 #' @keywords internal
 ddcm_dispatch <- function(n_states, n_actions, algorithm,
                           ccp_threshold = 500L) {
@@ -25,7 +28,8 @@ ddcm_dispatch <- function(n_states, n_actions, algorithm,
 
   if (algorithm != "auto") return(algorithm)
 
-  # Auto: NFXP inner loop is O(S * K * iter), CCP avoids it
+  # Auto: NFXP inner loop is O(S * K * iter), CCP avoids it.
+  # MPEC is never selected automatically — specify it explicitly.
   if (n_states <= ccp_threshold) "nfxp" else "ccp"
 }
 
@@ -53,24 +57,37 @@ ddcm_dispatch <- function(n_states, n_actions, algorithm,
 #' @param inner_algo   Inner-loop algorithm.  One of `"auto"`, `"vfi"`,
 #'   `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
 #'   `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
-#'   or `"concave_monotone"`.
+#'   or `"concave_monotone"`.  Ignored for MPEC.
 #' @param engine       Compute engine, `"auto"`, `"cpp"`, or `"r"`.
+#' @param V_init       Optional numeric vector (length S).  MPEC warm-start
+#'   value function.  Default `NULL` (auto from Bellman at `theta_init`).
+#' @param mpec_tol     SLSQP convergence tolerance for MPEC.  Default `1e-6`.
+#' @param mpec_iter    Max SLSQP iterations for MPEC.  Default `2000L`.
+#' @param constraint_tol Max allowed Bellman residual norm at the MPEC
+#'   solution.  Default `1e-6`.
+#' @param grad_h       Finite-difference step for MPEC theta gradients.
+#'   Default `1e-6`.
 #'
-#' @return A `ddcm_nfxp` or `ddcm_ccp` object.
+#' @return A `ddcm_nfxp`, `ddcm_ccp`, or `ddcm_mpec` object.
 #' @keywords internal
 ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 algorithm, state_var, action_var,
                                 npl_iter, lower, upper, control,
                                 bellman_tol, bellman_iter,
-                                inner_algo = "vfi",
-                                engine     = "auto",
-                                m          = 5L,
-                                k_eval     = 20L,
-                                omega      = 1.5,
-                                frac       = 0.3,
-                                seed       = 42L,
-                                n_coarse   = NULL,
-                                coarse_tol = NULL) {
+                                inner_algo      = "vfi",
+                                engine          = "auto",
+                                m               = 5L,
+                                k_eval          = 20L,
+                                omega           = 1.5,
+                                frac            = 0.3,
+                                seed            = 42L,
+                                n_coarse        = NULL,
+                                coarse_tol      = NULL,
+                                V_init          = NULL,
+                                mpec_tol        = 1e-6,
+                                mpec_iter       = 2000L,
+                                constraint_tol  = 1e-6,
+                                grad_h          = 1e-6) {
   if (algorithm == "nfxp") {
     do.call(nfxp_solve, list(
       dt           = dt,
@@ -95,6 +112,24 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       n_coarse     = n_coarse,
       coarse_tol   = coarse_tol
     ))
+  } else if (algorithm == "mpec") {
+    mpec_solve(
+      dt             = dt,
+      P              = P,
+      util_fn        = util_fn,
+      theta_init     = theta_init,
+      beta           = beta,
+      state_var      = state_var,
+      action_var     = action_var,
+      lower          = lower,
+      upper          = upper,
+      V_init         = V_init,
+      mpec_tol       = mpec_tol,
+      mpec_iter      = mpec_iter,
+      constraint_tol = constraint_tol,
+      engine         = engine,
+      grad_h         = grad_h
+    )
   } else {
     ccp_solve(
       dt         = dt,

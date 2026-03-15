@@ -118,7 +118,7 @@ plus 3b and 5b).
                                        Newton-MPI/SOR/randomised/multigrid/
                                        concave-monotone  ✅ DONE (v0.4.0)
 2.  Custom utility specification    ← cleaner interface before everything else  ✅ DONE
-3.  MPEC solver                     ← exact inner-loop alternative to NFXP
+3.  MPEC solver                     ← exact inner-loop alternative to NFXP  ✅ DONE
 3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required
 4.  Generalised error distribution  ← unlocks 5, 5b, 8, 9
 5.  Non-separable / correlated errors + MSL ← builds on 4
@@ -277,7 +277,7 @@ Extension 1 (Rcpp) — so the expanded model matrix can be passed to C++ efficie
 
 ---
 
-## Extension 3 — MPEC Solver
+## Extension 3 — MPEC Solver  ✅ DONE
 
 ### Motivation
 

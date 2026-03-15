@@ -29,6 +29,7 @@ LinkingTo:
 Suggests: 
     testthat (>= 3.0.0),
     knitr,
+    nloptr,
     rmarkdown
 VignetteBuilder: knitr
 RoxygenNote: 7.3.3

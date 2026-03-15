@@ -303,6 +303,35 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// mpec_bellman_residual_cpp
+NumericVector mpec_bellman_residual_cpp(NumericVector V_r, NumericMatrix util_r, List P_list, double beta);
+RcppExport SEXP _ddcm_mpec_bellman_residual_cpp(SEXP V_rSEXP, SEXP util_rSEXP, SEXP P_listSEXP, SEXP betaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type V_r(V_rSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type util_r(util_rSEXP);
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    rcpp_result_gen = Rcpp::wrap(mpec_bellman_residual_cpp(V_r, util_r, P_list, beta));
+    return rcpp_result_gen;
+END_RCPP
+}
+// mpec_loglik_grad_V_cpp
+NumericVector mpec_loglik_grad_V_cpp(NumericMatrix v_r, List P_list, IntegerVector obs_state, IntegerVector obs_action, double beta);
+RcppExport SEXP _ddcm_mpec_loglik_grad_V_cpp(SEXP v_rSEXP, SEXP P_listSEXP, SEXP obs_stateSEXP, SEXP obs_actionSEXP, SEXP betaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type v_r(v_rSEXP);
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type obs_state(obs_stateSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type obs_action(obs_actionSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    rcpp_result_gen = Rcpp::wrap(mpec_loglik_grad_V_cpp(v_r, P_list, obs_state, obs_action, beta));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_ddcm_bellman_iterate_cpp", (DL_FUNC) &_ddcm_bellman_iterate_cpp, 7},
@@ -323,6 +352,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ddcm_emax_ev1_cpp", (DL_FUNC) &_ddcm_emax_ev1_cpp, 1},
     {"_ddcm_emax_normal_cpp", (DL_FUNC) &_ddcm_emax_normal_cpp, 2},
     {"_ddcm_ddcm_loglik_cpp", (DL_FUNC) &_ddcm_ddcm_loglik_cpp, 3},
+    {"_ddcm_mpec_bellman_residual_cpp", (DL_FUNC) &_ddcm_mpec_bellman_residual_cpp, 4},
+    {"_ddcm_mpec_loglik_grad_V_cpp", (DL_FUNC) &_ddcm_mpec_loglik_grad_V_cpp, 5},
     {NULL, NULL, 0}
 };
 

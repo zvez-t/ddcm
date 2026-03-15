@@ -84,9 +84,11 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #' @param id_var Character. Name of the agent/unit identifier column in
 #'   `data`.  Used to prevent cross-unit transition bleed when estimating the
 #'   transition matrix.  Can be `NULL` for single-unit time-series data.
-#' @param algorithm Character. One of `"auto"` (default), `"nfxp"`, or
-#'   `"ccp"`.  When `"auto"`, the state-space cardinality is compared against
-#'   `ccp_threshold` to select the faster algorithm automatically.
+#' @param algorithm Character. One of `"auto"` (default), `"nfxp"`, `"ccp"`,
+#'   or `"mpec"` (Mathematical Programming with Equilibrium Constraints, Su &
+#'   Judd 2012).  When `"auto"`, the state-space cardinality is compared
+#'   against `ccp_threshold` to select the faster algorithm automatically;
+#'   `"mpec"` is never selected automatically — specify it explicitly.
 #' @param horizon Either `"infinite"` (default, stationary infinite horizon)
 #'   or a positive integer giving the number of periods for finite-horizon
 #'   backward induction.
@@ -137,6 +139,18 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #' @param coarse_tol Numeric.  Coarse-grid convergence tolerance for multigrid.
 #'   Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
 #'   Default `NULL` (auto-set to `bellman_tol * 100`).
+#' @param V_init Optional numeric vector of length S.  Initial value function
+#'   for MPEC warm start.  Default `NULL` (auto-computed from a Bellman
+#'   solution at `theta_init`).  Ignored for NFXP and CCP.
+#' @param mpec_tol Numeric.  SLSQP convergence tolerance for MPEC
+#'   (`xtol_rel`).  Default `1e-6`.  Ignored for NFXP and CCP.
+#' @param mpec_iter Positive integer.  Maximum SLSQP iterations for MPEC.
+#'   Default `2000L`.  Ignored for NFXP and CCP.
+#' @param constraint_tol Numeric.  Threshold for the final Bellman-constraint
+#'   satisfaction check: `max|V - T(V; theta)| < constraint_tol`.  Default
+#'   `1e-6`.  Ignored for NFXP and CCP.
+#' @param grad_h Numeric.  Forward finite-difference step size used for the
+#'   theta-gradient in MPEC.  Default `1e-6`.  Ignored for NFXP and CCP.
 #'
 #' @return A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],
 #'   [predict()][predict.ddcm], [simulate()][simulate.ddcm],
@@ -235,7 +249,12 @@ ddcm <- function(formula,
                 frac          = 0.3,
                 seed          = 42L,
                 n_coarse      = NULL,
-                coarse_tol    = NULL) {
+                coarse_tol    = NULL,
+                V_init        = NULL,
+                mpec_tol      = 1e-6,
+                mpec_iter     = 2000L,
+                constraint_tol = 1e-6,
+                grad_h        = 1e-6) {
 
   cl <- match.call()
 
@@ -328,6 +347,12 @@ ddcm <- function(formula,
   # ── Algorithm dispatch ───────────────────────────────────────────────────────
   algorithm_used <- ddcm_dispatch(n_states, n_actions, algorithm, ccp_threshold)
 
+  if (algorithm_used == "mpec" && !identical(horizon_val, "infinite")) {
+    stop_ddcm(
+      'algorithm = "mpec" is only supported for infinite-horizon models. ',
+      'Set horizon = "infinite" or use algorithm = "nfxp".')
+  }
+
   if (algorithm == "auto") {
     message(sprintf(
       "[ddcm] %d states \u00d7 %d actions \u2014 selected %s estimator.",
@@ -338,29 +363,34 @@ ddcm <- function(formula,
   # ── Solve ────────────────────────────────────────────────────────────────────
   if (identical(horizon_val, "infinite")) {
     fit <- ddcm_solve_infinite(
-      dt           = dt,
-      P            = P,
-      util_fn      = util_fn,
-      theta_init   = theta_init,
-      beta         = beta,
-      algorithm    = algorithm_used,
-      state_var    = "state_id",
-      action_var   = choice_var,
-      npl_iter     = npl_iter,
-      lower        = lower,
-      upper        = upper,
-      control      = control,
-      bellman_tol  = bellman_tol,
-      bellman_iter = bellman_iter,
-      inner_algo   = inner_algo,
-      engine       = engine,
-      m            = m,
-      k_eval       = k_eval,
-      omega        = omega,
-      frac         = frac,
-      seed         = seed,
-      n_coarse     = n_coarse,
-      coarse_tol   = coarse_tol
+      dt              = dt,
+      P               = P,
+      util_fn         = util_fn,
+      theta_init      = theta_init,
+      beta            = beta,
+      algorithm       = algorithm_used,
+      state_var       = "state_id",
+      action_var      = choice_var,
+      npl_iter        = npl_iter,
+      lower           = lower,
+      upper           = upper,
+      control         = control,
+      bellman_tol     = bellman_tol,
+      bellman_iter    = bellman_iter,
+      inner_algo      = inner_algo,
+      engine          = engine,
+      m               = m,
+      k_eval          = k_eval,
+      omega           = omega,
+      frac            = frac,
+      seed            = seed,
+      n_coarse        = n_coarse,
+      coarse_tol      = coarse_tol,
+      V_init          = V_init,
+      mpec_tol        = mpec_tol,
+      mpec_iter       = mpec_iter,
+      constraint_tol  = constraint_tol,
+      grad_h          = grad_h
     )
   } else {
     # Finite horizon: backward induction inner loop

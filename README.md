@@ -33,8 +33,9 @@ recovery — with smart algorithm dispatch and built-in post-estimation methods.
 | **C++/Rcpp engine** | Bellman VFI and log-likelihood in C++ (Rcpp + RcppArmadillo) with automatic pure-R fallback |
 | **Computation engine control** | `engine = "auto"/"cpp"/"r"` on every solver |
 | **12 inner-loop solvers** | `inner_algo = "auto"` selects the best method; explicit choices: `"vfi"`, `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`, `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`, `"concave_monotone"` |
+| **MPEC solver** | Su & Judd (2012) constrained MLE; joint (θ,V) optimisation via `nloptr` SLSQP; analytical V gradient; Bellman constraint Jacobian; `algorithm = "mpec"` |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **703 unit tests** | Full `testthat` suite covering all layers, including C++ equivalence, all 12 inner-loop algorithms, and NFXP/CCP integration |
+| **733 unit tests** | Full `testthat` suite covering all layers, including C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC integration, and utility specification |
 
 ---
 
@@ -149,6 +150,32 @@ passes.
 
 The default `algorithm = "auto"` compares the number of states against
 `ccp_threshold` (default 500) and selects the faster method automatically.
+
+### MPEC — Mathematical Programming with Equilibrium Constraints
+
+MPEC (Su & Judd 2012) treats the value function $V$ as a joint decision variable
+alongside $\theta$ and enforces the Bellman equation as an equality constraint,
+solving a single constrained programme:
+
+$$\max_{\theta,\, V}\; \sum_{i,t} \ell_{it}(\theta, V) \qquad \text{s.t.}\quad V(s) = \log\sum_a \exp\!\bigl[u_a(s;\theta) + \beta\sum_{s'} P_a(s,s')\,V(s')\bigr] + \gamma \quad \forall s$$
+
+The outer solver is NLOPT's SLSQP algorithm (`nloptr`). Unlike NFXP, the
+Bellman equation is never solved to convergence during optimisation —
+convergence responsibility is delegated entirely to the outer solver. The
+estimator is asymptotically equivalent to NFXP.
+
+```r
+fit_mpec <- ddcm(
+  ...,
+  algorithm = "mpec",
+  mpec_iter = 2000L,  # max SLSQP iterations (default)
+  mpec_tol  = 1e-6    # SLSQP convergence tolerance (default)
+)
+```
+
+MPEC is **never auto-selected** — it must be requested explicitly with
+`algorithm = "mpec"`. It is available for infinite-horizon problems only.
+The `nloptr` package must be installed (`install.packages("nloptr")`).
 
 ---
 
@@ -298,6 +325,58 @@ breaks = list(
 
 ---
 
+## Utility specification
+
+The `util_fn` argument accepts three interchangeable forms. All are normalised
+internally by `make_util_fn()` into a standard
+`function(theta, S, K) -> S×K matrix` where rows are states and columns are
+actions.
+
+### Function closure (most flexible)
+
+Return an `S × K` matrix directly. Full control over the functional form.
+
+```r
+util_bus <- function(theta, S, K) {
+  miles <- seq_len(S)
+  matrix(
+    c(theta[1] * miles,          # action 0: keep — cost scales with mileage
+      theta[1] * 1 + theta[2]),  # action 1: replace — odometer resets to 1
+    nrow = S, ncol = K
+  )
+}
+ddcm(..., util_fn = util_bus, theta_init = c(cost = -0.1, RC = -2.0))
+```
+
+### Per-action formula list
+
+A named list of one-sided formulas, one per action. Terms become columns of
+a design matrix; `theta` names are inferred from the term labels.
+
+```r
+util_fn <- list(
+  maintain = ~ -cost * miles_bin,
+  replace  = ~ intercept + (-cost) * 1
+)
+ddcm(..., util_fn = util_fn, theta_init = c(cost = 0.1, intercept = -2.0))
+```
+
+### Single formula
+
+A single formula with interaction terms encoding both action identity and
+state. Each unique term becomes one `theta` parameter.
+
+```r
+util_fn <- ~ miles_bin:maintain + replace
+ddcm(..., util_fn = util_fn, theta_init = c("miles_bin:maintain" = -0.1, replace = -2.0))
+```
+
+All three styles produce numerically identical estimates when the same model
+is specified. `theta_init` is validated against the inferred parameter names
+at construction time.
+
+---
+
 ## Package structure
 
 ```
@@ -307,12 +386,14 @@ src/
 │                   # multigrid, concave-monotone) + prebuilt-transition cache
 ├── loglik.cpp      # C++ vectorised log-likelihood
 ├── emax.cpp        # Standalone Emax functions (EV1 and normal errors)
+├── mpec.cpp        # MPEC C++ hot-path: Bellman residual + analytical V gradient
 └── RcppExports.cpp # Auto-generated Rcpp registration (do not edit)
 R/
 ├── ddcm.R          # Main entry point — ddcm() and formula parser
 ├── dispatch.R      # Algorithm selection and finite/infinite-horizon solvers
 ├── solver_nfxp.R   # NFXP: contraction mapping + MLE
 ├── solver_ccp.R    # CCP/NPL: Hotz-Miller + pseudo-likelihood
+├── solver_mpec.R   # MPEC: Su & Judd (2012) constrained MLE via nloptr SLSQP
 ├── solver_bellman.R# 12 pure-R inner-loop algorithms; bellman_operator() dispatch;
 │                   # engine resolution; bellman_finite(); emax_logsum()
 ├── state_space.R   # build_state_space(), discretize(), impute_panel()
@@ -335,8 +416,8 @@ R/
 
 **Bus engine replacement** — full Rust (1987) replication: data preparation,
 utility specification (all three styles: function, formula list, single formula),
-NFXP, CCP, finite-horizon estimation, computation engine section, and
-post-estimation comparisons.
+NFXP, CCP, **MPEC** (Su & Judd 2012), finite-horizon estimation, computation
+engine section, and post-estimation comparisons.
 
 ```r
 vignette("bus-replacement", package = "ddcm")

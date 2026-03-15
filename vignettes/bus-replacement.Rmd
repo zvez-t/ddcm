@@ -433,19 +433,92 @@ summary(fit_ccp)
 
 ## Comparing Infinite-Horizon Estimates
 
-```{r compare-inf, echo=FALSE}
-tbl <- rbind(
-  NFXP = coef(fit_nfxp),
-  CCP  = coef(fit_ccp)
-)
-tbl <- cbind(tbl, logLik = c(as.numeric(logLik(fit_nfxp)),
-                              as.numeric(logLik(fit_ccp))))
-print(round(tbl, 4))
-```
-
 NFXP maximises the exact likelihood and is the benchmark. CCP is an
 approximation but typically yields estimates in the same ballpark with much
 lower computational cost for large state spaces.
+
+---
+
+## MPEC (Mathematical Programming with Equilibrium Constraints)
+
+MPEC (Su & Judd 2012) reformulates estimation as a **constrained optimisation**
+problem, treating the value function $V$ as a joint decision variable alongside
+the structural parameter vector $\theta$, with the Bellman equation imposed as
+an equality constraint:
+
+$$
+\max_{\theta,\, V}\; \sum_{i,t} \ell_{it}(\theta, V) \qquad
+\text{s.t.}\quad
+V(s) = \log \sum_a \exp\!\bigl[u_a(s;\theta) + \beta \sum_{s'}
+  P_a(s,s')\,V(s')\bigr] + \gamma \quad \forall s
+$$
+
+This means the inner Bellman loop is **never run to convergence** during
+optimisation — convergence responsibility is delegated entirely to the outer
+SLSQP solver (`nloptr`).  The estimator is asymptotically equivalent to NFXP
+but avoids the nested-loop overhead; it is most useful when Bellman iteration
+converges slowly (high $\beta$, large state spaces).
+
+Pass `algorithm = "mpec"` to select MPEC explicitly.  The `nloptr` package must
+be installed (it is listed in `Suggests`).  MPEC is available for infinite-horizon
+problems only and is **never auto-selected** — you must request it explicitly.
+
+```{r mpec-fit, message=TRUE}
+if (requireNamespace("nloptr", quietly = TRUE)) {
+  fit_mpec <- ddcm(
+    formula    = choice ~ miles | t,
+    data       = dt,
+    util_fn    = util_bus,
+    theta_init = theta_start,
+    beta       = 0.9,
+    id_var     = "id",
+    algorithm  = "mpec",
+    breaks     = list(miles = n_bins),
+    lower      = lower_bounds,
+    upper      = upper_bounds,
+    engine     = "auto",
+    mpec_iter  = 2000L,
+    mpec_tol   = 1e-7
+  )
+} else {
+  message("nloptr not installed — skipping MPEC demo.")
+  fit_mpec <- NULL
+}
+```
+
+```{r mpec-summary}
+if (!is.null(fit_mpec)) summary(fit_mpec)
+```
+
+The **Bellman constraint norm** — $\max_s |V(s) - T(V;\hat\theta)(s)|$ at the
+solution — is reported in the summary. Values below $10^{-4}$ confirm that the
+Bellman equation is satisfied to a tight tolerance. Log-likelihoods from NFXP
+and MPEC should agree to several decimal places.
+
+```{r mpec-constraint}
+if (!is.null(fit_mpec)) {
+  cat(sprintf("Bellman constraint norm: %.2e\n",
+              fit_mpec$inner$constraint_norm))
+  cat(sprintf("MPEC log-likelihood    : %.4f\n", as.numeric(logLik(fit_mpec))))
+  cat(sprintf("NFXP log-likelihood    : %.4f\n", as.numeric(logLik(fit_nfxp))))
+}
+```
+
+---
+
+## Comparing NFXP, CCP, and MPEC
+
+```{r compare-inf, echo=FALSE}
+rows <- list(NFXP = coef(fit_nfxp), CCP = coef(fit_ccp))
+lls  <- c(as.numeric(logLik(fit_nfxp)), as.numeric(logLik(fit_ccp)))
+if (!is.null(fit_mpec)) {
+  rows[["MPEC"]] <- coef(fit_mpec)
+  lls            <- c(lls, as.numeric(logLik(fit_mpec)))
+}
+tbl <- do.call(rbind, rows)
+tbl <- cbind(tbl, logLik = lls)
+print(round(tbl, 4))
+```
 
 ---
 
@@ -895,7 +968,7 @@ make_row <- function(label, fit, theta1_name = "cost", theta2_name = "RC") {
   )
 }
 
-tbl_all <- rbindlist(list(
+tbl_rows <- list(
   make_row("NFXP – infinite",          fit_nfxp),
   make_row("CCP  – infinite",          fit_ccp),
   make_row("Auto – infinite",          fit_auto),
@@ -903,7 +976,12 @@ tbl_all <- rbindlist(list(
   make_row("Util spec: function",      fit_style1, "cost",                "RC"),
   make_row("Util spec: list",          fit_style2, "miles_bin",           "intercept"),
   make_row("Util spec: formula",       fit_style3, "miles_bin:maintain",  "replace")
-))
+)
+if (!is.null(fit_mpec)) {
+  tbl_rows <- c(tbl_rows,
+    list(make_row("MPEC – infinite", fit_mpec)))
+}
+tbl_all <- rbindlist(tbl_rows)
 # Rename theta columns for clarity in table
 setnames(tbl_all, c("theta1", "theta2"), c("theta[1]", "theta[2]"))
 print(tbl_all)
@@ -1024,7 +1102,15 @@ cat("Original beta:", fit_nfxp$beta, "  Updated beta:", fit_b95$beta, "\n")
 
 ---
 
+# See also
 
+* `vignette("adding-a-solver", package = "ddcm")` — developer guide:
+  step-by-step instructions for wiring a new solver (pure R and C++ via
+  Rcpp) into the package.
+* `?bellman_operator` — available inner-loop algorithms and tuning
+  parameters.
+
+# References
 
 * Rust, J. (1987). Optimal replacement of GMC bus engines: An empirical model
   of Harold Zurcher. *Econometrica*, 55(5), 999–1033.

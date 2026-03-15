@@ -28,6 +28,11 @@ ddcm/
 │   │                         #   Exports: ddcm_loglik_cpp().
 │   ├── emax.cpp              # Standalone Emax functions for generalised error distributions.
 │   │                         #   Exports: emax_ev1_cpp(), emax_normal_cpp() (placeholder).
+│   ├── mpec.cpp              # MPEC C++ hot-path:
+│   │                         #   mpec_bellman_residual_cpp() — V - T(V;θ) residual (dense mats).
+│   │                         #   mpec_loglik_grad_V_cpp()    — analytical ∂ℓ/∂V.
+│   │                         #   Both accept pre-converted dense matrices (List<arma::mat>)
+│   │                         #   to avoid repeated S4 slot parsing inside the nloptr loop.
 │   └── RcppExports.cpp       # Auto-generated Rcpp symbol registration — do not edit.
 ├── R/
 │   ├── ddcm.R                # Main entry point: ddcm(), new_ddcm(), parse_ddcm_formula().
@@ -40,6 +45,14 @@ ddcm/
 │   │                         #   and ddcm_loglik_cpp() / pure-R loglik depending on engine.
 │   ├── solver_ccp.R          # Conditional Choice Probabilities / NPL: Hotz-Miller inversion,
 │   │                         #   pseudo-likelihood; C++ loglik on cpp path.
+│   ├── solver_mpec.R         # MPEC (Su & Judd 2012): joint optimisation over (θ,V) via
+│   │                         #   nloptr SLSQP; Bellman equation imposed as equality constraint.
+│   │                         #   Analytical V gradient (∂ℓ/∂V = βΣ_a P_aᵀ·score(:,a));
+│   │                         #   Jacobian of constraint = I - β A_π (analytical S×S);
+│   │                         #   FD theta gradients (reuses EV, p calls per step);
+│   │                         #   warm-start V from Bellman at θ_init; C++/R engine switch.
+│   │                         #   S3 class "ddcm_mpec" with print/coef/logLik methods.
+│   │                         #   Requires nloptr (Suggests); checked at runtime.
 │   ├── solver_bellman.R      # Core Bellman utilities:
 │   │                         #
 │   │                         #   .ddcm_rcpp_loaded()           — probes native symbol at runtime.
@@ -110,12 +123,15 @@ ddcm/
 │       ├── test-state-space.R  # Unit tests for build_state_space(), discretize(), impute_panel().
 │       ├── test-transitions.R  # Unit tests for estimate_transitions() and sparse matrix output.
 │       ├── test-solvers.R      # Accuracy tests validating NFXP/CCP against known benchmarks.
+│       ├── test-mpec.R         # MPEC solver tests: theta recovery vs NFXP, Bellman constraint
+│       │                       #   norm < 1e-4, CCP row-stochasticity, C++/R engine equivalence,
+│       │                       #   S3 methods, ddcm() dispatch, finite-horizon guard, V_init.
 │       ├── test-utils.R        # Unit tests for all input validation helpers.
 │       └── test-utility.R      # Unit tests for all three utility specification styles:
 │                               #   check_util_spec() classification, make_util_fn()
 │                               #   numerical equivalence across all three styles,
 │                               #   error cases, gradient correctness, end-to-end ddcm().
-│                               # Total: 703 tests, FAIL 0 | WARN 0 | SKIP 0.
+│                               # Total: 733 tests, FAIL 0 | WARN 0 | SKIP 0.
 ├── vignettes/
 │   ├── bus-replacement.Rmd   # Full Rust (1987) replication: data prep, utility specification
 │   │                         #   (all three styles: function, formula list, single formula),
@@ -127,14 +143,12 @@ ddcm/
 │                             #   (decision tree + summary table), and parameter reference.
 ├── dev/
 │   ├── arcitecture.md          # This file — package layout and layer descriptions.
-│   ├── extensions.md           # Extension roadmap (Extension 1 ✅ done; inner-loop
-│   │                           #   accelerators ✅ done as part of Ext 1;
-│   │                           #   Extension 2 ✅ done).
+│   ├── extensions.md           # Extension roadmap
 │   ├── benchmark.R             # Comprehensive benchmark: 24 algorithm configurations
-│   │                           #   (12 inner_algo × 2 engines), 9 sections including
+│   │                           #   (12 inner_algo × 2 engines), 10 sections including
 │   │                           #   equivalence guard, inner-loop timing, NFXP MLE,
 │   │                           #   CCP, finite-horizon, scaling, convergence quality,
-│   │                           #   leaderboard, and C++ speedup matrix.
+│   │                           #   leaderboard, C++ speedup matrix, and MPEC vs NFXP.
 │   ├── check_algos.R           # Lightweight equivalence-only check: tests 10 specific
 │   │                           #   configs against VFI-R reference (69 lines).
 │   ├── ddc_domains_datasets.csv# Reference dataset index.
@@ -143,63 +157,3 @@ ddcm/
 │   └── cicd-and-release.html   # Rendered version of the above.
 └── data/
     └── bus_raw.rda           # Harold Zurcher bus engine replacement dataset (Rust, 1987).
-
----
-
-## Layer Overview
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│  User API                                                              │
-│  ddcm()  ·  nfxp_solve()  ·  ccp_solve()  ·  ddcm_solve_{in,fi}nite() │
-└───────────────────────────────┬────────────────────────────────────────┘
-                                │ inner_algo, engine
-┌───────────────────────────────▼────────────────────────────────────────┐
-│  bellman_operator()  — dispatch hub                                    │
-│  "auto" heuristic: S≤50→howard · 50<S≤500→squarem · S>500→anderson    │
-└──────┬─────────────────────────────────────────────────────────────────┘
-       │
-       ├─── engine = "cpp" ──►  *_iterate_cpp()  (src/bellman.cpp)
-       │                        Armadillo sparse mat-vec · tight inner loop
-       │
-       └─── engine = "r"   ──►  bellman_*_r()  (R/solver_bellman.R)
-                                Reference implementations · testing · fallback
-```
-
-### Inner-loop algorithm registry
-
-| `inner_algo`        | C++ export                       | R function                   | Algo-specific params        |
-|---------------------|----------------------------------|------------------------------|-----------------------------|
-| `"vfi"`             | `vfi_iterate_cpp`                | `bellman_iterate_r_ref`      | —                           |
-| `"howard"`          | `howard_iterate_cpp`             | `.bellman_howard_r`          | `k_eval`                    |
-| `"aitken"`          | `aitken_iterate_cpp`             | `bellman_aitken_r`           | —                           |
-| `"steffensen"`      | `steffensen_iterate_cpp`         | `bellman_steffensen_r`       | —                           |
-| `"squarem"`         | `squarem_iterate_cpp`            | `bellman_squarem_r`          | —                           |
-| `"anderson"`        | `anderson_iterate_cpp`           | `bellman_anderson_r`         | `m`                         |
-| `"epsilon"`         | `epsilon_iterate_cpp`            | `bellman_epsilon_r`          | —                           |
-| `"newton_mpi"`      | `newton_mpi_iterate_cpp`         | `bellman_newton_mpi_r`       | `k_eval`                    |
-| `"sor"`             | `sor_iterate_cpp`                | `bellman_sor_r`              | `omega`                     |
-| `"randomized"`      | `randomized_iterate_cpp`         | `bellman_randomized_r`       | `frac`, `seed`              |
-| `"multigrid"`       | `multigrid_iterate_cpp`          | `bellman_multigrid_r`        | `n_coarse`, `coarse_tol`    |
-| `"concave_monotone"`| `concave_monotone_iterate_cpp`   | `bellman_concave_monotone_r` | —                           |
-
-### Key design invariants
-
-1. **API parity.** Every `inner_algo` works identically with `engine = "cpp"`
-   and `engine = "r"`.  The C++ and R paths must produce the same fixed point
-   to within sup-norm `1e-8` (enforced by `test-rcpp-accel.R`).
-
-2. **No partial-matching.** `bellman_operator()` uses explicit formals for all
-   7 algo-specific params (`m`, `k_eval`, `omega`, `frac`, `seed`,
-   `n_coarse`, `coarse_tol`) and passes them via `do.call()` to avoid R's
-   partial-argument-matching silently routing `m` to `max_iter`.
-
-3. **Monotone safeguards.** Aitken, Steffensen, SQUAREM, and epsilon all
-   include a SQUAREM-style test-step guard: the extrapolated iterate is
-   accepted only if `‖T(V̂) − V̂‖ ≤ ‖V² − V¹‖`; otherwise the plain
-   second iterate `V²` is used.  This prevents divergence during NFXP
-   outer-loop calls at off-optimum parameter values.
-
-4. **`check_algorithm()` validation.** All entry points call
-   `check_algorithm(inner_algo)` which accepts exactly these 12 strings
-   (including `"auto"`) and throws a descriptive error otherwise.

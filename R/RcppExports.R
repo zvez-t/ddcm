@@ -269,3 +269,59 @@ ddcm_loglik_cpp <- function(v, state_idx, action_idx) {
     .Call(`_ddcm_ddcm_loglik_cpp`, v, state_idx, action_idx)
 }
 
+#' Bellman residual for MPEC (C++/Armadillo, dense transitions)
+#'
+#' Computes the Bellman operator residual \eqn{r(V,\theta) = V - \mathcal{T}(V;\theta)},
+#' where
+#' \deqn{\mathcal{T}(V;\theta)(s) =
+#'   \log \sum_a \exp\!\bigl[u_a(s;\theta) + \beta \sum_{s'} P_a(s,s')\,V(s')\bigr]
+#'   + \gamma}
+#'
+#' The function accepts **dense** transition matrices (as an R `list` of
+#' `matrix` objects) because the MPEC solver pre-converts the sparse
+#' `dgCMatrix` objects once before the optimisation loop.
+#'
+#' @param V_r    Numeric vector of length S.  Current value function.
+#' @param util_r Numeric matrix, S × K.  Per-period utilities at the current
+#'   parameter vector.
+#' @param P_list R `list` of K dense numeric matrices, each S × S.  Transition
+#'   probability matrices (pre-converted from \code{dgCMatrix}).
+#' @param beta   Numeric scalar.  Discount factor in \eqn{[0, 1)}.
+#'
+#' @return Numeric vector of length S — the Bellman residual
+#'   \eqn{V - \mathcal{T}(V;\theta)}.
+#' @keywords internal
+mpec_bellman_residual_cpp <- function(V_r, util_r, P_list, beta) {
+    .Call(`_ddcm_mpec_bellman_residual_cpp`, V_r, util_r, P_list, beta)
+}
+
+#' Analytical gradient of the log-likelihood with respect to V (MPEC)
+#'
+#' Computes
+#' \deqn{\frac{\partial \ell}{\partial V(s')} =
+#'   \beta \sum_a P_a(\cdot, s')^\top \cdot \text{score}(\cdot, a)}
+#' where
+#' \deqn{\text{score}(s, a) = C(s, a) - N(s)\,\hat P(a \mid s)}
+#' and \eqn{C(s,a)} is the count of observations with state \eqn{s} and action
+#' \eqn{a}, \eqn{N(s)} is the total count in state \eqn{s}, and
+#' \eqn{\hat P(a \mid s)} is the logit CCP implied by the current choice-specific
+#' value matrix \code{v}.
+#'
+#' This analytical gradient is used in the MPEC objective (as the V-component
+#' of the gradient of \eqn{-\ell}) to avoid one extra round of finite-difference
+#' evaluations for the V block.
+#'
+#' @param v_r        Numeric matrix, S × K.  Choice-specific values
+#'   \eqn{v(s, a) = u(s, a) + \beta E[V(s') \mid s, a]}.
+#' @param P_list     R `list` of K dense numeric matrices (S × S each).
+#' @param obs_state  Integer vector (1-based), length N.  Observed state indices.
+#' @param obs_action Integer vector (1-based), length N.  Observed action indices.
+#' @param beta       Numeric scalar.  Discount factor.
+#'
+#' @return Numeric vector of length S — the analytical gradient
+#'   \eqn{\partial \ell / \partial V}.
+#' @keywords internal
+mpec_loglik_grad_V_cpp <- function(v_r, P_list, obs_state, obs_action, beta) {
+    .Call(`_ddcm_mpec_loglik_grad_V_cpp`, v_r, P_list, obs_state, obs_action, beta)
+}
+
