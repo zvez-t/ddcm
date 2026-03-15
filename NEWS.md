@@ -1,3 +1,40 @@
+# ddcm 0.5.0
+
+### New feature — flexible utility specification
+
+`ddcm()` now accepts three interchangeable forms for the `util_fn` argument,
+all normalised internally by the new `make_util_fn()` function.
+
+* **Function closure** (existing style) — `function(theta, S, K)` returning an
+  `S × K` matrix; passed through unchanged.
+* **Per-action formula list** — `list(keep = ~ mileage_bin, replace = ~ 1)`;
+  each formula is evaluated on the state-feature table for the corresponding
+  action column.
+* **Single design-matrix formula** — `~ mileage_bin + replace`; applied to the
+  full `S × K` expanded state-action table with binary action-indicator columns
+  appended automatically.
+
+All three styles produce numerically identical log-likelihoods and CCPs at
+their respective optima (different parameterisations of the same structural
+model).
+
+### New exports
+
+* `make_util_fn(spec, ss, theta_names, action_levels)` — converts any
+  supported utility specification into a standard `function(theta, S, K)`
+  closure; the returned function carries a `"util_spec_type"` attribute.
+
+### Tests and documentation
+
+* 43 new tests in `test-utility.R` covering classification, numerical
+  equivalence across all three styles, error cases, gradient correctness, and
+  end-to-end `ddcm()` integration.
+* New section *Utility Specification Styles* added to the bus-replacement
+  vignette, showing all three styles and verifying they produce the same
+  estimates.
+
+---
+
 # ddcm 0.4.1
 
 ### Bug fixes

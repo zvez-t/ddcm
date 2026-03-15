@@ -1,7 +1,7 @@
 Package: ddcm
 Type: Package
 Title: Solvers for Dynamic Discrete Choice Models
-Version: 0.4.1
+Version: 0.5.0
 Author: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Maintainer: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Description: Solves and simulates single-agent dynamic discrete choice models 
@@ -9,8 +9,10 @@ Description: Solves and simulates single-agent dynamic discrete choice models
     between exact algorithms like Nested Fixed Point (NFXP) and approximate 
     methods like Conditional Choice Probabilities (CCP) based on state space 
     dimensionality. Features include finite and infinite horizon support, 
-    'data.table' integration for high-performance state space generation, and 
-    'Rcpp' acceleration for core Bellman iterations.
+    flexible utility specification via function closures, per-action formula 
+    lists, or a single design-matrix formula, 'data.table' integration for 
+    high-performance state space generation, and 'Rcpp' acceleration for core 
+    Bellman iterations.
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
