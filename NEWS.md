@@ -51,6 +51,8 @@ frequencies). The objective is the weighted quadratic distance
   estimators"* section with `compute_moments()`, one-step SMM, two-step
   efficient SMM, GMM, `ddcm()` integration, and `vcov()` usage examples.
 * `README.md` — new `### SMM` and `### GMM` sections; updated features table.
+* `DESCRIPTION`, `dev/arcitecture.md`, and CI / roadmap notes refreshed to
+  reflect the shipped `0.7.0` package surface and current repository layout.
 * `dev/extensions.md` — Extension 3b marked ✅ DONE (v0.7.0).
 * `dev/benchmark.R` — `SMM-R` and `GMM-R` entries in `ALL_ALGOS`;
   `smm_algos`/`gmm_algos` partition variables; Section 10 benchmark.

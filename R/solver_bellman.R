@@ -1,8 +1,8 @@
 # Core Bellman operators — pure R, type I extreme-value (logit) errors.
 #
 # These functions are the mathematical heart of the package.  Both the NFXP
-# and CCP solvers call them; the C++ acceleration layer (Phase 3) will drop in
-# as a faster replacement with the same API.
+# and CCP solvers call them; the compiled C++ acceleration layer uses the same
+# API when available.
 #
 # Notation (follows Rust 1987 / Aguirregabiria & Mira 2010):
 #   S          — number of discrete states

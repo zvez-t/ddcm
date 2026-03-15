@@ -5,17 +5,20 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
-As of `ddcm` 0.6.0, the first three roadmap items are already implemented:
+As of `ddcm` 0.7.0, the first four roadmap items are already implemented
+when Extension `3b` is counted explicitly:
 
 - **Extension 1** — Rcpp acceleration, pure-R fallback, and the full 12-method
   Bellman inner-loop registry are shipped.
 - **Extension 2** — flexible utility specification via function closures,
   single formulas, and named per-action formula lists is shipped.
 - **Extension 3** — the MPEC estimator (`algorithm = "mpec"` / `mpec_solve()`) is shipped.
+- **Extension 3b** — SMM/GMM likelihood-free estimation (`algorithm = "smm"` /
+  `"gmm"`, `smm_solve()`, `gmm_solve()`, and weight-matrix helpers) is shipped.
 
 The roadmap below is therefore best read in two parts:
 
-- **Extensions 1–3** are retained as historical design notes documenting the
+- **Extensions 1–3b** are retained as historical design notes documenting the
   implementation intent and dependencies of features that now exist.
 - **Extension 3b onward** is the active forward-looking roadmap.
 
@@ -375,6 +378,12 @@ Extension 1 (Rcpp) for fast Bellman residual evaluation inside `nloptr` callback
 
 ## Extension 3b — GMM / Simulated Method of Moments ✅ DONE (v0.7.0)
 
+> Historical design note: the shipped implementation consolidates the moment
+> helpers and both estimators in `R/solver_smm.R`; there is no separate
+> `R/weight_matrix.R`.  The user-facing API is `algorithm = "smm"` / `"gmm"`
+> in `ddcm()`, plus exported helpers `compute_moments()`, `hac_weight()`, and
+> `optimal_weight()`.
+
 ### Motivation
 
 NFXP, CCP, and MPEC all require a parametric likelihood.  A moments-based outer
@@ -405,12 +414,9 @@ restrictions.
 ### New files
 
 ```
-R/solver_smm.R       # smm_solve(): simulation loop, moment matching, nlminb outer loop
-                     # gmm_solve(): analytic-moment version
-                     # compute_moments(): action frequencies, transition moments,
-                     #   auto-covariances — default moment vector
-R/weight_matrix.R    # hac_weight(): Newey-West HAC estimator for W
-                     # optimal_weight(): two-step efficient W update
+R/solver_smm.R       # smm_solve(): simulation loop, moment matching, L-BFGS-B outer loop
+                     # gmm_solve(): analytic ergodic-moment version
+                     # compute_moments(), hac_weight(), optimal_weight()
 ```
 
 ### Modified files
@@ -418,8 +424,8 @@ R/weight_matrix.R    # hac_weight(): Newey-West HAC estimator for W
 | File | Change |
 |---|---|
 | `R/dispatch.R` | `ddcm_dispatch()` recognises `algorithm = "smm"` and `"gmm"` |
-| `R/ddcm.R` | New arguments: `moments_fn`, `n_sim_smm`, `weight_matrix` |
-| `R/methods.R` | `vcov.ddcm()` for SMM uses delta-method via `sandwich` variance |
+| `R/ddcm.R` | New arguments: `moments_fn`, `n_sim_smm`, `weight_matrix`, `smm_seed` |
+| `R/methods.R` | `vcov.ddcm()` for SMM/GMM uses an internal delta-method sandwich variance |
 
 ### Unit tests — `tests/testthat/test-smm.R`
 

@@ -1,7 +1,7 @@
 # CI/CD, Release, and Go-to-Market Playbook
 
 This document is the single source of truth for how `ddcm` is built,
-tested, published, and grown.  It covers four areas:
+tested, published, and grown.  It covers five areas:
 
 1. [GitHub Actions CI/CD pipelines](#1-github-actions-cicd-pipelines)
 2. [Branch protection — only you merge to `main`](#2-branch-protection)
@@ -9,7 +9,7 @@ tested, published, and grown.  It covers four areas:
 4. [Contributing infrastructure](#4-contributing-infrastructure)
 5. [Go-to-market strategy](#5-go-to-market-strategy)
 
-> **Current repo status (v0.6.0):** this file is a setup playbook, not a mirror
+> **Current repo status (v0.7.0):** this file is a setup playbook, not a mirror
 > of files currently checked into the repository.  In particular, the repo does
 > not currently include `.github/workflows/` definitions, so README badges and
 > deployment references should only be enabled after those workflows exist.

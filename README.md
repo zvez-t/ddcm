@@ -215,6 +215,11 @@ fit_smm2 <- smm_solve(..., weight_matrix = W, theta_init = coef(fit_smm))
 SMM is available for **infinite-horizon** problems only; `logLik()` signals
 an informative error (there is no likelihood).
 
+The solver **automatically scales** `n_sim_smm` to ensure ≥ 200 expected
+draws per (state, action) cell and sets `ndeps = 0.01` for L-BFGS-B finite
+differences, since the SMM objective is piecewise-constant in θ (fixed seed)
+and requires a sufficiently large step to resolve the gradient direction.
+
 ---
 
 ### GMM — Generalised Method of Moments
@@ -456,6 +461,12 @@ P <- estimate_transitions(ss$data, action_var = "choice", id_var = "id", time_va
 fit_nfxp <- nfxp_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
 fit_ccp  <- ccp_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
 fit_mpec <- mpec_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
+fit_smm  <- smm_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
+fit_gmm  <- gmm_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
+
+# SMM helpers
+m_hat <- compute_moments(ss$data, P, state_var = "state_id", action_var = "choice")
+W_opt <- optimal_weight(ss$data, P, state_var = "state_id", action_var = "choice")
 ```
 
 ---
@@ -477,6 +488,11 @@ R/
 ├── solver_nfxp.R   # NFXP: contraction mapping + MLE
 ├── solver_ccp.R    # CCP/NPL: Hotz-Miller + pseudo-likelihood
 ├── solver_mpec.R   # MPEC: Su & Judd (2012) constrained MLE via nloptr SLSQP
+├── solver_smm.R    # SMM/GMM: likelihood-free estimators;
+│                   #   smm_solve() — forward simulation + L-BFGS-B (auto-scales n_sim,
+│                   #     ndeps=0.01 for piecewise-constant objective);
+│                   #   gmm_solve() — analytic ergodic moments, support-restricted W;
+│                   #   compute_moments(), hac_weight(), optimal_weight()
 ├── solver_bellman.R# 12 pure-R inner-loop algorithms; bellman_operator() dispatch;
 │                   # engine resolution; bellman_finite(); emax_logsum()
 ├── state_space.R   # build_state_space(), discretize(), impute_panel()
@@ -500,7 +516,9 @@ R/
 **Bus engine replacement** — full Rust (1987) replication: data preparation,
 utility specification (all three styles: function, formula list, single formula),
 NFXP, CCP, **MPEC** (Su & Judd 2012), finite-horizon estimation, computation
-engine section, and post-estimation comparisons.
+engine section, post-estimation comparisons, and **SMM/GMM** likelihood-free
+estimators (`compute_moments`, one-step SMM, two-step efficient SMM, GMM,
+`ddcm()` integration, delta-method `vcov()`).
 
 ```r
 vignette("bus-replacement", package = "ddcm")

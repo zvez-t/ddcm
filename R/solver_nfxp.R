@@ -23,8 +23,8 @@
 #' where \eqn{P(a \mid s;\,\theta)} is the logit CCP implied by solving the
 #' Bellman fixed point at parameter \eqn{\theta}.
 #'
-#' The inner Bellman loop is solved with [bellman_operator()] (pure R; will be
-#' replaced by a C++ kernel in Phase 3).
+#' The inner Bellman loop is solved with [bellman_operator()], which supports
+#' both the pure-R reference implementation and the compiled C++ engine.
 #'
 #' @section Utility function convention:
 #' `util_fn` must accept `(theta, S, K)` and return an **S × K** numeric

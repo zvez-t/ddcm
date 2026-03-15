@@ -53,6 +53,30 @@ ddcm/
 │   │                         #   warm-start V from Bellman at θ_init; C++/R engine switch.
 │   │                         #   S3 class "ddcm_mpec" with print/coef/logLik methods.
 │   │                         #   Requires nloptr (Suggests); checked at runtime.
+│   ├── solver_smm.R          # SMM (McFadden 1989) and GMM estimators:
+│   │                         #
+│   │                         #   .smm_draw_from_rows()        — vectorised inverse-CDF sampler.
+│   │                         #   .smm_forward_moments()       — ergodic forward simulation;
+│   │                         #                                  n_agents × n_periods draws;
+│   │                         #                                  burn-in; fixed seed.
+│   │                         #   .gmm_ergodic_moments()       — analytic stationary distribution
+│   │                         #                                  via linear solve (I-Q')π=0;
+│   │                         #                                  deterministic, no simulation.
+│   │                         #   .smm_objective()             — weighted quadratic distance.
+│   │                         #   compute_moments()            — empirical S×K joint frequencies.
+│   │                         #   hac_weight()                 — Newey-West HAC pseudoinverse W.
+│   │                         #   optimal_weight()             — alias for hac_weight().
+│   │                         #   smm_solve()                  — SMM outer optimiser (L-BFGS-B);
+│   │                         #                                  auto-scales n_sim to ≥200
+│   │                         #                                  draws/cell; sets ndeps=0.01
+│   │                         #                                  to cross simulation step-function
+│   │                         #                                  discontinuities.
+│   │                         #   gmm_solve()                  — GMM outer optimiser (L-BFGS-B);
+│   │                         #                                  support-restricted default W
+│   │                         #                                  (zero weight for unvisited cells).
+│   │                         #   S3 classes "ddcm_smm" and "ddcm_gmm" with
+│   │                         #   print/coef/logLik (informative error) methods.
+│   │                         #   vcov() via delta-method sandwich in methods.R.
 │   ├── solver_bellman.R      # Core Bellman utilities:
 │   │                         #
 │   │                         #   .ddcm_rcpp_loaded()           — probes native symbol at runtime.
@@ -90,7 +114,8 @@ ddcm/
 │   ├── domain.R              # Domain generics: value_function(), policy_function(), update().
 │   ├── utils.R               # Input validation: stop_ddcm(), check_formula(), check_data(),
 │   │                         #   check_discount(), check_horizon(), check_positive_integer(),
-│   │                         #   check_algorithm(), check_util_fn().
+│   │                         #   check_algorithm() — valid set: "auto","nfxp","ccp","mpec",
+│   │                         #     "smm","gmm"; check_util_fn().
 │   ├── utility.R             # Utility specification module:
 │   │                         #   check_util_spec()       — classifies spec as "function",
 │   │                         #                             "formula", or "list".
@@ -126,17 +151,25 @@ ddcm/
 │       ├── test-mpec.R         # MPEC solver tests: theta recovery vs NFXP, Bellman constraint
 │       │                       #   norm < 1e-4, CCP row-stochasticity, C++/R engine equivalence,
 │       │                       #   S3 methods, ddcm() dispatch, finite-horizon guard, V_init.
+│       ├── test-smm.R          # SMM/GMM tests (93 tests):
+│       │                       #   compute_moments(), hac_weight(), .smm_forward_moments(),
+│       │                       #   .gmm_ergodic_moments(), smm_solve() API + S3 methods,
+│       │                       #   gmm_solve() API + S3 methods, ddcm() integration,
+│       │                       #   vcov() delta-method, optimal_weight(), input-validation
+│       │                       #   error paths, check_algorithm() acceptance.
 │       ├── test-utils.R        # Unit tests for all input validation helpers.
 │       └── test-utility.R      # Unit tests for all three utility specification styles:
 │                               #   check_util_spec() classification, make_util_fn()
 │                               #   numerical equivalence across all three styles,
 │                               #   error cases, gradient correctness, end-to-end ddcm().
-│                               # Test suite spans 12 testthat files across all layers.
+│                               # Test suite spans 13 testthat files across all layers.
 ├── vignettes/
 │   ├── bus-replacement.Rmd   # Full Rust (1987) replication: data prep, utility specification
 │   │                         #   (all three styles: function, formula list, single formula),
 │   │                         #   NFXP, CCP, finite-horizon, computation engine section,
-│   │                         #   and post-estimation analysis.
+│   │                         #   post-estimation analysis, and SMM/GMM likelihood-free
+│   │                         #   estimators (compute_moments, one-step SMM, two-step
+│   │                         #   efficient SMM, GMM, ddcm() integration, vcov()).
 │   ├── bellman-solvers.Rmd   # Mathematical reference for all 12 inner-loop solvers:
 │   │                         #   Bellman fixed-point theory, per-algorithm derivations,
 │   │                         #   convergence proofs, paper citations, selection guide
@@ -148,10 +181,12 @@ ddcm/
 │   ├── arcitecture.md          # This file — package layout and layer descriptions.
 │   ├── extensions.md           # Extension roadmap
 │   ├── benchmark.R             # Comprehensive benchmark: 24 Bellman configurations
-│   │                           #   (12 inner_algo × 2 engines) plus 2 MPEC engine runs;
-│   │                           #   10 sections including equivalence guard, inner-loop timing,
-│   │                           #   NFXP MLE, CCP, finite-horizon, scaling, convergence quality,
-│   │                           #   leaderboard, C++ speedup matrix, and MPEC vs NFXP.
+│   │                           #   (12 inner_algo × 2 engines) plus 2 MPEC engine runs
+│   │                           #   and 2 SMM/GMM runs;
+│   │                           #   10 sections: equivalence guard, inner-loop timing,
+│   │                           #   NFXP MLE, CCP, finite-horizon, scaling, convergence
+│   │                           #   quality, leaderboard, C++ speedup matrix, MPEC vs NFXP,
+│   │                           #   and SMM/GMM theta recovery across S=10/50/100/200.
 │   ├── check_algos.R           # Lightweight equivalence-only check: tests 10 specific
 │   │                           #   configs against VFI-R reference (69 lines).
 │   ├── ddc_domains_datasets.csv# Reference dataset index.
@@ -159,7 +194,5 @@ ddcm/
 │   ├── cicd-and-release.md     # CI/CD and release process documentation.
 │   └── cicd-and-release.html   # Rendered version of the above.
 ├── man/                        # Auto-generated Rd reference pages for exported functions.
-├── doc/                        # Built vignette outputs shipped with the package tarball.
-├── Meta/                       # Package metadata generated during builds and installs.
 └── data/
     └── bus_raw.rda           # Harold Zurcher bus engine replacement dataset (Rust, 1987).
