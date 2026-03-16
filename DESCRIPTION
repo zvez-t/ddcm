@@ -1,7 +1,7 @@
 Package: ddcm
 Type: Package
 Title: Solvers for Dynamic Discrete Choice Models
-Version: 0.8.0
+Version: 0.9.0
 Author: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Maintainer: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Description: Solves, simulates, and estimates single-agent dynamic discrete 
@@ -14,7 +14,10 @@ Description: Solves, simulates, and estimates single-agent dynamic discrete
     closures, per-action formula lists, or a single design-matrix formula, 
     'data.table' state-space construction, sparse transition matrices via 
     'Matrix', and optional 'Rcpp' / 'RcppArmadillo' acceleration with 
-    automatic pure-R fallback.
+    automatic pure-R fallback. Includes a structural synthetic-data laboratory
+    for Monte Carlo estimator comparisons, power studies, and assumption
+    stress-tests via new_dgp(), solve_dgp(), simulate_dgp(), perturb_dgp(),
+    and monte_carlo_study().
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
@@ -23,6 +26,7 @@ Depends:
 Imports:
     data.table,
     Matrix,
+    methods,
     Rcpp (>= 1.0.0),
     stats
 LinkingTo:

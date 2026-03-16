@@ -1,3 +1,47 @@
+# ddcm 0.9.0
+
+### New feature — Structural Synthetic-Data Laboratory (Extension 4b)
+
+A first-class DGP (Data-Generating Process) layer for Monte Carlo estimator
+comparisons, power studies, and assumption stress-tests.
+
+#### New exported functions
+
+* `new_dgp()` — declares a structural DGP from utility function, transition
+  matrices, true parameters, discount factor, and error distribution.
+  Supports all three `util_fn` specification styles accepted by `ddcm()`.
+* `solve_dgp()` — runs the Bellman contraction and computes the optimal
+  policy (CCPs) and the ergodic stationary distribution of the CCP-induced
+  Markov chain.
+* `simulate_dgp()` — forward-simulates `n_agents` × `n_periods` agent paths.
+  Returns a `"ddcm_dgp_sim"` `data.table` directly readable by `ddcm()`.
+  Supports a burn-in period and an `obs_design` observation layer.
+* `perturb_dgp()` — creates a new DGP with controlled assumption violations
+  baked into `obs_design`: state measurement error, action misclassification,
+  missing-at-random dropout, and unmodelled agent heterogeneity.
+* `monte_carlo_study()` — repeated generate-and-estimate loop.  Accepts a
+  named `estimators` list of `ddcm()` argument overrides (one per estimator),
+  runs every estimator on each replication's synthetic dataset, and returns a
+  `"ddcm_mc_study"` object with bias / RMSE / MAD summary tables.
+* `as_dgp()` — generic with `as_dgp.ddcm()` that converts a fitted `ddcm`
+  model into a solved `"ddcm_dgp"` object, seeding Monte Carlo studies from
+  empirically estimated parameters.
+
+#### New S3 methods
+
+* `print.ddcm_dgp()`, `summary.ddcm_dgp()`
+* `print.ddcm_dgp_sim()`
+* `print.ddcm_mc_study()`, `summary.ddcm_mc_study()`, `plot.ddcm_mc_study()`
+
+#### New vignette
+
+`vignettes/synthetic-data-lab.Rmd` — *"Generating structural DGPs for Monte
+Carlo evaluation"* — demonstrates declaring a bus-replacement DGP, solving it,
+generating synthetic panels, estimating NFXP and CCP, and running assumption
+stress-tests comparing clean vs. state-measurement-error data.
+
+---
+
 # ddcm 0.8.0
 
 ### New feature — Generalised error distributions (`error_dist`)
