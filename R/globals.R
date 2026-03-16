@@ -47,5 +47,17 @@ utils::globalVariables(c(
   "predict",         # Predict choice probabilities or state values from a fitted DDC model
   "period",          # simulation period column in ddcm_sim tables
   "prop",            # proportion column computed in summary.ddcm_sim
-  "mean_state"       # mean state column computed in plot.ddcm_sim / summary.ddcm_sim
+  "mean_state",      # mean state column computed in plot.ddcm_sim / summary.ddcm_sim
+
+  # ── dgp.R / monte_carlo_study columns ────────────────────────────────────────
+  "agent_id",        # agent identifier in simulate_dgp() output
+  "obs_state_id",    # observed (possibly perturbed) state in simulate_dgp()
+  "obs_action",      # observed (possibly perturbed) action in simulate_dgp()
+  "estimator",       # estimator name column in mc study results
+  "param",           # parameter name column in mc study results
+  "true_value",      # true parameter value column in mc study results
+  "estimate",        # point estimate column in mc study results
+  "bias",            # bias column in mc study results
+  "loglik",          # log-likelihood column in mc study results
+  "converged"        # convergence flag column in mc study results
 ))

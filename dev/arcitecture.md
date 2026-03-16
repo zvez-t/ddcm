@@ -139,6 +139,13 @@ ddcm/
 │   │                         #   .ccp_gev()          — analytic GEV CCPs.
 │   │                         #   .error_dist_type()  — extract type string from arg.
 │   │                         #   print.ddcm_error_dist().
+│   ├── dgp.R                 # Extension 4b — Structural synthetic-data laboratory (v0.9.0):
+│   │                         #   new_dgp()           — declare structural DGP primitives.
+│   │                         #   solve_dgp()         — Bellman solve + policy + stationary dist.
+│   │                         #   simulate_dgp()      — generate synthetic agent-period panels.
+│   │                         #   perturb_dgp()       — inject observation-layer violations.
+│   │                         #   monte_carlo_study() — repeated generate-and-estimate loop.
+│   │                         #   as_dgp()            — convert fitted ddcm objects to DGPs.
 │   ├── globals.R             # utils::globalVariables() to silence data.table CMD check warnings.
 │   ├── RcppExports.R         # Auto-generated R wrappers for all C++ functions — do not edit.
 │   └── zzz.R                 # @useDynLib / @importFrom Rcpp tags (survive devtools::document()).
@@ -177,11 +184,16 @@ ddcm/
 │       │                       #   constructor, emax_fn/ccp_fn per-distribution, bellman_operator
 │       │                       #   non-EV1, nfxp_solve probit smoke test, ccp_solve EV1 guard,
 │       │                       #   ddcm() error_dist stored + print/summary display.
+│       ├── test-dgp.R          # Extension 4b tests:
+│       │                       #   new_dgp()/solve_dgp()/simulate_dgp() workflow,
+│       │                       #   perturb_dgp() observation-layer effects,
+│       │                       #   monte_carlo_study() summaries/plots,
+│       │                       #   as_dgp() conversion from fitted objects.
 │       └── test-utility.R      # Unit tests for all three utility specification styles:
 │                               #   check_util_spec() classification, make_util_fn()
 │                               #   numerical equivalence across all three styles,
 │                               #   error cases, gradient correctness, end-to-end ddcm().
-│                               # Test suite spans 13 testthat files across all layers.
+│                               # Test suite spans 15 testthat files across all layers.
 ├── vignettes/
 │   ├── bus-replacement.Rmd   # Full Rust (1987) replication: data prep, utility specification
 │   │                         #   (all three styles: function, formula list, single formula),
@@ -193,6 +205,9 @@ ddcm/
 │   │                           #   EV1, Normal (probit), GEV (nested logit), and custom
 │   │                           #   error distributions; make_error_dist(); comparison table;
 │   │                           #   CCP-estimator EV1-only guard demonstration.
+│   ├── synthetic-data-lab.Rmd  # Extension 4b vignette — structural DGP declaration,
+│   │                           #   Bellman solution, synthetic panel generation,
+│   │                           #   perturbation design, and Monte Carlo studies.
 │   ├── bellman-solvers.Rmd   # Mathematical reference for all 12 inner-loop solvers:
 │   │                         #   Bellman fixed-point theory, per-algorithm derivations,
 │   │                         #   convergence proofs, paper citations, selection guide

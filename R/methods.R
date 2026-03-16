@@ -1,9 +1,11 @@
-# S3 methods for the "ddcm" class.
+# S3 methods for the "ddcm" class and DGP-related classes.
 # Provides print, summary, predict, simulate, coef, and logLik methods so
 # that fitted models integrate naturally with R's generic function system.
+# Also includes print/summary/plot for "ddcm_dgp", "ddcm_dgp_sim", and
+# "ddcm_mc_study" objects introduced in Extension 4b.
 
 
-# ── print ──────────────────────────────────────────────────────────────────────
+# -- print ----------------------------------------------------------------------
 
 #' Print a fitted DDC model
 #'
@@ -40,7 +42,7 @@ print.ddcm <- function(x, ...) {
 }
 
 
-# ── summary ────────────────────────────────────────────────────────────────────
+# -- summary --------------------------------------------------------------------
 
 #' Summarise a fitted DDC model
 #'
@@ -156,7 +158,7 @@ print.summary.ddcm <- function(x, ...) {
 }
 
 
-# ── coef / logLik ──────────────────────────────────────────────────────────────
+# -- coef / logLik --------------------------------------------------------------
 
 #' Extract coefficients from a fitted DDC model
 #'
@@ -184,7 +186,7 @@ logLik.ddcm <- function(object, ...) {
 }
 
 
-# ── predict ────────────────────────────────────────────────────────────────────
+# -- predict --------------------------------------------------------------------
 
 #' Predict choice probabilities or state values from a fitted DDC model
 #'
@@ -221,7 +223,7 @@ predict.ddcm <- function(object, newdata = NULL, type = c("prob", "value"), ...)
   state_vars  <- object$formula_parsed$state_vars
   time_origin <- object$time_origin
 
-  # ── Resolve state_ids and (for finite horizon) time indices ─────────────────
+  # -- Resolve state_ids and (for finite horizon) time indices -----------------
   if (is.null(newdata)) {
     sids <- object$state_ids
     tids <- NULL
@@ -231,7 +233,7 @@ predict.ddcm <- function(object, newdata = NULL, type = c("prob", "value"), ...)
     # Re-apply the same discretisation used during fitting.
     # object$breaks stores resolved numeric cut-points (not the original
     # integer bin count), so bins are identical to those used in training.
-    # Only discretize columns that are present in newdata — if the caller
+    # Only discretize columns that are present in newdata -- if the caller
     # already provides the pre-discretised _bin column it is used as-is.
     if (!is.null(object$breaks)) {
       disc_vars    <- names(object$breaks)
@@ -263,7 +265,7 @@ predict.ddcm <- function(object, newdata = NULL, type = c("prob", "value"), ...)
     }
   }
 
-  # ── Return predictions ───────────────────────────────────────────────────────
+  # -- Return predictions -------------------------------------------------------
   if (type == "prob") {
     action_labels <- as.character(attr(object$P, "action_levels"))
 
@@ -320,7 +322,7 @@ predict.ddcm <- function(object, newdata = NULL, type = c("prob", "value"), ...)
 }
 
 
-# ── simulate ───────────────────────────────────────────────────────────────────
+# -- simulate -------------------------------------------------------------------
 
 #' Forward-simulate agent trajectories from a fitted DDC model
 #'
@@ -372,7 +374,7 @@ simulate.ddcm <- function(object, nsim = 100L, seed = NULL,
     n_periods <- min(n_periods, T_model)
   }
 
-  # ── Initial states ───────────────────────────────────────────────────────────
+  # -- Initial states -----------------------------------------------------------
   if (is.null(start_state)) {
     start_state <- sample.int(S, nsim, replace = TRUE)
   } else {
@@ -387,7 +389,7 @@ simulate.ddcm <- function(object, nsim = 100L, seed = NULL,
     }
   }
 
-  # ── Pre-build dense transition matrices ──────────────────────────────────────
+  # -- Pre-build dense transition matrices --------------------------------------
   # Convert each S x S sparse matrix to dense and fix zero rows (never-seen
   # transitions under that action fall back to uniform).
   P_dense <- lapply(object$P, function(mat) {
@@ -397,14 +399,14 @@ simulate.ddcm <- function(object, nsim = 100L, seed = NULL,
     m / rowSums(m)   # row-normalise (guard against floating-point drift)
   })
 
-  # ── Materialise CCPs ─────────────────────────────────────────────────────────
+  # -- Materialise CCPs ---------------------------------------------------------
   if (is_infinite) {
     ccp_inf  <- object$ccp    # S x K matrix
   } else {
     ccp_lst  <- object$ccp    # list of n_periods S x K matrices
   }
 
-  # ── Simulation loop ──────────────────────────────────────────────────────────
+  # -- Simulation loop ----------------------------------------------------------
   n_rows  <- nsim * n_periods
   sim_ids <- integer(n_rows)
   periods <- integer(n_rows)
@@ -446,7 +448,7 @@ simulate.ddcm <- function(object, nsim = 100L, seed = NULL,
 }
 
 
-# ── vcov ───────────────────────────────────────────────────────────────────────
+# -- vcov -----------------------------------------------------------------------
 
 #' Variance-covariance matrix of estimated parameters
 #'
@@ -493,7 +495,7 @@ vcov.ddcm <- function(object, ...) {
     m
   }
 
-  # ── SMM / GMM: delta-method sandwich variance ─────────────────────────────
+  # -- SMM / GMM: delta-method sandwich variance -----------------------------
   if (object$algorithm %in% c("smm", "gmm")) {
     m_hat   <- object$inner$moments_hat
     W       <- object$inner$weight_matrix
@@ -628,19 +630,19 @@ vcov.ddcm <- function(object, ...) {
 }
 
 
-# ── nobs ───────────────────────────────────────────────────────────────────────
+# -- nobs -----------------------------------------------------------------------
 
 #' Number of observations used in estimation
 #'
 #' @param object A `"ddcm"` object.
 #' @param ...    Ignored.
-#' @return Integer scalar — number of agent-period observations.
+#' @return Integer scalar -- number of agent-period observations.
 #' @importFrom stats nobs
 #' @export
 nobs.ddcm <- function(object, ...) object$n_obs
 
 
-# ── residuals ─────────────────────────────────────────────────────────────────
+# -- residuals -----------------------------------------------------------------
 
 #' Generalised residuals from a fitted DDC model
 #'
@@ -676,7 +678,7 @@ residuals.ddcm <- function(object, type = c("response", "pearson"), ...) {
 }
 
 
-# ── plot ───────────────────────────────────────────────────────────────────────
+# -- plot -----------------------------------------------------------------------
 
 #' Diagnostic plots for a fitted DDC model
 #'
@@ -744,7 +746,7 @@ plot.ddcm <- function(x, type = c("value", "policy", "transitions"),
 }
 
 
-# ── ddcm_sim methods ────────────────────────────────────────────────────────────
+# -- ddcm_sim methods ------------------------------------------------------------
 
 #' Print a `ddcm_sim` simulation result
 #'
@@ -818,5 +820,231 @@ plot.ddcm_sim <- function(x, ...) {
     main = "Simulated State Distribution Over Time", ...
   )
   graphics::abline(h = mean(x$state_id), col = "firebrick", lty = 2, lwd = 1.5)
+  invisible(x)
+}
+
+
+# -- ddcm_dgp methods -----------------------------------------------------------
+
+#' Print a structural DGP specification
+#'
+#' @param x   A `"ddcm_dgp"` object returned by [new_dgp()] or [solve_dgp()].
+#' @param ... Ignored.
+#' @return Invisibly returns `x`.
+#' @export
+print.ddcm_dgp <- function(x, ...) {
+  solved_str <- if (x$solved) "solved" else "unsolved"
+  cat(sprintf("<ddcm_dgp>  [%s]  S = %d,  K = %d,  \u03b2 = %.4f\n",
+              solved_str, x$n_states, x$n_actions, x$beta))
+  cat(sprintf("  Error dist  : %s\n", .error_dist_type(x$error_dist)))
+  cat(sprintf("  Initial dist: %s\n",
+              if (is.character(x$initial_dist)) x$initial_dist else "custom"))
+  if (!is.null(x$obs_design)) {
+    flds <- names(x$obs_design)
+    cat(sprintf("  Perturbations: %s\n", paste(flds, collapse = ", ")))
+  }
+  cat("  Actions     :", paste(x$action_levels, collapse = ", "), "\n")
+  cat("  True theta  :\n")
+  nms <- names(x$theta)
+  if (is.null(nms)) nms <- paste0("theta[", seq_along(x$theta), "]")
+  for (i in seq_along(x$theta)) {
+    cat(sprintf("    %-20s %10.6f\n", nms[i], x$theta[i]))
+  }
+  if (x$solved) {
+    cat(sprintf("  Bellman iter: %s  |  converged: %s\n",
+                if (is.na(x$iter)) "(from fitted model)" else x$iter,
+                x$converged))
+    cat(sprintf("  Stationary distribution range: [%.4f, %.4f]\n",
+                min(x$stationary_dist), max(x$stationary_dist)))
+  }
+  invisible(x)
+}
+
+#' Summarise a structural DGP specification
+#'
+#' @param object A `"ddcm_dgp"` object.
+#' @param ...    Ignored.
+#' @return Invisibly returns a list with `$policy_summary`, `$stationary_dist`.
+#' @importFrom utils head
+#' @export
+summary.ddcm_dgp <- function(object, ...) {
+  cat("<ddcm_dgp> Summary\n")
+  cat(strrep("-", 50), "\n", sep = "")
+  print(object)
+  if (object$solved) {
+    cat("\nPolicy (CCP) -- mean P(a | s) across all states:\n")
+    mean_ccp <- colMeans(object$ccp)
+    names(mean_ccp) <- as.character(object$action_levels)
+    print(round(mean_ccp, 4))
+    cat("\nTop-5 states by stationary probability:\n")
+    ord <- order(object$stationary_dist, decreasing = TRUE)
+    top5 <- head(ord, 5L)
+    cat(sprintf("  State %d: %.4f\n", top5, object$stationary_dist[top5]),
+        sep = "")
+  }
+  invisible(list(
+    policy_summary  = if (object$solved) colMeans(object$ccp) else NULL,
+    stationary_dist = object$stationary_dist
+  ))
+}
+
+
+# -- ddcm_dgp_sim methods -------------------------------------------------------
+
+#' Print a DGP simulation result
+#'
+#' @param x A `"ddcm_dgp_sim"` object returned by [simulate_dgp()].
+#' @param n Number of rows to display.  Default `6L`.
+#' @param ... Ignored.
+#' @return Invisibly returns `x`.
+#' @export
+print.ddcm_dgp_sim <- function(x, n = 6L, ...) {
+  n_agents  <- attr(x, "n_agents")
+  n_periods <- attr(x, "n_periods")
+  ods       <- attr(x, "obs_design")
+
+  perturb_str <- if (!is.null(ods) && length(ods) > 0L) {
+    paste("perturbed:", paste(names(ods), collapse = ", "))
+  } else {
+    "clean"
+  }
+
+  cat(sprintf("<ddcm_dgp_sim>  %d agents \u00d7 %d periods  [%s]\n",
+              n_agents, n_periods, perturb_str))
+
+  theta <- attr(x, "theta")
+  if (!is.null(theta)) {
+    nms <- names(theta)
+    if (is.null(nms)) nms <- paste0("theta[", seq_along(theta), "]")
+    cat("  true theta:", paste(sprintf("%s = %.4f", nms, theta),
+                               collapse = ",  "), "\n")
+  }
+  tmp <- x
+  class(tmp) <- c("data.table", "data.frame")
+  cat("\n")
+  print(utils::head(tmp, n))
+  invisible(x)
+}
+
+
+# -- ddcm_mc_study methods ------------------------------------------------------
+
+#' Print a Monte Carlo study result
+#'
+#' @param x   A `"ddcm_mc_study"` object returned by [monte_carlo_study()].
+#' @param ... Ignored.
+#' @return Invisibly returns `x`.
+#' @export
+print.ddcm_mc_study <- function(x, ...) {
+  cat(sprintf(
+    "<ddcm_mc_study>  %d reps \u00d7 %d estimators  |  %d agents, %d periods\n",
+    x$n_reps, length(x$estimators), x$n_agents, x$n_periods
+  ))
+  cat("  Estimators:", paste(names(x$estimators), collapse = ", "), "\n")
+  cat("  Parameters:", paste(unique(x$results$param), collapse = ", "), "\n")
+  invisible(x)
+}
+
+#' Summarise a Monte Carlo study result
+#'
+#' Computes and prints bias, root-mean-squared error (RMSE), mean absolute
+#' deviation (MAD), and convergence rate for every (estimator, parameter)
+#' pair.
+#'
+#' @param object A `"ddcm_mc_study"` object.
+#' @param ...    Ignored.
+#' @return Invisibly returns a `data.table` with the summary statistics.
+#' @importFrom stats median sd
+#' @export
+summary.ddcm_mc_study <- function(object, ...) {
+  res <- object$results
+
+  # Per-(estimator, param) summary
+  smry <- res[, .(
+    n_reps      = .N,
+    conv_rate   = mean(converged, na.rm = TRUE),
+    true_value  = mean(true_value, na.rm = TRUE),
+    mean_est    = mean(estimate, na.rm = TRUE),
+    bias        = mean(bias, na.rm = TRUE),
+    rmse        = sqrt(mean(bias^2, na.rm = TRUE)),
+    mad         = stats::median(abs(bias), na.rm = TRUE),
+    sd_est      = stats::sd(estimate, na.rm = TRUE)
+  ), by = .(estimator, param)]
+  data.table::setorderv(smry, c("param", "estimator"))
+
+  cat("\n<ddcm_mc_study> Summary\n")
+  cat(strrep("-", 70), "\n", sep = "")
+  cat(sprintf("  Replications : %d\n", object$n_reps))
+  cat(sprintf("  Agents       : %d   Periods: %d\n",
+              object$n_agents, object$n_periods))
+  cat(sprintf("  Estimators   : %s\n", paste(names(object$estimators), collapse = ", ")))
+  cat(strrep("-", 70), "\n", sep = "")
+  cat("\nParameter recovery (bias / RMSE / MAD  |  convergence rate):\n\n")
+
+  params <- unique(smry$param)
+  for (p in params) {
+    cat(sprintf("  %s  [true = %.4f]\n",
+                p, smry[param == p, true_value[1L]]))
+    sub <- smry[param == p]
+    for (i in seq_len(nrow(sub))) {
+      cat(sprintf(
+        "    %-20s  bias = %+.5f  RMSE = %.5f  MAD = %.5f  conv = %.0f%%\n",
+        sub$estimator[i], sub$bias[i], sub$rmse[i],
+        sub$mad[i], 100 * sub$conv_rate[i]
+      ))
+    }
+    cat("\n")
+  }
+  invisible(smry)
+}
+
+#' Plot Monte Carlo study results
+#'
+#' Produces a panel of violin/box plots showing the sampling distribution
+#' of estimates from each estimator relative to the true parameter value.
+#'
+#' @param x   A `"ddcm_mc_study"` object.
+#' @param param Character vector.  Which parameters to plot.  Default: all.
+#' @param ...   Additional graphical parameters forwarded to [graphics::boxplot()].
+#' @return Invisibly returns `x`.
+#' @export
+plot.ddcm_mc_study <- function(x, param = NULL, ...) {
+  res <- x$results[converged == TRUE | !is.na(estimate)]
+  if (!is.null(param)) res <- res[param %in% ..1, .SD, env = list(..1 = param)]
+  params     <- unique(res$param)
+  estimators <- unique(res$estimator)
+  np         <- length(params)
+
+  old_par <- graphics::par(mfrow = c(1L, np), mar = c(5, 4, 4, 1) + 0.1)
+  on.exit(graphics::par(old_par))
+
+  pal <- c("steelblue", "firebrick", "seagreen3", "darkorange",
+           "mediumpurple", "saddlebrown")
+
+  for (p in params) {
+    sub   <- res[res$param == p, ]
+    sub$estimator <- as.character(sub$estimator)
+    tv    <- sub$true_value[1L]
+    grps  <- lapply(estimators, function(e) sub$estimate[sub$estimator == e])
+    names(grps) <- estimators
+
+    cols <- pal[seq_along(estimators)]
+
+    graphics::boxplot(
+      grps,
+      col    = cols,
+      main   = p,
+      ylab   = "Estimate",
+      xaxt   = "n",
+      ...
+    )
+    graphics::axis(1L, at = seq_along(estimators),
+                   labels = estimators, las = 2L, cex.axis = 0.85)
+    graphics::abline(h = tv, col = "black", lty = 2, lwd = 2)
+    graphics::legend("topright",
+                     legend = sprintf("true = %.4f", tv),
+                     lty = 2L, bty = "n", cex = 0.8)
+  }
+
   invisible(x)
 }

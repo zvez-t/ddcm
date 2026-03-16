@@ -1,0 +1,361 @@
+---
+title: "Generating Structural DGPs for Monte Carlo Evaluation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Generating Structural DGPs for Monte Carlo Evaluation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse   = TRUE,
+  comment    = "#>",
+  fig.width  = 7,
+  fig.height = 4.5,
+  out.width  = "100%"
+)
+```
+
+```{r setup, message=FALSE}
+library(ddcm)
+library(Matrix)
+```
+
+## Overview
+
+Researchers need more than a forward simulator that starts from an already-estimated
+model object.  They often want to **declare a structural DGP** — a utility function,
+transition law, error distribution, and discount factor — and then generate synthetic
+panel data that obeys the Bellman equation and the implied optimal policy.  This is
+essential for:
+
+* **Monte Carlo estimator comparisons** — NFXP vs CCP on a known ground truth.
+* **Power and small-sample studies** — varying number of agents, time periods, and
+  state-space size.
+* **Assumption stress-tests** — generating data under one DGP and estimating under
+  another to see how inference degrades.
+
+`ddcm` v0.9.0 introduces a first-class **Structural Synthetic-Data Laboratory**
+via five new functions:
+
+| Function | Purpose |
+|----------|---------|
+| `new_dgp()` | Declare a structural DGP specification |
+| `solve_dgp()` | Bellman-solve to get value function, policy, and ergodic distribution |
+| `simulate_dgp()` | Generate a synthetic agent-period panel |
+| `perturb_dgp()` | Inject controlled assumption violations |
+| `monte_carlo_study()` | Repeated generate-and-estimate experiment |
+
+---
+
+## 1. Declaring a Structural DGP
+
+We work with a stylised bus-engine replacement model (Rust 1987):
+
+* **States** $s \in \{1, 2, 3, 4, 5\}$ — mileage accumulation bins.
+* **Actions** — `maintain` (mileage advances) or `replace` (engine reset to state 1).
+* **Utility**: $u(s, \text{maintain}) = \theta_{\text{cost}} \cdot s$,  $u(s, \text{replace}) = \theta_{\text{cost}} + \theta_{\text{RC}}$.
+
+```{r build_dgp}
+S <- 5L   # number of states
+
+# Transition matrices ─────────────────────────────────────────────────────────
+# Maintain: advance by 1 state (stay at S when already at S)
+P_maintain <- sparseMatrix(
+  i = seq_len(S), j = pmin(seq_len(S) + 1L, S),
+  x = rep(1.0, S), dims = c(S, S)
+)
+# Replace: always transition to state 1
+P_replace  <- sparseMatrix(
+  i = seq_len(S), j = rep(1L, S),
+  x = rep(1.0, S), dims = c(S, S)
+)
+
+# Utility function ────────────────────────────────────────────────────────────
+util_bus <- function(theta, S, K) {
+  cbind(
+    theta["cost"] * seq_len(S),              # maintain: linear mileage cost
+    rep(theta["cost"] + theta["RC"], S)      # replace: fixed cost
+  )
+}
+
+# Declare the DGP ─────────────────────────────────────────────────────────────
+dgp <- new_dgp(
+  util_fn     = util_bus,
+  theta       = c(cost = -0.3, RC = -2.0),
+  transitions = list(maintain = P_maintain, replace = P_replace),
+  beta        = 0.9,
+  error_dist  = "ev1"    # Type I Extreme Value (logit)
+)
+
+print(dgp)
+```
+
+---
+
+## 2. Solving the Bellman Equation
+
+`solve_dgp()` runs the Bellman contraction on the declared structural primitives,
+populating the value function $V(s)$, the optimal conditional choice probabilities
+(CCPs) $\pi(a|s)$, and the ergodic stationary distribution $\mu(s)$.
+
+```{r solve_dgp}
+dgp <- solve_dgp(dgp)
+print(dgp)
+```
+
+```{r inspect_policy}
+# Inspect the implied policy
+cat("Value function V(s):\n")
+print(round(dgp$V, 4))
+
+cat("\nConditional choice probabilities P(a|s):\n")
+colnames(dgp$ccp) <- c("maintain", "replace")
+print(round(dgp$ccp, 4))
+
+cat("\nErgodic state distribution mu(s):\n")
+print(round(dgp$stationary_dist, 4))
+```
+
+As expected, higher mileage states have a much larger replacement probability, and
+the stationary distribution concentrates on the lower mileage states (since
+replacement resets the engine).
+
+```{r plot_policy, fig.cap="Policy function — P(replace | s) increases monotonically with mileage."}
+barplot(
+  dgp$ccp[, "replace"],
+  names.arg = paste0("s = ", seq_len(S)),
+  col       = "steelblue",
+  border    = NA,
+  ylim      = c(0, 1),
+  main      = "P(replace | state) — optimal policy",
+  ylab      = "P(replace | s)",
+  xlab      = "Mileage state"
+)
+abline(h = c(0.25, 0.5, 0.75), col = "grey80", lty = 2)
+```
+
+---
+
+## 3. Generating Synthetic Panels
+
+`simulate_dgp()` draws agent trajectories forward from the structural policy and
+transitions.  A `burn_in` period initialises agents near the ergodic distribution
+before recording begins.
+
+```{r simulate_dgp}
+set.seed(42)
+syn <- simulate_dgp(
+  dgp,
+  n_agents  = 500L,
+  n_periods = 80L,
+  burn_in   = 50L,
+  seed      = 42L
+)
+
+print(syn)
+summary(syn)
+```
+
+The empirical action frequencies and state distribution should be close to the
+structural values after the burn-in:
+
+```{r check_frequencies}
+# Empirical action frequency vs structural prediction
+emp_freq <- prop.table(table(syn$action))
+cat("Empirical action frequencies:\n");  print(round(emp_freq, 4))
+
+exp_freq <- as.numeric(dgp$stationary_dist %*% dgp$ccp)
+exp_freq <- setNames(exp_freq / sum(exp_freq), c("maintain", "replace"))
+cat("\nStructural prediction (stationary × CCP):\n"); print(round(exp_freq, 4))
+```
+
+---
+
+## 4. Estimating the Well-Specified Model
+
+We can now estimate the structural model on the synthetic data and verify that
+the NFXP and CCP estimators recover the true parameters:
+
+```{r estimate_wellspec, message=FALSE}
+theta_init <- c(cost = -0.2, RC = -3.0)   # starting values (not cheating)
+
+fit_nfxp <- ddcm(
+  formula    = action ~ state_id | period,
+  data       = syn,
+  util_fn    = util_bus,
+  theta_init = theta_init,
+  beta       = 0.9,
+  id_var     = "agent_id",
+  algorithm  = "nfxp",
+  control    = list(eval.max = 1000)
+)
+
+fit_ccp <- ddcm(
+  formula    = action ~ state_id | period,
+  data       = syn,
+  util_fn    = util_bus,
+  theta_init = theta_init,
+  beta       = 0.9,
+  id_var     = "agent_id",
+  algorithm  = "ccp",
+  control    = list(eval.max = 1000)
+)
+
+cat("True theta:  cost = -0.30,  RC = -2.00\n\n")
+cat("NFXP:  "); print(round(coef(fit_nfxp), 4))
+cat("CCP :  "); print(round(coef(fit_ccp),  4))
+```
+
+Both estimators recover parameters close to the truth.  Minor deviations reflect
+finite-sample noise.
+
+---
+
+## 5. Converting a Fitted Model into a DGP
+
+`as_dgp()` extracts the structural primitives from a fitted `ddcm` object.  This
+is convenient when you estimate on real data and then want to generate synthetic
+data centred on your empirical point estimates:
+
+```{r as_dgp}
+dgp_from_fit <- as_dgp(fit_nfxp)
+print(dgp_from_fit)
+
+cat("\nTrue theta  :", paste(sprintf("%s = %.4f", names(dgp$theta), dgp$theta), collapse = ", "), "\n")
+cat("Fitted theta:", paste(sprintf("%s = %.4f", names(dgp_from_fit$theta), dgp_from_fit$theta), collapse = ", "), "\n")
+```
+
+---
+
+## 6. Injecting Assumption Violations with `perturb_dgp()`
+
+A key use case is **misspecification experiments**: generate data under a perturbed
+DGP (which violates the maintained assumptions of the estimator) and then estimate
+as if the data were clean.
+
+```{r perturb}
+# Create two perturbed DGPs
+dgp_meas_err <- perturb_dgp(dgp, measurement_error = 0.20)   # 20% state misrecording
+dgp_missing  <- perturb_dgp(dgp, missing_rate = 0.30)         # 30% missing observations
+
+cat("Clean DGP obs_design   : ", is.null(dgp$obs_design), "\n")
+cat("Perturbed (meas_err)   : ", dgp_meas_err$obs_design$measurement_error, "\n")
+cat("Perturbed (missing)    : ", dgp_missing$obs_design$missing_rate, "\n")
+```
+
+The `obs_` columns record both the true and observed values:
+
+```{r simulate_perturbed}
+syn_clean <- simulate_dgp(dgp,          n_agents = 200, n_periods = 50, seed = 10)
+syn_noisy <- simulate_dgp(dgp_meas_err, n_agents = 200, n_periods = 50, seed = 10)
+
+# Fraction of observations with state discrepancy
+disc_rate <- mean(syn_noisy$obs_state_id != syn_noisy$state_id)
+cat(sprintf("Fraction of perturbed observations: %.1f%%\n", 100 * disc_rate))
+```
+
+---
+
+## 7. Monte Carlo Study: Correct Specification vs. Assumption Violations
+
+`monte_carlo_study()` automates the generate-and-estimate loop across many
+replications.  Each estimator entry in the `estimators` list overrides
+the default `ddcm()` arguments for that row of the comparison.
+
+```{r mc_study, cache=FALSE, message=FALSE}
+# Use a small number of reps so the vignette builds quickly; increase in practice
+set.seed(42)
+mc <- suppressMessages(
+  monte_carlo_study(
+    dgp,
+    n_reps     = 30L,
+    estimators = list(
+      # Well-specified NFXP (correct beta = 0.9)
+      nfxp_correct = list(algorithm = "nfxp", beta = 0.9),
+      # Well-specified CCP
+      ccp_correct  = list(algorithm = "ccp",  beta = 0.9),
+      # Misspecified: wrong discount factor (beta = 0.5)
+      nfxp_wrong_beta = list(algorithm = "nfxp", beta = 0.5)
+    ),
+    n_agents  = 200L,
+    n_periods = 60L,
+    burn_in   = 50L,
+    seed      = 42L,
+    control   = list(eval.max = 600),
+    verbose   = FALSE
+  )
+)
+```
+
+```{r mc_summary}
+summary(mc)
+```
+
+The well-specified estimators (`nfxp_correct`, `ccp_correct`) show near-zero bias
+and smaller RMSE than `nfxp_wrong_beta`, which is estimated with an incorrect
+discount factor.
+
+```{r mc_plot, fig.cap="Sampling distributions of estimates. Dashed line = true value."}
+plot(mc)
+```
+
+---
+
+## 8. Misspecification Experiment: State Measurement Error
+
+We now compare three estimators on data generated with 20% state measurement error
+(the estimators assume clean states):
+
+```{r mc_misspec, cache=FALSE, message=FALSE}
+mc_noisy <- suppressMessages(
+  monte_carlo_study(
+    dgp_meas_err,                      # <-- perturbed DGP
+    n_reps     = 30L,
+    estimators = list(
+      nfxp = list(algorithm = "nfxp", beta = 0.9),
+      ccp  = list(algorithm = "ccp",  beta = 0.9)
+    ),
+    n_agents  = 200L,
+    n_periods = 60L,
+    burn_in   = 50L,
+    seed      = 7L,
+    control   = list(eval.max = 600),
+    verbose   = FALSE
+  )
+)
+
+summary(mc_noisy)
+```
+
+Compared to the clean-data results above, both estimators show systematically larger
+bias and RMSE when the state is measured with error.  This confirms that the standard
+structural estimators are not robust to state measurement error — a motivation for
+robust extensions such as Extension 5b (HMM filtering).
+
+---
+
+## Summary
+
+The Structural Synthetic-Data Laboratory provides a clean, reproducible workflow
+for Monte Carlo estimator evaluation:
+
+```
+new_dgp()          → declare structural primitives
+  └─ solve_dgp()   → Bellman solve, policy, ergodic distribution
+       └─ simulate_dgp()         → synthetic agent-period panel
+            ├── perturb_dgp()    → inject assumption violations
+            └── monte_carlo_study() → repeated generate-and-estimate
+```
+
+Key takeaways from this vignette:
+
+1. The **ergodic initial distribution** correctly places agents in the long-run state
+   distribution from period 1, removing the need for a very long burn-in.
+2. **Well-specified NFXP and CCP** recover the true parameters with near-zero bias
+   at moderate sample sizes (200 agents × 60 periods).
+3. A **misspecified discount factor** inflates RMSE substantially, especially for the
+   replacement cost `RC` (which depends heavily on continuation values).
+4. **State measurement error** biases estimates for both NFXP and CCP, motivating
+   robust extensions with explicit measurement-error modelling.

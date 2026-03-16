@@ -5,8 +5,8 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
-As of `ddcm` 0.8.0, the first five roadmap items are already implemented when
-Extensions `3b` and `4` are counted explicitly:
+As of `ddcm` 0.9.0, the first six roadmap items are already implemented when
+Extensions `3b`, `4`, and `4b` are counted explicitly:
 
 - **Extension 1** — Rcpp acceleration, pure-R fallback, and the full 12-method
   Bellman inner-loop registry are shipped.
@@ -17,6 +17,9 @@ Extensions `3b` and `4` are counted explicitly:
   `"gmm"`, `smm_solve()`, `gmm_solve()`, and weight-matrix helpers) is shipped.
 - **Extension 4** — generalised error distributions (`error_dist`,
   `make_error_dist()`, `emax_fn()`, `ccp_fn()`) are shipped.
+- **Extension 4b** — the Structural Synthetic-Data Laboratory (`new_dgp()`,
+  `solve_dgp()`, `simulate_dgp()`, `perturb_dgp()`, `monte_carlo_study()`,
+  `as_dgp()`) is shipped.
 
 The roadmap below is therefore best read in two parts:
 
@@ -118,16 +121,16 @@ contributor list.
 | Forward simulation for CCPs | Option inside existing CCP solver |
 | Maximum Simulated Likelihood | Sub-component of Extension 5 |
 | GMM / SMM | **Extension 3b** ✅ DONE (v0.7.0) |
-| Structural synthetic-data lab | **New Extension 4b** |
+| Structural synthetic-data lab | **Extension 4b** ✅ DONE (v0.9.0) |
 | K-stage NPL | Already supported via `npl_iter`; document only |
 | Semiparametric / nonparametric | Contributor list |
 | Set estimators | Contributor list |
 | EMM / Indirect Inference | Contributor list |
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
 
-The roadmap now comprises **five shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`) and **eight forward-looking extensions**, counting the inserted items
-`4b` and `5b`.
+The roadmap now comprises **six shipped extensions** (`1`, `2`, `3`, `3b`,
+`4`, `4b`) and **seven forward-looking extensions**, counting the inserted
+item `5b`.
 
 ---
 
@@ -142,8 +145,8 @@ The roadmap now comprises **five shipped extensions** (`1`, `2`, `3`, `3b`,
 3.  MPEC solver                     ← exact inner-loop alternative to NFXP  ✅ DONE
 3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required ✅ DONE
 4.  Generalised error distribution  ← unlocks 5, 5b, 8, 9  ✅  DONE
-4b. Structural synthetic-data lab   ← DGP tooling for estimator benchmarking,
-                                       power studies, and assumption stress tests
+4b. Structural synthetic-data lab   ← DGP tooling for estimator benchmarking,  ✅ DONE
+                                       power studies, and assumption stress tests (v0.9.0)
 5.  Non-separable / correlated errors + MSL ← builds on 4
 5b. Latent-state HMM filtering      ← builds on 4, 5
 6.  Jointly estimated transition parameters ← builds on 1, 2, 4
@@ -523,7 +526,7 @@ interface) to keep the interface consistent.
 
 ---
 
-## Extension 4b — Structural Synthetic-Data Laboratory
+## Extension 4b — Structural Synthetic-Data Laboratory ✅ DONE (v0.9.0)
 
 ### Motivation
 

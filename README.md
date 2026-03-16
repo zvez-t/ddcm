@@ -8,10 +8,11 @@
 
 `ddcm` is an R package that provides a unified, formula-driven interface for
 estimating **single-agent dynamic discrete choice (DDC)** models. It covers
-the full estimation pipeline — state-space construction, empirical transition
-estimation, Bellman-equation solution, and maximum-likelihood parameter
-recovery — with smart algorithm dispatch, optional MPEC estimation,
-likelihood-free SMM/GMM estimation, and built-in post-estimation methods.
+the full structural workflow — state-space construction, empirical transition
+estimation, Bellman-equation solution, maximum-likelihood or moment-based
+parameter recovery, and structural synthetic-data generation — with smart
+algorithm dispatch, optional MPEC estimation, likelihood-free SMM/GMM
+estimation, a first-class DGP laboratory, and built-in post-estimation methods.
 
 ---
 
@@ -37,8 +38,9 @@ likelihood-free SMM/GMM estimation, and built-in post-estimation methods.
 | **MPEC solver** | Su & Judd (2012) constrained MLE; joint (θ,V) optimisation via `nloptr` SLSQP; analytical V gradient; Bellman constraint Jacobian; `algorithm = "mpec"` |
 | **SMM solver** | McFadden (1989) Simulated Method of Moments; forward-simulates ergodic paths at each candidate θ; vectorised inverse-CDF sampler; two-step efficient weight via `hac_weight()` / `optimal_weight()`; `algorithm = "smm"` |
 | **GMM solver** | Analytic ergodic-distribution moments (no simulation); stationary distribution via linear solve; delta-method `vcov()`; `algorithm = "gmm"` |
+| **Structural synthetic-data lab** | `new_dgp()`, `solve_dgp()`, `simulate_dgp()`, `perturb_dgp()`, `monte_carlo_study()`, and `as_dgp()` for Monte Carlo studies, power analysis, and misspecification experiments |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM integration, utility specification, and generalised error distributions (901 tests) |
+| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM integration, utility specification, generalised error distributions, and the full synthetic-data / DGP workflow |
 
 ---
 
@@ -285,6 +287,48 @@ Notes:
 
 ---
 
+### Structural synthetic-data laboratory
+
+Version `0.9.0` adds a first-class DGP layer for Monte Carlo estimator
+comparisons, power studies, and controlled misspecification experiments.
+
+```r
+# Declare a structural DGP
+dgp <- new_dgp(
+  util_fn     = util_bus,
+  theta       = c(cost = -0.08, RC = -9.0),
+  transitions = P,
+  beta        = 0.9,
+  error_dist  = "ev1"
+)
+
+# Solve once, then generate synthetic panels
+dgp <- solve_dgp(dgp)
+syn <- simulate_dgp(dgp, n_agents = 300L, n_periods = 60L, burn_in = 50L)
+
+# Inject controlled assumption violations
+dgp_noisy <- perturb_dgp(dgp, measurement_error = 0.15)
+
+# Repeated generate-and-estimate experiment
+mc <- monte_carlo_study(
+  dgp,
+  n_reps = 20L,
+  estimators = list(
+    nfxp = list(algorithm = "nfxp"),
+    ccp  = list(algorithm = "ccp")
+  ),
+  n_agents = 200L,
+  n_periods = 50L,
+  burn_in = 50L
+)
+```
+
+This layer is useful when you want to benchmark estimators under a known truth,
+study small-sample bias, or trace the impact of measurement error, missing
+data, or other controlled perturbations.
+
+---
+
 ## Computation Engine
 
 All solvers expose two additional arguments that control the underlying
@@ -518,6 +562,12 @@ W_opt <- optimal_weight(ss$data, P, state_var = "state_id", action_var = "choice
 # distribution helpers
 emax <- emax_fn(matrix(c(0, 1, 0.5, -0.5), nrow = 2), error_dist = ed)
 ccp  <- ccp_fn(matrix(c(0, 1, 0.5, -0.5), nrow = 2), error_dist = ed)
+
+# structural DGP helpers
+dgp <- new_dgp(util_fn, theta_init, P, beta = 0.9, error_dist = ed)
+dgp <- solve_dgp(dgp)
+syn <- simulate_dgp(dgp, n_agents = 200L, n_periods = 60L)
+mc  <- monte_carlo_study(dgp, estimators = list(nfxp = list(algorithm = "nfxp")))
 ```
 
 ---
@@ -557,6 +607,8 @@ R/
 │                   # function(theta, S, K) → S×K matrix
 ├── errors.R        # Generalised error distributions: make_error_dist(),
 │                   # emax_fn(), ccp_fn(), and distribution-specific helpers
+├── dgp.R           # Structural synthetic-data lab: new_dgp(), solve_dgp(),
+│                   # simulate_dgp(), perturb_dgp(), monte_carlo_study(), as_dgp()
 ├── globals.R       # utils::globalVariables() for data.table CMD check
 ├── RcppExports.R   # Auto-generated R wrappers for C++ functions (do not edit)
 └── zzz.R           # Engine detection (.ddcm_rcpp_loaded()) and .onAttach()
@@ -589,6 +641,14 @@ Normal (probit), GEV / nested-logit, and custom Emax/CCP closures.
 
 ```r
 vignette("error-distributions", package = "ddcm")
+```
+
+**Synthetic-data lab** — structural DGP declaration, Bellman solution,
+synthetic panel generation, perturbation design, and Monte Carlo estimator
+comparison workflows.
+
+```r
+vignette("synthetic-data-lab", package = "ddcm")
 ```
 
 **Adding a solver** — developer guide showing how to integrate a new solver

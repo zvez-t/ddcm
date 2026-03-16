@@ -12,7 +12,7 @@
 \item{...}{Ignored.}
 }
 \value{
-Integer scalar — number of agent-period observations.
+Integer scalar -- number of agent-period observations.
 }
 \description{
 Number of observations used in estimation
