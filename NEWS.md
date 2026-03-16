@@ -1,3 +1,51 @@
+# ddcm 0.8.0
+
+### New feature — Generalised error distributions (`error_dist`)
+
+`ddcm()` now accepts an `error_dist` argument that controls the assumed
+distribution of private-information shocks ε throughout the entire estimation
+pipeline — Bellman iterations, Emax computation, and the likelihood.
+
+| `error_dist` | Distribution | Emax |
+|---|---|---|
+| `"ev1"` (default) | Type I Extreme Value (logit) | Analytic log-sum-exp — fully backward-compatible |
+| `"normal"` | i.i.d. Normal (probit DDC) | Monte Carlo with antithetic variates |
+| `"gev"` | Generalised Extreme Value / single-nest nested logit | Analytic: `λ log Σ exp(v/λ) + γ` |
+| `"custom"` | User-supplied | User-supplied `emax_fn` and `ccp_fn` closures |
+
+#### New exported functions
+
+* `make_error_dist()` — constructs a `"ddcm_error_dist"` object with type
+  and parameters (`sigma`, `R`, `seed` for normal; `lambda` for GEV).
+* `emax_fn()` — dispatches Emax computation on `error_dist`.
+* `ccp_fn()` — dispatches CCP computation on `error_dist`.
+
+#### New C++ functions (in `src/emax.cpp`)
+
+* `emax_normal_cpp()` — Monte Carlo Emax for Normal errors with antithetic
+  variates and R-level reproducible seeding.
+* `emax_mc_cpp()` — general Monte Carlo Emax from user-supplied draw matrix.
+* `ccp_normal_cpp()` — Monte Carlo CCPs for Normal errors.
+
+#### `ddcm()` changes
+
+* New formal argument `error_dist = "ev1"` — fully backward-compatible.
+* `error_dist` stored in the fitted object; displayed by `print()` and `summary()`.
+* Non-EV1 paths force `engine = "r"` in Bellman iterations (C++ encodes EV1 only).
+* CCP estimator (`algorithm = "ccp"`) raises an informative error for non-EV1
+  distributions (Hotz-Miller inversion is EV1-specific).
+
+#### Tests
+
+* 62 new `testthat` tests in `test-error-dist.R`; total suite: **901 PASS, 0 FAIL**.
+
+#### Vignette
+
+* New vignette `error-distributions` — "Beyond Logit: Probit and GEV Error
+  Distributions".
+
+---
+
 # ddcm 0.7.0
 
 ### New feature — SMM (Simulated Method of Moments) estimator
