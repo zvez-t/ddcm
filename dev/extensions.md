@@ -22,7 +22,7 @@ The roadmap below is therefore best read in two parts:
 
 - **Extensions 1–4** are retained as historical design notes documenting the
   implementation intent and dependencies of features that now exist.
-- **Extension 5 onward** is the active forward-looking roadmap.
+- **Extension 4b onward** is the active forward-looking roadmap.
 
 The reference file `ddc_estimators_reference.txt` provides an exhaustive
 taxonomy of inner-loop and outer-loop methods in the DDC literature.  The
@@ -118,14 +118,16 @@ contributor list.
 | Forward simulation for CCPs | Option inside existing CCP solver |
 | Maximum Simulated Likelihood | Sub-component of Extension 5 |
 | GMM / SMM | **Extension 3b** ✅ DONE (v0.7.0) |
+| Structural synthetic-data lab | **New Extension 4b** |
 | K-stage NPL | Already supported via `npl_iter`; document only |
 | Semiparametric / nonparametric | Contributor list |
 | Set estimators | Contributor list |
 | EMM / Indirect Inference | Contributor list |
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
 
-The roadmap now comprises **three shipped foundational extensions** (1–3) and
-**ten forward-looking extensions**, counting the inserted items 3b and 5b.
+The roadmap now comprises **five shipped extensions** (`1`, `2`, `3`, `3b`,
+`4`) and **eight forward-looking extensions**, counting the inserted items
+`4b` and `5b`.
 
 ---
 
@@ -139,7 +141,9 @@ The roadmap now comprises **three shipped foundational extensions** (1–3) and
 2.  Custom utility specification    ← cleaner interface before everything else  ✅ DONE
 3.  MPEC solver                     ← exact inner-loop alternative to NFXP  ✅ DONE
 3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required ✅ DONE
-4.  Generalised error distribution ✅ ← unlocks 5, 5b, 8, 9
+4.  Generalised error distribution  ← unlocks 5, 5b, 8, 9  ✅  DONE
+4b. Structural synthetic-data lab   ← DGP tooling for estimator benchmarking,
+                                       power studies, and assumption stress tests
 5.  Non-separable / correlated errors + MSL ← builds on 4
 5b. Latent-state HMM filtering      ← builds on 4, 5
 6.  Jointly estimated transition parameters ← builds on 1, 2, 4
@@ -155,6 +159,7 @@ The key structural dependency chain is:
 Rcpp → (everything is faster)
 Custom utility → (consistent interface for joint estimation, Bayes, multi-agent)
 Error dist → Non-sep + MSL → HMM → Bayesian → Approx Bayesian
+Utility + Bellman + policy + error_dist → Synthetic DGP lab → Monte Carlo estimator studies
 Joint transitions → Approx VF → Multi-agent
 GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–5)
 ```
@@ -515,6 +520,133 @@ three-action model.
 
 Extension 1 (Rcpp) for Monte Carlo / GHK simulators; Extension 2 (utility
 interface) to keep the interface consistent.
+
+---
+
+## Extension 4b — Structural Synthetic-Data Laboratory
+
+### Motivation
+
+Researchers need more than a forward simulator that starts from an already
+estimated model object.  They often want to **declare a structural DGP** — a
+utility function, transition law, error distribution, discount factor, and
+sampling design — and then generate synthetic panel data that obey the Bellman
+equation and the implied optimal or stochastic policy function.  This is useful
+for:
+
+- **Monte Carlo estimator comparisons** — NFXP vs CCP vs MPEC vs SMM/GMM on a
+  known ground truth.
+- **Power and small-sample studies** — varying number of agents, time periods,
+  state-space size, and replacement rarity.
+- **Assumption stress tests** — deliberately generating data under one DGP and
+  estimating under another to see how inference degrades.
+- **Pedagogy and diagnostics** — showing how utility primitives map into
+  policies, state occupancy, and observed action frequencies.
+
+The current `simulate.ddcm()` method is a good post-estimation tool, but this
+extension would add a first-class **DGP-construction layer** designed for
+pre-estimation experimentation and reproducible benchmarking.
+
+### Core idea
+
+Expose a structured DGP specification that can be solved once, then sampled
+many times:
+
+```r
+dgp <- new_dgp(
+  util_fn      = util_bus,
+  theta        = c(cost = -0.08, RC = -9.0),
+  transitions  = P,
+  beta         = 0.9,
+  error_dist   = make_error_dist("ev1"),
+  initial_dist = "ergodic"
+)
+
+syn <- simulate_dgp(
+  dgp,
+  n_agents   = 500L,
+  n_periods  = 120L,
+  burn_in    = 50L,
+  obs_design = list(measurement_error = NULL, missing_rate = 0)
+)
+```
+
+The DGP object stores the solved Bellman object, policy function, stationary
+distribution (when applicable), and the metadata needed to regenerate the same
+synthetic dataset under a fixed seed.
+
+### Mathematics
+
+For a structural specification $(u, P, \beta, F_\varepsilon)$, solve the Bellman
+equation to obtain the value function $V$ and induced policy $\pi(a \mid s)$:
+
+$$V(s) = \mathbb{E}_{\varepsilon}\Bigl[\max_a \bigl\{u(s,a;\theta) + \varepsilon_a + \beta \sum_{s'} P(s' \mid s,a)V(s')\bigr\}\Bigr]$$
+
+$$\pi(a \mid s) = P(a \mid s; V, \theta, F_\varepsilon)$$
+
+Then generate latent trajectories recursively:
+
+$$a_t \sim \pi(\cdot \mid s_t), \qquad s_{t+1} \sim P(\cdot \mid s_t, a_t)$$
+
+Optionally map latent states and actions into observed data through an
+observation layer $g(\cdot)$ that can inject violations of maintained
+assumptions:
+
+$$y_t = g(s_t, a_t, \eta_t)$$
+
+Examples of $g(\cdot)$ include measurement error in states, action misclassification,
+time aggregation, missing periods, unmodelled heterogeneity, or transition
+contamination.  This makes the synthetic-data lab useful both for **well-specified**
+Monte Carlo work and for **misspecification experiments**.
+
+### New files
+
+```
+R/dgp.R              # new_dgp(): validates a structural DGP specification
+                     # solve_dgp(): Bellman solve + policy + stationary dist
+                     # simulate_dgp(): draws latent and observed panel paths
+                     # perturb_dgp(): helper to inject assumption violations
+                     # monte_carlo_study(): repeated-generate-and-estimate loop
+```
+
+### Modified files
+
+| File | Change |
+|---|---|
+| `R/domain.R` | Add DGP-oriented generics or bridge methods so fitted `ddcm` objects can seed `new_dgp()` |
+| `R/methods.R` | Extend `simulate.ddcm()` or add print/summary methods for DGP objects and Monte Carlo study results |
+| `R/ddcm.R` | Ensure the top-level fit stores enough metadata to round-trip into a DGP spec cleanly |
+| `dev/benchmark.R` | Add a Monte Carlo section comparing estimator recovery under well-specified and misspecified DGPs |
+
+### Unit tests — `tests/testthat/test-dgp.R`
+
+```r
+test_that("simulate_dgp reproduces target policy frequencies under EV1", { ... })
+test_that("ergodic initial distribution matches long-run simulated occupancy", { ... })
+test_that("monte_carlo_study recovers theta on average under the correctly specified estimator", { ... })
+test_that("state measurement error perturbs recovery in the expected direction", { ... })
+test_that("action misclassification and transition contamination are reproducible under fixed seeds", { ... })
+```
+
+### Vignette addition
+
+New vignette `vignettes/synthetic-data-lab.Rmd`: *"Generating structural DGPs
+for Monte Carlo evaluation"* — demonstrates how to:
+
+1. declare a utility and transition DGP,
+2. solve the Bellman equation and inspect the implied policy,
+3. generate realistic synthetic panels,
+4. estimate multiple solver variants on the generated data, and
+5. repeat the exercise under controlled assumption violations.
+
+### Dependencies
+
+Extension 2 (custom utility) to let users declare structural primitives
+flexibly; Extension 4 (error distributions) so synthetic data can be generated
+under logit, probit, GEV, or custom shocks; Extension 1 (Rcpp) for fast
+repeated simulation in Monte Carlo studies.  This extension complements — and
+would likely share internals with — `simulate.ddcm()`, but expands it into a
+full research DGP toolkit.
 
 ---
 
