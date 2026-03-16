@@ -208,9 +208,17 @@ fit_smm <- ddcm(
   smm_seed  = 42L       # random seed (default)
 )
 
-# Two-step efficient SMM
-W <- optimal_weight(dt, P, state_var = "state_id", action_var = "choice")
-fit_smm2 <- smm_solve(..., weight_matrix = W, theta_init = coef(fit_smm))
+# Two-step efficient SMM via the low-level pipeline
+# (here dt_state already contains `state_id` and `choice`, and P is the
+# matching transition object)
+W <- optimal_weight(dt_state, P, state_var = "state_id", action_var = "choice")
+fit_smm2 <- smm_solve(
+  dt_state, P, util_fn,
+  theta_init    = coef(fit_smm),
+  beta          = 0.9,
+  action_var    = "choice",
+  weight_matrix = W
+)
 ```
 
 SMM is available for **infinite-horizon** problems only; `logLik()` signals
@@ -241,6 +249,39 @@ fit_gmm <- ddcm(
 )
 se_gmm <- sqrt(diag(vcov(fit_gmm)))   # delta-method standard errors
 ```
+
+---
+
+### Generalised error distributions
+
+The package now supports non-logit private-information shocks through the
+`error_dist` argument in `ddcm()`, `nfxp_solve()`, `bellman_operator()`, and
+related low-level helpers.
+
+```r
+# Default logit / EV1
+fit_ev1 <- ddcm(..., algorithm = "nfxp", error_dist = "ev1")
+
+# Probit-style Normal errors (Monte Carlo Emax / CCP)
+fit_norm <- ddcm(..., algorithm = "nfxp", error_dist = "normal")
+
+# Parameterised GEV / nested-logit style errors
+ed_gev <- make_error_dist("gev", lambda = 0.7)
+fit_gev <- ddcm(..., algorithm = "nfxp", error_dist = ed_gev)
+
+# Custom Emax / CCP pair
+ed_custom <- make_error_dist("custom", emax_fn = my_emax, ccp_fn = my_ccp)
+fit_custom <- ddcm(..., algorithm = "nfxp", error_dist = ed_custom)
+```
+
+Notes:
+
+- `algorithm = "ccp"` is **EV1-only**; Hotz-Miller inversion does not extend
+  directly to the non-EV1 paths implemented here.
+- Non-EV1 Bellman paths automatically use the pure-R backend when the compiled
+  C++ path is EV1-specific.
+- Use `emax_fn()` and `ccp_fn()` directly when you need the distribution logic
+  outside a full estimation call.
 
 ---
 
@@ -452,14 +493,19 @@ directly:
 
 ```r
 # state-space construction and preprocessing
-ss <- build_state_space(dt, state_vars = c("miles_bin"))
-dt_balanced <- impute_panel(dt, id_var = "id", time_var = "t")
+dt_disc     <- discretize(dt, cols = "miles", breaks = list(miles = 10L))
+dt_balanced <- impute_panel(dt_disc, id_var = "id", time_var = "t")
+ss          <- build_state_space(dt_balanced, state_vars = c("miles_bin"))
 
 # empirical transitions
 P <- estimate_transitions(ss$data, action_var = "choice", id_var = "id", time_var = "t")
 
+# optional non-EV1 shock specification
+ed <- make_error_dist("normal", sigma = 1, R = 1000L, seed = 42L)
+
 # standalone estimators
-fit_nfxp <- nfxp_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
+fit_nfxp <- nfxp_solve(ss$data, P, util_fn, theta_init, beta = 0.9,
+                       action_var = "choice", error_dist = ed)
 fit_ccp  <- ccp_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
 fit_mpec <- mpec_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
 fit_smm  <- smm_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
@@ -468,6 +514,10 @@ fit_gmm  <- gmm_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = 
 # SMM helpers
 m_hat <- compute_moments(ss$data, P, state_var = "state_id", action_var = "choice")
 W_opt <- optimal_weight(ss$data, P, state_var = "state_id", action_var = "choice")
+
+# distribution helpers
+emax <- emax_fn(matrix(c(0, 1, 0.5, -0.5), nrow = 2), error_dist = ed)
+ccp  <- ccp_fn(matrix(c(0, 1, 0.5, -0.5), nrow = 2), error_dist = ed)
 ```
 
 ---
@@ -505,6 +555,8 @@ R/
 ├── utility.R       # Utility specification: check_util_spec(), make_util_fn();
 │                   # converts function / formula / named-list specs to a standard
 │                   # function(theta, S, K) → S×K matrix
+├── errors.R        # Generalised error distributions: make_error_dist(),
+│                   # emax_fn(), ccp_fn(), and distribution-specific helpers
 ├── globals.R       # utils::globalVariables() for data.table CMD check
 ├── RcppExports.R   # Auto-generated R wrappers for C++ functions (do not edit)
 └── zzz.R           # Engine detection (.ddcm_rcpp_loaded()) and .onAttach()
@@ -530,6 +582,13 @@ citations, and selection guidance for all 12 inner-loop algorithms.
 
 ```r
 vignette("bellman-solvers", package = "ddcm")
+```
+
+**Error distributions** — dedicated guide to `error_dist`, including EV1,
+Normal (probit), GEV / nested-logit, and custom Emax/CCP closures.
+
+```r
+vignette("error-distributions", package = "ddcm")
 ```
 
 **Adding a solver** — developer guide showing how to integrate a new solver

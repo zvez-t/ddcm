@@ -47,6 +47,10 @@ bundled with the package. Along the way we demonstrate:
 * **SMM** (Simulated Method of Moments): a likelihood-free estimator
 * **GMM** (Generalised Method of Moments): analytic ergodic moment conditions
 
+For non-logit private-information shocks (`error_dist = "normal"`, `"gev"`, or
+custom closures via `make_error_dist()`), see the dedicated vignette
+`vignette("error-distributions", package = "ddcm")`.
+
 ## The Economic Model
 
 Harold Zurcher, superintendent of maintenance at the Madison Metropolitan Bus

@@ -5,8 +5,8 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
-As of `ddcm` 0.7.0, the first four roadmap items are already implemented
-when Extension `3b` is counted explicitly:
+As of `ddcm` 0.8.0, the first five roadmap items are already implemented when
+Extensions `3b` and `4` are counted explicitly:
 
 - **Extension 1** — Rcpp acceleration, pure-R fallback, and the full 12-method
   Bellman inner-loop registry are shipped.
@@ -15,12 +15,14 @@ when Extension `3b` is counted explicitly:
 - **Extension 3** — the MPEC estimator (`algorithm = "mpec"` / `mpec_solve()`) is shipped.
 - **Extension 3b** — SMM/GMM likelihood-free estimation (`algorithm = "smm"` /
   `"gmm"`, `smm_solve()`, `gmm_solve()`, and weight-matrix helpers) is shipped.
+- **Extension 4** — generalised error distributions (`error_dist`,
+  `make_error_dist()`, `emax_fn()`, `ccp_fn()`) are shipped.
 
 The roadmap below is therefore best read in two parts:
 
-- **Extensions 1–3b** are retained as historical design notes documenting the
+- **Extensions 1–4** are retained as historical design notes documenting the
   implementation intent and dependencies of features that now exist.
-- **Extension 3b onward** is the active forward-looking roadmap.
+- **Extension 5 onward** is the active forward-looking roadmap.
 
 The reference file `ddc_estimators_reference.txt` provides an exhaustive
 taxonomy of inner-loop and outer-loop methods in the DDC literature.  The
