@@ -144,6 +144,10 @@ ccp_policy_value <- function(util, P, ccp, beta,
 #'   proportional to the number of observations.  The policy-value linear
 #'   solve in [ccp_policy_value()] always uses the pure-R path via
 #'   [Matrix::solve()].  See [bellman_operator()] for full details.
+#' @param error_dist Character scalar or object from [make_error_dist()].
+#'   Included for API consistency with [ddcm()] and [nfxp_solve()]. The CCP /
+#'   Hotz-Miller estimator is only valid under Type I EV errors, so any value
+#'   other than `"ev1"` triggers an informative error.
 #'
 #' @return An S3 object of class `"ddcm_ccp"` with elements:
 #' \describe{
@@ -171,11 +175,22 @@ ccp_solve <- function(dt,
                        upper             =  Inf,
                        control           = list(),
                        policy_iterative  = NULL,
-                       engine            = c("auto", "cpp", "r")) {
+                       engine            = c("auto", "cpp", "r"),
+                       error_dist        = "ev1") {
 
   dt <- check_data(dt, required = c(state_var, action_var))
   check_discount(beta)
   check_positive_integer(npl_iter, "npl_iter")
+
+  # The CCP / NPL estimator uses the Hotz-Miller inversion, which is specific
+  # to Type I EV (logit) errors.  For other error distributions, use NFXP.
+  if (!identical(.error_dist_type(error_dist), "ev1")) {
+    stop_ddcm(
+      'The CCP estimator (Hotz-Miller / NPL) requires Type I EV (logit) ',
+      'errors (error_dist = "ev1"). For probit or GEV errors, use ',
+      'algorithm = "nfxp" instead.'
+    )
+  }
 
   if (!inherits(P, "ddcm_transitions")) {
     stop_ddcm("`P` must be a ddcm_transitions object.")

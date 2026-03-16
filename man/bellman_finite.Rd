@@ -10,7 +10,8 @@ bellman_finite(
   beta,
   T,
   V_terminal = NULL,
-  engine = c("auto", "cpp", "r")
+  engine = c("auto", "cpp", "r"),
+  error_dist = "ev1"
 )
 }
 \arguments{
@@ -33,6 +34,12 @@ value \eqn{V_{T+1}(s)}.  Defaults to zero (the most common assumption).}
 When `"cpp"` (or `"auto"` with Rcpp compiled in), each backward-induction
 step is executed by the Rcpp/Armadillo kernel for a speed gain proportional
 to T.  See [bellman_operator()] for full details.}
+
+\item{error_dist}{Character scalar or object from [make_error_dist()].
+Controls the private-information shock distribution used in the period-by-
+period Emax and CCP calculations. Supported values are `"ev1"`
+(default), `"normal"`, `"gev"`, and `"custom"`. Non-EV1 distributions
+automatically use the pure-R backward-induction path.}
 }
 \value{
 A named list:

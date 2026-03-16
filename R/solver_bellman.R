@@ -205,6 +205,12 @@ compute_ev <- function(P, V) {
 #' @param coarse_tol Numeric.  Convergence tolerance for the coarse-grid
 #'   sub-problem.  Used when `inner_algo = "multigrid"`.
 #'   Default `tol * 100`.
+#' @param error_dist Character scalar or object from [make_error_dist()].
+#'   Controls the private-information shock distribution used in the Emax and
+#'   CCP computations. Supported values are `"ev1"` (default), `"normal"`,
+#'   `"gev"`, and `"custom"`. Non-EV1 distributions automatically route to
+#'   the pure-R Bellman path because the compiled Bellman kernels encode the
+#'   EV1 log-sum formula.
 #' @param ... Additional arguments passed to the selected inner-loop function.
 #'
 #' @return A named list:
@@ -239,6 +245,7 @@ bellman_operator <- function(util, P, beta,
                               seed       = 42L,
                               n_coarse   = NULL,
                               coarse_tol = NULL,
+                              error_dist = "ev1",
                               ...) {
 
   S <- nrow(util)
@@ -263,11 +270,25 @@ bellman_operator <- function(util, P, beta,
   inner_algo <- match.arg(inner_algo)
   eng        <- .resolve_engine(engine)
 
+  # ── Non-EV1: force pure-R path; some algos encode EV1 explicitly ───────────
+  edist_type <- .error_dist_type(error_dist)
+  if (!identical(edist_type, "ev1")) {
+    eng <- "r"   # C++ Bellman hard-codes logit Emax
+    # Methods that hard-code EV1 formulas in their loops revert to VFI
+    ev1_only <- c("howard", "newton_mpi", "sor", "randomized", "concave_monotone")
+    if (inner_algo %in% ev1_only) inner_algo <- "vfi"
+  }
+
   # ── Auto inner_algo selection ───────────────────────────────────────────────
   if (inner_algo == "auto") {
-    inner_algo <- if (S <= 50L) "howard"
-                  else if (S <= 500L) "squarem"
-                  else "anderson"
+    if (!identical(edist_type, "ev1")) {
+      # For non-EV1, avoid howard/newton_mpi automatically
+      inner_algo <- if (S <= 500L) "squarem" else "anderson"
+    } else {
+      inner_algo <- if (S <= 50L) "howard"
+                    else if (S <= 500L) "squarem"
+                    else "anderson"
+    }
   }
 
   # ── Howard's policy-function iteration ─────────────────────────────────────
@@ -363,12 +384,13 @@ bellman_operator <- function(util, P, beta,
       list()
     )
     return(do.call(r_fn, c(
-      list(util     = util,
-           P        = P,
-           beta     = beta,
-           tol      = tol,
-           max_iter = max_iter,
-           V_init   = V),
+      list(util       = util,
+           P          = P,
+           beta       = beta,
+           tol        = tol,
+           max_iter   = max_iter,
+           V_init     = V,
+           error_dist = error_dist),
       r_extra,
       list(...)
     )))
@@ -400,7 +422,7 @@ bellman_operator <- function(util, P, beta,
     iter  <- iter + 1L
     EV    <- compute_ev(P, V)          # S x K
     v_new <- util + beta * EV          # choice-specific value function
-    V_new <- emax_logsum(v_new)        # S-vector: integrated emax
+    V_new <- emax_fn(v_new, error_dist) # S-vector: integrated emax
     delta <- max(abs(V_new - V))
     V     <- V_new
 
@@ -418,13 +440,10 @@ bellman_operator <- function(util, P, beta,
     )
   }
 
-  # Conditional choice probabilities: logit formula
+  # Conditional choice probabilities
   EV  <- compute_ev(P, V)
   v   <- util + beta * EV
-  # Numerically stable softmax row-wise
-  rm  <- apply(v, 1L, max)
-  ev  <- exp(v - rm)
-  ccp <- ev / rowSums(ev)   # S x K
+  ccp <- ccp_fn(v, error_dist)   # S x K
 
   list(
     V            = V,
@@ -445,10 +464,19 @@ bellman_operator <- function(util, P, beta,
 # normal bellman_operator() path.
 .bellman_operator_prebuilt <- function(prebuilt, util, P, beta,
                                        tol, max_iter, inner_algo, eng, V,
+                                       error_dist = "ev1",
                                        ...) {
+  # Non-EV1: always use the R path (C++ encodes logit Emax)
+  edist_type <- .error_dist_type(error_dist)
+  if (!identical(edist_type, "ev1")) {
+    return(bellman_operator(util, P, beta, tol, max_iter, V,
+                            inner_algo = inner_algo, engine = "r",
+                            error_dist = error_dist, ...))
+  }
   if (is.null(prebuilt) || eng == "r") {
     return(bellman_operator(util, P, beta, tol, max_iter, V,
-                            inner_algo = inner_algo, engine = eng, ...))
+                            inner_algo = inner_algo, engine = eng,
+                            error_dist = error_dist, ...))
   }
   if (inner_algo == "howard") {
     return(howard_prebuilt_cpp(prebuilt, util, V, beta, tol,
@@ -461,7 +489,8 @@ bellman_operator <- function(util, P, beta,
   # Phase-4 methods: prebuilt cache not needed (they parse P_list internally),
   # but we route through the C++ path which already has P_list passed.
   bellman_operator(util, P, beta, tol, max_iter, V,
-                   inner_algo = inner_algo, engine = "cpp", ...)
+                   inner_algo = inner_algo, engine = "cpp",
+                   error_dist = error_dist, ...)
 }
 
 
@@ -484,7 +513,14 @@ bellman_operator <- function(util, P, beta,
 #'
 #' @return Same named list as [bellman_operator()].
 #' @keywords internal
-.bellman_howard_r <- function(util, P, beta, tol, max_iter, V_init) {
+.bellman_howard_r <- function(util, P, beta, tol, max_iter, V_init,
+                              error_dist = "ev1") {
+  # Howard's method uses the EV1 entropy correction; non-EV1 falls back to VFI.
+  if (!identical(.error_dist_type(error_dist), "ev1")) {
+    return(bellman_operator(util, P, beta, tol, max_iter, V_init,
+                            inner_algo = "vfi", engine = "r",
+                            error_dist = error_dist))
+  }
   S <- nrow(util)
   K <- ncol(util)
 
@@ -561,9 +597,9 @@ bellman_operator <- function(util, P, beta,
 #' numerical-equivalence tests.
 #'
 #' @keywords internal
-bellman_iterate_r_ref <- function(util, P, beta, tol, max_iter, V_init) {
+bellman_iterate_r_ref <- function(util, P, beta, tol, max_iter, V_init,
+                                  error_dist = "ev1") {
   S     <- nrow(util)
-  K     <- ncol(util)
   V     <- as.numeric(V_init)
   conv  <- FALSE
   delta <- Inf
@@ -573,7 +609,7 @@ bellman_iterate_r_ref <- function(util, P, beta, tol, max_iter, V_init) {
     iter  <- iter + 1L
     EV    <- compute_ev(P, V)
     v_new <- util + beta * EV
-    V_new <- emax_logsum(v_new)
+    V_new <- emax_fn(v_new, error_dist)
     delta <- max(abs(V_new - V))
     V     <- V_new
     if (delta < tol) { conv <- TRUE; break }
@@ -581,9 +617,7 @@ bellman_iterate_r_ref <- function(util, P, beta, tol, max_iter, V_init) {
 
   EV  <- compute_ev(P, V)
   v   <- util + beta * EV
-  rm  <- apply(v, 1L, max)
-  ev  <- exp(v - rm)
-  ccp <- ev / rowSums(ev)
+  ccp <- ccp_fn(v, error_dist)
 
   list(V = V, EV = EV, ccp = ccp, iter = iter,
        tol_achieved = delta, converged = conv)
@@ -612,21 +646,18 @@ bellman_iterate_r_ref <- function(util, P, beta, tol, max_iter, V_init) {
 # named list: V, EV, ccp, iter, tol_achieved, converged.
 #
 # Internal helper: one Bellman contraction step T(V) → V_new
-.bellman_step_r <- function(util, P, beta, V) {
-  S  <- nrow(util)
-  K  <- ncol(util)
+.bellman_step_r <- function(util, P, beta, V, error_dist = "ev1") {
   EV <- compute_ev(P, V)
   v  <- util + beta * EV
-  emax_logsum(v)        # length-S vector
+  emax_fn(v, error_dist)   # length-S vector
 }
 
 # Internal helper: final EV/CCP from converged V
-.bellman_finalize_r <- function(util, P, beta, V, iter, delta, converged) {
+.bellman_finalize_r <- function(util, P, beta, V, iter, delta, converged,
+                                error_dist = "ev1") {
   EV  <- compute_ev(P, V)
   v   <- util + beta * EV
-  rm  <- apply(v, 1L, max)
-  ev  <- exp(v - rm)
-  ccp <- ev / rowSums(ev)
+  ccp <- ccp_fn(v, error_dist)   # S x K
   list(V = V, EV = EV, ccp = ccp, iter = iter,
        tol_achieved = delta, converged = converged)
 }
@@ -645,9 +676,10 @@ bellman_iterate_r_ref <- function(util, P, beta, tol, max_iter, V_init) {
 #' @return Same named list as [bellman_operator()].
 #' @keywords internal
 bellman_aitken_r <- function(util, P, beta,
-                              tol      = 1e-10,
-                              max_iter = 10000L,
-                              V_init   = NULL) {
+                              tol        = 1e-10,
+                              max_iter   = 10000L,
+                              V_init     = NULL,
+                              error_dist = "ev1") {
   S     <- nrow(util)
   V     <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
   delta <- Inf
@@ -656,15 +688,15 @@ bellman_aitken_r <- function(util, P, beta,
   eps   <- .Machine$double.eps * 1e4
 
   while (iter < max_iter) {
-    V1 <- .bellman_step_r(util, P, beta, V); iter <- iter + 1L
+    V1 <- .bellman_step_r(util, P, beta, V, error_dist); iter <- iter + 1L
     if (iter >= max_iter) { delta <- max(abs(V1 - V)); V <- V1; break }
-    V2 <- .bellman_step_r(util, P, beta, V1); iter <- iter + 1L
+    V2 <- .bellman_step_r(util, P, beta, V1, error_dist); iter <- iter + 1L
     dV  <- V1 - V
     d2V <- V2 - 2.0 * V1 + V
     V_acc       <- ifelse(abs(d2V) < eps, V2, V - dV^2 / d2V)
     # Monotone safeguard: test whether V_acc makes progress relative to V2
     if (iter < max_iter) {
-      V_test     <- .bellman_step_r(util, P, beta, V_acc); iter <- iter + 1L
+      V_test     <- .bellman_step_r(util, P, beta, V_acc, error_dist); iter <- iter + 1L
       delta_test <- max(abs(V_test - V_acc))
       delta_base <- max(abs(V2 - V1))
       if (delta_test <= delta_base) {
@@ -679,7 +711,7 @@ bellman_aitken_r <- function(util, P, beta,
   }
   if (!conv) warning("bellman_aitken_r: did not converge after ", max_iter,
                      " iterations. Final sup-norm: ", signif(delta, 4))
-  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv, error_dist)
 }
 
 
@@ -694,9 +726,10 @@ bellman_aitken_r <- function(util, P, beta,
 #' @return Same named list as [bellman_operator()].
 #' @keywords internal
 bellman_steffensen_r <- function(util, P, beta,
-                                  tol      = 1e-10,
-                                  max_iter = 10000L,
-                                  V_init   = NULL) {
+                                  tol        = 1e-10,
+                                  max_iter   = 10000L,
+                                  V_init     = NULL,
+                                  error_dist = "ev1") {
   S     <- nrow(util)
   V     <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
   delta <- Inf
@@ -705,15 +738,15 @@ bellman_steffensen_r <- function(util, P, beta,
   eps   <- .Machine$double.eps * 1e4
 
   while (iter < max_iter) {
-    V1 <- .bellman_step_r(util, P, beta, V); iter <- iter + 1L
+    V1 <- .bellman_step_r(util, P, beta, V, error_dist); iter <- iter + 1L
     if (iter >= max_iter) { delta <- max(abs(V1 - V)); V <- V1; break }
-    V2 <- .bellman_step_r(util, P, beta, V1); iter <- iter + 1L
+    V2 <- .bellman_step_r(util, P, beta, V1, error_dist); iter <- iter + 1L
     gV  <- V1 - V
     d2V <- V2 - 2.0 * V1 + V
     V_acc       <- ifelse(abs(d2V) < eps, V2, V - gV^2 / d2V)
     # Monotone safeguard: test whether V_acc makes progress relative to V2
     if (iter < max_iter) {
-      V_test     <- .bellman_step_r(util, P, beta, V_acc); iter <- iter + 1L
+      V_test     <- .bellman_step_r(util, P, beta, V_acc, error_dist); iter <- iter + 1L
       delta_test <- max(abs(V_test - V_acc))
       delta_base <- max(abs(V2 - V1))
       if (delta_test <= delta_base) {
@@ -728,7 +761,7 @@ bellman_steffensen_r <- function(util, P, beta,
   }
   if (!conv) warning("bellman_steffensen_r: did not converge after ", max_iter,
                      " iterations. Final sup-norm: ", signif(delta, 4))
-  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv, error_dist)
 }
 
 
@@ -744,9 +777,10 @@ bellman_steffensen_r <- function(util, P, beta,
 #' @return Same named list as [bellman_operator()].
 #' @keywords internal
 bellman_squarem_r <- function(util, P, beta,
-                               tol      = 1e-10,
-                               max_iter = 10000L,
-                               V_init   = NULL) {
+                               tol        = 1e-10,
+                               max_iter   = 10000L,
+                               V_init     = NULL,
+                               error_dist = "ev1") {
   S     <- nrow(util)
   V     <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
   delta <- Inf
@@ -754,9 +788,9 @@ bellman_squarem_r <- function(util, P, beta,
   conv  <- FALSE
 
   while (iter < max_iter) {
-    V1 <- .bellman_step_r(util, P, beta, V); iter <- iter + 1L
+    V1 <- .bellman_step_r(util, P, beta, V, error_dist); iter <- iter + 1L
     if (iter >= max_iter) { delta <- max(abs(V1 - V)); V <- V1; break }
-    V2 <- .bellman_step_r(util, P, beta, V1); iter <- iter + 1L
+    V2 <- .bellman_step_r(util, P, beta, V1, error_dist); iter <- iter + 1L
 
     r    <- V1 - V
     v_sq <- V2 - V1 - r
@@ -768,7 +802,7 @@ bellman_squarem_r <- function(util, P, beta,
     V_acc <- V - 2.0 * alpha * r + alpha^2 * v_sq
 
     if (iter < max_iter) {
-      V_safe     <- .bellman_step_r(util, P, beta, V_acc); iter <- iter + 1L
+      V_safe     <- .bellman_step_r(util, P, beta, V_acc, error_dist); iter <- iter + 1L
       delta_acc  <- max(abs(V_safe - V_acc))
       delta_base <- max(abs(V2 - V1))
       if (delta_acc <= delta_base) {
@@ -783,7 +817,7 @@ bellman_squarem_r <- function(util, P, beta,
   }
   if (!conv) warning("bellman_squarem_r: did not converge after ", max_iter,
                      " iterations. Final sup-norm: ", signif(delta, 4))
-  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv, error_dist)
 }
 
 
@@ -800,10 +834,11 @@ bellman_squarem_r <- function(util, P, beta,
 #' @return Same named list as [bellman_operator()].
 #' @keywords internal
 bellman_anderson_r <- function(util, P, beta,
-                                tol      = 1e-10,
-                                max_iter = 10000L,
-                                V_init   = NULL,
-                                m        = 5L) {
+                                tol        = 1e-10,
+                                max_iter   = 10000L,
+                                V_init     = NULL,
+                                m          = 5L,
+                                error_dist = "ev1") {
   S        <- nrow(util)
   V        <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
   delta    <- Inf
@@ -817,7 +852,7 @@ bellman_anderson_r <- function(util, P, beta,
 
   while (iter < max_iter) {
     iter    <- iter + 1L
-    TV      <- .bellman_step_r(util, P, beta, V)
+    TV      <- .bellman_step_r(util, P, beta, V, error_dist)
     F       <- TV - V
 
     V_hist[, buf_pos + 1L] <- V
@@ -857,7 +892,7 @@ bellman_anderson_r <- function(util, P, beta,
   }
   if (!conv) warning("bellman_anderson_r: did not converge after ", max_iter,
                      " iterations. Final sup-norm: ", signif(delta, 4))
-  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv, error_dist)
 }
 
 
@@ -873,9 +908,10 @@ bellman_anderson_r <- function(util, P, beta,
 #' @return Same named list as [bellman_operator()].
 #' @keywords internal
 bellman_epsilon_r <- function(util, P, beta,
-                               tol      = 1e-10,
-                               max_iter = 10000L,
-                               V_init   = NULL) {
+                               tol        = 1e-10,
+                               max_iter   = 10000L,
+                               V_init     = NULL,
+                               error_dist = "ev1") {
   S         <- nrow(util)
   V         <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
   delta     <- Inf
@@ -886,8 +922,8 @@ bellman_epsilon_r <- function(util, P, beta,
   # Rolling window of 3 consecutive Bellman iterates: V0, V1, V2
   # Wynn epsilon-2 step:  V_acc = V0 + 1 / (1/(V1-V0) - 1/(V2-V1))  per comp.
   V0 <- V
-  V1 <- .bellman_step_r(util, P, beta, V0);  iter <- iter + 1L
-  V2 <- .bellman_step_r(util, P, beta, V1);  iter <- iter + 1L
+  V1 <- .bellman_step_r(util, P, beta, V0, error_dist);  iter <- iter + 1L
+  V2 <- .bellman_step_r(util, P, beta, V1, error_dist);  iter <- iter + 1L
 
   while (iter < max_iter) {
     # Epsilon-2 acceleration using (V0, V1, V2)
@@ -913,13 +949,13 @@ bellman_epsilon_r <- function(util, P, beta,
 
     # Advance window
     V0  <- V2
-    V1  <- .bellman_step_r(util, P, beta, V0);  iter <- iter + 1L
+    V1  <- .bellman_step_r(util, P, beta, V0, error_dist);  iter <- iter + 1L
     if (iter >= max_iter) break
-    V2  <- .bellman_step_r(util, P, beta, V1);  iter <- iter + 1L
+    V2  <- .bellman_step_r(util, P, beta, V1, error_dist);  iter <- iter + 1L
   }
   if (!conv) warning("bellman_epsilon_r: did not converge after ", max_iter,
                      " iterations. Final sup-norm: ", signif(delta, 4))
-  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv, error_dist)
 }
 
 
@@ -936,10 +972,11 @@ bellman_epsilon_r <- function(util, P, beta,
 #' @return Same named list as [bellman_operator()].
 #' @keywords internal
 bellman_newton_mpi_r <- function(util, P, beta,
-                                  tol      = 1e-10,
-                                  max_iter = 10000L,
-                                  V_init   = NULL,
-                                  k_eval   = 20L) {
+                                  tol        = 1e-10,
+                                  max_iter   = 10000L,
+                                  V_init     = NULL,
+                                  k_eval     = 20L,
+                                  error_dist = "ev1") {
   S     <- nrow(util)
   K     <- ncol(util)
   V     <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
@@ -979,7 +1016,7 @@ bellman_newton_mpi_r <- function(util, P, beta,
   }
   if (!conv) warning("bellman_newton_mpi_r: did not converge after ", max_iter,
                      " iterations. Final sup-norm: ", signif(delta, 4))
-  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv, error_dist)
 }
 
 
@@ -995,10 +1032,11 @@ bellman_newton_mpi_r <- function(util, P, beta,
 #' @return Same named list as [bellman_operator()].
 #' @keywords internal
 bellman_sor_r <- function(util, P, beta,
-                           tol      = 1e-10,
-                           max_iter = 10000L,
-                           V_init   = NULL,
-                           omega    = 1.5) {
+                           tol        = 1e-10,
+                           max_iter   = 10000L,
+                           V_init     = NULL,
+                           omega      = 1.5,
+                           error_dist = "ev1") {
   S     <- nrow(util)
   K     <- ncol(util)
   V     <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
@@ -1028,7 +1066,7 @@ bellman_sor_r <- function(util, P, beta,
   }
   if (!conv) warning("bellman_sor_r: did not converge after ", max_iter,
                      " iterations. Final sup-norm: ", signif(delta, 4))
-  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv, error_dist)
 }
 
 
@@ -1044,11 +1082,12 @@ bellman_sor_r <- function(util, P, beta,
 #' @return Same named list as [bellman_operator()].
 #' @keywords internal
 bellman_randomized_r <- function(util, P, beta,
-                                  tol      = 1e-10,
-                                  max_iter = 10000L,
-                                  V_init   = NULL,
-                                  frac     = 0.3,
-                                  seed     = 42L) {
+                                  tol        = 1e-10,
+                                  max_iter   = 10000L,
+                                  V_init     = NULL,
+                                  frac       = 0.3,
+                                  seed       = 42L,
+                                  error_dist = "ev1") {
   S        <- nrow(util)
   K        <- ncol(util)
   V        <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
@@ -1077,7 +1116,7 @@ bellman_randomized_r <- function(util, P, beta,
   }
   if (!conv) warning("bellman_randomized_r: did not converge after ", max_iter,
                      " iterations. Final sup-norm: ", signif(delta, 4))
-  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv, error_dist)
 }
 
 
@@ -1099,7 +1138,8 @@ bellman_multigrid_r <- function(util, P, beta,
                                  max_iter   = 10000L,
                                  V_init     = NULL,
                                  n_coarse   = NULL,
-                                 coarse_tol = NULL) {
+                                 coarse_tol = NULL,
+                                 error_dist = "ev1") {
   S   <- nrow(util)
   K   <- ncol(util)
   V   <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
@@ -1147,7 +1187,7 @@ bellman_multigrid_r <- function(util, P, beta,
   # Coarse-grid VFI
   V_c <- rep(0.0, n_coarse)
   for (ci in seq_len(5000L)) {
-    V_c_new <- .bellman_step_r(U_c, P_c_tr, beta, V_c)
+    V_c_new <- .bellman_step_r(U_c, P_c_tr, beta, V_c, error_dist)
     d_c     <- max(abs(V_c_new - V_c))
     V_c     <- V_c_new
     total_iter <- total_iter + 1L
@@ -1161,7 +1201,7 @@ bellman_multigrid_r <- function(util, P, beta,
   conv  <- FALSE
   delta <- Inf
   while (total_iter < max_iter) {
-    V_new <- .bellman_step_r(util, P, beta, V)
+    V_new <- .bellman_step_r(util, P, beta, V, error_dist)
     delta <- max(abs(V_new - V))
     V     <- V_new
     total_iter <- total_iter + 1L
@@ -1169,7 +1209,7 @@ bellman_multigrid_r <- function(util, P, beta,
   }
   if (!conv) warning("bellman_multigrid_r: did not converge after ", max_iter,
                      " iterations. Final sup-norm: ", signif(delta, 4))
-  .bellman_finalize_r(util, P, beta, V, total_iter, delta, conv)
+  .bellman_finalize_r(util, P, beta, V, total_iter, delta, conv, error_dist)
 }
 
 
@@ -1185,9 +1225,10 @@ bellman_multigrid_r <- function(util, P, beta,
 #' @return Same named list as [bellman_operator()].
 #' @keywords internal
 bellman_concave_monotone_r <- function(util, P, beta,
-                                        tol      = 1e-10,
-                                        max_iter = 10000L,
-                                        V_init   = NULL) {
+                                        tol        = 1e-10,
+                                        max_iter   = 10000L,
+                                        V_init     = NULL,
+                                        error_dist = "ev1") {
   S     <- nrow(util)
   K     <- ncol(util)
   V     <- if (is.null(V_init)) rep(0.0, S) else as.numeric(V_init)
@@ -1221,7 +1262,7 @@ bellman_concave_monotone_r <- function(util, P, beta,
   if (!conv) warning("bellman_concave_monotone_r: did not converge after ",
                      max_iter, " iterations. Final sup-norm: ",
                      signif(delta, 4))
-  .bellman_finalize_r(util, P, beta, V, iter, delta, conv)
+  .bellman_finalize_r(util, P, beta, V, iter, delta, conv, error_dist)
 }
 
 
@@ -1248,6 +1289,11 @@ bellman_concave_monotone_r <- function(util, P, beta,
 #'   When `"cpp"` (or `"auto"` with Rcpp compiled in), each backward-induction
 #'   step is executed by the Rcpp/Armadillo kernel for a speed gain proportional
 #'   to T.  See [bellman_operator()] for full details.
+#' @param error_dist Character scalar or object from [make_error_dist()].
+#'   Controls the private-information shock distribution used in the period-by-
+#'   period Emax and CCP calculations. Supported values are `"ev1"`
+#'   (default), `"normal"`, `"gev"`, and `"custom"`. Non-EV1 distributions
+#'   automatically use the pure-R backward-induction path.
 #'
 #' @return A named list:
 #' \describe{
@@ -1259,7 +1305,8 @@ bellman_concave_monotone_r <- function(util, P, beta,
 #' @seealso [bellman_operator()], [nfxp_solve()]
 #' @export
 bellman_finite <- function(util, P, beta, T, V_terminal = NULL,
-                            engine = c("auto", "cpp", "r")) {
+                            engine     = c("auto", "cpp", "r"),
+                            error_dist = "ev1") {
 
   check_discount(beta)
   check_positive_integer(T, "T")
@@ -1297,6 +1344,8 @@ bellman_finite <- function(util, P, beta, T, V_terminal = NULL,
   }
 
   eng <- .resolve_engine(engine)
+  # C++ finite path hard-codes EV1 Emax; force R for non-EV1
+  if (!identical(.error_dist_type(error_dist), "ev1")) eng <- "r"
 
   V_mat    <- matrix(0.0, nrow = S, ncol = T)
   ccp_list <- vector("list", T)
@@ -1323,12 +1372,10 @@ bellman_finite <- function(util, P, beta, T, V_terminal = NULL,
     } else {
       EV   <- compute_ev(P_list[[t]], V_next)   # S x K
       v_t  <- util_list[[t]] + beta * EV        # choice-specific values
-      V_t  <- emax_logsum(v_t)                  # S-vector
+      V_t  <- emax_fn(v_t, error_dist)          # S-vector
 
-      # Logit CCPs for period t
-      rm_t  <- apply(v_t, 1L, max)
-      ev_t  <- exp(v_t - rm_t)
-      ccp_t <- ev_t / rowSums(ev_t)
+      # CCPs for period t
+      ccp_t <- ccp_fn(v_t, error_dist)
 
       V_mat[, t]    <- V_t
       ccp_list[[t]] <- ccp_t

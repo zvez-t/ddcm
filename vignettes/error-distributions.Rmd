@@ -1,0 +1,313 @@
+---
+title: "Beyond Logit: Probit and GEV Error Distributions"
+author: "ddcm package"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+vignette: >
+  %\VignetteIndexEntry{Beyond Logit: Probit and GEV Error Distributions}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  out.width = "100%"
+)
+```
+
+# Introduction
+
+The standard DDC literature (Rust 1987, Hotz & Miller 1993) assumes that
+private-information shocks follow the **Type I Extreme Value (logit)** 
+distribution.  The logit assumption is attractive because it yields an
+analytic **Emax** function (the social surplus / log-sum formula) and closed-form
+conditional choice probabilities (CCPs).
+
+However, the logit distribution imposes **Independence of Irrelevant
+Alternatives (IIA)**, which may be implausible in applications with many
+alternatives or strong substitution patterns.  The `ddcm` package (v ≥ 0.8.0)
+lifts this restriction through the `error_dist` argument, supporting:
+
+| `error_dist`      | Distribution                    | Emax formula           |
+|-------------------|---------------------------------|------------------------|
+| `"ev1"` (default) | Type I Extreme Value (logit)    | Analytic log-sum-exp   |
+| `"normal"`        | i.i.d. Normal (probit)          | Monte Carlo            |
+| `"gev"`           | Generalised Extreme Value (GEV) | Analytic closed-form   |
+| `"custom"`        | User-supplied functions         | User-defined           |
+
+This vignette demonstrates each distribution on a small synthetic bus-engine
+replacement problem and shows how the choice of error distribution affects
+identification and fit.
+
+```{r libs, message=FALSE}
+library(ddcm)
+library(data.table)
+```
+
+---
+
+# A mini bus-replacement problem
+
+We generate a small synthetic dataset with **5 mileage states** and **2 actions**
+(maintain = 1, replace = 2).
+
+```{r data}
+set.seed(2025)
+S <- 5L; n_bus <- 60L; n_t <- 25L
+n  <- n_bus * n_t
+
+id    <- rep(seq_len(n_bus), each = n_t)
+t_var <- rep(seq_len(n_t), times = n_bus)
+state <- integer(n)
+choice <- integer(n)
+
+s <- sample.int(S, n_bus, replace = TRUE)
+for (tt in seq_len(n_t)) {
+  idx         <- (tt - 1L) * n_bus + seq_len(n_bus)
+  state[idx]  <- s
+  ch          <- ifelse(runif(n_bus) < pmin(s / S, 0.85), 2L, 1L)
+  choice[idx] <- ch
+  s           <- ifelse(ch == 2L, 1L, pmin(s + 1L, S))
+}
+
+dt <- data.table(bus_id = id, t = t_var, mileage_bin = state, choice = choice)
+head(dt)
+```
+
+The utility function has two parameters: a mileage running cost `cost` (< 0)
+and a replacement cost `RC` (< 0).
+
+```{r util_fn}
+util_fn <- function(theta, S, K) {
+  cbind(
+    theta[1] * seq_len(S),          # maintain: linear mileage cost
+    rep(theta[1] + theta[2], S)     # replace: running cost + RC
+  )
+}
+```
+
+---
+
+# Default: Type I Extreme Value (logit)
+
+The standard `ddcm()` call uses `error_dist = "ev1"` (the default).  All
+computations are analytic and can run on the compiled C++ path.
+
+```{r ev1}
+fit_ev1 <- ddcm(
+  formula    = choice ~ mileage_bin | t,
+  data       = dt,
+  util_fn    = util_fn,
+  theta_init = c(cost = -0.05, RC = -1.0),
+  beta       = 0.9,
+  id_var     = "bus_id",
+  algorithm  = "nfxp",
+  control    = list(eval.max = 300L, iter.max = 200L)
+)
+print(fit_ev1)
+```
+
+---
+
+# Probit (Normal errors)
+
+Switch to `error_dist = "normal"` to use i.i.d. Normal private-information
+shocks (the **probit** DDC model).  The Emax function is estimated via **Monte
+Carlo simulation** with antithetic variates.
+
+```{r normal}
+fit_norm <- ddcm(
+  formula    = choice ~ mileage_bin | t,
+  data       = dt,
+  util_fn    = util_fn,
+  theta_init = c(cost = -0.05, RC = -1.0),
+  beta       = 0.9,
+  id_var     = "bus_id",
+  algorithm  = "nfxp",
+  error_dist = "normal",
+  control    = list(eval.max = 300L, iter.max = 200L)
+)
+print(fit_norm)
+```
+
+Note that `error_dist` is stored in the fitted object:
+
+```{r normal_check}
+fit_norm$error_dist
+```
+
+## Controlling MC precision
+
+Use `make_error_dist()` to set the number of Monte Carlo draws `R` and the
+noise standard deviation `sigma`:
+
+```{r normal_ed}
+ed_norm <- make_error_dist("normal", sigma = 1.0, R = 1000L, seed = 99L)
+print(ed_norm)
+```
+
+Passing `ed_norm` to `ddcm()` gives identical behaviour but with 1 000 draws
+and a different seed.
+
+---
+
+# Generalised Extreme Value (GEV / nested logit)
+
+The GEV family is parameterised by a nest-correlation `lambda ∈ (0, 1]`.  At
+`lambda = 1` it recovers the standard logit; smaller `lambda` increases
+within-nest correlation and relaxes IIA.
+
+The **Emax** formula for a single-nest GEV is:
+
+$$\text{Emax}(s) = \lambda \log \sum_{a=1}^K \exp\!\left(\frac{v(s,a)}{\lambda}\right) + \gamma$$
+
+where $\gamma \approx 0.5772$ is the Euler–Mascheroni constant.
+
+```{r gev}
+ed_gev <- make_error_dist("gev", lambda = 0.7)
+print(ed_gev)
+
+fit_gev <- ddcm(
+  formula    = choice ~ mileage_bin | t,
+  data       = dt,
+  util_fn    = util_fn,
+  theta_init = c(cost = -0.05, RC = -1.0),
+  beta       = 0.9,
+  id_var     = "bus_id",
+  algorithm  = "nfxp",
+  error_dist = ed_gev,
+  control    = list(eval.max = 300L, iter.max = 200L)
+)
+print(fit_gev)
+```
+
+### Verifying lambda = 1 recovers logit
+
+```{r gev_verify}
+ed_gev1 <- make_error_dist("gev", lambda = 1.0)
+v_test   <- matrix(c(0.5, -0.3, 1.2, 0.8), nrow = 2)
+
+ev1_emax <- emax_fn(v_test, "ev1")
+gev1_emax <- emax_fn(v_test, ed_gev1)
+all.equal(ev1_emax, gev1_emax)
+```
+
+---
+
+# Custom error distribution
+
+Advanced users can supply any pair of functions for Emax and CCPs via
+`make_error_dist("custom", ...)`.  For illustration, here is a **Gumbel scale
+mixture** that widens the tails relative to EV1:
+
+```{r custom}
+# Double-EV1: sigma = 1.5 scale factor applied before log-sum-exp
+scale_emax <- function(v, sigma = 1.5, ...) {
+  v_scaled <- v / sigma
+  rm  <- apply(v_scaled, 1L, max)
+  sigma * (log(rowSums(exp(v_scaled - rm))) + rm) + 0.5772156649015329
+}
+scale_ccp <- function(v, sigma = 1.5, ...) {
+  v_scaled <- v / sigma
+  rm  <- apply(v_scaled, 1L, max)
+  ev  <- exp(v_scaled - rm)
+  ev / rowSums(ev)
+}
+
+ed_custom <- make_error_dist("custom",
+                              emax_fn = scale_emax,
+                              ccp_fn  = scale_ccp)
+print(ed_custom)
+```
+
+```{r custom_fit}
+fit_custom <- ddcm(
+  formula    = choice ~ mileage_bin | t,
+  data       = dt,
+  util_fn    = util_fn,
+  theta_init = c(cost = -0.05, RC = -1.0),
+  beta       = 0.9,
+  id_var     = "bus_id",
+  algorithm  = "nfxp",
+  error_dist = ed_custom,
+  control    = list(eval.max = 300L, iter.max = 200L)
+)
+coef(fit_custom)
+```
+
+---
+
+# Comparing estimates across error distributions
+
+```{r compare}
+results <- data.frame(
+  model   = c("EV1 (logit)", "Normal (probit)", "GEV λ=0.7", "Custom (σ=1.5)"),
+  cost    = c(coef(fit_ev1)["cost"], coef(fit_norm)["cost"],
+              coef(fit_gev)["cost"],  coef(fit_custom)["cost"]),
+  RC      = c(coef(fit_ev1)["RC"],   coef(fit_norm)["RC"],
+              coef(fit_gev)["RC"],    coef(fit_custom)["RC"]),
+  loglik  = c(fit_ev1$loglik, fit_norm$loglik, fit_gev$loglik, fit_custom$loglik)
+)
+results
+```
+
+The point estimates differ across distributions because each implies a different
+**error scale normalisation**.  Researchers should either fix the scale
+(e.g. `sigma = 1` for normal, `lambda = 1` for GEV) or impose an identifying
+restriction if comparing parameter magnitudes across specifications.
+
+---
+
+# CCP estimator — EV1 only
+
+The Hotz-Miller CCP / NPL estimator inverts the logit formula to back out the
+value function non-parametrically.  This inversion is **EV1-specific**; `ddcm`
+raises an informative error for other distributions:
+
+```{r ccp_guard, error=TRUE}
+ddcm(
+  formula    = choice ~ mileage_bin | t,
+  data       = dt,
+  util_fn    = util_fn,
+  theta_init = c(cost = -0.05, RC = -1.0),
+  beta       = 0.9,
+  id_var     = "bus_id",
+  algorithm  = "ccp",
+  error_dist = "normal"
+)
+```
+
+---
+
+# Summary
+
+The `error_dist` argument gives full control over the private-information shock
+distribution with a single change at the `ddcm()` level.  All solver paths
+(NFXP infinite- and finite-horizon) thread the distribution through every
+Bellman iteration automatically.
+
+| Concern | Recommendation |
+|---------|---------------|
+| Fastest estimation | Keep `error_dist = "ev1"` (C++ path) |
+| Relaxing IIA with K = 2 | `make_error_dist("gev", lambda = 0.7)` |
+| Probit for comparability | `make_error_dist("normal", R = 1000L)` |
+| Fully custom shocks | `make_error_dist("custom", emax_fn = ..., ccp_fn = ...)` |
+
+For the theoretical foundations see:
+- Rust, J. (1987). *Optimal replacement of GMC bus engines*. Econometrica.
+- McFadden, D. (1978). *Modelling the choice of residential location*. 
+  Transport Decision Making.
+- Geweke, J. & Keane, M. (2001). *Computationally intensive methods for 
+  integration in econometrics*. Handbook of Econometrics.
+
+```{r session}
+sessionInfo()
+```

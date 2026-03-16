@@ -76,6 +76,11 @@
 #' @param coarse_tol Numeric.  Coarse-grid convergence tolerance for multigrid.
 #'   Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
 #'   Default `NULL` (auto-set to `bellman_tol * 100`).
+#' @param error_dist Character scalar or object from [make_error_dist()].
+#'   Controls the private-information shock distribution used when solving the
+#'   Bellman fixed point and mapping value functions into CCPs. Supported
+#'   values are `"ev1"` (default), `"normal"`, `"gev"`, and `"custom"`.
+#'   Non-EV1 distributions bypass the EV1-specific C++ log-likelihood path.
 #'
 #' @return An S3 object of class `"ddcm_nfxp"` with elements:
 #' \describe{
@@ -114,7 +119,8 @@ nfxp_solve <- function(dt,
                         frac         = 0.3,
                         seed         = 42L,
                         n_coarse     = NULL,
-                        coarse_tol   = NULL) {
+                        coarse_tol   = NULL,
+                        error_dist   = "ev1") {
 
   dt <- check_data(dt, required = c(state_var, action_var))
   check_discount(beta)
@@ -176,6 +182,7 @@ nfxp_solve <- function(dt,
       inner_algo = inner_algo,
       eng        = eng,
       V          = rep(0.0, S),
+      error_dist = error_dist,
       m          = m,
       k_eval     = k_eval,
       omega      = omega,
@@ -185,7 +192,7 @@ nfxp_solve <- function(dt,
       coarse_tol = coarse_tol
     )
 
-    if (eng == "cpp") {
+    if (eng == "cpp" && identical(.error_dist_type(error_dist), "ev1")) {
       # C++ fast-path: ddcm_loglik_cpp() operates on choice-specific values
       # directly, saving one extra softmax allocation vs. indexing ccp[]
       EV  <- bel$EV
@@ -193,7 +200,7 @@ nfxp_solve <- function(dt,
       return(-ddcm_loglik_cpp(v, obs_state_idx, obs_action_idx))
     }
 
-    ccp   <- bel$ccp   # S x K
+    ccp   <- bel$ccp   # S x K  (correctly computed for any error_dist)
     log_p <- log(pmax(ccp[cbind(obs_state_idx, obs_action_idx)], .Machine$double.eps))
     -sum(log_p)
   }
@@ -230,7 +237,8 @@ nfxp_solve <- function(dt,
     max_iter   = bellman_iter,
     inner_algo = inner_algo,
     eng        = eng,
-    V          = rep(0.0, S)
+    V          = rep(0.0, S),
+    error_dist = error_dist
   )
 
   structure(

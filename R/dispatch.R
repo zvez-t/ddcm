@@ -102,7 +102,8 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 moments_fn      = NULL,
                                 n_sim_smm       = 200L,
                                 weight_matrix   = NULL,
-                                smm_seed        = 42L) {
+                                smm_seed        = 42L,
+                                error_dist      = "ev1") {
   if (algorithm == "nfxp") {
     do.call(nfxp_solve, list(
       dt           = dt,
@@ -125,7 +126,8 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       frac         = frac,
       seed         = seed,
       n_coarse     = n_coarse,
-      coarse_tol   = coarse_tol
+      coarse_tol   = coarse_tol,
+      error_dist   = error_dist
     ))
   } else if (algorithm == "mpec") {
     mpec_solve(
@@ -200,7 +202,8 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       lower      = lower,
       upper      = upper,
       control    = control,
-      engine     = engine
+      engine     = engine,
+      error_dist = error_dist
     )
   }
 }
@@ -242,7 +245,8 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
 ddcm_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
                               state_var, action_var, time_var,
                               lower, upper, control,
-                              engine = "auto") {
+                              engine     = "auto",
+                              error_dist = "ev1") {
   S             <- attr(P, "n_states")
   K             <- attr(P, "n_actions")
   action_levels <- attr(P, "action_levels")
@@ -260,7 +264,8 @@ ddcm_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
 
   nll <- function(theta) {
     util <- util_fn(theta, S, K)
-    bel  <- bellman_finite(util, P, beta, T, engine = engine)   # list: V[S,T], ccp[list of T]
+    bel  <- bellman_finite(util, P, beta, T, engine = engine,
+                           error_dist = error_dist)
 
     log_p <- numeric(nrow(dt))
     for (i in seq_along(log_p)) {
@@ -287,7 +292,8 @@ ddcm_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
   if (!is.null(names(theta_init))) names(theta_hat) <- names(theta_init)
 
   util_hat <- util_fn(theta_hat, S, K)
-  bel_hat  <- bellman_finite(util_hat, P, beta, T, engine = engine)
+  bel_hat  <- bellman_finite(util_hat, P, beta, T, engine = engine,
+                             error_dist = error_dist)
 
   list(
     theta     = theta_hat,

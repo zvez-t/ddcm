@@ -279,14 +279,42 @@ BEGIN_RCPP
 END_RCPP
 }
 // emax_normal_cpp
-NumericVector emax_normal_cpp(NumericMatrix v, double sigma);
-RcppExport SEXP _ddcm_emax_normal_cpp(SEXP vSEXP, SEXP sigmaSEXP) {
+NumericVector emax_normal_cpp(NumericMatrix v, int R, double sigma, int seed);
+RcppExport SEXP _ddcm_emax_normal_cpp(SEXP vSEXP, SEXP RSEXP, SEXP sigmaSEXP, SEXP seedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< NumericMatrix >::type v(vSEXP);
+    Rcpp::traits::input_parameter< int >::type R(RSEXP);
     Rcpp::traits::input_parameter< double >::type sigma(sigmaSEXP);
-    rcpp_result_gen = Rcpp::wrap(emax_normal_cpp(v, sigma));
+    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(emax_normal_cpp(v, R, sigma, seed));
+    return rcpp_result_gen;
+END_RCPP
+}
+// emax_mc_cpp
+NumericVector emax_mc_cpp(NumericMatrix v, NumericMatrix draws);
+RcppExport SEXP _ddcm_emax_mc_cpp(SEXP vSEXP, SEXP drawsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type v(vSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type draws(drawsSEXP);
+    rcpp_result_gen = Rcpp::wrap(emax_mc_cpp(v, draws));
+    return rcpp_result_gen;
+END_RCPP
+}
+// ccp_normal_cpp
+NumericMatrix ccp_normal_cpp(NumericMatrix v, int R, double sigma, int seed);
+RcppExport SEXP _ddcm_ccp_normal_cpp(SEXP vSEXP, SEXP RSEXP, SEXP sigmaSEXP, SEXP seedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type v(vSEXP);
+    Rcpp::traits::input_parameter< int >::type R(RSEXP);
+    Rcpp::traits::input_parameter< double >::type sigma(sigmaSEXP);
+    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(ccp_normal_cpp(v, R, sigma, seed));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -350,7 +378,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ddcm_multigrid_iterate_cpp", (DL_FUNC) &_ddcm_multigrid_iterate_cpp, 9},
     {"_ddcm_concave_monotone_iterate_cpp", (DL_FUNC) &_ddcm_concave_monotone_iterate_cpp, 7},
     {"_ddcm_emax_ev1_cpp", (DL_FUNC) &_ddcm_emax_ev1_cpp, 1},
-    {"_ddcm_emax_normal_cpp", (DL_FUNC) &_ddcm_emax_normal_cpp, 2},
+    {"_ddcm_emax_normal_cpp", (DL_FUNC) &_ddcm_emax_normal_cpp, 4},
+    {"_ddcm_emax_mc_cpp", (DL_FUNC) &_ddcm_emax_mc_cpp, 2},
+    {"_ddcm_ccp_normal_cpp", (DL_FUNC) &_ddcm_ccp_normal_cpp, 4},
     {"_ddcm_ddcm_loglik_cpp", (DL_FUNC) &_ddcm_ddcm_loglik_cpp, 3},
     {"_ddcm_mpec_bellman_residual_cpp", (DL_FUNC) &_ddcm_mpec_bellman_residual_cpp, 4},
     {"_ddcm_mpec_loglik_grad_V_cpp", (DL_FUNC) &_ddcm_mpec_loglik_grad_V_cpp, 5},

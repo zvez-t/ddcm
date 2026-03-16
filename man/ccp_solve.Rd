@@ -17,7 +17,8 @@ ccp_solve(
   upper = Inf,
   control = list(),
   policy_iterative = NULL,
-  engine = c("auto", "cpp", "r")
+  engine = c("auto", "cpp", "r"),
+  error_dist = "ev1"
 )
 }
 \arguments{
@@ -53,6 +54,11 @@ each NPL iteration delegates to `ddcm_loglik_cpp()` for a speed gain
 proportional to the number of observations.  The policy-value linear
 solve in [ccp_policy_value()] always uses the pure-R path via
 [Matrix::solve()].  See [bellman_operator()] for full details.}
+
+\item{error_dist}{Character scalar or object from [make_error_dist()].
+Included for API consistency with [ddcm()] and [nfxp_solve()]. The CCP /
+Hotz-Miller estimator is only valid under Type I EV errors, so any value
+other than `"ev1"` triggers an informative error.}
 }
 \value{
 An S3 object of class `"ddcm_ccp"` with elements:

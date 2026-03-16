@@ -36,7 +36,8 @@ ddcm_solve_infinite(
   moments_fn = NULL,
   n_sim_smm = 200L,
   weight_matrix = NULL,
-  smm_seed = 42L
+  smm_seed = 42L,
+  error_dist = "ev1"
 )
 }
 \arguments{

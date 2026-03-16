@@ -21,6 +21,7 @@ bellman_operator(
   seed = 42L,
   n_coarse = NULL,
   coarse_tol = NULL,
+  error_dist = "ev1",
   ...
 )
 }
@@ -82,6 +83,13 @@ Default `max(2, min(S/5, 20))`.}
 \item{coarse_tol}{Numeric.  Convergence tolerance for the coarse-grid
 sub-problem.  Used when `inner_algo = "multigrid"`.
 Default `tol * 100`.}
+
+\item{error_dist}{Character scalar or object from [make_error_dist()].
+Controls the private-information shock distribution used in the Emax and
+CCP computations. Supported values are `"ev1"` (default), `"normal"`,
+`"gev"`, and `"custom"`. Non-EV1 distributions automatically route to
+the pure-R Bellman path because the compiled Bellman kernels encode the
+EV1 log-sum formula.}
 
 \item{...}{Additional arguments passed to the selected inner-loop function.}
 }

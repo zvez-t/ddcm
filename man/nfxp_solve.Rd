@@ -26,7 +26,8 @@ nfxp_solve(
   frac = 0.3,
   seed = 42L,
   n_coarse = NULL,
-  coarse_tol = NULL
+  coarse_tol = NULL,
+  error_dist = "ev1"
 )
 }
 \arguments{
@@ -95,6 +96,12 @@ Default `NULL` (auto-sized to `max(2, min(S/5, 20))`).}
 \item{coarse_tol}{Numeric.  Coarse-grid convergence tolerance for multigrid.
 Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
 Default `NULL` (auto-set to `bellman_tol * 100`).}
+
+\item{error_dist}{Character scalar or object from [make_error_dist()].
+Controls the private-information shock distribution used when solving the
+Bellman fixed point and mapping value functions into CCPs. Supported
+values are `"ev1"` (default), `"normal"`, `"gev"`, and `"custom"`.
+Non-EV1 distributions bypass the EV1-specific C++ log-likelihood path.}
 }
 \value{
 An S3 object of class `"ddcm_nfxp"` with elements:

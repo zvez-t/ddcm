@@ -11,7 +11,8 @@ bellman_sor_r(
   tol = 1e-10,
   max_iter = 10000L,
   V_init = NULL,
-  omega = 1.5
+  omega = 1.5,
+  error_dist = "ev1"
 )
 }
 \arguments{
@@ -32,6 +33,13 @@ matrices produced by [estimate_transitions()].}
 zero.}
 
 \item{omega}{Relaxation parameter in (0, 2).  Default 1.5.}
+
+\item{error_dist}{Character scalar or object from [make_error_dist()].
+Controls the private-information shock distribution used in the Emax and
+CCP computations. Supported values are `"ev1"` (default), `"normal"`,
+`"gev"`, and `"custom"`. Non-EV1 distributions automatically route to
+the pure-R Bellman path because the compiled Bellman kernels encode the
+EV1 log-sum formula.}
 }
 \value{
 Same named list as [bellman_operator()].

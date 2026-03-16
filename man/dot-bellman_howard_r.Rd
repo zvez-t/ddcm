@@ -4,7 +4,7 @@
 \alias{.bellman_howard_r}
 \title{Howard's policy-function iteration for the infinite-horizon DDC model}
 \usage{
-.bellman_howard_r(util, P, beta, tol, max_iter, V_init)
+.bellman_howard_r(util, P, beta, tol, max_iter, V_init, error_dist = "ev1")
 }
 \arguments{
 \item{util, P, beta, tol, max_iter}{Same as [bellman_operator()].}

@@ -4,7 +4,7 @@
 \alias{bellman_iterate_r_ref}
 \title{Pure-R Bellman VFI — reference implementation}
 \usage{
-bellman_iterate_r_ref(util, P, beta, tol, max_iter, V_init)
+bellman_iterate_r_ref(util, P, beta, tol, max_iter, V_init, error_dist = "ev1")
 }
 \description{
 Thin wrapper around the pure-R VFI body so `test-rcpp.R` can invoke it

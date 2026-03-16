@@ -33,11 +33,12 @@ likelihood-free SMM/GMM estimation, and built-in post-estimation methods.
 | **C++/Rcpp engine** | Bellman VFI and log-likelihood in C++ (Rcpp + RcppArmadillo) with automatic pure-R fallback |
 | **Computation engine control** | `engine = "auto"/"cpp"/"r"` on every solver |
 | **12 inner-loop solvers** | `inner_algo = "auto"` selects the best method; explicit choices: `"vfi"`, `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`, `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`, `"concave_monotone"` |
+| **Generalised error distributions** | `error_dist = "ev1"` (logit, default) \| `"normal"` (probit, MC) \| `"gev"` (nested-logit, analytic) \| `"custom"` (user-supplied Emax + CCP closures) via `make_error_dist()` |
 | **MPEC solver** | Su & Judd (2012) constrained MLE; joint (θ,V) optimisation via `nloptr` SLSQP; analytical V gradient; Bellman constraint Jacobian; `algorithm = "mpec"` |
 | **SMM solver** | McFadden (1989) Simulated Method of Moments; forward-simulates ergodic paths at each candidate θ; vectorised inverse-CDF sampler; two-step efficient weight via `hac_weight()` / `optimal_weight()`; `algorithm = "smm"` |
 | **GMM solver** | Analytic ergodic-distribution moments (no simulation); stationary distribution via linear solve; delta-method `vcov()`; `algorithm = "gmm"` |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM integration, and utility specification |
+| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM integration, utility specification, and generalised error distributions (901 tests) |
 
 ---
 

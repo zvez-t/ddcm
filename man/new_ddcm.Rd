@@ -30,7 +30,8 @@ new_ddcm(
   engine_used = NULL,
   inner_algo = "vfi",
   bellman_tol = 1e-10,
-  bellman_iter = 10000L
+  bellman_iter = 10000L,
+  error_dist = "ev1"
 )
 }
 \arguments{

@@ -166,6 +166,12 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #'   [hac_weight()] or [optimal_weight()] to obtain the efficient weight.
 #' @param smm_seed Integer.  Random seed for SMM forward simulation.
 #'   Default `42L`.  Only used when `algorithm = "smm"`.
+#' @param error_dist Character scalar or object from [make_error_dist()].
+#'   Controls the private-information shock distribution throughout Bellman
+#'   iteration, Emax computation, and CCP evaluation. Supported values are
+#'   `"ev1"` (default, fully backward-compatible), `"normal"`, `"gev"`, and
+#'   `"custom"`. The CCP estimator requires `"ev1"`; non-EV1 Bellman paths
+#'   automatically use the pure-R implementation.
 #'
 #' @return A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],
 #'   [predict()][predict.ddcm], [simulate()][simulate.ddcm],
@@ -273,7 +279,8 @@ ddcm <- function(formula,
                 moments_fn    = NULL,
                 n_sim_smm     = 200L,
                 weight_matrix = NULL,
-                smm_seed      = 42L) {
+                smm_seed      = 42L,
+                error_dist    = "ev1") {
 
   cl <- match.call()
 
@@ -283,6 +290,7 @@ ddcm <- function(formula,
   beta        <- check_discount(beta)
   horizon_val <- check_horizon(horizon)
   check_algorithm(algorithm)
+  error_dist  <- check_error_dist(error_dist)
   ccp_threshold <- check_positive_integer(ccp_threshold, "ccp_threshold")
   npl_iter      <- check_positive_integer(npl_iter, "npl_iter")
   min_obs       <- check_positive_integer(min_obs + 1L, "min_obs") - 1L  # allow 0
@@ -421,7 +429,8 @@ ddcm <- function(formula,
       moments_fn      = moments_fn,
       n_sim_smm       = n_sim_smm,
       weight_matrix   = weight_matrix,
-      smm_seed        = smm_seed
+      smm_seed        = smm_seed,
+      error_dist      = error_dist
     )
   } else {
     # Finite horizon: backward induction inner loop
@@ -438,7 +447,8 @@ ddcm <- function(formula,
       lower      = lower,
       upper      = upper,
       control    = control,
-      engine     = engine
+      engine     = engine,
+      error_dist = error_dist
     )
     algorithm_used <- "nfxp_finite"
   }
@@ -482,7 +492,8 @@ ddcm <- function(formula,
     bellman_tol    = bellman_tol,
     bellman_iter   = bellman_iter,
     time_ids       = time_ids,
-    time_origin    = if (!is.null(time_ids)) min(as.integer(dt[[time_var]]), na.rm = TRUE) else NULL
+    time_origin    = if (!is.null(time_ids)) min(as.integer(dt[[time_var]]), na.rm = TRUE) else NULL,
+    error_dist     = error_dist
   )
 }
 
@@ -525,7 +536,8 @@ new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
                      engine_used = NULL,
                      inner_algo  = "vfi",
                      bellman_tol  = 1e-10,
-                     bellman_iter = 10000L) {
+                     bellman_iter = 10000L,
+                     error_dist   = "ev1") {
   structure(
     list(
       call           = call,
@@ -553,7 +565,8 @@ new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
       bellman_tol    = bellman_tol,
       bellman_iter   = bellman_iter,
       time_ids       = time_ids,
-      time_origin    = time_origin
+      time_origin    = time_origin,
+      error_dist     = error_dist
     ),
     class = "ddcm"
   )

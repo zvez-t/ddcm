@@ -17,7 +17,8 @@ ddcm_solve_finite(
   lower,
   upper,
   control,
-  engine = "auto"
+  engine = "auto",
+  error_dist = "ev1"
 )
 }
 \arguments{

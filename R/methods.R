@@ -24,6 +24,8 @@ print.ddcm <- function(x, ...) {
     cat(sprintf("  Engine    : %s (specified: %s)\n", x$engine_used, x$engine))
   if (!is.null(x$inner_algo))
     cat(sprintf("  Inner algo: %s\n", x$inner_algo))
+  if (!is.null(x$error_dist))
+    cat(sprintf("  Error dist: %s\n", .error_dist_type(x$error_dist)))
   cat(sprintf("  States    : %d\n",   x$state_space$n_states))
   cat(sprintf("  N obs     : %d\n",   x$n_obs))
   cat(sprintf("  Converged : %s\n",   x$converged))
@@ -92,6 +94,7 @@ summary.ddcm <- function(object, vcov. = TRUE, ...) {
   ialgo    <- if (!is.null(object$inner_algo))   object$inner_algo   else "vfi"
   btol     <- if (!is.null(object$bellman_tol))  object$bellman_tol  else 1e-10
   biter    <- if (!is.null(object$bellman_iter)) object$bellman_iter else 10000L
+  edist    <- if (!is.null(object$error_dist))   .error_dist_type(object$error_dist) else "ev1"
 
   structure(
     list(
@@ -104,6 +107,7 @@ summary.ddcm <- function(object, vcov. = TRUE, ...) {
       inner_algo   = ialgo,
       bellman_tol  = btol,
       bellman_iter = biter,
+      error_dist   = edist,
       n_obs     = object$n_obs,
       n_states  = object$state_space$n_states,
       n_actions = attr(object$P, "n_actions"),
@@ -133,6 +137,8 @@ print.summary.ddcm <- function(x, ...) {
   cat(sprintf("Engine    : %s (specified: %s)\n", x$engine_used, x$engine))
   cat(sprintf("Inner algo: %s\n",    x$inner_algo))
   cat(sprintf("Bellman   : tol = %.2g,  max_iter = %d\n", x$bellman_tol, x$bellman_iter))
+  if (!is.null(x$error_dist))
+    cat(sprintf("Error dist: %s\n", x$error_dist))
   cat(sprintf("N obs     : %d\n",    x$n_obs))
   cat(sprintf("States    : %d\n",    x$n_states))
   cat(sprintf("Actions   : %d\n",    x$n_actions))

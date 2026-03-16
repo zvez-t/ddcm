@@ -231,20 +231,65 @@ emax_ev1_cpp <- function(v) {
     .Call(`_ddcm_emax_ev1_cpp`, v)
 }
 
-#' Emax under normal errors — Extension 4 placeholder
+#' Emax under normal errors — Monte Carlo simulation
 #'
-#' @description
-#' **Placeholder** — currently uses the Type I EV (logit) Emax as an
-#' approximation.  Extension 4 (Generalised error distribution) will replace
-#' this with a proper Gauss-Hermite quadrature or GHK simulator.
+#' Estimates the integrated expected maximum utility for iid Normal(0, sigma^2)
+#' private information shocks via crude Monte Carlo:
+#' \deqn{\text{Emax}(s) \approx \frac{1}{R} \sum_{r=1}^{R}
+#'         \max_{a=1}^{K}\!\bigl[v(s,a) + \varepsilon_a^{(r)}\bigr]}
+#' where \eqn{\varepsilon^{(r)} \sim \mathcal{N}(0, \sigma^2 I_K)}.
+#'
+#' The draw matrix (R × K) is generated once with a fixed Armadillo seed so
+#' repeated calls at the same `seed` return identical results.  Antithetic
+#' variates (first R/2 rows plus their negatives) halve the MC variance.
 #'
 #' @param v     Numeric matrix, S × K.  Choice-specific values.
+#' @param R     Number of Monte Carlo draws.  Default `500`.
 #' @param sigma Standard deviation of the normal shock.  Default `1.0`.
+#' @param seed  Integer random seed (set via R's `set.seed()` before the call).
+#'   The value is forwarded to `set.seed()` internally when non-negative;
+#'   pass `seed = -1L` to leave R's current RNG state untouched.
 #'
 #' @return Numeric vector of length S.
 #' @keywords internal
-emax_normal_cpp <- function(v, sigma = 1.0) {
-    .Call(`_ddcm_emax_normal_cpp`, v, sigma)
+emax_normal_cpp <- function(v, R = 500L, sigma = 1.0, seed = 42L) {
+    .Call(`_ddcm_emax_normal_cpp`, v, R, sigma, seed)
+}
+
+#' Emax via general Monte Carlo from user-supplied draws
+#'
+#' For each state row computes the average of the row-wise maximum of
+#' `v[s, ] + draws[r, ]` over all R rows of `draws`.  The caller is
+#' responsible for pre-generating the draw matrix (e.g. quasi-MC,
+#' antithetic variates, or importance sampling).
+#'
+#' @param v      Numeric matrix, S × K.  Choice-specific values.
+#' @param draws  Numeric matrix, R × K.  One row of shock realisations per
+#'   draw; columns correspond to actions.
+#'
+#' @return Numeric vector of length S.
+#' @keywords internal
+emax_mc_cpp <- function(v, draws) {
+    .Call(`_ddcm_emax_mc_cpp`, v, draws)
+}
+
+#' Conditional choice probabilities under normal errors — Monte Carlo
+#'
+#' For each state s and action a estimates
+#' \eqn{P(a \mid s) \approx \frac{1}{R}\sum_{r=1}^{R}
+#'       \mathbf{1}\!\bigl[a = \arg\max_k v(s,k) + \varepsilon_k^{(r)}\bigr]}
+#' with \eqn{\varepsilon^{(r)} \sim \mathcal{N}(0,\sigma^2 I_K)}.
+#' Antithetic variates are used to reduce Monte Carlo variance.
+#'
+#' @param v     Numeric matrix, S × K.  Choice-specific values.
+#' @param R     Number of Monte Carlo draws.  Default `500`.
+#' @param sigma Standard deviation of the normal shock.  Default `1.0`.
+#' @param seed  Integer random seed.  Default `42`.
+#'
+#' @return Numeric matrix, S × K, row-stochastic (rows sum to 1).
+#' @keywords internal
+ccp_normal_cpp <- function(v, R = 500L, sigma = 1.0, seed = 42L) {
+    .Call(`_ddcm_ccp_normal_cpp`, v, R, sigma, seed)
 }
 
 #' Conditional log-likelihood from choice-specific values (C++/Armadillo)

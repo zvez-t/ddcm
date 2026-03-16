@@ -27,7 +27,10 @@ ddcm/
 │   │                         #   sums v(s,a) - LSE[s] across observations.
 │   │                         #   Exports: ddcm_loglik_cpp().
 │   ├── emax.cpp              # Standalone Emax functions for generalised error distributions.
-│   │                         #   Exports: emax_ev1_cpp(), emax_normal_cpp() (placeholder).
+│   │                         #   Exports: emax_ev1_cpp()      — analytic log-sum-exp (EV1).
+│   │                         #            emax_normal_cpp()   — MC with antithetic variates.
+│   │                         #            emax_mc_cpp()        — general MC from draw matrix.
+│   │                         #            ccp_normal_cpp()    — MC CCPs for Normal errors.
 │   ├── mpec.cpp              # MPEC C++ hot-path:
 │   │                         #   mpec_bellman_residual_cpp() — V - T(V;θ) residual (dense mats).
 │   │                         #   mpec_loglik_grad_V_cpp()    — analytical ∂ℓ/∂V.
@@ -125,6 +128,17 @@ ddcm/
 │   │                         #   .clean_model_colnames() — renames (Intercept) → intercept.
 │   │                         #   .check_util_colnames()  — validates theta names against
 │   │                         #                             design-matrix columns.
+│   ├── errors.R              # Extension 4 — Generalised error distributions (v0.8.0):
+│   │                         #   check_error_dist()  — validates error_dist arg (string/list).
+│   │                         #   make_error_dist()   — constructs "ddcm_error_dist" object.
+│   │                         #   emax_fn()           — Emax dispatcher (ev1/normal/gev/custom).
+│   │                         #   ccp_fn()            — CCP dispatcher (ev1/normal/gev/custom).
+│   │                         #   .emax_normal()      — MC Emax via emax_normal_cpp() or R.
+│   │                         #   .ccp_normal()       — MC CCPs via ccp_normal_cpp() or R.
+│   │                         #   .emax_gev()         — analytic GEV Emax (single nest).
+│   │                         #   .ccp_gev()          — analytic GEV CCPs.
+│   │                         #   .error_dist_type()  — extract type string from arg.
+│   │                         #   print.ddcm_error_dist().
 │   ├── globals.R             # utils::globalVariables() to silence data.table CMD check warnings.
 │   ├── RcppExports.R         # Auto-generated R wrappers for all C++ functions — do not edit.
 │   └── zzz.R                 # @useDynLib / @importFrom Rcpp tags (survive devtools::document()).
@@ -158,6 +172,11 @@ ddcm/
 │       │                       #   vcov() delta-method, optimal_weight(), input-validation
 │       │                       #   error paths, check_algorithm() acceptance.
 │       ├── test-utils.R        # Unit tests for all input validation helpers.
+│       ├── test-error-dist.R   # Extension 4 tests (62 tests):
+│       │                       #   check_error_dist() valid/invalid inputs, make_error_dist()
+│       │                       #   constructor, emax_fn/ccp_fn per-distribution, bellman_operator
+│       │                       #   non-EV1, nfxp_solve probit smoke test, ccp_solve EV1 guard,
+│       │                       #   ddcm() error_dist stored + print/summary display.
 │       └── test-utility.R      # Unit tests for all three utility specification styles:
 │                               #   check_util_spec() classification, make_util_fn()
 │                               #   numerical equivalence across all three styles,
@@ -170,6 +189,10 @@ ddcm/
 │   │                         #   post-estimation analysis, and SMM/GMM likelihood-free
 │   │                         #   estimators (compute_moments, one-step SMM, two-step
 │   │                         #   efficient SMM, GMM, ddcm() integration, vcov()).
+│   ├── error-distributions.Rmd # Extension 4 vignette — Beyond Logit:
+│   │                           #   EV1, Normal (probit), GEV (nested logit), and custom
+│   │                           #   error distributions; make_error_dist(); comparison table;
+│   │                           #   CCP-estimator EV1-only guard demonstration.
 │   ├── bellman-solvers.Rmd   # Mathematical reference for all 12 inner-loop solvers:
 │   │                         #   Bellman fixed-point theory, per-algorithm derivations,
 │   │                         #   convergence proofs, paper citations, selection guide

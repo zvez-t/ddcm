@@ -137,7 +137,7 @@ The roadmap now comprises **three shipped foundational extensions** (1–3) and
 2.  Custom utility specification    ← cleaner interface before everything else  ✅ DONE
 3.  MPEC solver                     ← exact inner-loop alternative to NFXP  ✅ DONE
 3b. GMM / SMM outer-loop estimator  ← simulation-based, no inner-loop required ✅ DONE
-4.  Generalised error distribution  ← unlocks 5, 5b, 8, 9
+4.  Generalised error distribution ✅ ← unlocks 5, 5b, 8, 9
 5.  Non-separable / correlated errors + MSL ← builds on 4
 5b. Latent-state HMM filtering      ← builds on 4, 5
 6.  Jointly estimated transition parameters ← builds on 1, 2, 4
@@ -448,7 +448,7 @@ Extension 2 (custom utility) for consistent moment parameterisation; Extension 1
 Extension 3b does **not** depend on MPEC and can be implemented in parallel with
 or even before it.
 
-## Extension 4 — Generalised Error Distribution
+## Extension 4 — Generalised Error Distribution ✅ DONE (v0.8.0)
 
 ### Motivation
 

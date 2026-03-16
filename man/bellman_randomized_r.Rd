@@ -12,7 +12,8 @@ bellman_randomized_r(
   max_iter = 10000L,
   V_init = NULL,
   frac = 0.3,
-  seed = 42L
+  seed = 42L,
+  error_dist = "ev1"
 )
 }
 \arguments{
@@ -35,6 +36,13 @@ zero.}
 \item{frac}{Fraction of states to update per sweep.  Default 0.3.}
 
 \item{seed}{Random seed for reproducibility.  Default 42.}
+
+\item{error_dist}{Character scalar or object from [make_error_dist()].
+Controls the private-information shock distribution used in the Emax and
+CCP computations. Supported values are `"ev1"` (default), `"normal"`,
+`"gev"`, and `"custom"`. Non-EV1 distributions automatically route to
+the pure-R Bellman path because the compiled Bellman kernels encode the
+EV1 log-sum formula.}
 }
 \value{
 Same named list as [bellman_operator()].

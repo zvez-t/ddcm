@@ -40,7 +40,8 @@ ddcm(
   moments_fn = NULL,
   n_sim_smm = 200L,
   weight_matrix = NULL,
-  smm_seed = 42L
+  smm_seed = 42L,
+  error_dist = "ev1"
 )
 }
 \arguments{
@@ -191,6 +192,13 @@ weight matrix for SMM/GMM.  Default `NULL` uses the identity matrix.  Use
 
 \item{smm_seed}{Integer.  Random seed for SMM forward simulation.
 Default `42L`.  Only used when `algorithm = "smm"`.}
+
+\item{error_dist}{Character scalar or object from [make_error_dist()].
+Controls the private-information shock distribution throughout Bellman
+iteration, Emax computation, and CCP evaluation. Supported values are
+`"ev1"` (default, fully backward-compatible), `"normal"`, `"gev"`, and
+`"custom"`. The CCP estimator requires `"ev1"`; non-EV1 Bellman paths
+automatically use the pure-R implementation.}
 }
 \value{
 A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],
