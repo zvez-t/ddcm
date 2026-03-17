@@ -37,7 +37,10 @@ ddcm_solve_infinite(
   n_sim_smm = 200L,
   weight_matrix = NULL,
   smm_seed = 42L,
-  error_dist = "ev1"
+  error_dist = "ev1",
+  error_sep = TRUE,
+  n_sim_draws = 500L,
+  shock_process = NULL
 )
 }
 \arguments{
@@ -99,6 +102,14 @@ Default `200L`.}
 
 \item{smm_seed}{Integer random seed for SMM forward simulation.
 Default `42L`.}
+
+\item{error_sep}{Logical.  `FALSE` activates the non-separable / MSL
+Bellman path.}
+
+\item{n_sim_draws}{Positive integer.  Simulation draws used by MSL.}
+
+\item{shock_process}{Optional shock-process specification used by the
+non-separable path.}
 }
 \value{
 A `ddcm_nfxp`, `ddcm_ccp`, `ddcm_mpec`, `ddcm_smm`, or

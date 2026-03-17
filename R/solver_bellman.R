@@ -151,6 +151,84 @@ compute_ev <- function(P, V) {
 }
 
 
+.bellman_nonsep_r <- function(util, P, beta, tol, max_iter, V_init,
+                              error_dist = "nonsep",
+                              util_fn = NULL,
+                              theta = NULL,
+                              n_sim_draws = 500L,
+                              shock_process = NULL) {
+  S <- nrow(util)
+  K <- ncol(util)
+
+  draws <- .resolve_nonsep_draws(
+    error_dist    = error_dist,
+    shock_process = shock_process,
+    K             = K,
+    n_draws       = n_sim_draws,
+    seed          = if (is.list(error_dist)) error_dist[["seed"]] %||% NULL else NULL
+  )
+
+  V     <- as.numeric(V_init)
+  delta <- Inf
+  iter  <- 0L
+  conv  <- FALSE
+
+  while (iter < max_iter) {
+    iter <- iter + 1L
+    EV   <- compute_ev(P, V)
+    v    <- util + beta * EV
+
+    if (!is.null(util_fn) && .util_accepts_shocks(util_fn)) {
+      util_arr <- .evaluate_nonsep_utility(util_fn, theta, S, K, draws)
+      for (r in seq_len(dim(util_arr)[3])) {
+        util_arr[, , r] <- util_arr[, , r] + beta * EV
+      }
+      V_new <- emax_fn(v, error_dist = error_dist,
+                       util_draws = util_arr, draws = draws)
+    } else {
+      V_new <- emax_fn(v, error_dist = error_dist, draws = draws)
+    }
+
+    delta <- max(abs(V_new - V))
+    V     <- V_new
+
+    if (delta < tol) {
+      conv <- TRUE
+      break
+    }
+  }
+
+  if (!conv) {
+    warning(
+      "bellman_operator: non-separable Monte Carlo path did not converge after ",
+      max_iter, " iterations. Final sup-norm: ", signif(delta, 4), "."
+    )
+  }
+
+  EV <- compute_ev(P, V)
+  v  <- util + beta * EV
+  if (!is.null(util_fn) && .util_accepts_shocks(util_fn)) {
+    util_arr <- .evaluate_nonsep_utility(util_fn, theta, S, K, draws)
+    for (r in seq_len(dim(util_arr)[3])) {
+      util_arr[, , r] <- util_arr[, , r] + beta * EV
+    }
+    ccp <- ccp_fn(v, error_dist = error_dist, util_draws = util_arr, draws = draws)
+  } else {
+    ccp <- ccp_fn(v, error_dist = error_dist, draws = draws)
+  }
+
+  list(
+    V            = V,
+    EV           = EV,
+    ccp          = ccp,
+    draws        = draws,
+    iter         = iter,
+    tol_achieved = delta,
+    converged    = conv
+  )
+}
+
+
 # ── Infinite Horizon: Value Function Iteration ────────────────────────────────
 
 #' Bellman operator for the infinite-horizon DDC model
@@ -211,6 +289,17 @@ compute_ev <- function(P, V) {
 #'   `"gev"`, and `"custom"`. Non-EV1 distributions automatically route to
 #'   the pure-R Bellman path because the compiled Bellman kernels encode the
 #'   EV1 log-sum formula.
+#' @param error_sep Logical.  `TRUE` (default) assumes additive-separable
+#'   utility.  `FALSE` activates the non-separable / correlated-error Monte
+#'   Carlo Bellman path.
+#' @param n_sim_draws Positive integer.  Number of Monte Carlo draws used by
+#'   the non-separable Bellman path.  Ignored when `error_sep = TRUE`.
+#' @param shock_process Optional named list describing the latent shock process
+#'   used when `error_sep = FALSE`.  See [draw_shocks()].
+#' @param util_fn Optional utility closure used by the non-separable path when
+#'   the shock enters utility non-linearly.
+#' @param theta Optional parameter vector forwarded to `util_fn` in the
+#'   non-separable path.
 #' @param ... Additional arguments passed to the selected inner-loop function.
 #'
 #' @return A named list:
@@ -246,6 +335,11 @@ bellman_operator <- function(util, P, beta,
                               n_coarse   = NULL,
                               coarse_tol = NULL,
                               error_dist = "ev1",
+                              error_sep  = TRUE,
+                              n_sim_draws = 500L,
+                              shock_process = NULL,
+                              util_fn    = NULL,
+                              theta      = NULL,
                               ...) {
 
   S <- nrow(util)
@@ -269,9 +363,66 @@ bellman_operator <- function(util, P, beta,
 
   inner_algo <- match.arg(inner_algo)
   eng        <- .resolve_engine(engine)
+  n_sim_draws <- check_positive_integer(n_sim_draws, "n_sim_draws")
 
   # ── Non-EV1: force pure-R path; some algos encode EV1 explicitly ───────────
   edist_type <- .error_dist_type(error_dist)
+  nonsep_active <- !isTRUE(error_sep) || identical(edist_type, "nonsep")
+  if (nonsep_active) {
+    if (identical(edist_type, "custom")) {
+      stop_ddcm(
+        "`error_sep = FALSE` is not supported with custom error distributions."
+      )
+    }
+    if (identical(edist_type, "gev")) {
+      stop_ddcm(
+        "`error_sep = FALSE` is not currently supported with GEV errors."
+      )
+    }
+
+    if (!identical(edist_type, "nonsep")) {
+      process_type <- if (is.null(shock_process)) {
+        "iid"
+      } else {
+        shock_process[["type"]] %||% shock_process[["process"]] %||% "iid"
+      }
+      base_dist <- if (is.null(shock_process)) {
+        if (identical(edist_type, "ev1")) "ev1" else "normal"
+      } else {
+        shock_process[["dist"]] %||% shock_process[["base_dist"]] %||%
+          if (identical(edist_type, "ev1")) "ev1" else "normal"
+      }
+      error_dist <- make_error_dist(
+        type      = "nonsep",
+        sigma     = if (is.list(error_dist)) error_dist[["sigma"]] %||% 1.0 else 1.0,
+        R         = n_sim_draws,
+        seed      = if (is.list(error_dist)) error_dist[["seed"]] %||% 42L else 42L,
+        process   = process_type,
+        base_dist = base_dist,
+        corr      = if (is.null(shock_process)) NULL else shock_process[["corr"]],
+        rho       = if (is.null(shock_process)) 0.0 else shock_process[["rho"]] %||% 0.0,
+        type_weights = if (is.null(shock_process)) NULL else shock_process[["type_weights"]],
+        type_means   = if (is.null(shock_process)) NULL else shock_process[["type_means"]],
+        type_sds     = if (is.null(shock_process)) NULL else shock_process[["type_sds"]],
+        antithetic   = if (is.null(shock_process)) TRUE else isTRUE(shock_process[["antithetic"]] %||% TRUE),
+        quasi        = if (is.null(shock_process)) FALSE else isTRUE(shock_process[["quasi"]] %||% FALSE)
+      )
+    }
+
+    return(.bellman_nonsep_r(
+      util          = util,
+      P             = P,
+      beta          = beta,
+      tol           = tol,
+      max_iter      = max_iter,
+      V_init        = V,
+      error_dist    = error_dist,
+      util_fn       = util_fn,
+      theta         = theta,
+      n_sim_draws   = n_sim_draws,
+      shock_process = shock_process
+    ))
+  }
   if (!identical(edist_type, "ev1")) {
     eng <- "r"   # C++ Bellman hard-codes logit Emax
     # Methods that hard-code EV1 formulas in their loops revert to VFI
@@ -465,18 +616,35 @@ bellman_operator <- function(util, P, beta,
 .bellman_operator_prebuilt <- function(prebuilt, util, P, beta,
                                        tol, max_iter, inner_algo, eng, V,
                                        error_dist = "ev1",
+                                       error_sep = TRUE,
+                                       n_sim_draws = 500L,
+                                       shock_process = NULL,
+                                       util_fn = NULL,
+                                       theta = NULL,
                                        ...) {
   # Non-EV1: always use the R path (C++ encodes logit Emax)
   edist_type <- .error_dist_type(error_dist)
-  if (!identical(edist_type, "ev1")) {
+  if (!identical(edist_type, "ev1") || !isTRUE(error_sep)) {
     return(bellman_operator(util, P, beta, tol, max_iter, V,
                             inner_algo = inner_algo, engine = "r",
-                            error_dist = error_dist, ...))
+                            error_dist = error_dist,
+                            error_sep = error_sep,
+                            n_sim_draws = n_sim_draws,
+                            shock_process = shock_process,
+                            util_fn = util_fn,
+                            theta = theta,
+                            ...))
   }
   if (is.null(prebuilt) || eng == "r") {
     return(bellman_operator(util, P, beta, tol, max_iter, V,
                             inner_algo = inner_algo, engine = eng,
-                            error_dist = error_dist, ...))
+                            error_dist = error_dist,
+                            error_sep = error_sep,
+                            n_sim_draws = n_sim_draws,
+                            shock_process = shock_process,
+                            util_fn = util_fn,
+                            theta = theta,
+                            ...))
   }
   if (inner_algo == "howard") {
     return(howard_prebuilt_cpp(prebuilt, util, V, beta, tol,
@@ -490,7 +658,13 @@ bellman_operator <- function(util, P, beta,
   # but we route through the C++ path which already has P_list passed.
   bellman_operator(util, P, beta, tol, max_iter, V,
                    inner_algo = inner_algo, engine = "cpp",
-                   error_dist = error_dist, ...)
+                   error_dist = error_dist,
+                   error_sep = error_sep,
+                   n_sim_draws = n_sim_draws,
+                   shock_process = shock_process,
+                   util_fn = util_fn,
+                   theta = theta,
+                   ...)
 }
 
 
@@ -599,7 +773,6 @@ bellman_operator <- function(util, P, beta,
 #' @keywords internal
 bellman_iterate_r_ref <- function(util, P, beta, tol, max_iter, V_init,
                                   error_dist = "ev1") {
-  S     <- nrow(util)
   V     <- as.numeric(V_init)
   conv  <- FALSE
   delta <- Inf
@@ -1153,7 +1326,6 @@ bellman_multigrid_r <- function(util, P, beta,
 
   # Build coarse utility
   U_c <- matrix(0.0, nrow = n_coarse, ncol = K)
-  grp_count <- tabulate(fine2coarse, nbins = n_coarse)
   for (g in seq_len(n_coarse)) {
     rows_g <- which(fine2coarse == g)
     U_c[g, ] <- colMeans(util[rows_g, , drop = FALSE])
@@ -1325,7 +1497,6 @@ bellman_finite <- function(util, P, beta, T, V_terminal = NULL,
   }
 
   S <- nrow(util_list[[1L]])
-  K <- ncol(util_list[[1L]])
 
   # Normalise P to a list of T transition objects
   if (inherits(P, "ddcm_transitions")) {

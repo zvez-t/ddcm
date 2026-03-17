@@ -81,6 +81,13 @@
 #'   Bellman fixed point and mapping value functions into CCPs. Supported
 #'   values are `"ev1"` (default), `"normal"`, `"gev"`, and `"custom"`.
 #'   Non-EV1 distributions bypass the EV1-specific C++ log-likelihood path.
+#' @param error_sep Logical.  `TRUE` (default) assumes additive-separable
+#'   utility.  `FALSE` activates the non-separable Maximum Simulated
+#'   Likelihood path.
+#' @param n_sim_draws Positive integer.  Number of Monte Carlo draws used by
+#'   the non-separable Bellman / MSL path.
+#' @param shock_process Optional shock-process specification passed to
+#'   [draw_shocks()] when `error_sep = FALSE`.
 #'
 #' @return An S3 object of class `"ddcm_nfxp"` with elements:
 #' \describe{
@@ -120,7 +127,10 @@ nfxp_solve <- function(dt,
                         seed         = 42L,
                         n_coarse     = NULL,
                         coarse_tol   = NULL,
-                        error_dist   = "ev1") {
+                        error_dist   = "ev1",
+                        error_sep    = TRUE,
+                        n_sim_draws  = 500L,
+                        shock_process = NULL) {
 
   dt <- check_data(dt, required = c(state_var, action_var))
   check_discount(beta)
@@ -134,6 +144,7 @@ nfxp_solve <- function(dt,
   if (!is.numeric(theta_init) || length(theta_init) < 1L) {
     stop_ddcm("`theta_init` must be a non-empty numeric vector.")
   }
+  n_sim_draws <- check_positive_integer(n_sim_draws, "n_sim_draws")
 
   S <- attr(P, "n_states")
   K <- attr(P, "n_actions")
@@ -161,7 +172,7 @@ nfxp_solve <- function(dt,
   # ── Objective: negative log-likelihood ───────────────────────────────────────
   nll <- function(theta) {
     util <- tryCatch(
-      util_fn(theta, S, K),
+      .base_util_from_fn(util_fn, theta, S, K),
       error = function(e) {
         stop_ddcm("util_fn() threw an error: ", conditionMessage(e))
       }
@@ -183,6 +194,11 @@ nfxp_solve <- function(dt,
       eng        = eng,
       V          = rep(0.0, S),
       error_dist = error_dist,
+      error_sep  = error_sep,
+      n_sim_draws = n_sim_draws,
+      shock_process = shock_process,
+      util_fn    = util_fn,
+      theta      = theta,
       m          = m,
       k_eval     = k_eval,
       omega      = omega,
@@ -192,7 +208,7 @@ nfxp_solve <- function(dt,
       coarse_tol = coarse_tol
     )
 
-    if (eng == "cpp" && identical(.error_dist_type(error_dist), "ev1")) {
+    if (isTRUE(error_sep) && eng == "cpp" && identical(.error_dist_type(error_dist), "ev1")) {
       # C++ fast-path: ddcm_loglik_cpp() operates on choice-specific values
       # directly, saving one extra softmax allocation vs. indexing ccp[]
       EV  <- bel$EV
@@ -227,7 +243,7 @@ nfxp_solve <- function(dt,
   if (!is.null(names(theta_init))) names(theta_hat) <- names(theta_init)
 
   # Solve once more at the optimum to recover full Bellman output
-  util_hat <- util_fn(theta_hat, S, K)
+  util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
   bel_hat  <- .bellman_operator_prebuilt(
     prebuilt   = P_prebuilt,
     util       = util_hat,
@@ -238,7 +254,12 @@ nfxp_solve <- function(dt,
     inner_algo = inner_algo,
     eng        = eng,
     V          = rep(0.0, S),
-    error_dist = error_dist
+    error_dist = error_dist,
+    error_sep  = error_sep,
+    n_sim_draws = n_sim_draws,
+    shock_process = shock_process,
+    util_fn    = util_fn,
+    theta      = theta_hat
   )
 
   structure(

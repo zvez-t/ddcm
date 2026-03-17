@@ -28,6 +28,9 @@ print.ddcm <- function(x, ...) {
     cat(sprintf("  Inner algo: %s\n", x$inner_algo))
   if (!is.null(x$error_dist))
     cat(sprintf("  Error dist: %s\n", .error_dist_type(x$error_dist)))
+  cat(sprintf("  Error sep : %s\n", if (is.null(x$error_sep)) TRUE else x$error_sep))
+  if (!is.null(x$n_sim_draws) && !isTRUE(x$error_sep))
+    cat(sprintf("  Sim draws : %d\n", x$n_sim_draws))
   cat(sprintf("  States    : %d\n",   x$state_space$n_states))
   cat(sprintf("  N obs     : %d\n",   x$n_obs))
   cat(sprintf("  Converged : %s\n",   x$converged))
@@ -97,6 +100,8 @@ summary.ddcm <- function(object, vcov. = TRUE, ...) {
   btol     <- if (!is.null(object$bellman_tol))  object$bellman_tol  else 1e-10
   biter    <- if (!is.null(object$bellman_iter)) object$bellman_iter else 10000L
   edist    <- if (!is.null(object$error_dist))   .error_dist_type(object$error_dist) else "ev1"
+  esep     <- if (!is.null(object$error_sep)) object$error_sep else TRUE
+  nsdraw   <- if (!is.null(object$n_sim_draws)) object$n_sim_draws else 500L
 
   structure(
     list(
@@ -110,6 +115,8 @@ summary.ddcm <- function(object, vcov. = TRUE, ...) {
       bellman_tol  = btol,
       bellman_iter = biter,
       error_dist   = edist,
+      error_sep    = esep,
+      n_sim_draws  = nsdraw,
       n_obs     = object$n_obs,
       n_states  = object$state_space$n_states,
       n_actions = attr(object$P, "n_actions"),
@@ -141,6 +148,9 @@ print.summary.ddcm <- function(x, ...) {
   cat(sprintf("Bellman   : tol = %.2g,  max_iter = %d\n", x$bellman_tol, x$bellman_iter))
   if (!is.null(x$error_dist))
     cat(sprintf("Error dist: %s\n", x$error_dist))
+  cat(sprintf("Error sep : %s\n", x$error_sep))
+  if (!isTRUE(x$error_sep))
+    cat(sprintf("Sim draws : %d\n", x$n_sim_draws))
   cat(sprintf("N obs     : %d\n",    x$n_obs))
   cat(sprintf("States    : %d\n",    x$n_states))
   cat(sprintf("Actions   : %d\n",    x$n_actions))
@@ -341,6 +351,11 @@ predict.ddcm <- function(object, newdata = NULL, type = c("prob", "value"), ...)
 #' @param start_state Optional integer vector of length `nsim` giving the
 #'   initial state index (1-based) for each agent.  If `NULL` (default),
 #'   starting states are drawn uniformly from `1:n_states`.
+#' @param shock_process Optional shock-process specification.  When provided,
+#'   simulation uses draw-specific latent shocks even if the fitted model was
+#'   estimated under separable errors.
+#' @param return_shocks Logical.  If `TRUE`, one `shock_<k>` column per action
+#'   dimension is appended to the returned simulation table.
 #' @param ...         Ignored.
 #'
 #' @details
@@ -358,7 +373,10 @@ predict.ddcm <- function(object, newdata = NULL, type = c("prob", "value"), ...)
 #' @importFrom stats simulate
 #' @export
 simulate.ddcm <- function(object, nsim = 100L, seed = NULL,
-                          n_periods = 50L, start_state = NULL, ...) {
+                          n_periods = 50L, start_state = NULL,
+                          shock_process = NULL,
+                          return_shocks = FALSE,
+                          ...) {
   if (!is.null(seed)) set.seed(seed)
   nsim      <- check_positive_integer(nsim,      "nsim")
   n_periods <- check_positive_integer(n_periods, "n_periods")
@@ -372,6 +390,40 @@ simulate.ddcm <- function(object, nsim = 100L, seed = NULL,
   if (!is_infinite) {
     T_model   <- if (is.matrix(object$V)) ncol(object$V) else length(object$ccp)
     n_periods <- min(n_periods, T_model)
+  }
+
+  if (!isTRUE(object$error_sep) || !is.null(shock_process)) {
+    if (!is_infinite) {
+      stop_ddcm("Non-separable simulation is currently implemented for infinite-horizon models only.")
+    }
+    shock_proc_use <- shock_process %||% object$shock_process
+    if (is.null(shock_proc_use)) {
+      ed_type <- .error_dist_type(object$error_dist %||% "normal")
+      shock_proc_use <- if (identical(ed_type, "nonsep") && is.list(object$error_dist)) {
+        object$error_dist
+      } else {
+        list(type = "iid", dist = if (identical(ed_type, "ev1")) "ev1" else "normal")
+      }
+    }
+    out <- simulate_path_nonsep(
+      P             = object$P,
+      util_fn       = object$util_fn,
+      theta         = object$theta,
+      beta          = object$beta,
+      V             = object$V,
+      nsim          = nsim,
+      n_periods     = n_periods,
+      start_state   = start_state,
+      shock_process = shock_proc_use,
+      seed          = seed,
+      action_levels = action_levels,
+      return_shocks = return_shocks
+    )
+    data.table::setattr(out, "n_agents",  as.integer(nsim))
+    data.table::setattr(out, "n_periods", as.integer(n_periods))
+    data.table::setattr(out, "theta",     object$theta)
+    data.table::setattr(out, "algorithm", object$algorithm)
+    return(out)
   }
 
   # -- Initial states -----------------------------------------------------------
@@ -487,6 +539,10 @@ vcov.ddcm <- function(object, ...) {
   K           <- attr(object$P, "n_actions")
   is_infinite <- identical(object$horizon, "infinite")
   nms         <- names(object$theta)
+  edist       <- object$error_dist
+  esep        <- if (!is.null(object$error_sep)) object$error_sep else TRUE
+  nsdraw      <- if (!is.null(object$n_sim_draws)) object$n_sim_draws else 500L
+  shproc      <- object$shock_process
   if (is.null(nms)) nms <- paste0("theta[", seq_len(np), "]")
 
   na_mat <- function() {
@@ -502,7 +558,6 @@ vcov.ddcm <- function(object, ...) {
     P_obj   <- object$P
     beta    <- object$beta
     ufn     <- object$util_fn
-    eng     <- .resolve_engine(if (is.null(object$engine_used)) "auto" else object$engine_used)
     theta0  <- object$theta
     n_obs   <- object$n_obs
     L       <- length(m_hat)
@@ -510,9 +565,15 @@ vcov.ddcm <- function(object, ...) {
     # Model moment function
     m_fn <- if (object$algorithm == "smm") {
       function(theta) {
-        util <- ufn(theta, S, K)
+        util <- .base_util_from_fn(ufn, theta, S, K)
         bel  <- tryCatch(
-          bellman_operator(util, P_obj, beta),
+          bellman_operator(util, P_obj, beta,
+                           error_dist = edist,
+                           error_sep = esep,
+                           n_sim_draws = nsdraw,
+                           shock_process = shproc,
+                           util_fn = ufn,
+                           theta = theta),
           error = function(e) NULL
         )
         if (is.null(bel)) return(rep(NA_real_, L))
@@ -530,9 +591,15 @@ vcov.ddcm <- function(object, ...) {
     } else {
       # gmm: analytic ergodic moments
       function(theta) {
-        util <- ufn(theta, S, K)
+        util <- .base_util_from_fn(ufn, theta, S, K)
         bel  <- tryCatch(
-          bellman_operator(util, P_obj, beta),
+          bellman_operator(util, P_obj, beta,
+                           error_dist = edist,
+                           error_sep = esep,
+                           n_sim_draws = nsdraw,
+                           shock_process = shproc,
+                           util_fn = ufn,
+                           theta = theta),
           error = function(e) NULL
         )
         if (is.null(bel)) return(rep(NA_real_, L))
@@ -584,8 +651,14 @@ vcov.ddcm <- function(object, ...) {
 
   if (is_infinite) {
     nll_fn <- function(theta) {
-      util  <- ufn(theta, S, K)
-      bel   <- bellman_operator(util, P, beta)
+      util  <- .base_util_from_fn(ufn, theta, S, K)
+      bel   <- bellman_operator(util, P, beta,
+                                error_dist = edist,
+                                error_sep = esep,
+                                n_sim_draws = nsdraw,
+                                shock_process = shproc,
+                                util_fn = ufn,
+                                theta = theta)
       log_p <- log(pmax(bel$ccp[cbind(s_ids, a_ids)], .Machine$double.eps))
       -sum(log_p)
     }
@@ -598,7 +671,7 @@ vcov.ddcm <- function(object, ...) {
     }
     T_hor  <- object$horizon
     nll_fn <- function(theta) {
-      util  <- ufn(theta, S, K)
+      util  <- .base_util_from_fn(ufn, theta, S, K)
       bel   <- bellman_finite(util, P, beta, T_hor)
       log_p <- vapply(seq_along(s_ids), function(i) {
         log(pmax(bel$ccp[[tids[i]]][s_ids[i], a_ids[i]], .Machine$double.eps))

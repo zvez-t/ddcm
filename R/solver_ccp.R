@@ -252,7 +252,7 @@ ccp_solve <- function(dt,
 
     # Pseudo negative log-likelihood: uses pre-computed policy value
     pnll <- function(theta) {
-      util <- util_fn(theta, S, K)
+      util <- .base_util_from_fn(util_fn, theta, S, K)
       if (!is.matrix(util) || !identical(dim(util), c(S, K))) {
         stop_ddcm("util_fn() must return an S x K matrix (", S, " x ", K, ").")
       }

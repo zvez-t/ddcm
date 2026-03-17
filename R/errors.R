@@ -7,6 +7,7 @@
 #   "normal" — Probit (iid Normal errors), via Monte Carlo simulation.
 #   "gev"    — Generalised Extreme Value / nested logit, closed-form.
 #   "custom" — User-supplied emax_fn / ccp_fn closures.
+#   "nonsep" — Non-separable / correlated errors via simulation draws.
 #
 # The two main entry points are emax_fn() and ccp_fn(), which dispatch on the
 # error_dist argument.  Solvers that previously hard-coded EV1 Emax now call
@@ -30,7 +31,7 @@
 #' @return Invisibly returns the validated `error_dist`.
 #' @keywords internal
 check_error_dist <- function(error_dist) {
-  valid <- c("ev1", "normal", "gev", "custom")
+  valid <- c("ev1", "normal", "gev", "custom", "nonsep")
 
   if (is.character(error_dist) && length(error_dist) == 1L) {
     ed <- tryCatch(
@@ -73,6 +74,24 @@ check_error_dist <- function(error_dist) {
           '`error_dist$ccp_fn` must be a function for custom error distributions.'
         )
       }
+    }
+    if (tp == "nonsep") {
+      check_shock_process(
+        list(
+          type         = error_dist[["process"]] %||% "iid",
+          dist         = error_dist[["base_dist"]] %||% error_dist[["dist"]] %||% "normal",
+          sigma        = error_dist[["sigma"]] %||% 1.0,
+          rho          = error_dist[["rho"]] %||% 0.0,
+          corr         = error_dist[["corr"]],
+          type_weights = error_dist[["type_weights"]],
+          type_means   = error_dist[["type_means"]],
+          type_sds     = error_dist[["type_sds"]],
+          antithetic   = error_dist[["antithetic"]] %||% TRUE,
+          quasi        = error_dist[["quasi"]] %||% FALSE,
+          seed         = error_dist[["seed"]],
+          draws        = error_dist[["draws"]]
+        )
+      )
     }
     return(invisible(error_dist))
   }
@@ -134,10 +153,7 @@ check_error_dist <- function(error_dist) {
   p <- .normal_params(error_dist)
 
   if (.ddcm_rcpp_loaded()) {
-    return(emax_normal_cpp(v,
-                           R     = p$R,
-                           sigma = p$sigma,
-                           seed  = p$seed))
+    return(emax_normal_cpp(v, p$R, p$sigma, p$seed))
   }
   # Pure-R fallback (slower but correct)
   S <- nrow(v); K <- ncol(v)
@@ -166,10 +182,7 @@ check_error_dist <- function(error_dist) {
   p <- .normal_params(error_dist)
 
   if (.ddcm_rcpp_loaded()) {
-    return(ccp_normal_cpp(v,
-                          R     = p$R,
-                          sigma = p$sigma,
-                          seed  = p$seed))
+    return(ccp_normal_cpp(v, p$R, p$sigma, p$seed))
   }
   # Pure-R fallback
   S <- nrow(v); K <- ncol(v)
@@ -213,6 +226,88 @@ check_error_dist <- function(error_dist) {
   list(lambda = as.double(lambda))
 }
 
+
+
+# -- Non-separable / correlated-error helpers ---------------------------------
+
+.nonsep_params <- function(error_dist, R = 500L, seed = 42L) {
+  if (is.list(error_dist)) {
+    R    <- error_dist[["R"]]    %||% R
+    seed <- error_dist[["seed"]] %||% seed
+  }
+  list(R = as.integer(R), seed = as.integer(seed))
+}
+
+.emax_nonsep <- function(v, error_dist = "nonsep", draws = NULL,
+                         util_draws = NULL, ...) {
+  if (!is.null(util_draws)) {
+    if (!is.array(util_draws) || length(dim(util_draws)) != 3L) {
+      stop_ddcm("`util_draws` must be an S x K x R array.")
+    }
+    S <- dim(util_draws)[1]
+    R <- dim(util_draws)[3]
+    out <- numeric(S)
+    for (r in seq_len(R)) out <- out + apply(util_draws[, , r, drop = FALSE][, , 1L], 1L, max)
+    return(out / R)
+  }
+
+  if (is.null(draws)) {
+    p <- .nonsep_params(error_dist)
+    draws <- .resolve_nonsep_draws(error_dist = error_dist,
+                                   K = ncol(v),
+                                   n_draws = p$R,
+                                   seed = p$seed)
+  }
+
+  if (.ddcm_rcpp_loaded()) return(emax_mc_cpp(v, draws))
+
+  S <- nrow(v)
+  R <- nrow(draws)
+  out <- numeric(S)
+  for (s in seq_len(S)) {
+    acc <- 0.0
+    for (r in seq_len(R)) acc <- acc + max(v[s, ] + draws[r, ])
+    out[s] <- acc / R
+  }
+  out
+}
+
+.ccp_nonsep <- function(v, error_dist = "nonsep", draws = NULL,
+                        util_draws = NULL, ...) {
+  if (!is.null(util_draws)) {
+    if (!is.array(util_draws) || length(dim(util_draws)) != 3L) {
+      stop_ddcm("`util_draws` must be an S x K x R array.")
+    }
+    S <- dim(util_draws)[1]
+    K <- dim(util_draws)[2]
+    R <- dim(util_draws)[3]
+    out <- matrix(0.0, nrow = S, ncol = K)
+    for (r in seq_len(R)) {
+      best <- max.col(util_draws[, , r, drop = FALSE][, , 1L], ties.method = "first")
+      out[cbind(seq_len(S), best)] <- out[cbind(seq_len(S), best)] + 1.0
+    }
+    return(out / R)
+  }
+
+  if (is.null(draws)) {
+    p <- .nonsep_params(error_dist)
+    draws <- .resolve_nonsep_draws(error_dist = error_dist,
+                                   K = ncol(v),
+                                   n_draws = p$R,
+                                   seed = p$seed)
+  }
+
+  S <- nrow(v)
+  K <- ncol(v)
+  R <- nrow(draws)
+  out <- matrix(0.0, nrow = S, ncol = K)
+  for (s in seq_len(S)) {
+    best <- max.col(v[s, , drop = FALSE][rep(1L, R), , drop = FALSE] + draws,
+                    ties.method = "first")
+    out[s, ] <- tabulate(best, nbins = K) / R
+  }
+  out
+}
 #' Emax under GEV errors — closed-form single-nest
 #'
 #' @param v          Numeric matrix, S × K.
@@ -275,6 +370,7 @@ emax_fn <- function(v, error_dist = "ev1", ...) {
     ev1 = emax_logsum(v),
     normal = .emax_normal(v, error_dist, ...),
     gev    = .emax_gev(v, error_dist, ...),
+    nonsep = .emax_nonsep(v, error_dist, ...),
     custom = {
       fn <- if (is.list(error_dist)) error_dist[["emax_fn"]] else NULL
       if (!is.function(fn)) {
@@ -316,6 +412,7 @@ ccp_fn <- function(v, error_dist = "ev1", ...) {
     ev1 = .ccp_ev1(v),
     normal = .ccp_normal(v, error_dist, ...),
     gev    = .ccp_gev(v, error_dist, ...),
+    nonsep = .ccp_nonsep(v, error_dist, ...),
     custom = {
       fn <- if (is.list(error_dist)) error_dist[["ccp_fn"]] else NULL
       if (!is.function(fn)) {
@@ -340,7 +437,7 @@ ccp_fn <- function(v, error_dist = "ev1", ...) {
 #' constructor over building the list by hand.
 #'
 #' @param type   Character.  One of `"ev1"` (default), `"normal"`, `"gev"`,
-#'   or `"custom"`.
+#'   `"custom"`, or `"nonsep"`.
 #' @param sigma  Numeric.  Standard deviation of the normal shock.  Used when
 #'   `type = "normal"`.  Default `1.0`.
 #' @param R      Integer.  Monte Carlo draws for the normal estimator.  Used
@@ -354,6 +451,20 @@ ccp_fn <- function(v, error_dist = "ev1", ...) {
 #'   Required when `type = "custom"`.
 #' @param ccp_fn  Function.  User-supplied CCP function `function(v, ...)`.
 #'   Required when `type = "custom"`.
+#' @param process Character.  Shock process used when `type = "nonsep"`.
+#'   One of `"iid"`, `"correlated"`, `"ar1"`, or `"latent_types"`.
+#' @param base_dist Character.  Underlying innovation family for
+#'   `type = "nonsep"`.  One of `"normal"` (default) or `"ev1"`.
+#' @param draws Optional matrix or array of pre-supplied shock draws used when
+#'   `type = "nonsep"`.
+#' @param corr Optional action-correlation matrix used when
+#'   `type = "nonsep"` and `process` is `"correlated"` or `"ar1"`.
+#' @param rho Numeric scalar in (-1, 1).  AR(1) persistence parameter used
+#'   when `type = "nonsep"` and `process = "ar1"`.
+#' @param type_weights,type_means,type_sds Mixture parameters used when
+#'   `type = "nonsep"` and `process = "latent_types"`.
+#' @param antithetic,quasi Logical toggles controlling Monte Carlo draw
+#'   construction for `type = "nonsep"`.
 #'
 #' @return A list of class `"ddcm_error_dist"` that can be passed directly to
 #'   the `error_dist` argument of [ddcm()], [nfxp_solve()], [ccp_solve()], and
@@ -374,13 +485,23 @@ ccp_fn <- function(v, error_dist = "ev1", ...) {
 #' ed_custom <- make_error_dist("custom", emax_fn = my_emax, ccp_fn = my_ccp)
 #'
 #' @export
-make_error_dist <- function(type     = c("ev1", "normal", "gev", "custom"),
+make_error_dist <- function(type     = c("ev1", "normal", "gev", "custom", "nonsep"),
                              sigma    = 1.0,
                              R        = 500L,
                              seed     = 42L,
                              lambda   = 1.0,
                              emax_fn  = NULL,
-                             ccp_fn   = NULL) {
+                             ccp_fn   = NULL,
+                             process  = "iid",
+                             base_dist = "normal",
+                             draws    = NULL,
+                             corr     = NULL,
+                             rho      = 0.0,
+                             type_weights = NULL,
+                             type_means   = NULL,
+                             type_sds     = NULL,
+                             antithetic   = TRUE,
+                             quasi        = FALSE) {
   type <- match.arg(type)
 
   if (type == "custom") {
@@ -398,6 +519,25 @@ make_error_dist <- function(type     = c("ev1", "normal", "gev", "custom"),
     }
   }
 
+  if (type == "nonsep") {
+    check_shock_process(
+      list(
+        type         = process,
+        dist         = base_dist,
+        sigma        = sigma,
+        rho          = rho,
+        corr         = corr,
+        type_weights = type_weights,
+        type_means   = type_means,
+        type_sds     = type_sds,
+        antithetic   = antithetic,
+        quasi        = quasi,
+        seed         = seed,
+        draws        = draws
+      )
+    )
+  }
+
   obj <- list(
     type   = type,
     sigma  = as.double(sigma),
@@ -405,7 +545,17 @@ make_error_dist <- function(type     = c("ev1", "normal", "gev", "custom"),
     seed   = as.integer(seed),
     lambda = as.double(lambda),
     emax_fn = emax_fn,
-    ccp_fn  = ccp_fn
+    ccp_fn  = ccp_fn,
+    process = process,
+    base_dist = base_dist,
+    draws   = draws,
+    corr    = corr,
+    rho     = as.double(rho),
+    type_weights = type_weights,
+    type_means   = type_means,
+    type_sds     = type_sds,
+    antithetic   = antithetic,
+    quasi        = quasi
   )
   class(obj) <- "ddcm_error_dist"
   obj
@@ -422,6 +572,13 @@ print.ddcm_error_dist <- function(x, ...) {
     cat(sprintf("  Seed  : %d\n",   x$seed))
   } else if (x$type == "gev") {
     cat(sprintf("  Lambda: %.4f\n", x$lambda))
+  } else if (x$type == "nonsep") {
+    cat(sprintf("  Process: %s\n", x$process))
+    cat(sprintf("  Base   : %s\n", x$base_dist))
+    cat(sprintf("  Draws  : %d\n", x$R))
+    if (identical(x$process, "ar1")) {
+      cat(sprintf("  Rho    : %.4f\n", x$rho))
+    }
   }
   invisible(x)
 }

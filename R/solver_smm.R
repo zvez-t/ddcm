@@ -352,6 +352,12 @@ optimal_weight <- function(dt, P, state_var = "state_id", action_var,
 #' @param bellman_iter Integer. Max Bellman iterations.  Default `10000L`.
 #' @param inner_algo  Character. Inner-loop Bellman algorithm.  Default `"vfi"`.
 #' @param engine      Character. Compute engine: `"auto"`, `"cpp"`, `"r"`.
+#' @param error_dist  Character scalar or object from [make_error_dist()].
+#' @param error_sep   Logical.  `FALSE` activates the non-separable Monte Carlo
+#'   Bellman path.
+#' @param n_sim_draws Positive integer.  Simulation draws used by the
+#'   non-separable Bellman path.
+#' @param shock_process Optional shock-process specification.
 #'
 #' @return A `"ddcm_smm"` object — a list with elements:
 #' \describe{
@@ -392,7 +398,11 @@ smm_solve <- function(dt,
                        bellman_tol  = 1e-10,
                        bellman_iter = 10000L,
                        inner_algo   = "vfi",
-                       engine       = "auto") {
+                       engine       = "auto",
+                       error_dist   = "ev1",
+                       error_sep    = TRUE,
+                       n_sim_draws  = 500L,
+                       shock_process = NULL) {
   # ── Validate inputs ──────────────────────────────────────────────────────────
   check_data(dt)
   check_discount(beta)
@@ -410,7 +420,7 @@ smm_solve <- function(dt,
   K             <- attr(P, "n_actions")
   n_sim_smm     <- as.integer(n_sim_smm)
   smm_seed      <- as.integer(smm_seed)
-  p             <- length(theta_init)
+  n_sim_draws   <- check_positive_integer(n_sim_draws, "n_sim_draws")
 
   # ── Auto-scale simulation budget ─────────────────────────────────────────────
   # Total draws = n_agents * n_periods = n_sim_smm^2.  The SMM objective is a
@@ -432,18 +442,8 @@ smm_solve <- function(dt,
   # ── Empirical moments ────────────────────────────────────────────────────────
   if (is.null(moments_fn)) {
     m_hat <- compute_moments(dt, P, state_var, action_var)
-    .moments_from_sim <- function(sim_s, sim_a, S, K) {
-      n_sim <- length(sim_s)
-      tabulate(sim_s + S * (sim_a - 1L), nbins = S * K) / n_sim
-    }
   } else {
     m_hat <- moments_fn(dt, P)
-    .moments_from_sim <- function(sim_s, sim_a, S, K) {
-      n_sim <- length(sim_s)
-      # For custom moments_fn we compute joint freqs too; user override only
-      # applies to the empirical moments. Model moments use simulation directly.
-      tabulate(sim_s + S * (sim_a - 1L), nbins = S * K) / n_sim
-    }
   }
 
   L <- length(m_hat)
@@ -466,13 +466,19 @@ smm_solve <- function(dt,
   # ── Objective function ───────────────────────────────────────────────────────
   smm_obj <- function(theta) {
     # Solve Bellman at this theta
-    util <- util_fn(theta, S, K)
+    util <- .base_util_from_fn(util_fn, theta, S, K)
     bel  <- tryCatch(
       bellman_operator(util, P, beta,
                        tol       = bellman_tol,
                        max_iter  = bellman_iter,
                        inner_algo = inner_algo,
-                       engine    = eng),
+                       engine    = eng,
+                       error_dist = error_dist,
+                       error_sep = error_sep,
+                       n_sim_draws = n_sim_draws,
+                       shock_process = shock_process,
+                       util_fn = util_fn,
+                       theta = theta),
       error = function(e) NULL
     )
     if (is.null(bel)) return(.Machine$double.xmax / 2.0)
@@ -521,12 +527,18 @@ smm_solve <- function(dt,
   if (!is.null(names(theta_init))) names(theta_hat) <- names(theta_init)
 
   # ── Final Bellman solve at theta_hat ─────────────────────────────────────────
-  util_hat <- util_fn(theta_hat, S, K)
+  util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
   bel_hat  <- bellman_operator(util_hat, P, beta,
                                 tol       = bellman_tol,
                                 max_iter  = bellman_iter,
                                 inner_algo = inner_algo,
-                                engine    = eng)
+                                engine    = eng,
+                                error_dist = error_dist,
+                                error_sep = error_sep,
+                                n_sim_draws = n_sim_draws,
+                                shock_process = shock_process,
+                                util_fn = util_fn,
+                                theta = theta_hat)
   V_hat    <- bel_hat$V
   ccp_hat  <- bel_hat$ccp
 
@@ -613,7 +625,11 @@ gmm_solve <- function(dt,
                        bellman_tol  = 1e-10,
                        bellman_iter = 10000L,
                        inner_algo   = "vfi",
-                       engine       = "auto") {
+                       engine       = "auto",
+                       error_dist   = "ev1",
+                       error_sep    = TRUE,
+                       n_sim_draws  = 500L,
+                       shock_process = NULL) {
   # ── Validate inputs ──────────────────────────────────────────────────────────
   check_data(dt)
   check_discount(beta)
@@ -629,8 +645,8 @@ gmm_solve <- function(dt,
 
   S  <- attr(P, "n_states")
   K  <- attr(P, "n_actions")
-  p  <- length(theta_init)
   L  <- S * K
+  n_sim_draws <- check_positive_integer(n_sim_draws, "n_sim_draws")
 
   # ── Empirical moments ────────────────────────────────────────────────────────
   if (is.null(moments_fn)) {
@@ -662,13 +678,19 @@ gmm_solve <- function(dt,
 
   # ── Objective function ───────────────────────────────────────────────────────
   gmm_obj <- function(theta) {
-    util <- util_fn(theta, S, K)
+    util <- .base_util_from_fn(util_fn, theta, S, K)
     bel  <- tryCatch(
       bellman_operator(util, P, beta,
                        tol       = bellman_tol,
                        max_iter  = bellman_iter,
                        inner_algo = inner_algo,
-                       engine    = eng),
+                       engine    = eng,
+                       error_dist = error_dist,
+                       error_sep = error_sep,
+                       n_sim_draws = n_sim_draws,
+                       shock_process = shock_process,
+                       util_fn = util_fn,
+                       theta = theta),
       error = function(e) NULL
     )
     if (is.null(bel)) return(.Machine$double.xmax / 2.0)
@@ -702,17 +724,22 @@ gmm_solve <- function(dt,
   if (!is.null(names(theta_init))) names(theta_hat) <- names(theta_init)
 
   # ── Final Bellman solve and ergodic moments at theta_hat ─────────────────────
-  util_hat <- util_fn(theta_hat, S, K)
+  util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
   bel_hat  <- bellman_operator(util_hat, P, beta,
                                 tol       = bellman_tol,
                                 max_iter  = bellman_iter,
                                 inner_algo = inner_algo,
-                                engine    = eng)
+                                engine    = eng,
+                                error_dist = error_dist,
+                                error_sep = error_sep,
+                                n_sim_draws = n_sim_draws,
+                                shock_process = shock_process,
+                                util_fn = util_fn,
+                                theta = theta_hat)
   V_hat    <- bel_hat$V
   ccp_hat  <- bel_hat$ccp
 
   m_model_hat    <- .gmm_ergodic_moments(ccp_hat, P, S, K)
-  pi_hat         <- m_model_hat                       # joint freqs
   # Recover stationary distribution: pi[s] = sum_a m_model[s, a]
   m_mat          <- matrix(m_model_hat, S, K)
   stationary_hat <- rowSums(m_mat)

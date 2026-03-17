@@ -178,8 +178,7 @@
   n   <- nrow(data)
   obs <- data.table::copy(data)
 
-  obs[, obs_state_id := state_id]
-  obs[, obs_action   := action]
+  obs[, c("obs_state_id", "obs_action") := .(state_id, action)]
 
   # (1) State measurement error: shift state index by +/-1 with probability p
   me <- obs_design[["measurement_error"]]
@@ -188,7 +187,7 @@
     dir    <- sample(c(-1L, 1L), n, replace = TRUE)
     s_new  <- obs$obs_state_id + as.integer(flip) * dir
     s_new  <- pmax(1L, pmin(S, s_new))
-    obs[, obs_state_id := s_new]
+    obs[, "obs_state_id" := s_new]
   }
 
   # (2) Action misclassification: draw observed action from misclass matrix
@@ -199,7 +198,7 @@
       if (is.na(k)) return(1L)
       sample.int(K, 1L, prob = ac[k, ])
     }, integer(1L))
-    obs[, obs_action := action_levels[obs_idx]]
+    obs[, "obs_action" := action_levels[obs_idx]]
   }
 
   # (3) Missing-at-random: drop rows with probability missing_rate
@@ -250,6 +249,12 @@
 #'   called.  See [simulate_dgp()] for supported fields:
 #'   `measurement_error`, `action_misclass`, `missing_rate`,
 #'   `unmodelled_hetero`.
+#' @param error_sep Logical.  `TRUE` (default) assumes additive-separable
+#'   utility.  `FALSE` activates the non-separable Monte Carlo Bellman path.
+#' @param n_sim_draws Positive integer.  Simulation draws used by the
+#'   non-separable Bellman path.  Default `500L`.
+#' @param shock_process Optional shock-process specification used when
+#'   `error_sep = FALSE`.
 #' @param state_space Optional list returned by [build_state_space()], required
 #'   only when `util_fn` is a formula or named list of formulas.  When
 #'   `util_fn` is a plain function, `state_space` is ignored.
@@ -292,6 +297,9 @@ new_dgp <- function(util_fn,
                     error_dist   = "ev1",
                     initial_dist = "ergodic",
                     obs_design   = NULL,
+                    error_sep    = TRUE,
+                    n_sim_draws  = 500L,
+                    shock_process = NULL,
                     state_space  = NULL) {
   # -- Validate ----------------------------------------------------------------
   check_util_spec(util_fn)
@@ -301,6 +309,7 @@ new_dgp <- function(util_fn,
   }
   beta       <- check_discount(beta)
   error_dist <- check_error_dist(error_dist)
+  n_sim_draws <- check_positive_integer(n_sim_draws, "n_sim_draws")
   trans      <- .coerce_transitions(transitions)
 
   S             <- attr(trans, "n_states")
@@ -333,6 +342,9 @@ new_dgp <- function(util_fn,
       transitions   = trans,
       beta          = beta,
       error_dist    = error_dist,
+      error_sep     = error_sep,
+      n_sim_draws   = n_sim_draws,
+      shock_process = shock_process,
       initial_dist  = initial_dist,
       obs_design    = obs_design,
       n_states      = S,
@@ -379,7 +391,7 @@ solve_dgp <- function(dgp, tol = 1e-10, max_iter = 10000L,
 
   S    <- dgp$n_states
   K    <- dgp$n_actions
-  util <- dgp$util_fn(dgp$theta, S, K)
+  util <- .base_util_from_fn(dgp$util_fn, dgp$theta, S, K)
 
   bel <- bellman_operator(
     util       = util,
@@ -390,6 +402,11 @@ solve_dgp <- function(dgp, tol = 1e-10, max_iter = 10000L,
     inner_algo = inner_algo,
     engine     = engine,
     error_dist = dgp$error_dist,
+    error_sep  = dgp$error_sep %||% TRUE,
+    n_sim_draws = dgp$n_sim_draws %||% 500L,
+    shock_process = dgp$shock_process,
+    util_fn    = dgp$util_fn,
+    theta      = dgp$theta,
     ...
   )
 
@@ -493,6 +510,50 @@ simulate_dgp <- function(dgp,
   theta         <- dgp$theta
   uh_sigma      <- if (!is.null(ods)) ods[["unmodelled_hetero"]] %||% 0 else 0
 
+  if (!isTRUE(dgp$error_sep)) {
+    shock_proc_use <- dgp$shock_process
+    if (is.null(shock_proc_use)) {
+      ed_type <- .error_dist_type(dgp$error_dist %||% "normal")
+      shock_proc_use <- if (identical(ed_type, "nonsep") && is.list(dgp$error_dist)) {
+        dgp$error_dist
+      } else {
+        list(type = "iid", dist = if (identical(ed_type, "ev1")) "ev1" else "normal")
+      }
+    }
+    sim <- simulate_path_nonsep(
+      P             = dgp$transitions,
+      util_fn       = dgp$util_fn,
+      theta         = dgp$theta,
+      beta          = dgp$beta,
+      V             = dgp$V,
+      nsim          = n_agents,
+      n_periods     = burn_in + n_periods,
+      start_state   = NULL,
+      shock_process = shock_proc_use,
+      seed          = seed,
+      action_levels = action_levels,
+      return_shocks = FALSE
+    )
+    sim <- sim[period > burn_in]
+    sim[, period := period - burn_in]
+    data.table::setnames(sim, "sim_id", "agent_id")
+    out <- data.table::as.data.table(sim)
+    if (!is.null(ods)) {
+      out <- .apply_obs_design(out, ods, S, K, action_levels)
+    } else {
+      out[, c("obs_state_id", "obs_action") := .(state_id, action)]
+    }
+    data.table::setattr(out, "n_agents",   n_agents)
+    data.table::setattr(out, "n_periods",  n_periods)
+    data.table::setattr(out, "theta",      theta)
+    data.table::setattr(out, "error_dist", dgp$error_dist)
+    data.table::setattr(out, "obs_design", ods)
+    data.table::setattr(out, "class",
+      c("ddcm_dgp_sim", "data.table", "data.frame")
+    )
+    return(out)
+  }
+
   if (!is.null(seed)) set.seed(seed)
 
   # -- Pre-build dense transition matrices ------------------------------------
@@ -567,8 +628,7 @@ simulate_dgp <- function(dgp,
   if (!is.null(ods)) {
     out <- .apply_obs_design(out, ods, S, K, action_levels)
   } else {
-    out[, obs_state_id := state_id]
-    out[, obs_action   := action]
+    out[, c("obs_state_id", "obs_action") := .(state_id, action)]
   }
 
   # -- Attach metadata --------------------------------------------------------
@@ -740,6 +800,9 @@ monte_carlo_study <- function(dgp,
     util_fn    = dgp$util_fn,
     beta       = dgp$beta,
     error_dist = dgp$error_dist,
+    error_sep  = dgp$error_sep %||% TRUE,
+    n_sim_draws = dgp$n_sim_draws %||% 500L,
+    shock_process = dgp$shock_process,
     id_var     = "agent_id",
     ...
   )
@@ -893,6 +956,9 @@ as_dgp.ddcm <- function(x, initial_dist = "ergodic", obs_design = NULL, ...) {
     transitions = x$P,
     beta        = x$beta,
     error_dist  = x$error_dist %||% "ev1",
+    error_sep   = x$error_sep %||% TRUE,
+    n_sim_draws = x$n_sim_draws %||% 500L,
+    shock_process = x$shock_process,
     initial_dist = initial_dist,
     obs_design  = obs_design
   )

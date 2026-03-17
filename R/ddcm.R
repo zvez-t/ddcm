@@ -86,11 +86,13 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #'   transition matrix.  Can be `NULL` for single-unit time-series data.
 #' @param algorithm Character. One of `"auto"` (default), `"nfxp"`, `"ccp"`,
 #'   `"mpec"` (Mathematical Programming with Equilibrium Constraints, Su &
-#'   Judd 2012), `"smm"` (Simulated Method of Moments, McFadden 1989), or
-#'   `"gmm"` (Generalised Method of Moments via ergodic CCP distribution).
+#'   Judd 2012), `"smm"` (Simulated Method of Moments, McFadden 1989),
+#'   `"gmm"` (Generalised Method of Moments via ergodic CCP distribution), or
+#'   `"msl"` (Maximum Simulated Likelihood for non-separable / correlated
+#'   errors).
 #'   When `"auto"`, the state-space cardinality is compared
 #'   against `ccp_threshold` to select the faster algorithm automatically;
-#'   `"mpec"`, `"smm"`, and `"gmm"` are never selected automatically —
+#'   `"mpec"`, `"smm"`, `"gmm"`, and `"msl"` are never selected automatically —
 #'   specify them explicitly.
 #' @param horizon Either `"infinite"` (default, stationary infinite horizon)
 #'   or a positive integer giving the number of periods for finite-horizon
@@ -172,6 +174,12 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #'   `"ev1"` (default, fully backward-compatible), `"normal"`, `"gev"`, and
 #'   `"custom"`. The CCP estimator requires `"ev1"`; non-EV1 Bellman paths
 #'   automatically use the pure-R implementation.
+#' @param error_sep Logical.  `TRUE` (default) assumes additive-separable
+#'   utility.  Set `FALSE` for non-separable / correlated-error models.
+#' @param n_sim_draws Positive integer.  Number of Monte Carlo draws used by
+#'   the non-separable / MSL Bellman path.  Default `500L`.
+#' @param shock_process Optional named list describing the latent shock
+#'   process.  See [draw_shocks()] for the supported fields.
 #'
 #' @return A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],
 #'   [predict()][predict.ddcm], [simulate()][simulate.ddcm],
@@ -280,7 +288,10 @@ ddcm <- function(formula,
                 n_sim_smm     = 200L,
                 weight_matrix = NULL,
                 smm_seed      = 42L,
-                error_dist    = "ev1") {
+                error_dist    = "ev1",
+                error_sep     = TRUE,
+                n_sim_draws   = 500L,
+                shock_process = NULL) {
 
   cl <- match.call()
 
@@ -291,6 +302,7 @@ ddcm <- function(formula,
   horizon_val <- check_horizon(horizon)
   check_algorithm(algorithm)
   error_dist  <- check_error_dist(error_dist)
+  n_sim_draws <- check_positive_integer(n_sim_draws, "n_sim_draws")
   ccp_threshold <- check_positive_integer(ccp_threshold, "ccp_threshold")
   npl_iter      <- check_positive_integer(npl_iter, "npl_iter")
   min_obs       <- check_positive_integer(min_obs + 1L, "min_obs") - 1L  # allow 0
@@ -300,6 +312,20 @@ ddcm <- function(formula,
 
   if (!is.null(id_var)) {
     check_data(dt, required = id_var)
+  }
+  if (!isTRUE(error_sep) && identical(algorithm, "ccp")) {
+    stop_ddcm(
+      '`algorithm = "ccp"` is not available when `error_sep = FALSE`. ',
+      'Use `algorithm = "msl"` or `"nfxp"` instead.'
+    )
+  }
+  if (identical(algorithm, "msl") && isTRUE(error_sep)) {
+    error_sep <- FALSE
+  }
+  if (!isTRUE(error_sep) && !identical(horizon_val, "infinite")) {
+    stop_ddcm(
+      "Non-separable / MSL estimation is currently implemented for infinite-horizon models only."
+    )
   }
 
   # Validate util_fn spec type (function / formula / named list of formulas)
@@ -373,6 +399,9 @@ ddcm <- function(formula,
 
   # ── Algorithm dispatch ───────────────────────────────────────────────────────
   algorithm_used <- ddcm_dispatch(n_states, n_actions, algorithm, ccp_threshold)
+  if (!isTRUE(error_sep) && identical(algorithm_used, "nfxp")) {
+    algorithm_used <- "msl"
+  }
 
   if (algorithm_used == "mpec" && !identical(horizon_val, "infinite")) {
     stop_ddcm(
@@ -397,44 +426,47 @@ ddcm <- function(formula,
 
   # ── Solve ────────────────────────────────────────────────────────────────────
   if (identical(horizon_val, "infinite")) {
-    fit <- ddcm_solve_infinite(
-      dt              = dt,
-      P               = P,
-      util_fn         = util_fn,
-      theta_init      = theta_init,
-      beta            = beta,
-      algorithm       = algorithm_used,
-      state_var       = "state_id",
-      action_var      = choice_var,
-      npl_iter        = npl_iter,
-      lower           = lower,
-      upper           = upper,
-      control         = control,
-      bellman_tol     = bellman_tol,
-      bellman_iter    = bellman_iter,
-      inner_algo      = inner_algo,
-      engine          = engine,
-      m               = m,
-      k_eval          = k_eval,
-      omega           = omega,
-      frac            = frac,
-      seed            = seed,
-      n_coarse        = n_coarse,
-      coarse_tol      = coarse_tol,
-      V_init          = V_init,
-      mpec_tol        = mpec_tol,
-      mpec_iter       = mpec_iter,
-      constraint_tol  = constraint_tol,
-      grad_h          = grad_h,
-      moments_fn      = moments_fn,
-      n_sim_smm       = n_sim_smm,
-      weight_matrix   = weight_matrix,
-      smm_seed        = smm_seed,
-      error_dist      = error_dist
-    )
+    fit <- do.call(ddcm_solve_infinite, list(
+      dt             = dt,
+      P              = P,
+      util_fn        = util_fn,
+      theta_init     = theta_init,
+      beta           = beta,
+      algorithm      = algorithm_used,
+      state_var      = "state_id",
+      action_var     = choice_var,
+      npl_iter       = npl_iter,
+      lower          = lower,
+      upper          = upper,
+      control        = control,
+      bellman_tol    = bellman_tol,
+      bellman_iter   = bellman_iter,
+      inner_algo     = inner_algo,
+      engine         = engine,
+      m              = m,
+      k_eval         = k_eval,
+      omega          = omega,
+      frac           = frac,
+      seed           = seed,
+      n_coarse       = n_coarse,
+      coarse_tol     = coarse_tol,
+      V_init         = V_init,
+      mpec_tol       = mpec_tol,
+      mpec_iter      = mpec_iter,
+      constraint_tol = constraint_tol,
+      grad_h         = grad_h,
+      moments_fn     = moments_fn,
+      n_sim_smm      = n_sim_smm,
+      weight_matrix  = weight_matrix,
+      smm_seed       = smm_seed,
+      error_dist     = error_dist,
+      error_sep      = error_sep,
+      n_sim_draws    = n_sim_draws,
+      shock_process  = shock_process
+    ))
   } else {
     # Finite horizon: backward induction inner loop
-    fit <- ddcm_solve_finite(
+    fit <- do.call(ddcm_solve_finite, list(
       dt         = dt,
       P          = P,
       util_fn    = util_fn,
@@ -449,7 +481,7 @@ ddcm <- function(formula,
       control    = control,
       engine     = engine,
       error_dist = error_dist
-    )
+    ))
     algorithm_used <- "nfxp_finite"
   }
 
@@ -493,7 +525,10 @@ ddcm <- function(formula,
     bellman_iter   = bellman_iter,
     time_ids       = time_ids,
     time_origin    = if (!is.null(time_ids)) min(as.integer(dt[[time_var]]), na.rm = TRUE) else NULL,
-    error_dist     = error_dist
+    error_dist     = error_dist,
+    error_sep      = error_sep,
+    n_sim_draws    = n_sim_draws,
+    shock_process  = shock_process
   )
 }
 
@@ -524,6 +559,8 @@ ddcm <- function(formula,
 #' @param util_fn The utility function closure.
 #' @param inner The raw solver output (`ddcm_nfxp`, `ddcm_ccp`, or a plain
 #'   list for finite-horizon).
+#' @param error_sep,n_sim_draws,shock_process Extension-5 settings controlling
+#'   non-separable errors and the latent shock process.
 #'
 #' @return An object of class `"ddcm"`.
 #' @keywords internal
@@ -537,7 +574,10 @@ new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
                      inner_algo  = "vfi",
                      bellman_tol  = 1e-10,
                      bellman_iter = 10000L,
-                     error_dist   = "ev1") {
+                     error_dist   = "ev1",
+                     error_sep    = TRUE,
+                     n_sim_draws  = 500L,
+                     shock_process = NULL) {
   structure(
     list(
       call           = call,
@@ -566,7 +606,10 @@ new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
       bellman_iter   = bellman_iter,
       time_ids       = time_ids,
       time_origin    = time_origin,
-      error_dist     = error_dist
+      error_dist     = error_dist,
+      error_sep      = error_sep,
+      n_sim_draws    = n_sim_draws,
+      shock_process  = shock_process
     ),
     class = "ddcm"
   )

@@ -5,7 +5,7 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
-As of `ddcm` 0.9.0, the first six roadmap items are already implemented when
+As of `ddcm` 0.9.0, the first seven roadmap items are already implemented when
 Extensions `3b`, `4`, and `4b` are counted explicitly:
 
 - **Extension 1** — Rcpp acceleration, pure-R fallback, and the full 12-method
@@ -20,12 +20,15 @@ Extensions `3b`, `4`, and `4b` are counted explicitly:
 - **Extension 4b** — the Structural Synthetic-Data Laboratory (`new_dgp()`,
   `solve_dgp()`, `simulate_dgp()`, `perturb_dgp()`, `monte_carlo_study()`,
   `as_dgp()`) is shipped.
+- **Extension 5** — non-separable / correlated errors and MSL
+  (`algorithm = "msl"`, `error_sep = FALSE`, `draw_shocks()`,
+  `simulate_path_nonsep()`, `em_iterate()`) are shipped.
 
 The roadmap below is therefore best read in two parts:
 
 - **Extensions 1–4** are retained as historical design notes documenting the
   implementation intent and dependencies of features that now exist.
-- **Extension 4b onward** is the active forward-looking roadmap.
+- **Extension 5b onward** is the active forward-looking roadmap.
 
 The reference file `ddc_estimators_reference.txt` provides an exhaustive
 taxonomy of inner-loop and outer-loop methods in the DDC literature.  The
@@ -122,14 +125,15 @@ contributor list.
 | Maximum Simulated Likelihood | Sub-component of Extension 5 |
 | GMM / SMM | **Extension 3b** ✅ DONE (v0.7.0) |
 | Structural synthetic-data lab | **Extension 4b** ✅ DONE (v0.9.0) |
+| Non-separable / correlated errors + MSL | **Extension 5** ✅ DONE (v0.9.0) |
 | K-stage NPL | Already supported via `npl_iter`; document only |
 | Semiparametric / nonparametric | Contributor list |
 | Set estimators | Contributor list |
 | EMM / Indirect Inference | Contributor list |
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
 
-The roadmap now comprises **six shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`, `4b`) and **seven forward-looking extensions**, counting the inserted
+The roadmap now comprises **seven shipped extensions** (`1`, `2`, `3`, `3b`,
+`4`, `4b`, `5`) and **six forward-looking extensions**, counting the inserted
 item `5b`.
 
 ---
@@ -147,7 +151,7 @@ item `5b`.
 4.  Generalised error distribution  ← unlocks 5, 5b, 8, 9  ✅  DONE
 4b. Structural synthetic-data lab   ← DGP tooling for estimator benchmarking,  ✅ DONE
                                        power studies, and assumption stress tests (v0.9.0)
-5.  Non-separable / correlated errors + MSL ← builds on 4
+5.  Non-separable / correlated errors + MSL ← builds on 4 ✅ DONE (v0.9.0)
 5b. Latent-state HMM filtering      ← builds on 4, 5
 6.  Jointly estimated transition parameters ← builds on 1, 2, 4
 7.  Approximate value function (GAM / NN) ← builds on 1, 6; unlocks 10
@@ -653,7 +657,7 @@ full research DGP toolkit.
 
 ---
 
-## Extension 5 — Non-Separable / Correlated Errors
+## Extension 5 — Non-Separable / Correlated Errors ✅ DONE (v0.9.0)
 
 ### Motivation
 
@@ -683,29 +687,32 @@ straightforward.  The MSL log-likelihood contribution is:
 
 $$\ell^\text{MSL}_{it}(\theta) = \log \frac{1}{R} \sum_{r=1}^R P(a_{it} \mid s_{it}, \varepsilon^{(r)};\theta)$$
 
-This is computed inside `emax_mc_cpp()` and returned alongside the draw-level
-utilities.  MSL is therefore a natural outer-loop mode within the non-sep path,
-not a separate extension.  It is activated via `estimator = "msl"` inside the
-NFXP outer loop when `error_sep = FALSE`.  Standard errors use the outer product
-of gradients sandwich formula, consistent under MSL.
+The shipped implementation routes `algorithm = "msl"` through the non-separable
+NFXP-style path when `error_sep = FALSE`.  Users supply the latent shock law via
+`shock_process` or `error_dist = make_error_dist("nonsep", ...)`, and the same
+infrastructure is reused by `simulate.ddcm()`, `new_dgp()`, `solve_dgp()`, and
+`simulate_dgp()`.  Standard errors use the outer product of gradients sandwich
+formula, consistent under MSL.
 
 ### New files
 
 ```
 R/simulator.R        # draw_shocks(), simulate_path_nonsep()
-                     # GHK sampler, antithetic variates, quasi-MC
+                     # iid / correlated / AR(1) / latent-type draws;
+                     # antithetic variates, quasi-MC, non-separable panel simulation
 R/em_types.R         # em_iterate() for finite mixture of latent types
-src/ghk.cpp          # GHK importance sampling for non-separable Emax
 ```
 
 ### Modified files
 
 | File | Change |
 |---|---|
-| `R/errors.R` | Extended `emax_fn()` dispatches to `emax_mc_cpp()` for non-sep |
-| `R/ddcm.R` | New arguments: `error_sep = TRUE`, `n_sim_draws = 500L` |
-| `R/solver_nfxp.R` | Non-sep path: MC Emax instead of analytic |
-| `R/domain.R` | `simulate.ddcm()` draws shocks from the specified error process |
+| `R/errors.R` | Extended `emax_fn()` / `ccp_fn()` dispatch to the non-separable path; `make_error_dist("nonsep", ...)` shipped |
+| `R/ddcm.R` | New arguments `error_sep`, `n_sim_draws`, `shock_process`; `algorithm = "msl"` shipped |
+| `R/dispatch.R` | `ddcm_dispatch()` recognises and routes `algorithm = "msl"` |
+| `R/solver_nfxp.R` | Non-separable Bellman + simulated-likelihood path shipped |
+| `R/dgp.R` | `new_dgp()`, `solve_dgp()`, and `simulate_dgp()` support `error_sep = FALSE` and non-separable shocks |
+| `R/methods.R` | `simulate.ddcm()` can return draw-level shock columns for non-separable fits |
 
 ### Unit tests — `tests/testthat/test-nonsep.R`
 
@@ -714,6 +721,8 @@ test_that("non-sep model reduces to separable when shock enters additively", { .
 test_that("MC Emax variance decreases as n_sim_draws increases", { ... })
 test_that("AR(1) model recovers rho from simulated DGP", { ... })
 test_that("latent-type EM converges to correct mixing weights (2-type DGP)", { ... })
+test_that("ddcm() runs algorithm = 'msl' and simulate.ddcm() returns shock columns", { ... })
+test_that("non-separable DGP solve/simulate pipeline works", { ... })
 ```
 
 ### Dependencies

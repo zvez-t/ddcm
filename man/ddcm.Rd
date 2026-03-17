@@ -41,7 +41,10 @@ ddcm(
   n_sim_smm = 200L,
   weight_matrix = NULL,
   smm_seed = 42L,
-  error_dist = "ev1"
+  error_dist = "ev1",
+  error_sep = TRUE,
+  n_sim_draws = 500L,
+  shock_process = NULL
 )
 }
 \arguments{
@@ -85,11 +88,13 @@ transition matrix.  Can be `NULL` for single-unit time-series data.}
 
 \item{algorithm}{Character. One of `"auto"` (default), `"nfxp"`, `"ccp"`,
 `"mpec"` (Mathematical Programming with Equilibrium Constraints, Su &
-Judd 2012), `"smm"` (Simulated Method of Moments, McFadden 1989), or
-`"gmm"` (Generalised Method of Moments via ergodic CCP distribution).
+Judd 2012), `"smm"` (Simulated Method of Moments, McFadden 1989),
+`"gmm"` (Generalised Method of Moments via ergodic CCP distribution), or
+`"msl"` (Maximum Simulated Likelihood for non-separable / correlated
+errors).
 When `"auto"`, the state-space cardinality is compared
 against `ccp_threshold` to select the faster algorithm automatically;
-`"mpec"`, `"smm"`, and `"gmm"` are never selected automatically —
+`"mpec"`, `"smm"`, `"gmm"`, and `"msl"` are never selected automatically —
 specify them explicitly.}
 
 \item{horizon}{Either `"infinite"` (default, stationary infinite horizon)
@@ -199,6 +204,15 @@ iteration, Emax computation, and CCP evaluation. Supported values are
 `"ev1"` (default, fully backward-compatible), `"normal"`, `"gev"`, and
 `"custom"`. The CCP estimator requires `"ev1"`; non-EV1 Bellman paths
 automatically use the pure-R implementation.}
+
+\item{error_sep}{Logical.  `TRUE` (default) assumes additive-separable
+utility.  Set `FALSE` for non-separable / correlated-error models.}
+
+\item{n_sim_draws}{Positive integer.  Number of Monte Carlo draws used by
+the non-separable / MSL Bellman path.  Default `500L`.}
+
+\item{shock_process}{Optional named list describing the latent shock
+process.  See [draw_shocks()] for the supported fields.}
 }
 \value{
 A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],

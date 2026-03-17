@@ -27,7 +27,10 @@ nfxp_solve(
   seed = 42L,
   n_coarse = NULL,
   coarse_tol = NULL,
-  error_dist = "ev1"
+  error_dist = "ev1",
+  error_sep = TRUE,
+  n_sim_draws = 500L,
+  shock_process = NULL
 )
 }
 \arguments{
@@ -102,6 +105,16 @@ Controls the private-information shock distribution used when solving the
 Bellman fixed point and mapping value functions into CCPs. Supported
 values are `"ev1"` (default), `"normal"`, `"gev"`, and `"custom"`.
 Non-EV1 distributions bypass the EV1-specific C++ log-likelihood path.}
+
+\item{error_sep}{Logical.  `TRUE` (default) assumes additive-separable
+utility.  `FALSE` activates the non-separable Maximum Simulated
+Likelihood path.}
+
+\item{n_sim_draws}{Positive integer.  Number of Monte Carlo draws used by
+the non-separable Bellman / MSL path.}
+
+\item{shock_process}{Optional shock-process specification passed to
+[draw_shocks()] when `error_sep = FALSE`.}
 }
 \value{
 An S3 object of class `"ddcm_nfxp"` with elements:

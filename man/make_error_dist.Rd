@@ -5,18 +5,28 @@
 \title{Construct a parameterised error distribution object}
 \usage{
 make_error_dist(
-  type = c("ev1", "normal", "gev", "custom"),
+  type = c("ev1", "normal", "gev", "custom", "nonsep"),
   sigma = 1,
   R = 500L,
   seed = 42L,
   lambda = 1,
   emax_fn = NULL,
-  ccp_fn = NULL
+  ccp_fn = NULL,
+  process = "iid",
+  base_dist = "normal",
+  draws = NULL,
+  corr = NULL,
+  rho = 0,
+  type_weights = NULL,
+  type_means = NULL,
+  type_sds = NULL,
+  antithetic = TRUE,
+  quasi = FALSE
 )
 }
 \arguments{
 \item{type}{Character.  One of `"ev1"` (default), `"normal"`, `"gev"`,
-or `"custom"`.}
+`"custom"`, or `"nonsep"`.}
 
 \item{sigma}{Numeric.  Standard deviation of the normal shock.  Used when
 `type = "normal"`.  Default `1.0`.}
@@ -36,6 +46,27 @@ Required when `type = "custom"`.}
 
 \item{ccp_fn}{Function.  User-supplied CCP function `function(v, ...)`.
 Required when `type = "custom"`.}
+
+\item{process}{Character.  Shock process used when `type = "nonsep"`.
+One of `"iid"`, `"correlated"`, `"ar1"`, or `"latent_types"`.}
+
+\item{base_dist}{Character.  Underlying innovation family for
+`type = "nonsep"`.  One of `"normal"` (default) or `"ev1"`.}
+
+\item{draws}{Optional matrix or array of pre-supplied shock draws used when
+`type = "nonsep"`.}
+
+\item{corr}{Optional action-correlation matrix used when
+`type = "nonsep"` and `process` is `"correlated"` or `"ar1"`.}
+
+\item{rho}{Numeric scalar in (-1, 1).  AR(1) persistence parameter used
+when `type = "nonsep"` and `process = "ar1"`.}
+
+\item{type_weights, type_means, type_sds}{Mixture parameters used when
+`type = "nonsep"` and `process = "latent_types"`.}
+
+\item{antithetic, quasi}{Logical toggles controlling Monte Carlo draw
+construction for `type = "nonsep"`.}
 }
 \value{
 A list of class `"ddcm_error_dist"` that can be passed directly to

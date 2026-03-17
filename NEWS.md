@@ -1,5 +1,31 @@
 # ddcm 0.9.0
 
+### New feature — Non-separable / correlated errors + MSL (Extension 5)
+
+`ddcm()` now supports non-separable utilities $u(s, a, \varepsilon; \theta)$,
+correlated and serially dependent shock processes, finite-mixture latent
+types, and Maximum Simulated Likelihood (`algorithm = "msl"`).
+
+#### New exported functions
+
+* `draw_shocks()` — generates iid, correlated, AR(1), and latent-type shock
+  draws for non-separable estimation and simulation.
+* `simulate_path_nonsep()` — forward-simulates panels under draw-specific
+  utilities, with optional shock columns in the returned simulated data.
+* `em_iterate()` — fits latent-type mixture weights by EM from a matrix of
+  type-specific log-likelihood contributions.
+
+#### `ddcm()` / solver changes
+
+* New arguments `error_sep`, `n_sim_draws`, and `shock_process` are wired
+  through the infinite-horizon estimation and simulation stack.
+* New `error_dist = "nonsep"` path supports correlated and latent-type shock
+  specifications through the common error-distribution interface.
+* New `algorithm = "msl"` routes non-separable models through the NFXP-style
+  Bellman loop with simulated likelihood evaluation.
+* `simulate.ddcm()`, `new_dgp()`, `solve_dgp()`, and `simulate_dgp()` now
+  support non-separable / correlated shock specifications.
+
 ### New feature — Structural Synthetic-Data Laboratory (Extension 4b)
 
 A first-class DGP (Data-Generating Process) layer for Monte Carlo estimator

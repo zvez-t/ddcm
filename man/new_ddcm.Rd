@@ -31,7 +31,10 @@ new_ddcm(
   inner_algo = "vfi",
   bellman_tol = 1e-10,
   bellman_iter = 10000L,
-  error_dist = "ev1"
+  error_dist = "ev1",
+  error_sep = TRUE,
+  n_sim_draws = 500L,
+  shock_process = NULL
 )
 }
 \arguments{
@@ -66,6 +69,9 @@ or `NULL` for infinite-horizon models.}
 
 \item{time_origin}{Integer scalar giving the minimum observed calendar time
 used to map future data onto finite-horizon period indices.}
+
+\item{error_sep, n_sim_draws, shock_process}{Extension-5 settings controlling
+non-separable errors and the latent shock process.}
 }
 \value{
 An object of class `"ddcm"`.

@@ -22,7 +22,11 @@ gmm_solve(
   bellman_tol = 1e-10,
   bellman_iter = 10000L,
   inner_algo = "vfi",
-  engine = "auto"
+  engine = "auto",
+  error_dist = "ev1",
+  error_sep = TRUE,
+  n_sim_draws = 500L,
+  shock_process = NULL
 )
 }
 \arguments{
@@ -67,6 +71,16 @@ Default `±Inf` (unconstrained).}
 \item{inner_algo}{Character. Inner-loop Bellman algorithm.  Default `"vfi"`.}
 
 \item{engine}{Character. Compute engine: `"auto"`, `"cpp"`, `"r"`.}
+
+\item{error_dist}{Character scalar or object from [make_error_dist()].}
+
+\item{error_sep}{Logical.  `FALSE` activates the non-separable Monte Carlo
+Bellman path.}
+
+\item{n_sim_draws}{Positive integer.  Simulation draws used by the
+non-separable Bellman path.}
+
+\item{shock_process}{Optional shock-process specification.}
 }
 \value{
 A `"ddcm_gmm"` object with the same slots as [smm_solve()], plus:

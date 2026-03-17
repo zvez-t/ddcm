@@ -238,7 +238,7 @@ mpec_solve <- function(dt,
     theta <- x[seq_len(p)]
     V     <- x[p + seq_len(S)]
 
-    util <- util_fn(theta, S, K)
+    util <- .base_util_from_fn(util_fn, theta, S, K)
     EV   <- .mpec_compute_ev(V, P, S, K)
     v    <- util + beta * EV          # S x K choice-specific values
 
@@ -280,7 +280,7 @@ mpec_solve <- function(dt,
     theta <- x[seq_len(p)]
     V     <- x[p + seq_len(S)]
 
-    util  <- util_fn(theta, S, K)
+    util  <- .base_util_from_fn(util_fn, theta, S, K)
     resid <- .mpec_bellman_residual(V, util, P, P_dense, beta, S, K, eng)
 
     # ── Jacobian w.r.t. V: analytical (I - beta * A_pi) ─────────────────────
@@ -329,7 +329,7 @@ mpec_solve <- function(dt,
   if (!is.null(names(theta_init))) names(theta_hat) <- names(theta_init)
 
   # Compute CCP and loglik at the solution
-  util_hat <- util_fn(theta_hat, S, K)
+  util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
   EV_hat   <- .mpec_compute_ev(V_hat, P, S, K)
   v_hat    <- util_hat + beta * EV_hat
   ccp_hat  <- .mpec_softmax(v_hat)

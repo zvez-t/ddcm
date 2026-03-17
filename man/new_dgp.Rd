@@ -12,6 +12,9 @@ new_dgp(
   error_dist = "ev1",
   initial_dist = "ergodic",
   obs_design = NULL,
+  error_sep = TRUE,
+  n_sim_draws = 500L,
+  shock_process = NULL,
   state_space = NULL
 )
 }
@@ -50,6 +53,15 @@ transformation applied to latent trajectories when [simulate_dgp()] is
 called.  See [simulate_dgp()] for supported fields:
 `measurement_error`, `action_misclass`, `missing_rate`,
 `unmodelled_hetero`.}
+
+\item{error_sep}{Logical.  `TRUE` (default) assumes additive-separable
+utility.  `FALSE` activates the non-separable Monte Carlo Bellman path.}
+
+\item{n_sim_draws}{Positive integer.  Simulation draws used by the
+non-separable Bellman path.  Default `500L`.}
+
+\item{shock_process}{Optional shock-process specification used when
+`error_sep = FALSE`.}
 
 \item{state_space}{Optional list returned by [build_state_space()], required
 only when `util_fn` is a formula or named list of formulas.  When

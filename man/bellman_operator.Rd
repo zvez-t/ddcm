@@ -22,6 +22,11 @@ bellman_operator(
   n_coarse = NULL,
   coarse_tol = NULL,
   error_dist = "ev1",
+  error_sep = TRUE,
+  n_sim_draws = 500L,
+  shock_process = NULL,
+  util_fn = NULL,
+  theta = NULL,
   ...
 )
 }
@@ -90,6 +95,22 @@ CCP computations. Supported values are `"ev1"` (default), `"normal"`,
 `"gev"`, and `"custom"`. Non-EV1 distributions automatically route to
 the pure-R Bellman path because the compiled Bellman kernels encode the
 EV1 log-sum formula.}
+
+\item{error_sep}{Logical.  `TRUE` (default) assumes additive-separable
+utility.  `FALSE` activates the non-separable / correlated-error Monte
+Carlo Bellman path.}
+
+\item{n_sim_draws}{Positive integer.  Number of Monte Carlo draws used by
+the non-separable Bellman path.  Ignored when `error_sep = TRUE`.}
+
+\item{shock_process}{Optional named list describing the latent shock process
+used when `error_sep = FALSE`.  See [draw_shocks()].}
+
+\item{util_fn}{Optional utility closure used by the non-separable path when
+the shock enters utility non-linearly.}
+
+\item{theta}{Optional parameter vector forwarded to `util_fn` in the
+non-separable path.}
 
 \item{...}{Additional arguments passed to the selected inner-loop function.}
 }

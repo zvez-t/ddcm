@@ -39,13 +39,16 @@ ddcm/
 │   └── RcppExports.cpp       # Auto-generated Rcpp symbol registration — do not edit.
 ├── R/
 │   ├── ddcm.R                # Main entry point: ddcm(), new_ddcm(), parse_ddcm_formula().
-│   │                         #   Exposes engine = "auto"|"cpp"|"r" and
-│   │                         #   inner_algo = "auto"|"vfi"|"howard"|... (12 values) to callers.
+│   │                         #   Exposes engine = "auto"|"cpp"|"r",
+│   │                         #   inner_algo = "auto"|"vfi"|"howard"|... (12 values),
+│   │                         #   and algorithm = "nfxp"|"ccp"|"mpec"|"smm"|"gmm"|"msl".
 │   ├── dispatch.R            # Algorithm selection: ddcm_dispatch(), ddcm_solve_infinite(),
 │   │                         #   ddcm_solve_finite() — threads engine and inner_algo through;
+│   │                         #   routes "msl" through the non-separable NFXP-style path;
 │   │                         #   all 12 inner_algo values validated here.
 │   ├── solver_nfxp.R         # Nested Fixed Point: nlminb outer loop; uses bellman_operator()
 │   │                         #   and ddcm_loglik_cpp() / pure-R loglik depending on engine.
+│   │                         #   Also houses the non-separable / MSL likelihood path.
 │   ├── solver_ccp.R          # Conditional Choice Probabilities / NPL: Hotz-Miller inversion,
 │   │                         #   pseudo-likelihood; C++ loglik on cpp path.
 │   ├── solver_mpec.R         # MPEC (Su & Judd 2012): joint optimisation over (θ,V) via
@@ -109,16 +112,25 @@ ddcm/
 │   │                         #   bellman_finite()              — finite-horizon backward induction.
 │   │                         #   emax_logsum()                 — pure-R log-sum-exp + Euler const.
 │   │                         #   compute_ev()                  — S×K expected continuation values.
+│   │                         #   Non-separable Bellman path supports error_sep = FALSE,
+│   │                         #   n_sim_draws, shock_process, util_fn(theta, S, K, shocks).
+│   ├── simulator.R           # Extension 5 — non-separable shock-process helpers (v0.9.0):
+│   │                         #   draw_shocks()         — iid, correlated, AR(1), latent-type draws.
+│   │                         #   simulate_path_nonsep()— panel simulation under draw-specific utilities.
 │   ├── state_space.R         # build_state_space() → "ddcm_space"; discretize(); impute_panel().
 │   ├── transitions.R         # estimate_transitions() → sparse dgCMatrix list ("ddcm_transitions").
 │   ├── methods.R             # S3 methods for "ddcm": print, summary (with SEs/AIC/BIC), coef,
 │   │                         #   logLik, predict, simulate, vcov, nobs, residuals, plot, update.
 │   │                         # S3 methods for "ddcm_sim": print, summary, plot.
+│   │                         # Also includes ddcm_em_types, ddcm_dgp, ddcm_dgp_sim,
+│   │                         # and ddcm_mc_study print/summary/plot methods.
 │   ├── domain.R              # Domain generics: value_function(), policy_function(), update().
+│   ├── em_types.R            # Extension 5 — latent-type EM helper (v0.9.0):
+│   │                         #   em_iterate() — EM for finite-mixture type weights.
 │   ├── utils.R               # Input validation: stop_ddcm(), check_formula(), check_data(),
 │   │                         #   check_discount(), check_horizon(), check_positive_integer(),
 │   │                         #   check_algorithm() — valid set: "auto","nfxp","ccp","mpec",
-│   │                         #     "smm","gmm"; check_util_fn().
+│   │                         #     "smm","gmm","msl"; check_util_fn().
 │   ├── utility.R             # Utility specification module:
 │   │                         #   check_util_spec()       — classifies spec as "function",
 │   │                         #                             "formula", or "list".
@@ -128,15 +140,17 @@ ddcm/
 │   │                         #   .clean_model_colnames() — renames (Intercept) → intercept.
 │   │                         #   .check_util_colnames()  — validates theta names against
 │   │                         #                             design-matrix columns.
-│   ├── errors.R              # Extension 4 — Generalised error distributions (v0.8.0):
+│   ├── errors.R              # Extension 4 / 5 — error-distribution layer:
 │   │                         #   check_error_dist()  — validates error_dist arg (string/list).
 │   │                         #   make_error_dist()   — constructs "ddcm_error_dist" object.
-│   │                         #   emax_fn()           — Emax dispatcher (ev1/normal/gev/custom).
-│   │                         #   ccp_fn()            — CCP dispatcher (ev1/normal/gev/custom).
+│   │                         #   emax_fn()           — Emax dispatcher (ev1/normal/gev/custom/nonsep).
+│   │                         #   ccp_fn()            — CCP dispatcher (ev1/normal/gev/custom/nonsep).
 │   │                         #   .emax_normal()      — MC Emax via emax_normal_cpp() or R.
 │   │                         #   .ccp_normal()       — MC CCPs via ccp_normal_cpp() or R.
 │   │                         #   .emax_gev()         — analytic GEV Emax (single nest).
 │   │                         #   .ccp_gev()          — analytic GEV CCPs.
+│   │                         #   .emax_nonsep()      — MC Emax for draw-specific utilities.
+│   │                         #   .ccp_nonsep()       — MC CCPs for draw-specific utilities.
 │   │                         #   .error_dist_type()  — extract type string from arg.
 │   │                         #   print.ddcm_error_dist().
 │   ├── dgp.R                 # Extension 4b — Structural synthetic-data laboratory (v0.9.0):
@@ -189,11 +203,15 @@ ddcm/
 │       │                       #   perturb_dgp() observation-layer effects,
 │       │                       #   monte_carlo_study() summaries/plots,
 │       │                       #   as_dgp() conversion from fitted objects.
+│       ├── test-nonsep.R       # Extension 5 tests:
+│       │                       #   draw_shocks() for correlated / AR(1) / latent types,
+│       │                       #   em_iterate(), non-separable bellman_operator(),
+│       │                       #   ddcm(..., algorithm = "msl"), and non-separable DGP flow.
 │       └── test-utility.R      # Unit tests for all three utility specification styles:
 │                               #   check_util_spec() classification, make_util_fn()
 │                               #   numerical equivalence across all three styles,
 │                               #   error cases, gradient correctness, end-to-end ddcm().
-│                               # Test suite spans 15 testthat files across all layers.
+│                               # Test suite spans 16 testthat files across all layers.
 ├── vignettes/
 │   ├── bus-replacement.Rmd   # Full Rust (1987) replication: data prep, utility specification
 │   │                         #   (all three styles: function, formula list, single formula),
@@ -205,9 +223,10 @@ ddcm/
 │   │                           #   EV1, Normal (probit), GEV (nested logit), and custom
 │   │                           #   error distributions; make_error_dist(); comparison table;
 │   │                           #   CCP-estimator EV1-only guard demonstration.
-│   ├── synthetic-data-lab.Rmd  # Extension 4b vignette — structural DGP declaration,
+│   ├── synthetic-data-lab.Rmd  # Extension 4b/5 vignette — structural DGP declaration,
 │   │                           #   Bellman solution, synthetic panel generation,
-│   │                           #   perturbation design, and Monte Carlo studies.
+│   │                           #   perturbation design, Monte Carlo studies,
+│   │                           #   and non-separable-error / MSL misspecification demos.
 │   ├── bellman-solvers.Rmd   # Mathematical reference for all 12 inner-loop solvers:
 │   │                         #   Bellman fixed-point theory, per-algorithm derivations,
 │   │                         #   convergence proofs, paper citations, selection guide

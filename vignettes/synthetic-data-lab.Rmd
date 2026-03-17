@@ -336,6 +336,181 @@ robust extensions such as Extension 5b (HMM filtering).
 
 ---
 
+## 9. Non-Separable Errors: When Separable Estimators Fail but MSL Succeeds
+
+The examples above perturb the **observation layer** while keeping the latent
+utility shocks additive and separable.  A different failure mode is more
+structural: the period utility itself may depend on a vector of correlated or
+otherwise non-separable shocks.  In that case, the standard separable
+estimators are misspecified.
+
+`ddcm` supports this directly via `error_sep = FALSE`,
+`error_dist = make_error_dist("nonsep", ...)`, and
+`algorithm = "msl"` for **Maximum Simulated Likelihood**.
+
+Below we simulate data from a DGP with **correlated Normal shocks across the
+two actions**.  We then compare a misspecified separable `"nfxp"` fit to the
+correctly specified `"msl"` fit.
+
+### 9.1 Build a non-separable DGP
+
+```{r nonsep_dgp_setup}
+S_ns <- 4L
+
+P_keep_ns <- sparseMatrix(
+  i = seq_len(S_ns),
+  j = pmin(seq_len(S_ns) + 1L, S_ns),
+  x = rep(1.0, S_ns),
+  dims = c(S_ns, S_ns)
+)
+P_replace_ns <- sparseMatrix(
+  i = seq_len(S_ns),
+  j = rep(1L, S_ns),
+  x = rep(1.0, S_ns),
+  dims = c(S_ns, S_ns)
+)
+
+util_nonsep <- function(theta, S, K, shocks = NULL) {
+  base <- cbind(
+    theta["cost"] * seq_len(S),
+    rep(theta["cost"] + theta["RC"], S)
+  )
+  if (is.null(shocks)) return(base)
+
+  R <- nrow(shocks)
+  out <- array(rep(base, R), dim = c(S, K, R))
+  for (r in seq_len(R)) {
+    out[, , r] <- out[, , r] + matrix(shocks[r, ], nrow = S, ncol = K, byrow = TRUE)
+  }
+  out
+}
+
+shock_process_ns <- list(
+  type  = "correlated",
+  dist  = "normal",
+  sigma = 0.6,
+  corr  = matrix(c(1.0, 0.7,
+                   0.7, 1.0), 2L, 2L),
+  seed  = 99L
+)
+
+ed_nonsep <- make_error_dist(
+  "nonsep",
+  process   = "correlated",
+  base_dist = "normal",
+  sigma     = 0.6,
+  corr      = shock_process_ns$corr,
+  seed      = 99L
+)
+
+dgp_nonsep <- new_dgp(
+  util_fn       = util_nonsep,
+  theta         = c(cost = -0.12, RC = -1.00),
+  transitions   = list("1" = P_keep_ns, "2" = P_replace_ns),
+  beta          = 0.9,
+  error_dist    = ed_nonsep,
+  error_sep     = FALSE,
+  n_sim_draws   = 64L,
+  shock_process = shock_process_ns
+)
+
+dgp_nonsep <- solve_dgp(dgp_nonsep, tol = 1e-6, max_iter = 2000L)
+print(dgp_nonsep)
+```
+
+### 9.2 Simulate synthetic data from the non-separable DGP
+
+```{r simulate_nonsep_dgp}
+syn_nonsep <- simulate_dgp(
+  dgp_nonsep,
+  n_agents  = 250L,
+  n_periods = 40L,
+  burn_in   = 40L,
+  seed      = 123L
+)
+
+syn_nonsep_est <- data.table::as.data.table(syn_nonsep)
+syn_nonsep_est[, choice := as.integer(action)]
+syn_nonsep_est[, mileage_bin := state_id]
+
+head(syn_nonsep_est)
+```
+
+### 9.3 Misspecified separable fit vs correctly specified MSL
+
+The separable NFXP estimator below ignores the cross-action correlation in the
+latent shocks.  It is therefore fitting the wrong structural model.  MSL, by
+contrast, evaluates the likelihood under the correct shock process.
+
+```{r nonsep_fit_compare, message=FALSE}
+theta_init_ns <- c(cost = -0.08, RC = -0.80)
+
+fit_nfxp_misspec <- ddcm(
+  formula       = choice ~ mileage_bin | period,
+  data          = syn_nonsep_est,
+  util_fn       = util_nonsep,
+  theta_init    = theta_init_ns,
+  beta          = 0.9,
+  id_var        = "agent_id",
+  algorithm     = "nfxp",
+  error_sep     = TRUE,
+  control       = list(eval.max = 100L, iter.max = 80L)
+)
+
+fit_msl <- ddcm(
+  formula       = choice ~ mileage_bin | period,
+  data          = syn_nonsep_est,
+  util_fn       = util_nonsep,
+  theta_init    = theta_init_ns,
+  beta          = 0.9,
+  id_var        = "agent_id",
+  algorithm     = "msl",
+  error_sep     = FALSE,
+  n_sim_draws   = 64L,
+  shock_process = shock_process_ns,
+  control       = list(eval.max = 100L, iter.max = 80L)
+)
+
+theta_compare <- rbind(
+  true = dgp_nonsep$theta,
+  nfxp_separable = coef(fit_nfxp_misspec),
+  msl_nonsep = coef(fit_msl)
+)
+
+round(theta_compare, 4)
+```
+
+```{r nonsep_fit_diagnostics}
+err_compare <- rbind(
+  nfxp_separable = abs(coef(fit_nfxp_misspec) - dgp_nonsep$theta),
+  msl_nonsep     = abs(coef(fit_msl) - dgp_nonsep$theta)
+)
+
+loglik_compare <- c(
+  nfxp_separable = as.numeric(logLik(fit_nfxp_misspec)),
+  msl_nonsep     = as.numeric(logLik(fit_msl))
+)
+
+cat("Absolute parameter error:\n")
+print(round(err_compare, 4))
+
+cat("\nLog-likelihood comparison:\n")
+print(round(loglik_compare, 2))
+```
+
+In a typical run, the separable NFXP fit distorts the structural coefficients
+to absorb the omitted correlation in the shocks, while MSL stays much closer to
+the true parameter vector and attains the better likelihood.  This is exactly
+the use case for the synthetic-data lab: generate from a known non-separable
+DGP, then verify that misspecified standard estimators break in the predicted
+direction while the correctly specified estimator succeeds.
+
+The same workflow extends naturally to serially correlated shocks
+(`process = "ar1"`) and persistent latent types
+(`process = "latent_types"`).
+
+---
+
 ## Summary
 
 The Structural Synthetic-Data Laboratory provides a clean, reproducible workflow
@@ -359,3 +534,6 @@ Key takeaways from this vignette:
    replacement cost `RC` (which depends heavily on continuation values).
 4. **State measurement error** biases estimates for both NFXP and CCP, motivating
    robust extensions with explicit measurement-error modelling.
+5. With **non-separable / correlated latent shocks**, separable estimators become
+  structurally misspecified, while `algorithm = "msl"` can recover the correct
+  model when supplied with the right shock process.

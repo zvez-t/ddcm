@@ -14,14 +14,14 @@
 #' @param n_states      Integer. Number of discrete states S.
 #' @param n_actions     Integer. Number of discrete actions K.
 #' @param algorithm     Character. One of `"auto"`, `"nfxp"`, `"ccp"`,
-#'   `"mpec"`, `"smm"`, or `"gmm"`.  Explicit choices are returned unchanged.
-#'   `"auto"` routes to `"nfxp"` or `"ccp"` based on state-space cardinality;
-#'   it does **not** automatically select MPEC, SMM, or GMM.
+#'   `"mpec"`, `"smm"`, `"gmm"`, or `"msl"`.  Explicit choices are returned
+#'   unchanged. `"auto"` routes to `"nfxp"` or `"ccp"` based on state-space
+#'   cardinality; it does **not** automatically select MPEC, SMM, GMM, or MSL.
 #' @param ccp_threshold Integer. States above this threshold use CCP when
 #'   `algorithm = "auto"`.
 #'
-#' @return Character scalar — `"nfxp"`, `"ccp"`, `"mpec"`, `"smm"`, or
-#'   `"gmm"`.
+#' @return Character scalar — `"nfxp"`, `"ccp"`, `"mpec"`, `"smm"`, `"gmm"`,
+#'   or `"msl"`.
 #' @keywords internal
 ddcm_dispatch <- function(n_states, n_actions, algorithm,
                           ccp_threshold = 500L) {
@@ -77,6 +77,11 @@ ddcm_dispatch <- function(n_states, n_actions, algorithm,
 #'   (identity).  Use [hac_weight()] for the efficient weight.
 #' @param smm_seed     Integer random seed for SMM forward simulation.
 #'   Default `42L`.
+#' @param error_sep    Logical.  `FALSE` activates the non-separable / MSL
+#'   Bellman path.
+#' @param n_sim_draws  Positive integer.  Simulation draws used by MSL.
+#' @param shock_process Optional shock-process specification used by the
+#'   non-separable path.
 #'
 #' @return A `ddcm_nfxp`, `ddcm_ccp`, `ddcm_mpec`, `ddcm_smm`, or
 #'   `ddcm_gmm` object.
@@ -103,8 +108,11 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 n_sim_smm       = 200L,
                                 weight_matrix   = NULL,
                                 smm_seed        = 42L,
-                                error_dist      = "ev1") {
-  if (algorithm == "nfxp") {
+                                error_dist      = "ev1",
+                                error_sep       = TRUE,
+                                n_sim_draws     = 500L,
+                                shock_process   = NULL) {
+  if (algorithm %in% c("nfxp", "msl")) {
     do.call(nfxp_solve, list(
       dt           = dt,
       P            = P,
@@ -127,7 +135,10 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       seed         = seed,
       n_coarse     = n_coarse,
       coarse_tol   = coarse_tol,
-      error_dist   = error_dist
+      error_dist   = error_dist,
+      error_sep    = if (algorithm == "msl") FALSE else error_sep,
+      n_sim_draws  = n_sim_draws,
+      shock_process = shock_process
     ))
   } else if (algorithm == "mpec") {
     mpec_solve(
@@ -148,49 +159,57 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       grad_h         = grad_h
     )
   } else if (algorithm == "smm") {
-    smm_solve(
-      dt           = dt,
-      P            = P,
-      util_fn      = util_fn,
-      theta_init   = theta_init,
-      beta         = beta,
-      state_var    = state_var,
-      action_var   = action_var,
-      moments_fn   = moments_fn,
-      n_sim_smm    = n_sim_smm,
+    do.call(smm_solve, list(
+      dt            = dt,
+      P             = P,
+      util_fn       = util_fn,
+      theta_init    = theta_init,
+      beta          = beta,
+      state_var     = state_var,
+      action_var    = action_var,
+      moments_fn    = moments_fn,
+      n_sim_smm     = n_sim_smm,
       weight_matrix = weight_matrix,
-      smm_seed     = smm_seed,
-      lower        = lower,
-      upper        = upper,
-      control      = control,
-      bellman_tol  = bellman_tol,
-      bellman_iter = bellman_iter,
-      inner_algo   = inner_algo,
-      engine       = engine
-    )
+      smm_seed      = smm_seed,
+      lower         = lower,
+      upper         = upper,
+      control       = control,
+      bellman_tol   = bellman_tol,
+      bellman_iter  = bellman_iter,
+      inner_algo    = inner_algo,
+      engine        = engine,
+      error_dist    = error_dist,
+      error_sep     = error_sep,
+      n_sim_draws   = n_sim_draws,
+      shock_process = shock_process
+    ))
   } else if (algorithm == "gmm") {
-    gmm_solve(
-      dt           = dt,
-      P            = P,
-      util_fn      = util_fn,
-      theta_init   = theta_init,
-      beta         = beta,
-      state_var    = state_var,
-      action_var   = action_var,
-      moments_fn   = moments_fn,
-      n_sim_smm    = n_sim_smm,
+    do.call(gmm_solve, list(
+      dt            = dt,
+      P             = P,
+      util_fn       = util_fn,
+      theta_init    = theta_init,
+      beta          = beta,
+      state_var     = state_var,
+      action_var    = action_var,
+      moments_fn    = moments_fn,
+      n_sim_smm     = n_sim_smm,
       weight_matrix = weight_matrix,
-      smm_seed     = smm_seed,
-      lower        = lower,
-      upper        = upper,
-      control      = control,
-      bellman_tol  = bellman_tol,
-      bellman_iter = bellman_iter,
-      inner_algo   = inner_algo,
-      engine       = engine
-    )
+      smm_seed      = smm_seed,
+      lower         = lower,
+      upper         = upper,
+      control       = control,
+      bellman_tol   = bellman_tol,
+      bellman_iter  = bellman_iter,
+      inner_algo    = inner_algo,
+      engine        = engine,
+      error_dist    = error_dist,
+      error_sep     = error_sep,
+      n_sim_draws   = n_sim_draws,
+      shock_process = shock_process
+    ))
   } else {
-    ccp_solve(
+    do.call(ccp_solve, list(
       dt         = dt,
       P          = P,
       util_fn    = util_fn,
@@ -204,7 +223,7 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       control    = control,
       engine     = engine,
       error_dist = error_dist
-    )
+    ))
   }
 }
 
@@ -263,7 +282,7 @@ ddcm_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
   obs_t_idx <- pmin(obs_time - t_min + 1L, T)
 
   nll <- function(theta) {
-    util <- util_fn(theta, S, K)
+    util <- .base_util_from_fn(util_fn, theta, S, K)
     bel  <- bellman_finite(util, P, beta, T, engine = engine,
                            error_dist = error_dist)
 
@@ -291,7 +310,7 @@ ddcm_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
   theta_hat <- opt$par
   if (!is.null(names(theta_init))) names(theta_hat) <- names(theta_init)
 
-  util_hat <- util_fn(theta_hat, S, K)
+  util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
   bel_hat  <- bellman_finite(util_hat, P, beta, T, engine = engine,
                              error_dist = error_dist)
 

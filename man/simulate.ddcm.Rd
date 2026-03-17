@@ -10,6 +10,8 @@
   seed = NULL,
   n_periods = 50L,
   start_state = NULL,
+  shock_process = NULL,
+  return_shocks = FALSE,
   ...
 )
 }
@@ -29,6 +31,13 @@ Default `50L`.}
 \item{start_state}{Optional integer vector of length `nsim` giving the
 initial state index (1-based) for each agent.  If `NULL` (default),
 starting states are drawn uniformly from `1:n_states`.}
+
+\item{shock_process}{Optional shock-process specification.  When provided,
+simulation uses draw-specific latent shocks even if the fitted model was
+estimated under separable errors.}
+
+\item{return_shocks}{Logical.  If `TRUE`, one `shock_<k>` column per action
+dimension is appended to the returned simulation table.}
 
 \item{...}{Ignored.}
 }

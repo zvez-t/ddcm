@@ -10,9 +10,10 @@
 estimating **single-agent dynamic discrete choice (DDC)** models. It covers
 the full structural workflow — state-space construction, empirical transition
 estimation, Bellman-equation solution, maximum-likelihood or moment-based
-parameter recovery, and structural synthetic-data generation — with smart
-algorithm dispatch, optional MPEC estimation, likelihood-free SMM/GMM
-estimation, a first-class DGP laboratory, and built-in post-estimation methods.
+parameter recovery, non-separable / correlated-shock estimation via MSL, and
+structural synthetic-data generation — with smart algorithm dispatch, optional
+MPEC estimation, likelihood-free SMM/GMM estimation, a first-class DGP
+laboratory, and built-in post-estimation methods.
 
 ---
 
@@ -34,13 +35,14 @@ estimation, a first-class DGP laboratory, and built-in post-estimation methods.
 | **C++/Rcpp engine** | Bellman VFI and log-likelihood in C++ (Rcpp + RcppArmadillo) with automatic pure-R fallback |
 | **Computation engine control** | `engine = "auto"/"cpp"/"r"` on every solver |
 | **12 inner-loop solvers** | `inner_algo = "auto"` selects the best method; explicit choices: `"vfi"`, `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`, `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`, `"concave_monotone"` |
-| **Generalised error distributions** | `error_dist = "ev1"` (logit, default) \| `"normal"` (probit, MC) \| `"gev"` (nested-logit, analytic) \| `"custom"` (user-supplied Emax + CCP closures) via `make_error_dist()` |
+| **Generalised error distributions** | `error_dist = "ev1"` (logit, default) \| `"normal"` (probit, MC) \| `"gev"` (nested-logit, analytic) \| `"custom"` (user-supplied Emax + CCP closures) \| `"nonsep"` (correlated / non-separable simulated shocks) via `make_error_dist()` |
 | **MPEC solver** | Su & Judd (2012) constrained MLE; joint (θ,V) optimisation via `nloptr` SLSQP; analytical V gradient; Bellman constraint Jacobian; `algorithm = "mpec"` |
 | **SMM solver** | McFadden (1989) Simulated Method of Moments; forward-simulates ergodic paths at each candidate θ; vectorised inverse-CDF sampler; two-step efficient weight via `hac_weight()` / `optimal_weight()`; `algorithm = "smm"` |
 | **GMM solver** | Analytic ergodic-distribution moments (no simulation); stationary distribution via linear solve; delta-method `vcov()`; `algorithm = "gmm"` |
+| **MSL solver for non-separable shocks** | Maximum Simulated Likelihood with `algorithm = "msl"`, `error_sep = FALSE`, `n_sim_draws`, and `shock_process` for correlated, AR(1), and latent-type shock structures |
 | **Structural synthetic-data lab** | `new_dgp()`, `solve_dgp()`, `simulate_dgp()`, `perturb_dgp()`, `monte_carlo_study()`, and `as_dgp()` for Monte Carlo studies, power analysis, and misspecification experiments |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM integration, utility specification, generalised error distributions, and the full synthetic-data / DGP workflow |
+| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, and the full synthetic-data / DGP workflow |
 
 ---
 
@@ -287,6 +289,54 @@ Notes:
 
 ---
 
+### Non-separable / correlated errors and MSL
+
+Version `0.9.0` also adds a non-separable utility path for models where the
+shock enters utility directly or follows correlated, serially dependent, or
+latent-type processes.  The corresponding estimator is Maximum Simulated
+Likelihood via `algorithm = "msl"`.
+
+```r
+nonsep_util <- function(theta, S, K, shocks = NULL) {
+  base <- cbind(theta["cost"] * seq_len(S), rep(theta["cost"] + theta["RC"], S))
+  if (is.null(shocks)) return(base)
+
+  R <- nrow(shocks)
+  out <- array(rep(base, R), dim = c(S, K, R))
+  for (r in seq_len(R)) {
+    out[, , r] <- out[, , r] + matrix(shocks[r, ], nrow = S, ncol = K, byrow = TRUE)
+  }
+  out
+}
+
+shock_process <- list(
+  type  = "correlated",
+  dist  = "normal",
+  sigma = 0.6,
+  corr  = matrix(c(1, 0.7, 0.7, 1), 2, 2),
+  seed  = 99L
+)
+
+fit_msl <- ddcm(
+  formula       = choice ~ state_id | t,
+  data          = dt_state,
+  util_fn       = nonsep_util,
+  theta_init    = c(cost = -0.1, RC = -1.0),
+  beta          = 0.9,
+  id_var        = "id",
+  algorithm     = "msl",
+  error_sep     = FALSE,
+  n_sim_draws   = 64L,
+  shock_process = shock_process
+)
+```
+
+Use this path when additive-separable logit/probit-style shocks are too
+restrictive.  Supported shock generators include `draw_shocks()` with
+`type = "iid"`, `"correlated"`, `"ar1"`, and `"latent_types"`.
+
+---
+
 ### Structural synthetic-data laboratory
 
 Version `0.9.0` adds a first-class DGP layer for Monte Carlo estimator
@@ -325,7 +375,9 @@ mc <- monte_carlo_study(
 
 This layer is useful when you want to benchmark estimators under a known truth,
 study small-sample bias, or trace the impact of measurement error, missing
-data, or other controlled perturbations.
+data, or other controlled perturbations.  The vignette now also includes a
+non-separable-error example where misspecified separable NFXP fails while MSL
+tracks the true DGP.
 
 ---
 
@@ -554,6 +606,9 @@ fit_ccp  <- ccp_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = 
 fit_mpec <- mpec_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
 fit_smm  <- smm_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
 fit_gmm  <- gmm_solve(ss$data, P, util_fn, theta_init, beta = 0.9, action_var = "choice")
+fit_msl  <- ddcm(choice ~ state_id | t, ss$data, util_fn, theta_init, beta = 0.9,
+                 id_var = "id", algorithm = "msl", error_sep = FALSE,
+                 shock_process = list(type = "iid", dist = "normal"))
 
 # SMM helpers
 m_hat <- compute_moments(ss$data, P, state_var = "state_id", action_var = "choice")
@@ -562,6 +617,14 @@ W_opt <- optimal_weight(ss$data, P, state_var = "state_id", action_var = "choice
 # distribution helpers
 emax <- emax_fn(matrix(c(0, 1, 0.5, -0.5), nrow = 2), error_dist = ed)
 ccp  <- ccp_fn(matrix(c(0, 1, 0.5, -0.5), nrow = 2), error_dist = ed)
+
+# non-separable helpers
+eps_draws <- draw_shocks(128L, n_actions = 2L, process = "correlated",
+                         corr = matrix(c(1, 0.5, 0.5, 1), 2, 2))
+sim_ns <- simulate_path_nonsep(P, nonsep_util, theta_init, beta = 0.9,
+                               V = rep(0, attr(P, "n_states")), nsim = 50L,
+                               n_periods = 20L,
+                               shock_process = list(type = "iid", dist = "normal"))
 
 # structural DGP helpers
 dgp <- new_dgp(util_fn, theta_init, P, beta = 0.9, error_dist = ed)
@@ -596,11 +659,14 @@ R/
 │                   #   compute_moments(), hac_weight(), optimal_weight()
 ├── solver_bellman.R# 12 pure-R inner-loop algorithms; bellman_operator() dispatch;
 │                   # engine resolution; bellman_finite(); emax_logsum()
+├── simulator.R     # Non-separable shock generators and panel simulation:
+│                   # draw_shocks(), simulate_path_nonsep()
 ├── state_space.R   # build_state_space(), discretize(), impute_panel()
 ├── transitions.R   # estimate_transitions() → sparse dgCMatrix list
 ├── methods.R       # S3: print, summary, coef, logLik, predict, simulate,
 │                   #     vcov, nobs, residuals, plot, and ddcm_sim methods
 ├── domain.R        # value_function(), policy_function(), update()
+├── em_types.R      # Finite-mixture EM helper: em_iterate() and ddcm_em_types methods
 ├── utils.R         # Input validation helpers
 ├── utility.R       # Utility specification: check_util_spec(), make_util_fn();
 │                   # converts function / formula / named-list specs to a standard
@@ -637,15 +703,17 @@ vignette("bellman-solvers", package = "ddcm")
 ```
 
 **Error distributions** — dedicated guide to `error_dist`, including EV1,
-Normal (probit), GEV / nested-logit, and custom Emax/CCP closures.
+Normal (probit), GEV / nested-logit, custom Emax/CCP closures, and the
+non-separable / correlated-shock path.
 
 ```r
 vignette("error-distributions", package = "ddcm")
 ```
 
 **Synthetic-data lab** — structural DGP declaration, Bellman solution,
-synthetic panel generation, perturbation design, and Monte Carlo estimator
-comparison workflows.
+synthetic panel generation, perturbation design, Monte Carlo estimator
+comparison workflows, and a non-separable-error example where standard
+separable estimation fails but MSL succeeds.
 
 ```r
 vignette("synthetic-data-lab", package = "ddcm")
