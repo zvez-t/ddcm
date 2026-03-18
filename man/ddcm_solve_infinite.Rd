@@ -40,7 +40,11 @@ ddcm_solve_infinite(
   error_dist = "ev1",
   error_sep = TRUE,
   n_sim_draws = 500L,
-  shock_process = NULL
+  shock_process = NULL,
+  obs_model = NULL,
+  hmm_init_dist = "uniform",
+  id_var = NULL,
+  time_var = NULL
 )
 }
 \arguments{

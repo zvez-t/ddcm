@@ -44,7 +44,9 @@ ddcm(
   error_dist = "ev1",
   error_sep = TRUE,
   n_sim_draws = 500L,
-  shock_process = NULL
+  shock_process = NULL,
+  obs_model = NULL,
+  hmm_init_dist = "uniform"
 )
 }
 \arguments{
@@ -213,6 +215,16 @@ the non-separable / MSL Bellman path.  Default `500L`.}
 
 \item{shock_process}{Optional named list describing the latent shock
 process.  See [draw_shocks()] for the supported fields.}
+
+\item{obs_model}{Optional `"ddcm_hmm_obs"` object from [new_hmm_obs()].
+When non-null, the outer log-likelihood is computed via the HMM forward
+algorithm and the algorithm is restricted to `"nfxp"` or `"auto"`.
+Default `NULL` uses the standard CCP log-likelihood (no HMM).}
+
+\item{hmm_init_dist}{Initial state distribution for the HMM forward
+algorithm.  `"uniform"` (default), `"ergodic"` (stationary distribution
+of the CCP-mixed Markov chain), or a numeric probability vector of
+length S.  Ignored when `obs_model = NULL`.}
 }
 \value{
 A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],

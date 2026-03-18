@@ -292,6 +292,113 @@ ccp_normal_cpp <- function(v, R = 500L, sigma = 1.0, seed = 42L) {
     .Call(`_ddcm_ccp_normal_cpp`, v, R, sigma, seed)
 }
 
+#' Total HMM log-likelihood for a panel of agent sequences
+#'
+#' Runs the scaled forward algorithm for every agent in the panel and
+#' accumulates the log-likelihood.  This is the performance-critical path
+#' called thousands of times during NFXP optimisation.
+#'
+#' @param obs_list  List of integer vectors — observed state ids (0-indexed)
+#'   for each agent.
+#' @param act_list  List of integer vectors — action ids (0-indexed) for each
+#'   agent.  Must have the same length and per-element length as `obs_list`.
+#' @param ccp       Numeric matrix, S × K.  Conditional choice probabilities.
+#' @param P_list    R list of K dgCMatrix sparse S × S transition matrices.
+#'   Element \code{P_list[[k]]} is the transition matrix under action k.
+#' @param emit      Numeric matrix, S × S_obs.  Emission probability matrix:
+#'   \code{emit[s, y]} = P(observe y | true state s).  Row-stochastic.
+#' @param init      Numeric vector, length S.  Initial state distribution.
+#'
+#' @return Scalar double — total log-likelihood across all agents.
+#' @keywords internal
+hmm_panel_loglik_cpp <- function(obs_list, act_list, ccp, P_list, emit, init) {
+    .Call(`_ddcm_hmm_panel_loglik_cpp`, obs_list, act_list, ccp, P_list, emit, init)
+}
+
+#' HMM forward algorithm for a single agent sequence
+#'
+#' Runs the scaled forward algorithm and returns both the normalised forward
+#' variables (for smoothing) and the sequence log-likelihood.
+#'
+#' @param obs_seq  Integer vector, length T.  0-indexed observed state ids.
+#' @param act_seq  Integer vector, length T.  0-indexed action ids.
+#' @param ccp      Numeric matrix, S × K.  Conditional choice probabilities.
+#' @param P_list   List of K dgCMatrix sparse S × S matrices.
+#' @param emit     Numeric matrix, S × S_obs.  Emission probabilities.
+#' @param init     Numeric vector, length S.  Initial state distribution.
+#'
+#' @return Named list: \describe{
+#'   \item{`alpha`}{Numeric matrix S × T — normalised forward variables.}
+#'   \item{`loglik`}{Scalar double — log-likelihood of the sequence.}
+#' }
+#' @keywords internal
+hmm_forward_cpp <- function(obs_seq, act_seq, ccp, P_list, emit, init) {
+    .Call(`_ddcm_hmm_forward_cpp`, obs_seq, act_seq, ccp, P_list, emit, init)
+}
+
+#' HMM backward algorithm for a single agent sequence
+#'
+#' Runs the scaled backward algorithm, returning the normalised backward
+#' variables needed for the forward-backward smoother.
+#'
+#' @param obs_seq  Integer vector, length T.  0-indexed observed state ids.
+#' @param act_seq  Integer vector, length T.  0-indexed action ids.
+#' @param ccp      Numeric matrix, S × K.  Conditional choice probabilities.
+#' @param P_list   List of K dgCMatrix sparse S × S matrices.
+#' @param emit     Numeric matrix, S × S_obs.  Emission probabilities.
+#'
+#' @return Numeric matrix S × T — normalised backward variables.
+#' @keywords internal
+hmm_backward_cpp <- function(obs_seq, act_seq, ccp, P_list, emit) {
+    .Call(`_ddcm_hmm_backward_cpp`, obs_seq, act_seq, ccp, P_list, emit)
+}
+
+#' HMM forward-backward smoother for a single agent sequence
+#'
+#' Combines the forward and backward passes to produce the smoothed marginal
+#' state probabilities \eqn{P(s_t \mid \text{all observations and actions})}.
+#'
+#' @param obs_seq  Integer vector, length T.  0-indexed observed state ids.
+#' @param act_seq  Integer vector, length T.  0-indexed action ids.
+#' @param ccp      Numeric matrix, S × K.  Conditional choice probabilities.
+#' @param P_list   List of K dgCMatrix sparse S × S matrices.
+#' @param emit     Numeric matrix, S × S_obs.  Emission probabilities.
+#' @param init     Numeric vector, length S.  Initial state distribution.
+#'
+#' @return Named list: \describe{
+#'   \item{`gamma`}{S × T matrix — smoothed state probabilities (rows sum to 1
+#'     at each t).}
+#'   \item{`alpha`}{S × T matrix — normalised forward variables.}
+#'   \item{`beta`}{S × T matrix — normalised backward variables.}
+#'   \item{`loglik`}{Scalar — sequence log-likelihood.}
+#' }
+#' @keywords internal
+hmm_smooth_cpp <- function(obs_seq, act_seq, ccp, P_list, emit, init) {
+    .Call(`_ddcm_hmm_smooth_cpp`, obs_seq, act_seq, ccp, P_list, emit, init)
+}
+
+#' Viterbi algorithm for MAP state-sequence decoding
+#'
+#' Finds the most probable hidden state sequence
+#' \eqn{s^* = \arg\max_{s_{1:T}} P(s_{1:T} \mid \text{obs, actions})}
+#' using the Viterbi dynamic programming algorithm in log-space.
+#'
+#' @param obs_seq   Integer vector, length T.  0-indexed observed state ids.
+#' @param act_seq   Integer vector, length T.  0-indexed action ids.
+#' @param log_ccp   Numeric matrix, S × K.  **Log** conditional choice probabilities.
+#' @param P_list    List of K dgCMatrix sparse S × S transition matrices.
+#' @param log_emit  Numeric matrix, S × S_obs.  **Log** emission probabilities.
+#' @param log_init  Numeric vector, length S.  **Log** initial state distribution.
+#'
+#' @return Named list: \describe{
+#'   \item{`path`}{Integer vector, length T — 0-indexed MAP state sequence.}
+#'   \item{`logp`}{Scalar double — log-probability of the optimal path.}
+#' }
+#' @keywords internal
+hmm_viterbi_cpp <- function(obs_seq, act_seq, log_ccp, P_list, log_emit, log_init) {
+    .Call(`_ddcm_hmm_viterbi_cpp`, obs_seq, act_seq, log_ccp, P_list, log_emit, log_init)
+}
+
 #' Conditional log-likelihood from choice-specific values (C++/Armadillo)
 #'
 #' Given the S × K matrix of choice-specific values

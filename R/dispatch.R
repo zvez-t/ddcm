@@ -111,8 +111,44 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 error_dist      = "ev1",
                                 error_sep       = TRUE,
                                 n_sim_draws     = 500L,
-                                shock_process   = NULL) {
+                                shock_process   = NULL,
+                                obs_model       = NULL,
+                                hmm_init_dist   = "uniform",
+                                id_var          = NULL,
+                                time_var        = NULL) {
   if (algorithm %in% c("nfxp", "msl")) {
+    # HMM path: when obs_model is specified, use HMM forward-algorithm
+    # likelihood instead of the standard CCP log-likelihood.
+    if (!is.null(obs_model) && algorithm == "nfxp") {
+      return(do.call(nfxp_solve_hmm, list(
+        dt            = dt,
+        P             = P,
+        util_fn       = util_fn,
+        theta_init    = theta_init,
+        beta          = beta,
+        state_var     = state_var,
+        action_var    = action_var,
+        obs_model     = obs_model,
+        id_var        = id_var,
+        time_var      = time_var,
+        hmm_init_dist = hmm_init_dist,
+        lower         = lower,
+        upper         = upper,
+        control       = control,
+        bellman_tol   = bellman_tol,
+        bellman_iter  = bellman_iter,
+        inner_algo    = inner_algo,
+        engine        = engine,
+        error_dist    = error_dist,
+        m             = m,
+        k_eval        = k_eval,
+        omega         = omega,
+        frac          = frac,
+        seed          = seed,
+        n_coarse      = n_coarse,
+        coarse_tol    = coarse_tol
+      )))
+    }
     do.call(nfxp_solve, list(
       dt           = dt,
       P            = P,

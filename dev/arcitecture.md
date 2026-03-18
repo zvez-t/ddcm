@@ -35,8 +35,19 @@ ddcm/
 │   │                         #   mpec_bellman_residual_cpp() — V - T(V;θ) residual (dense mats).
 │   │                         #   mpec_loglik_grad_V_cpp()    — analytical ∂ℓ/∂V.
 │   │                         #   Both accept pre-converted dense matrices (List<arma::mat>)
-│   │                         #   to avoid repeated S4 slot parsing inside the nloptr loop.
-│   └── RcppExports.cpp       # Auto-generated Rcpp symbol registration — do not edit.
+│   │                         #   to avoid repeated S4 slot parsing inside the nloptr loop.   │   ├── hmm_filter.cpp        # Extension 5b — HMM forward-backward and Viterbi:
+   │   │                         #   hmm_panel_loglik_cpp() — total panel log-lik for NFXP inner
+   │   │                         #     loop; processes all N agents in one call; uses scaled
+   │   │                         #     forward variables (probability space, not log-space) for
+   │   │                         #     fast BLAS mat-vec + numerical stability.
+   │   │                         #   hmm_forward_cpp()    — forward algorithm; normalised S×T alpha
+   │   │                         #     matrix + sequence log-likelihood.
+   │   │                         #   hmm_backward_cpp()   — backward algorithm; normalised S×T beta.
+   │   │                         #   hmm_smooth_cpp()     — combined forward-backward smoother;
+   │   │                         #     returns gamma (smoothed beliefs), alpha, beta, loglik.
+   │   │                         #   hmm_viterbi_cpp()    — Viterbi MAP decoder in log-space.
+   │   │                         #   Internal: dgCMatrix_to_mat() for sparse→dense once per call;
+   │   │                         #   forward_single() / backward_single() sequence workers.│   └── RcppExports.cpp       # Auto-generated Rcpp symbol registration — do not edit.
 ├── R/
 │   ├── ddcm.R                # Main entry point: ddcm(), new_ddcm(), parse_ddcm_formula().
 │   │                         #   Exposes engine = "auto"|"cpp"|"r",
@@ -116,8 +127,39 @@ ddcm/
 │   │                         #   n_sim_draws, shock_process, util_fn(theta, S, K, shocks).
 │   ├── simulator.R           # Extension 5 — non-separable shock-process helpers (v0.9.0):
 │   │                         #   draw_shocks()         — iid, correlated, AR(1), latent-type draws.
-│   │                         #   simulate_path_nonsep()— panel simulation under draw-specific utilities.
-│   ├── state_space.R         # build_state_space() → "ddcm_space"; discretize(); impute_panel().
+│   │                         #   simulate_path_nonsep()— panel simulation under draw-specific utilities.   ├── hmm.R                 # Extension 5b — Latent-State HMM Filtering (v0.9.0):
+   │                         #   new_hmm_obs()        — emission-model constructor: "identity",
+   │                         #                          "matrix" (S×S_obs row-stochastic), "custom"
+   │                         #                          (user function).  Returns "ddcm_hmm_obs".
+   │                         #   check_hmm_obs()      — validates "ddcm_hmm_obs" objects.
+   │                         #   .build_emit_mat()    — builds S×S_obs dense emission matrix.
+   │                         #   .build_hmm_init()    — initial state dist: "uniform",
+   │                         #                          "ergodic" (stationary of CCP chain),
+   │                         #                          or numeric vector.
+   │                         #   .prepare_hmm_panel() — splits panel data.table into per-agent
+   │                         #                          0-indexed (obs, act) sequences.
+   │                         #   .hmm_forward_r()    — pure-R fallback for hmm_forward_cpp().
+   │                         #   .hmm_backward_r()   — pure-R fallback for hmm_backward_cpp().
+   │                         #   .hmm_panel_loglik_r()— pure-R panel log-lik fallback.
+   │                         #   hmm_filter()         — user-facing forward filter; returns
+   │                         #                          "ddcm_hmm_filter" with alpha (S×T),
+   │                         #                          loglik, filtered_state.
+   │                         #   hmm_smoother()       — forward-backward smoother; returns
+   │                         #                          "ddcm_hmm_smoother" with gamma (S×T),
+   │                         #                          alpha, beta, loglik, smoothed_state.
+   │                         #   hmm_viterbi()        — Viterbi MAP decoder; dispatches to C++ or R.
+   │                         #   hmm_loglik()         — panel log-lik; dispatches hmm_panel_loglik_cpp
+   │                         #                          or .hmm_panel_loglik_r.
+   │                         #   nfxp_solve_hmm()     — internal NFXP solver with HMM likelihood;
+   │                         #                          uses .bellman_operator_prebuilt() +
+   │                         #                          hmm_loglik() as the outer objective;
+   │                         #                          returns "ddcm_nfxp" with extra fields:
+   │                         #                          obs_model, belief_states, panel_data,
+   │                         #                          hmm_init_dist, emit.
+   │                         #   ddcm_hmm()           — top-level user wrapper; forces
+   │                         #                          algorithm = "nfxp"; calls ddcm().
+   │                         #   S3: print/summary for ddcm_hmm_obs, ddcm_hmm_filter,
+   │                         #       ddcm_hmm_smoother.│   ├── state_space.R         # build_state_space() → "ddcm_space"; discretize(); impute_panel().
 │   ├── transitions.R         # estimate_transitions() → sparse dgCMatrix list ("ddcm_transitions").
 │   ├── methods.R             # S3 methods for "ddcm": print, summary (with SEs/AIC/BIC), coef,
 │   │                         #   logLik, predict, simulate, vcov, nobs, residuals, plot, update.
@@ -206,8 +248,14 @@ ddcm/
 │       ├── test-nonsep.R       # Extension 5 tests:
 │       │                       #   draw_shocks() for correlated / AR(1) / latent types,
 │       │                       #   em_iterate(), non-separable bellman_operator(),
-│       │                       #   ddcm(..., algorithm = "msl"), and non-separable DGP flow.
-│       └── test-utility.R      # Unit tests for all three utility specification styles:
+│       │                       #   ddcm(..., algorithm = "msl"), and non-separable DGP flow.       ├── test-hmm.R          # Extension 5b tests (7 test groups):
+       │                       #   identity emission → same log-lik as standard NFXP;
+       │                       #   forward log-lik matches brute-force T=2 marginalisation;
+       │                       #   filter MAP accuracy > 70% on 90%-accurate emission;
+       │                       #   structural theta recovery from HMM DGP (within 10%);
+       │                       #   new_hmm_obs() / check_hmm_obs() constructor & validation;
+       │                       #   hmm_filter() / hmm_smoother() output shapes & S3 methods;
+       │                       #   hmm_viterbi() MAP path validity.│       └── test-utility.R      # Unit tests for all three utility specification styles:
 │                               #   check_util_spec() classification, make_util_fn()
 │                               #   numerical equivalence across all three styles,
 │                               #   error cases, gradient correctness, end-to-end ddcm().
@@ -226,8 +274,12 @@ ddcm/
 │   ├── synthetic-data-lab.Rmd  # Extension 4b/5 vignette — structural DGP declaration,
 │   │                           #   Bellman solution, synthetic panel generation,
 │   │                           #   perturbation design, Monte Carlo studies,
-│   │                           #   and non-separable-error / MSL misspecification demos.
-│   ├── bellman-solvers.Rmd   # Mathematical reference for all 12 inner-loop solvers:
+│   │                           #   and non-separable-error / MSL misspecification demos.   ├── hidden-state.Rmd        # Extension 5b vignette — DDC with latent states:
+   │                           #   HMM filtering with noisy mileage observations;
+   │                           #   new_hmm_obs() emission specification;
+   │                           #   ddcm_hmm() structural estimation;
+   │                           #   hmm_filter() / hmm_smoother() / hmm_viterbi();
+   │                           #   belief-weighted predict(); identity-emission equivalence.│   ├── bellman-solvers.Rmd   # Mathematical reference for all 12 inner-loop solvers:
 │   │                         #   Bellman fixed-point theory, per-algorithm derivations,
 │   │                         #   convergence proofs, paper citations, selection guide
 │   │                         #   (decision tree + summary table), and parameter reference.

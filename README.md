@@ -40,6 +40,7 @@ laboratory, and built-in post-estimation methods.
 | **SMM solver** | McFadden (1989) Simulated Method of Moments; forward-simulates ergodic paths at each candidate θ; vectorised inverse-CDF sampler; two-step efficient weight via `hac_weight()` / `optimal_weight()`; `algorithm = "smm"` |
 | **GMM solver** | Analytic ergodic-distribution moments (no simulation); stationary distribution via linear solve; delta-method `vcov()`; `algorithm = "gmm"` |
 | **MSL solver for non-separable shocks** | Maximum Simulated Likelihood with `algorithm = "msl"`, `error_sep = FALSE`, `n_sim_draws`, and `shock_process` for correlated, AR(1), and latent-type shock structures |
+| **Latent-state HMM filtering** | `ddcm_hmm()` + `new_hmm_obs()` for partially observed states: exact HMM forward algorithm likelihood, `hmm_filter()` / `hmm_smoother()` / `hmm_viterbi()` for post-estimation belief analysis, belief-weighted `predict()` |
 | **Structural synthetic-data lab** | `new_dgp()`, `solve_dgp()`, `simulate_dgp()`, `perturb_dgp()`, `monte_carlo_study()`, and `as_dgp()` for Monte Carlo studies, power analysis, and misspecification experiments |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
 | **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, and the full synthetic-data / DGP workflow |

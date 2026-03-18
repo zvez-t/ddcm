@@ -31,6 +31,8 @@ print.ddcm <- function(x, ...) {
   cat(sprintf("  Error sep : %s\n", if (is.null(x$error_sep)) TRUE else x$error_sep))
   if (!is.null(x$n_sim_draws) && !isTRUE(x$error_sep))
     cat(sprintf("  Sim draws : %d\n", x$n_sim_draws))
+  if (!is.null(x$obs_model))
+    cat(sprintf("  HMM obs   : %s emission\n", x$obs_model$type))
   cat(sprintf("  States    : %d\n",   x$state_space$n_states))
   cat(sprintf("  N obs     : %d\n",   x$n_obs))
   cat(sprintf("  Converged : %s\n",   x$converged))
@@ -117,6 +119,7 @@ summary.ddcm <- function(object, vcov. = TRUE, ...) {
       error_dist   = edist,
       error_sep    = esep,
       n_sim_draws  = nsdraw,
+      obs_model    = object$obs_model,
       n_obs     = object$n_obs,
       n_states  = object$state_space$n_states,
       n_actions = attr(object$P, "n_actions"),
@@ -151,6 +154,8 @@ print.summary.ddcm <- function(x, ...) {
   cat(sprintf("Error sep : %s\n", x$error_sep))
   if (!isTRUE(x$error_sep))
     cat(sprintf("Sim draws : %d\n", x$n_sim_draws))
+  if (!is.null(x$obs_model))
+    cat(sprintf("HMM obs   : %s emission\n", x$obs_model$type))
   cat(sprintf("N obs     : %d\n",    x$n_obs))
   cat(sprintf("States    : %d\n",    x$n_states))
   cat(sprintf("Actions   : %d\n",    x$n_actions))
@@ -278,6 +283,42 @@ predict.ddcm <- function(object, newdata = NULL, type = c("prob", "value"), ...)
   # -- Return predictions -------------------------------------------------------
   if (type == "prob") {
     action_labels <- as.character(attr(object$P, "action_levels"))
+
+    # HMM path: use belief-weighted CCPs when the model was fitted with
+    # an observation model.  The in-sample filtered beliefs stored in
+    # object$belief_states give b_t(s) = P(s_t | history_t), and the
+    # predicted choice probability is sum_s b_t(s) * CCP(a | s).
+    if (!is.null(object$obs_model) && !is.null(object$belief_states) &&
+        is.null(newdata)) {
+      n      <- length(sids)
+      out    <- matrix(NA_real_, nrow = n, ncol = ncol(object$ccp))
+      colnames(out) <- action_labels
+      # Rebuild obs-to-belief index: panel_data stores per-agent sequences;
+      # we need the belief at the observation's position.
+      pd    <- object$inner$panel_data
+      if (!is.null(pd)) {
+        # Match each row's agent and position to a belief vector.
+        # Fall back to structural-state CCP for rows without a belief.
+        cum_lens <- c(0L, cumsum(lengths(pd$obs_list)))
+        for (i in seq_len(n)) {
+          # which agent owns this row?
+          ag_idx <- findInterval(i - 1L, cum_lens, rightmost.closed = FALSE)
+          ag_idx <- max(1L, min(ag_idx, length(object$belief_states)))
+          pos_in_ag <- i - cum_lens[ag_idx]
+          bmat <- object$belief_states[[ag_idx]]
+          T_ag <- ncol(bmat)
+          t_use <- max(1L, min(pos_in_ag, T_ag))
+          b_t   <- bmat[, t_use]
+          out[i, ] <- colSums(b_t * object$ccp)
+        }
+      } else {
+        # No panel_data stored — fall through to structural-state CCP
+        out <- object$ccp[sids, , drop = FALSE]
+        rownames(out) <- NULL
+      }
+      colnames(out) <- action_labels
+      return(out)
+    }
 
     if (is_infinite) {
       out <- object$ccp[sids, , drop = FALSE]

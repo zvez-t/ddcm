@@ -180,6 +180,14 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #'   the non-separable / MSL Bellman path.  Default `500L`.
 #' @param shock_process Optional named list describing the latent shock
 #'   process.  See [draw_shocks()] for the supported fields.
+#' @param obs_model Optional `"ddcm_hmm_obs"` object from [new_hmm_obs()].
+#'   When non-null, the outer log-likelihood is computed via the HMM forward
+#'   algorithm and the algorithm is restricted to `"nfxp"` or `"auto"`.
+#'   Default `NULL` uses the standard CCP log-likelihood (no HMM).
+#' @param hmm_init_dist Initial state distribution for the HMM forward
+#'   algorithm.  `"uniform"` (default), `"ergodic"` (stationary distribution
+#'   of the CCP-mixed Markov chain), or a numeric probability vector of
+#'   length S.  Ignored when `obs_model = NULL`.
 #'
 #' @return A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],
 #'   [predict()][predict.ddcm], [simulate()][simulate.ddcm],
@@ -291,7 +299,9 @@ ddcm <- function(formula,
                 error_dist    = "ev1",
                 error_sep     = TRUE,
                 n_sim_draws   = 500L,
-                shock_process = NULL) {
+                shock_process = NULL,
+                obs_model     = NULL,
+                hmm_init_dist = "uniform") {
 
   cl <- match.call()
 
@@ -326,6 +336,22 @@ ddcm <- function(formula,
     stop_ddcm(
       "Non-separable / MSL estimation is currently implemented for infinite-horizon models only."
     )
+  }
+
+  # Validate HMM observation model
+  if (!is.null(obs_model)) {
+    check_hmm_obs(obs_model)
+    if (!identical(horizon_val, "infinite")) {
+      stop_ddcm(
+        "HMM filtering (`obs_model`) is currently supported for ",
+        "infinite-horizon models only."
+      )
+    }
+    if (!algorithm %in% c("auto", "nfxp")) {
+      stop_ddcm(
+        '`obs_model` requires algorithm = "nfxp" or "auto".'
+      )
+    }
   }
 
   # Validate util_fn spec type (function / formula / named list of formulas)
@@ -462,7 +488,11 @@ ddcm <- function(formula,
       error_dist     = error_dist,
       error_sep      = error_sep,
       n_sim_draws    = n_sim_draws,
-      shock_process  = shock_process
+      shock_process  = shock_process,
+      obs_model      = obs_model,
+      hmm_init_dist  = hmm_init_dist,
+      id_var         = id_var,
+      time_var       = time_var
     ))
   } else {
     # Finite horizon: backward induction inner loop
@@ -528,7 +558,10 @@ ddcm <- function(formula,
     error_dist     = error_dist,
     error_sep      = error_sep,
     n_sim_draws    = n_sim_draws,
-    shock_process  = shock_process
+    shock_process  = shock_process,
+    obs_model      = obs_model,
+    hmm_init_dist  = hmm_init_dist,
+    belief_states  = fit$belief_states   # NULL for non-HMM fits
   )
 }
 
@@ -577,7 +610,10 @@ new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
                      error_dist   = "ev1",
                      error_sep    = TRUE,
                      n_sim_draws  = 500L,
-                     shock_process = NULL) {
+                     shock_process = NULL,
+                     obs_model     = NULL,
+                     hmm_init_dist = "uniform",
+                     belief_states = NULL) {
   structure(
     list(
       call           = call,
@@ -609,7 +645,10 @@ new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
       error_dist     = error_dist,
       error_sep      = error_sep,
       n_sim_draws    = n_sim_draws,
-      shock_process  = shock_process
+      shock_process  = shock_process,
+      obs_model      = obs_model,
+      hmm_init_dist  = hmm_init_dist,
+      belief_states  = belief_states
     ),
     class = "ddcm"
   )

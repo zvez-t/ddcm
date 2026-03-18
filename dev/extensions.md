@@ -126,6 +126,7 @@ contributor list.
 | GMM / SMM | **Extension 3b** ✅ DONE (v0.7.0) |
 | Structural synthetic-data lab | **Extension 4b** ✅ DONE (v0.9.0) |
 | Non-separable / correlated errors + MSL | **Extension 5** ✅ DONE (v0.9.0) |
+| Cross-domain economics / finance showcase | **New Extension 11** |
 | K-stage NPL | Already supported via `npl_iter`; document only |
 | Semiparametric / nonparametric | Contributor list |
 | Set estimators | Contributor list |
@@ -133,8 +134,8 @@ contributor list.
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
 
 The roadmap now comprises **seven shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`, `4b`, `5`) and **six forward-looking extensions**, counting the inserted
-item `5b`.
+`4`, `4b`, `5`) and **seven forward-looking extensions**, counting the inserted
+items `5b` and `11`.
 
 ---
 
@@ -152,12 +153,13 @@ item `5b`.
 4b. Structural synthetic-data lab   ← DGP tooling for estimator benchmarking,  ✅ DONE
                                        power studies, and assumption stress tests (v0.9.0)
 5.  Non-separable / correlated errors + MSL ← builds on 4 ✅ DONE (v0.9.0)
-5b. Latent-state HMM filtering      ← builds on 4, 5
+5b. Latent-state HMM filtering      ← builds on 4, 5  ✅ DONE (v0.9.0)
 6.  Jointly estimated transition parameters ← builds on 1, 2, 4
 7.  Approximate value function (GAM / NN) ← builds on 1, 6; unlocks 10
 8.  Full Bayesian estimation (Stan) ← builds on 4, 6
 9.  Approximate Bayesian / SBI      ← builds on 7, 8
 10. Multi-agent / dynamic games     ← builds on 1, 6, 7
+11. Cross-domain economics / finance showcase ← builds on 4b and the core estimators
 ```
 
 The key structural dependency chain is:
@@ -168,6 +170,7 @@ Custom utility → (consistent interface for joint estimation, Bayes, multi-agen
 Error dist → Non-sep + MSL → HMM → Bayesian → Approx Bayesian
 Utility + Bellman + policy + error_dist → Synthetic DGP lab → Monte Carlo estimator studies
 Joint transitions → Approx VF → Multi-agent
+Core estimators + DGP lab + examples → Cross-domain economics / finance showcase
 GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–5)
 ```
 
@@ -732,7 +735,23 @@ Extension 1 (Rcpp) for the GHK sampler.
 
 ---
 
-## Extension 5b — Latent-State HMM Filtering
+## Extension 5b — Latent-State HMM Filtering ✅ DONE (v0.9.0)
+
+> Historical design note: the shipped implementation covers the full spec and
+> adds several extras.  `new_hmm_obs()` accepts `"identity"`, `"matrix"`, and
+> `"custom"` emission types; `nfxp_solve_hmm()` is the HMM-likelihood
+> outer-loop solver called by `ddcm()` when `obs_model` is non-null;
+> `hmm_filter()`, `hmm_smoother()`, and `hmm_viterbi()` provide post-estimation
+> belief recovery; and `ddcm_hmm()` is a convenience wrapper.  The C++ module
+> `src/hmm_filter.cpp` (five exported Armadillo functions:
+> `hmm_panel_loglik_cpp`, `hmm_forward_cpp`, `hmm_backward_cpp`,
+> `hmm_smooth_cpp`, `hmm_viterbi_cpp`) provides fast scaled forward-backward
+> and Viterbi inference.  `predict.ddcm()` returns belief-weighted CCPs when
+> `obs_model` is non-null, and `print` / `summary` S3 methods are provided for
+> `ddcm_hmm_obs`, `ddcm_hmm_filter`, and `ddcm_hmm_smoother` objects.  All
+> functions are documented, tested (`tests/testthat/test-hmm.R`, 51 tests), and
+> illustrated in `vignettes/hidden-state.Rmd`,
+> `vignettes/bus-replacement.Rmd`, and `vignettes/synthetic-data-lab.Rmd`.
 
 ### Motivation
 
@@ -1177,6 +1196,106 @@ Extension 6 (joint transitions) — player-specific transition parameters may
 need joint estimation;
 Extension 7 (approximate VF) — essential for any game with more than two
 agents or high-dimensional per-agent states.
+
+---
+
+## Extension 11 — Cross-Domain Economics / Finance Showcase
+
+### Motivation
+
+Once the core econometric machinery is in place, the next adoption constraint
+is not computation but **translation across applications**.  Researchers in
+labor, IO, household finance, banking, corporate finance, asset pricing, and
+public economics need to see how the same structural toolkit maps into their
+own decision problems, data layouts, and counterfactual questions.
+
+This extension creates a final outward-facing layer for `ddcm`: a curated
+showcase of how the package's methodology applies across a **wide array of
+domains in economics and finance**.
+
+### Core idea
+
+For each domain, provide a compact, reproducible end-to-end example that:
+
+1. states the economic problem in domain language,
+2. maps that problem into `ddcm()` primitives,
+3. estimates at least one structural model,
+4. compares at least two methodological routes where useful, and
+5. demonstrates a counterfactual, diagnostic, or synthetic-data exercise.
+
+The purpose is twofold:
+
+- **methodology showcase** — prove the package is general-purpose rather than
+  tied to a single canonical bus-replacement example;
+- **on-ramp for new users** — help applied researchers recognise their own
+  problem class quickly and copy an appropriate template.
+
+### Candidate showcase domains
+
+- **Labor economics** — job search, retirement timing, schooling choice,
+  occupational switching, migration.
+- **Industrial organisation** — entry/exit, replacement, inventory, capacity
+  choice, durable-goods adoption.
+- **Household finance** — refinancing, mortgage default, insurance contract
+  choice, portfolio rebalancing.
+- **Banking and corporate finance** — lending, liquidity management, capital
+  adjustment, investment timing.
+- **Asset pricing / trading** — dynamic participation, rebalancing bands,
+  transaction-cost timing, market-making inventory control.
+- **Public / environmental economics** — programme take-up, compliance,
+  energy-efficiency adoption, abatement technology switching.
+
+### New files
+
+```
+vignettes/domain-labor.Rmd       # Job search / retirement / schooling example
+vignettes/domain-io.Rmd          # Entry-exit / maintenance / adoption example
+vignettes/domain-finance.Rmd     # Refinancing / default / portfolio timing example
+vignettes/domain-banking.Rmd     # Lending / liquidity / capital management example
+dev/domain-showcase-plan.md      # Roadmap for sectors, datasets, and curation
+inst/examples/                   # Reusable scripts and toy-data prep by domain
+```
+
+### Modified files
+
+| File | Change |
+|---|---|
+| `README.md` | Add a domain gallery linking users to economics and finance showcases |
+| `pkgdown` articles index | Group vignettes by application domain as well as by method |
+| `vignettes/synthetic-data-lab.Rmd` | Point readers from methodology examples to domain-specific Monte Carlo exercises |
+| `dev/cicd-and-release.md` | Add launch / dissemination notes for domain-facing examples and articles |
+
+### Unit tests
+
+This extension is documentation-heavy rather than solver-heavy, so the main
+test burden is reproducibility:
+
+```r
+test_that("domain showcase datasets build reproducibly", { ... })
+test_that("domain vignette helper scripts run end-to-end", { ... })
+test_that("all domain examples dispatch to documented estimators", { ... })
+```
+
+### Vignette / article additions
+
+Possible showcase titles:
+
+- *"Dynamic discrete choice in labor economics with `ddcm`"*
+- *"Entry, exit, and replacement models in industrial organisation"*
+- *"Household finance timing models with structural DDC"*
+- *"Liquidity, lending, and dynamic control in banking applications"*
+
+These materials should emphasise **problem translation** and **method choice**,
+not only package syntax.
+
+### Dependencies
+
+This extension depends most strongly on Extension 4b (synthetic-data lab) and
+the shipped estimator stack, because strong domain showcases should combine
+real-data estimation, synthetic validation, and counterfactual analysis.  It
+also benefits from Extension 5 (MSL) for heterogeneity-heavy finance problems
+and from Extension 10 for market-structure applications that evolve naturally
+into dynamic games.
 
 ---
 

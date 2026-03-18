@@ -34,7 +34,10 @@ new_ddcm(
   error_dist = "ev1",
   error_sep = TRUE,
   n_sim_draws = 500L,
-  shock_process = NULL
+  shock_process = NULL,
+  obs_model = NULL,
+  hmm_init_dist = "uniform",
+  belief_states = NULL
 )
 }
 \arguments{

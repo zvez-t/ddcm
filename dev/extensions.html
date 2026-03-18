@@ -528,22 +528,26 @@ DONE</td>
 <td><strong>Extension 5</strong> ✅ DONE (v0.9.0)</td>
 </tr>
 <tr class="even">
+<td>Cross-domain economics / finance showcase</td>
+<td><strong>New Extension 11</strong></td>
+</tr>
+<tr class="odd">
 <td>K-stage NPL</td>
 <td>Already supported via <code>npl_iter</code>; document only</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Semiparametric / nonparametric</td>
 <td>Contributor list</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Set estimators</td>
 <td>Contributor list</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>EMM / Indirect Inference</td>
 <td>Contributor list</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>All other inner-loop accelerators (Aitken, Steffensen, SQUAREM,
 Anderson, ε, Newton-MPI, SOR, randomised, multigrid,
 concave-monotone)</td>
@@ -553,9 +557,9 @@ concave-monotone)</td>
 </table>
 <p>The roadmap now comprises <strong>seven shipped extensions</strong>
 (<code>1</code>, <code>2</code>, <code>3</code>, <code>3b</code>,
-<code>4</code>, <code>4b</code>, <code>5</code>) and <strong>six
-forward-looking extensions</strong>, counting the inserted item
-<code>5b</code>.</p>
+<code>4</code>, <code>4b</code>, <code>5</code>) and <strong>seven
+forward-looking extensions</strong>, counting the inserted items
+<code>5b</code> and <code>11</code>.</p>
 <hr />
 </div>
 </div>
@@ -577,13 +581,15 @@ forward-looking extensions</strong>, counting the inserted item
 7.  Approximate value function (GAM / NN) ← builds on 1, 6; unlocks 10
 8.  Full Bayesian estimation (Stan) ← builds on 4, 6
 9.  Approximate Bayesian / SBI      ← builds on 7, 8
-10. Multi-agent / dynamic games     ← builds on 1, 6, 7</code></pre>
+10. Multi-agent / dynamic games     ← builds on 1, 6, 7
+11. Cross-domain economics / finance showcase ← builds on 4b and the core estimators</code></pre>
 <p>The key structural dependency chain is:</p>
 <pre><code>Rcpp → (everything is faster)
 Custom utility → (consistent interface for joint estimation, Bayes, multi-agent)
 Error dist → Non-sep + MSL → HMM → Bayesian → Approx Bayesian
 Utility + Bellman + policy + error_dist → Synthetic DGP lab → Monte Carlo estimator studies
 Joint transitions → Approx VF → Multi-agent
+Core estimators + DGP lab + examples → Cross-domain economics / finance showcase
 GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–5)</code></pre>
 <hr />
 </div>
@@ -2047,6 +2053,142 @@ must be fast; Extension 6 (joint transitions) — player-specific
 transition parameters may need joint estimation; Extension 7
 (approximate VF) — essential for any game with more than two agents or
 high-dimensional per-agent states.</p>
+<hr />
+</div>
+</div>
+<div id="extension-11-cross-domain-economics-finance-showcase" class="section level2">
+<h2>Extension 11 — Cross-Domain Economics / Finance Showcase</h2>
+<div id="motivation-13" class="section level3">
+<h3>Motivation</h3>
+<p>Once the core econometric machinery is in place, the next adoption
+constraint is not computation but <strong>translation across
+applications</strong>. Researchers in labor, IO, household finance,
+banking, corporate finance, asset pricing, and public economics need to
+see how the same structural toolkit maps into their own decision
+problems, data layouts, and counterfactual questions.</p>
+<p>This extension creates a final outward-facing layer for
+<code>ddcm</code>: a curated showcase of how the package’s methodology
+applies across a <strong>wide array of domains in economics and
+finance</strong>.</p>
+</div>
+<div id="core-idea-1" class="section level3">
+<h3>Core idea</h3>
+<p>For each domain, provide a compact, reproducible end-to-end example
+that:</p>
+<ol style="list-style-type: decimal">
+<li>states the economic problem in domain language,</li>
+<li>maps that problem into <code>ddcm()</code> primitives,</li>
+<li>estimates at least one structural model,</li>
+<li>compares at least two methodological routes where useful, and</li>
+<li>demonstrates a counterfactual, diagnostic, or synthetic-data
+exercise.</li>
+</ol>
+<p>The purpose is twofold:</p>
+<ul>
+<li><strong>methodology showcase</strong> — prove the package is
+general-purpose rather than tied to a single canonical bus-replacement
+example;</li>
+<li><strong>on-ramp for new users</strong> — help applied researchers
+recognise their own problem class quickly and copy an appropriate
+template.</li>
+</ul>
+</div>
+<div id="candidate-showcase-domains" class="section level3">
+<h3>Candidate showcase domains</h3>
+<ul>
+<li><strong>Labor economics</strong> — job search, retirement timing,
+schooling choice, occupational switching, migration.</li>
+<li><strong>Industrial organisation</strong> — entry/exit, replacement,
+inventory, capacity choice, durable-goods adoption.</li>
+<li><strong>Household finance</strong> — refinancing, mortgage default,
+insurance contract choice, portfolio rebalancing.</li>
+<li><strong>Banking and corporate finance</strong> — lending, liquidity
+management, capital adjustment, investment timing.</li>
+<li><strong>Asset pricing / trading</strong> — dynamic participation,
+rebalancing bands, transaction-cost timing, market-making inventory
+control.</li>
+<li><strong>Public / environmental economics</strong> — programme
+take-up, compliance, energy-efficiency adoption, abatement technology
+switching.</li>
+</ul>
+</div>
+<div id="new-files-13" class="section level3">
+<h3>New files</h3>
+<pre><code>vignettes/domain-labor.Rmd       # Job search / retirement / schooling example
+vignettes/domain-io.Rmd          # Entry-exit / maintenance / adoption example
+vignettes/domain-finance.Rmd     # Refinancing / default / portfolio timing example
+vignettes/domain-banking.Rmd     # Lending / liquidity / capital management example
+dev/domain-showcase-plan.md      # Roadmap for sectors, datasets, and curation
+inst/examples/                   # Reusable scripts and toy-data prep by domain</code></pre>
+</div>
+<div id="modified-files-13" class="section level3">
+<h3>Modified files</h3>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>README.md</code></td>
+<td>Add a domain gallery linking users to economics and finance
+showcases</td>
+</tr>
+<tr class="even">
+<td><code>pkgdown</code> articles index</td>
+<td>Group vignettes by application domain as well as by method</td>
+</tr>
+<tr class="odd">
+<td><code>vignettes/synthetic-data-lab.Rmd</code></td>
+<td>Point readers from methodology examples to domain-specific Monte
+Carlo exercises</td>
+</tr>
+<tr class="even">
+<td><code>dev/cicd-and-release.md</code></td>
+<td>Add launch / dissemination notes for domain-facing examples and
+articles</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="unit-tests" class="section level3">
+<h3>Unit tests</h3>
+<p>This extension is documentation-heavy rather than solver-heavy, so
+the main test burden is reproducibility:</p>
+<pre class="r"><code>test_that(&quot;domain showcase datasets build reproducibly&quot;, { ... })
+test_that(&quot;domain vignette helper scripts run end-to-end&quot;, { ... })
+test_that(&quot;all domain examples dispatch to documented estimators&quot;, { ... })</code></pre>
+</div>
+<div id="vignette-article-additions" class="section level3">
+<h3>Vignette / article additions</h3>
+<p>Possible showcase titles:</p>
+<ul>
+<li><em>“Dynamic discrete choice in labor economics with
+<code>ddcm</code>”</em></li>
+<li><em>“Entry, exit, and replacement models in industrial
+organisation”</em></li>
+<li><em>“Household finance timing models with structural DDC”</em></li>
+<li><em>“Liquidity, lending, and dynamic control in banking
+applications”</em></li>
+</ul>
+<p>These materials should emphasise <strong>problem translation</strong>
+and <strong>method choice</strong>, not only package syntax.</p>
+</div>
+<div id="dependencies-13" class="section level3">
+<h3>Dependencies</h3>
+<p>This extension depends most strongly on Extension 4b (synthetic-data
+lab) and the shipped estimator stack, because strong domain showcases
+should combine real-data estimation, synthetic validation, and
+counterfactual analysis. It also benefits from Extension 5 (MSL) for
+heterogeneity-heavy finance problems and from Extension 10 for
+market-structure applications that evolve naturally into dynamic
+games.</p>
 <hr />
 </div>
 </div>

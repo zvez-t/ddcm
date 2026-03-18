@@ -318,6 +318,85 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// hmm_panel_loglik_cpp
+double hmm_panel_loglik_cpp(List obs_list, List act_list, NumericMatrix ccp, List P_list, NumericMatrix emit, NumericVector init);
+RcppExport SEXP _ddcm_hmm_panel_loglik_cpp(SEXP obs_listSEXP, SEXP act_listSEXP, SEXP ccpSEXP, SEXP P_listSEXP, SEXP emitSEXP, SEXP initSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< List >::type obs_list(obs_listSEXP);
+    Rcpp::traits::input_parameter< List >::type act_list(act_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type ccp(ccpSEXP);
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type emit(emitSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type init(initSEXP);
+    rcpp_result_gen = Rcpp::wrap(hmm_panel_loglik_cpp(obs_list, act_list, ccp, P_list, emit, init));
+    return rcpp_result_gen;
+END_RCPP
+}
+// hmm_forward_cpp
+List hmm_forward_cpp(IntegerVector obs_seq, IntegerVector act_seq, NumericMatrix ccp, List P_list, NumericMatrix emit, NumericVector init);
+RcppExport SEXP _ddcm_hmm_forward_cpp(SEXP obs_seqSEXP, SEXP act_seqSEXP, SEXP ccpSEXP, SEXP P_listSEXP, SEXP emitSEXP, SEXP initSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type obs_seq(obs_seqSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type act_seq(act_seqSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type ccp(ccpSEXP);
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type emit(emitSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type init(initSEXP);
+    rcpp_result_gen = Rcpp::wrap(hmm_forward_cpp(obs_seq, act_seq, ccp, P_list, emit, init));
+    return rcpp_result_gen;
+END_RCPP
+}
+// hmm_backward_cpp
+NumericMatrix hmm_backward_cpp(IntegerVector obs_seq, IntegerVector act_seq, NumericMatrix ccp, List P_list, NumericMatrix emit);
+RcppExport SEXP _ddcm_hmm_backward_cpp(SEXP obs_seqSEXP, SEXP act_seqSEXP, SEXP ccpSEXP, SEXP P_listSEXP, SEXP emitSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type obs_seq(obs_seqSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type act_seq(act_seqSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type ccp(ccpSEXP);
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type emit(emitSEXP);
+    rcpp_result_gen = Rcpp::wrap(hmm_backward_cpp(obs_seq, act_seq, ccp, P_list, emit));
+    return rcpp_result_gen;
+END_RCPP
+}
+// hmm_smooth_cpp
+List hmm_smooth_cpp(IntegerVector obs_seq, IntegerVector act_seq, NumericMatrix ccp, List P_list, NumericMatrix emit, NumericVector init);
+RcppExport SEXP _ddcm_hmm_smooth_cpp(SEXP obs_seqSEXP, SEXP act_seqSEXP, SEXP ccpSEXP, SEXP P_listSEXP, SEXP emitSEXP, SEXP initSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type obs_seq(obs_seqSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type act_seq(act_seqSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type ccp(ccpSEXP);
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type emit(emitSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type init(initSEXP);
+    rcpp_result_gen = Rcpp::wrap(hmm_smooth_cpp(obs_seq, act_seq, ccp, P_list, emit, init));
+    return rcpp_result_gen;
+END_RCPP
+}
+// hmm_viterbi_cpp
+List hmm_viterbi_cpp(IntegerVector obs_seq, IntegerVector act_seq, NumericMatrix log_ccp, List P_list, NumericMatrix log_emit, NumericVector log_init);
+RcppExport SEXP _ddcm_hmm_viterbi_cpp(SEXP obs_seqSEXP, SEXP act_seqSEXP, SEXP log_ccpSEXP, SEXP P_listSEXP, SEXP log_emitSEXP, SEXP log_initSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type obs_seq(obs_seqSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type act_seq(act_seqSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type log_ccp(log_ccpSEXP);
+    Rcpp::traits::input_parameter< List >::type P_list(P_listSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type log_emit(log_emitSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type log_init(log_initSEXP);
+    rcpp_result_gen = Rcpp::wrap(hmm_viterbi_cpp(obs_seq, act_seq, log_ccp, P_list, log_emit, log_init));
+    return rcpp_result_gen;
+END_RCPP
+}
 // ddcm_loglik_cpp
 double ddcm_loglik_cpp(NumericMatrix v, IntegerVector state_idx, IntegerVector action_idx);
 RcppExport SEXP _ddcm_ddcm_loglik_cpp(SEXP vSEXP, SEXP state_idxSEXP, SEXP action_idxSEXP) {
@@ -381,6 +460,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ddcm_emax_normal_cpp", (DL_FUNC) &_ddcm_emax_normal_cpp, 4},
     {"_ddcm_emax_mc_cpp", (DL_FUNC) &_ddcm_emax_mc_cpp, 2},
     {"_ddcm_ccp_normal_cpp", (DL_FUNC) &_ddcm_ccp_normal_cpp, 4},
+    {"_ddcm_hmm_panel_loglik_cpp", (DL_FUNC) &_ddcm_hmm_panel_loglik_cpp, 6},
+    {"_ddcm_hmm_forward_cpp", (DL_FUNC) &_ddcm_hmm_forward_cpp, 6},
+    {"_ddcm_hmm_backward_cpp", (DL_FUNC) &_ddcm_hmm_backward_cpp, 5},
+    {"_ddcm_hmm_smooth_cpp", (DL_FUNC) &_ddcm_hmm_smooth_cpp, 6},
+    {"_ddcm_hmm_viterbi_cpp", (DL_FUNC) &_ddcm_hmm_viterbi_cpp, 6},
     {"_ddcm_ddcm_loglik_cpp", (DL_FUNC) &_ddcm_ddcm_loglik_cpp, 3},
     {"_ddcm_mpec_bellman_residual_cpp", (DL_FUNC) &_ddcm_mpec_bellman_residual_cpp, 4},
     {"_ddcm_mpec_loglik_grad_V_cpp", (DL_FUNC) &_ddcm_mpec_loglik_grad_V_cpp, 5},

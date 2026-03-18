@@ -1283,6 +1283,165 @@ cat("GMM standard errors:", round(se, 4), "\n")
 
 ---
 
+# HMM Filtering: Estimation with Partial State Observability
+
+The mileage state may be observed imperfectly in practice — odometer rounding,
+coarse binning, or retrospective data-entry errors can introduce noise between
+the true accumulated mileage $s_t$ and the recorded value $y_t$.
+**Extension 5b** of the `ddcm` package handles this via Hidden Markov Model
+filtering: the econometrician specifies an emission matrix
+$B$ where $B_{ij} = P(y_t = j \mid s_t = i)$ and the log-likelihood is
+evaluated via the HMM forward algorithm, integrating over all latent state
+paths.
+
+> This section reuses `bus_disc` (the pre-discretised bus dataset with
+> `state_id` 1–10) built in the **SMM and GMM** section above.  Run those
+> chunks first when executing interactively.
+
+## Building the emission model
+
+We posit an **adjacent-bin noise** model: with probability 0.80 the mileage
+bin is correctly recorded; with probability 0.10 it slips one bin downward
+(or stays at the lower boundary), and with probability 0.10 one bin upward.
+
+```{r hmm-emission}
+S_bus <- n_bins   # 10 mileage-state bins
+B_bus <- matrix(0, S_bus, S_bus)
+diag(B_bus) <- 0.80
+for (s in seq_len(S_bus)) {
+  if (s > 1L)     B_bus[s, s - 1L] <- 0.10
+  if (s < S_bus)  B_bus[s, s + 1L] <- 0.10
+}
+B_bus[1L,     1L]     <- B_bus[1L,     1L]     + 0.10   # lower boundary
+B_bus[S_bus, S_bus]   <- B_bus[S_bus, S_bus]   + 0.10   # upper boundary
+stopifnot(all(abs(rowSums(B_bus) - 1) < 1e-10))
+obs_bus <- new_hmm_obs("matrix", emission = B_bus)
+print(obs_bus)
+```
+
+## Estimation with HMM likelihood
+
+Passing `obs_model` to `ddcm()` routes the outer log-likelihood through the
+HMM forward algorithm.  The Bellman inner loop is unchanged.
+
+```{r hmm-fit, message=TRUE}
+fit_hmm_bus <- ddcm(
+  formula       = choice ~ miles | t,
+  data          = dt,
+  util_fn       = util_bus,
+  theta_init    = theta_start,
+  beta          = 0.9,
+  id_var        = "id",
+  algorithm     = "nfxp",
+  obs_model     = obs_bus,
+  hmm_init_dist = "uniform",
+  breaks        = list(miles = n_bins),
+  lower         = lower_bounds,
+  upper         = upper_bounds,
+  engine        = "auto",
+  control       = list(eval.max = 300L, iter.max = 200L)
+)
+summary(fit_hmm_bus)
+```
+
+## Comparing standard NFXP and HMM NFXP estimates
+
+```{r hmm-compare}
+rbind(
+  `Standard NFXP` = coef(fit_nfxp),
+  `HMM NFXP`      = coef(fit_hmm_bus)
+)
+```
+
+Under this hypothetical emission model the HMM estimator attenuates the
+mileage-cost estimate toward zero relative to the standard NFXP: the forward
+algorithm assigns posterior probability mass to adjacent latent states,
+smoothing the mapping from recorded mileage to replacement probability.  The
+magnitude of the shift grows with the assumed noise level in `B_bus`.
+
+## Post-estimation: filter, smoother, and Viterbi for one bus
+
+```{r hmm-filter}
+# Select the first bus and sort chronologically
+bus_id1   <- sort(unique(bus_disc$id))[1L]
+bus1      <- bus_disc[bus_disc$id == bus_id1, ]
+bus1      <- bus1[order(bus1$t), ]
+
+obs_seq_b <- bus1$state_id
+act_seq_b <- ifelse(bus1$choice == "replace", 2L, 1L)
+init_b    <- rep(1 / S_bus, S_bus)
+
+filt_b <- hmm_filter(
+  obs_seq   = obs_seq_b, act_seq = act_seq_b,
+  ccp       = fit_hmm_bus$ccp, P = fit_hmm_bus$P,
+  obs_model = obs_bus, init_dist = init_b
+)
+smth_b <- hmm_smoother(
+  obs_seq   = obs_seq_b, act_seq = act_seq_b,
+  ccp       = fit_hmm_bus$ccp, P = fit_hmm_bus$P,
+  obs_model = obs_bus, init_dist = init_b
+)
+vit_b  <- hmm_viterbi(
+  obs_seq   = obs_seq_b, act_seq = act_seq_b,
+  ccp       = fit_hmm_bus$ccp, P = fit_hmm_bus$P,
+  obs_model = obs_bus, init_dist = init_b
+)
+
+cat(sprintf("Filter log-likelihood (bus %s): %.4f\n", bus_id1, filt_b$loglik))
+cat("Viterbi MAP path (first 24 periods):\n")
+print(head(vit_b$path, 24L))
+```
+
+```{r hmm-beliefs-plot, fig.cap="Filtered mileage-state belief distribution for one bus (colour = probability mass; red dashed = smoother MAP)"}
+alpha_mat <- filt_b$alpha          # S_bus x T matrix
+T_bus1    <- ncol(alpha_mat)
+
+image(
+  x    = seq_len(T_bus1),
+  y    = seq_len(S_bus),
+  z    = t(alpha_mat),
+  col  = hcl.colors(20L, "Blues", rev = TRUE),
+  xlab = "Calendar period",
+  ylab = "Mileage bin",
+  main = sprintf("Filtered mileage-state beliefs \u2014 bus %s", bus_id1)
+)
+lines(seq_len(T_bus1), smth_b$smoothed_state,
+      col = "firebrick", lwd = 2, lty = 2)
+lines(seq_len(T_bus1), obs_seq_b,
+      col = "grey30", lwd = 1)
+legend(
+  "topleft", bty = "n",
+  legend = c("Observed bin", "Smoother MAP"),
+  col = c("grey30", "firebrick"), lty = c(1, 2), lwd = c(1, 2)
+)
+```
+
+Each column of the heatmap is the posterior probability distribution over the
+10 mileage bins at that period.  Dark blue = high belief mass.  Engine
+replacements appear as sharp downward resets in the smoother MAP path (red
+dashed), caused by the agent taking the *replace* action.
+
+## Belief-weighted predictions
+
+For HMM-fitted models, `predict()` returns
+$\sum_s \hat{b}_t(s)\,P(a \mid s;\hat\theta)$ — a weighted average of the
+state-specific CCPs where the weights are the filtered beliefs at each
+observation.
+
+```{r hmm-predict}
+p_hmm_bus <- predict(fit_hmm_bus, type = "prob")
+cat("Row sums (should all be 1):", all(abs(rowSums(p_hmm_bus) - 1) < 1e-9), "\n")
+cat("P(replace) range:", round(range(p_hmm_bus[, "replace"]), 4), "\n")
+```
+
+> **Note.** HMM filtering requires `algorithm = "nfxp"` and an infinite
+> horizon (`horizon = "infinite"`, the default).  The emission model must be a
+> `ddcm_hmm_obs` object from `new_hmm_obs()`.  See
+> `vignette("hidden-state", package = "ddcm")` for a full worked example with
+> a known DGP and ground-truth evaluation of filter accuracy.
+
+---
+
 # See also
 
 * `vignette("adding-a-solver", package = "ddcm")` — developer guide:

@@ -511,6 +511,163 @@ The same workflow extends naturally to serially correlated shocks
 
 ---
 
+## 10. HMM Filtering: Recovering Structural Parameters Under Measurement Noise
+
+Sections 6 and 8 showed that naive estimators treating noisy observations as
+true states produce biased parameter estimates even at moderate sample sizes.
+**Extension 5b — HMM filtering** provides a principled solution: we explicitly
+model the measurement process via an emission matrix and marginalise the
+log-likelihood over all latent state paths using the **forward algorithm**.
+
+### 10.1 Setup: data from the perturbed DGP
+
+We re-simulate from `dgp_meas_err` (20 % uniform measurement error, defined in
+Section 6) to get a dataset where both the true latent state and the noisy
+observed state are available for comparison.
+
+```{r hmm_data, message=FALSE}
+# obs_state_id = noisy observed bin;  state_id = true latent bin
+set.seed(77)
+syn_hmm    <- simulate_dgp(
+  dgp_meas_err,
+  n_agents  = 300L,
+  n_periods = 40L,
+  burn_in   = 50L,
+  seed      = 77L
+)
+syn_hmm_dt <- data.table::as.data.table(syn_hmm)
+
+cat(sprintf("Fraction of obs with state discrepancy: %.1f%%\n",
+            100 * mean(syn_hmm_dt$obs_state_id != syn_hmm_dt$state_id)))
+```
+
+### 10.2 Specifying the emission model
+
+The emission matrix $B$ is $S \times S$ row-stochastic:
+$B_{ij} = P(y_t = j \mid s_t = i)$.  For 20 % uniform measurement error over
+$S = 5$ states:
+
+$$B_{ii} = 0.80,\quad B_{ij} = \frac{0.20}{S-1} = 0.05 \; (j \neq i)$$
+
+```{r hmm_obs_model}
+mes   <- 0.20
+B_lab <- matrix(mes / (S - 1L), S, S)
+diag(B_lab) <- 1 - mes
+stopifnot(all(abs(rowSums(B_lab) - 1) < 1e-10))
+
+obs_m_lab <- new_hmm_obs("matrix", emission = B_lab)
+print(obs_m_lab)
+```
+
+### 10.3 Naive NFXP vs HMM-filtered NFXP
+
+The **naive** estimator treats `obs_state_id` as the true state.  The **HMM**
+estimator passes it through the emission model and marginalises over the latent
+path.
+
+```{r hmm_naive_fit, cache=FALSE, message=FALSE}
+theta_hmm_init <- c(cost = -0.2, RC = -3.0)
+
+fit_naive <- suppressMessages(
+  ddcm(
+    formula    = action ~ obs_state_id | period,
+    data       = syn_hmm_dt,
+    util_fn    = util_bus,
+    theta_init = theta_hmm_init,
+    beta       = 0.9,
+    id_var     = "agent_id",
+    algorithm  = "nfxp",
+    control    = list(eval.max = 400)
+  )
+)
+```
+
+```{r hmm_filtered_fit, cache=FALSE, message=FALSE}
+fit_hmm_lab <- suppressMessages(
+  ddcm(
+    formula       = action ~ obs_state_id | period,
+    data          = syn_hmm_dt,
+    util_fn       = util_bus,
+    theta_init    = theta_hmm_init,
+    beta          = 0.9,
+    id_var        = "agent_id",
+    algorithm     = "nfxp",
+    obs_model     = obs_m_lab,
+    hmm_init_dist = "uniform",
+    control       = list(eval.max = 400)
+  )
+)
+```
+
+```{r hmm_comparison}
+theta_tbl <- rbind(
+  `True`       = dgp$theta,
+  `Naive NFXP` = coef(fit_naive),
+  `HMM NFXP`   = coef(fit_hmm_lab)
+)
+round(theta_tbl, 4)
+```
+
+The HMM-corrected estimates are closer to the true structural parameters
+because the forward algorithm correctly weights each period by the posterior
+belief over the latent state, rather than conditioning on the (noisy) observed
+value.
+
+### 10.4 Post-estimation: filter and smoother for one agent
+
+```{r hmm_filter_plot, fig.cap="True vs MAP-decoded latent state for agent 1 (HMM corrects for 20% measurement noise)"}
+agent1_dt     <- syn_hmm_dt[agent_id == 1L]
+init_dist_lab <- rep(1 / S, S)
+act_seq_1     <- ifelse(agent1_dt$action == "replace", 2L, 1L)
+
+filt_lab <- hmm_filter(
+  obs_seq   = agent1_dt$obs_state_id,
+  act_seq   = act_seq_1,
+  ccp       = fit_hmm_lab$ccp,
+  P         = fit_hmm_lab$P,
+  obs_model = obs_m_lab,
+  init_dist = init_dist_lab
+)
+smth_lab <- hmm_smoother(
+  obs_seq   = agent1_dt$obs_state_id,
+  act_seq   = act_seq_1,
+  ccp       = fit_hmm_lab$ccp,
+  P         = fit_hmm_lab$P,
+  obs_model = obs_m_lab,
+  init_dist = init_dist_lab
+)
+
+acc_obs  <- mean(agent1_dt$obs_state_id == agent1_dt$state_id)
+acc_filt <- mean(filt_lab$filtered_state == agent1_dt$state_id)
+acc_smth <- mean(smth_lab$smoothed_state  == agent1_dt$state_id)
+cat(sprintf("Raw-obs  MAP accuracy : %.1f%%\n", 100 * acc_obs))
+cat(sprintf("Filter   MAP accuracy : %.1f%%\n", 100 * acc_filt))
+cat(sprintf("Smoother MAP accuracy : %.1f%%\n", 100 * acc_smth))
+
+# Plot -----------------------------------------------------------------------
+perds <- seq_len(nrow(agent1_dt))
+plot(
+  perds, agent1_dt$state_id, type = "l", lwd = 2, col = "steelblue",
+  ylim = c(0.5, S + 0.5), xlab = "Period", ylab = "State",
+  main = "Latent state recovery \u2014 agent 1"
+)
+lines(perds, agent1_dt$obs_state_id,  lty = 3, lwd = 1, col = "grey50")
+lines(perds, filt_lab$filtered_state, lty = 2, lwd = 2, col = "firebrick")
+lines(perds, smth_lab$smoothed_state, lty = 4, lwd = 2, col = "darkgreen")
+legend(
+  "topright", bty = "n",
+  legend = c("True state", "Observed (noisy)", "Filter MAP", "Smoother MAP"),
+  lty    = c(1, 3, 2, 4), lwd = c(2, 1, 2, 2),
+  col    = c("steelblue", "grey50", "firebrick", "darkgreen")
+)
+```
+
+The backward smoother uses future observations to sharpen state inference and
+typically outperforms the one-sided filter in accuracy, particularly near
+replacement events where the state sequence resets to 1.
+
+---
+
 ## Summary
 
 The Structural Synthetic-Data Laboratory provides a clean, reproducible workflow
@@ -537,3 +694,9 @@ Key takeaways from this vignette:
 5. With **non-separable / correlated latent shocks**, separable estimators become
   structurally misspecified, while `algorithm = "msl"` can recover the correct
   model when supplied with the right shock process.
+6. When the state is **measured with error**, naive NFXP and CCP estimators
+   remain biased regardless of sample size.  **HMM filtering**
+   (`ddcm(obs_model = new_hmm_obs("matrix", emission = B))`) specifies the
+   emission noise explicitly and recovers consistent structural parameters via
+   the forward algorithm.  Post-estimation, `hmm_filter()` and `hmm_smoother()`
+   recover agent-level posterior beliefs over the latent state.
