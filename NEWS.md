@@ -1,3 +1,62 @@
+# ddcm 0.10.0
+### New feature — Latent-State HMM Filtering (Extension 5b)
+
+When the structural state $s_t$ is only partially observed, the likelihood can
+now be computed via the exact HMM forward algorithm rather than the standard
+CCP log-likelihood.
+
+#### New exported functions
+
+* `new_hmm_obs()` — specifies an observation (emission) model.  Three types:
+  `"identity"` (exact observation), `"matrix"` (user-supplied $S \times S_\text{obs}$
+  row-stochastic emission matrix), and `"custom"` (user function
+  `emission_fn(s, y)`).
+* `ddcm_hmm()` — convenience wrapper around `ddcm()` that forces
+  `algorithm = "nfxp"` and wires the observation model through the estimation
+  pipeline.
+* `hmm_filter()` — runs the scaled forward algorithm for a single agent
+  sequence and returns filtered beliefs $b_t(s)$ and sequence log-likelihood.
+* `hmm_smoother()` — runs the forward-backward smoother and returns smoothed
+  posterior state probabilities $\gamma_t(s) = P(s_t \mid \text{all data})$.
+* `hmm_viterbi()` — finds the MAP latent state sequence via the Viterbi
+  algorithm.
+* `hmm_loglik()` — total panel log-likelihood via the forward algorithm;
+  dispatches to C++ or pure-R depending on engine.
+* `nfxp_solve_hmm()` — internal NFXP solver that uses the HMM likelihood as
+  the outer objective; called by `ddcm_solve_infinite()` when `obs_model` is
+  non-null.
+* `check_hmm_obs()` — validates `"ddcm_hmm_obs"` objects.
+
+#### New C++ exports (src/hmm_filter.cpp)
+
+* `hmm_panel_loglik_cpp()` — fast panel log-likelihood for the NFXP inner loop;
+  processes all agents in one call using scaled forward variables.
+* `hmm_forward_cpp()` — forward algorithm for one sequence; returns normalised
+  $S \times T$ alpha matrix and log-likelihood.
+* `hmm_backward_cpp()` — backward algorithm for one sequence.
+* `hmm_smooth_cpp()` — combined forward-backward smoother.
+* `hmm_viterbi_cpp()` — Viterbi MAP decoder in log-space.
+
+#### `ddcm()` / solver changes
+
+* New arguments `obs_model` and `hmm_init_dist` wired through
+  `ddcm()` → `ddcm_solve_infinite()` → `nfxp_solve_hmm()`.
+* When `obs_model` is non-null, `predict.ddcm()` returns
+  **belief-weighted CCPs**: $\hat{P}(a \mid \text{history}_t) =
+  \sum_s b_t(s)\,\text{CCP}(a \mid s; \hat\theta)$.
+* `print.ddcm()` and `summary.ddcm()` display the emission type when an
+  observation model is stored.
+* Fitted `"ddcm"` objects gain three new fields: `obs_model`, `hmm_init_dist`,
+  and `belief_states` (list of $S \times T_i$ filtered belief matrices, one
+  per agent).
+
+#### New vignette
+
+`vignettes/hidden-state.Rmd` — *"DDC with latent states: HMM filtering"* —
+a simulated bus-replacement example with noisy mileage observations, showing
+filter output, smoothed state probabilities, Viterbi MAP path, and structural
+parameter recovery.
+
 # ddcm 0.9.0
 
 ### New feature — Non-separable / correlated errors + MSL (Extension 5)

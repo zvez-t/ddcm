@@ -1,7 +1,7 @@
 Package: ddcm
 Type: Package
 Title: Solvers for Dynamic Discrete Choice Models
-Version: 0.9.0
+Version: 0.10.0
 Author: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Maintainer: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Description: Solves, simulates, and estimates single-agent dynamic discrete 
@@ -17,7 +17,11 @@ Description: Solves, simulates, and estimates single-agent dynamic discrete
     automatic pure-R fallback. Includes a structural synthetic-data laboratory
     for Monte Carlo estimator comparisons, power studies, and assumption
     stress-tests via new_dgp(), solve_dgp(), simulate_dgp(), perturb_dgp(),
-    and monte_carlo_study().
+    and monte_carlo_study(). Supports latent-state models via exact Hidden
+    Markov Model (HMM) filtering; when the structural state is only partially
+    observed, the outer log-likelihood is computed by the scaled forward
+    algorithm and filtered beliefs are stored on the fitted object for
+    post-estimation analysis.
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
