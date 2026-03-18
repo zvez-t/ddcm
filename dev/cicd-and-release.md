@@ -9,7 +9,7 @@ tested, published, and grown.  It covers five areas:
 4. [Contributing infrastructure](#4-contributing-infrastructure)
 5. [Go-to-market strategy](#5-go-to-market-strategy)
 
-> **Current repo status (v0.9.0):** this file is a setup playbook, not a mirror
+> **Current repo status (v0.10.0):** this file is a setup playbook, not a mirror
 > of files currently checked into the repository.  In particular, the repo does
 > not currently include `.github/workflows/` definitions, so README badges and
 > deployment references should only be enabled after those workflows exist.

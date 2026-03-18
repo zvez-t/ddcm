@@ -36,8 +36,8 @@ essential for:
 * **Assumption stress-tests** — generating data under one DGP and estimating under
   another to see how inference degrades.
 
-`ddcm` v0.9.0 introduces a first-class **Structural Synthetic-Data Laboratory**
-via five new functions:
+`ddcm` now includes a first-class **Structural Synthetic-Data Laboratory**
+built around six core helpers:
 
 | Function | Purpose |
 |----------|---------|
@@ -46,6 +46,7 @@ via five new functions:
 | `simulate_dgp()` | Generate a synthetic agent-period panel |
 | `perturb_dgp()` | Inject controlled assumption violations |
 | `monte_carlo_study()` | Repeated generate-and-estimate experiment |
+| `as_dgp()` | Convert a fitted `ddcm` object into a reusable DGP |
 
 ---
 

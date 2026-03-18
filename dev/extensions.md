@@ -5,8 +5,8 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
-As of `ddcm` 0.9.0, the first seven roadmap items are already implemented when
-Extensions `3b`, `4`, and `4b` are counted explicitly:
+As of `ddcm` 0.10.0, the first eight roadmap items are already implemented when
+Extensions `3b`, `4`, `4b`, and `5b` are counted explicitly:
 
 - **Extension 1** — Rcpp acceleration, pure-R fallback, and the full 12-method
   Bellman inner-loop registry are shipped.
@@ -23,12 +23,15 @@ Extensions `3b`, `4`, and `4b` are counted explicitly:
 - **Extension 5** — non-separable / correlated errors and MSL
   (`algorithm = "msl"`, `error_sep = FALSE`, `draw_shocks()`,
   `simulate_path_nonsep()`, `em_iterate()`) are shipped.
+- **Extension 5b** — latent-state HMM filtering
+  (`ddcm_hmm()`, `new_hmm_obs()`, `hmm_filter()`, `hmm_smoother()`,
+  `hmm_viterbi()`) is shipped.
 
 The roadmap below is therefore best read in two parts:
 
 - **Extensions 1–4** are retained as historical design notes documenting the
   implementation intent and dependencies of features that now exist.
-- **Extension 5b onward** is the active forward-looking roadmap.
+- **Extension 6 onward** is the active forward-looking roadmap.
 
 The reference file `ddc_estimators_reference.txt` provides an exhaustive
 taxonomy of inner-loop and outer-loop methods in the DDC literature.  The
@@ -120,7 +123,7 @@ contributor list.
 | Howard / policy iteration | Add as `inner_algo` option inside Extension 1 ✅ DONE |
 | Linear-system policy eval | Fold into Extensions 3 and 8 |
 | Finite dependence | Contributor list |
-| Latent-state HMM filtering | **New Extension 5b** |
+| Latent-state HMM filtering | **Extension 5b** ✅ DONE (v0.10.0) |
 | Forward simulation for CCPs | Option inside existing CCP solver |
 | Maximum Simulated Likelihood | Sub-component of Extension 5 |
 | GMM / SMM | **Extension 3b** ✅ DONE (v0.7.0) |
@@ -133,9 +136,8 @@ contributor list.
 | EMM / Indirect Inference | Contributor list |
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
 
-The roadmap now comprises **seven shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`, `4b`, `5`) and **seven forward-looking extensions**, counting the inserted
-items `5b` and `11`.
+The roadmap now comprises **eight shipped extensions** (`1`, `2`, `3`, `3b`,
+`4`, `4b`, `5`, `5b`) and **six forward-looking extensions** (`6`–`11`).
 
 ---
 
@@ -153,7 +155,7 @@ items `5b` and `11`.
 4b. Structural synthetic-data lab   ← DGP tooling for estimator benchmarking,  ✅ DONE
                                        power studies, and assumption stress tests (v0.9.0)
 5.  Non-separable / correlated errors + MSL ← builds on 4 ✅ DONE (v0.9.0)
-5b. Latent-state HMM filtering      ← builds on 4, 5  ✅ DONE (v0.9.0)
+5b. Latent-state HMM filtering      ← builds on 4, 5  ✅ DONE (v0.10.0)
 6.  Jointly estimated transition parameters ← builds on 1, 2, 4
 7.  Approximate value function (GAM / NN) ← builds on 1, 6; unlocks 10
 8.  Full Bayesian estimation (Stan) ← builds on 4, 6
@@ -735,7 +737,7 @@ Extension 1 (Rcpp) for the GHK sampler.
 
 ---
 
-## Extension 5b — Latent-State HMM Filtering ✅ DONE (v0.9.0)
+## Extension 5b — Latent-State HMM Filtering ✅ DONE (v0.10.0)
 
 > Historical design note: the shipped implementation covers the full spec and
 > adds several extras.  `new_hmm_obs()` accepts `"identity"`, `"matrix"`, and

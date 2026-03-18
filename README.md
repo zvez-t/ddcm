@@ -10,10 +10,11 @@
 estimating **single-agent dynamic discrete choice (DDC)** models. It covers
 the full structural workflow — state-space construction, empirical transition
 estimation, Bellman-equation solution, maximum-likelihood or moment-based
-parameter recovery, non-separable / correlated-shock estimation via MSL, and
-structural synthetic-data generation — with smart algorithm dispatch, optional
-MPEC estimation, likelihood-free SMM/GMM estimation, a first-class DGP
-laboratory, and built-in post-estimation methods.
+parameter recovery, non-separable / correlated-shock estimation via MSL,
+latent-state filtering via exact discrete HMM methods, and structural
+synthetic-data generation — with smart algorithm dispatch, optional MPEC
+estimation, likelihood-free SMM/GMM estimation, a first-class DGP laboratory,
+and built-in post-estimation methods.
 
 ---
 
@@ -292,7 +293,7 @@ Notes:
 
 ### Non-separable / correlated errors and MSL
 
-Version `0.9.0` also adds a non-separable utility path for models where the
+The package also supports a non-separable utility path for models where the
 shock enters utility directly or follows correlated, serially dependent, or
 latent-type processes.  The corresponding estimator is Maximum Simulated
 Likelihood via `algorithm = "msl"`.
@@ -340,7 +341,7 @@ restrictive.  Supported shock generators include `draw_shocks()` with
 
 ### Structural synthetic-data laboratory
 
-Version `0.9.0` adds a first-class DGP layer for Monte Carlo estimator
+The package includes a first-class DGP layer for Monte Carlo estimator
 comparisons, power studies, and controlled misspecification experiments.
 
 ```r
@@ -379,6 +380,44 @@ study small-sample bias, or trace the impact of measurement error, missing
 data, or other controlled perturbations.  The vignette now also includes a
 non-separable-error example where misspecified separable NFXP fails while MSL
 tracks the true DGP.
+
+---
+
+### Latent-state HMM filtering
+
+When the econometrician observes a noisy proxy for the payoff-relevant state
+rather than the state itself, `ddcm` can estimate the structural model with an
+exact discrete-state HMM likelihood.
+
+```r
+# Row-stochastic emission matrix: rows = true state, cols = observed state
+B <- matrix(
+  c(0.90, 0.10, 0.00,
+    0.10, 0.80, 0.10,
+    0.00, 0.10, 0.90),
+  nrow = 3, byrow = TRUE
+)
+
+obs_model <- new_hmm_obs("matrix", emission = B)
+
+fit_hmm <- ddcm_hmm(
+  formula    = choice ~ state_id | t,
+  data       = dt_state,
+  util_fn    = util_bus,
+  theta_init = c(cost = -0.1, RC = -1.0),
+  beta       = 0.9,
+  id_var     = "id",
+  obs_model  = obs_model
+)
+
+flt <- hmm_filter(fit_hmm, id = unique(dt_state$id)[1])
+sms <- hmm_smoother(fit_hmm, id = unique(dt_state$id)[1])
+vit <- hmm_viterbi(fit_hmm, id = unique(dt_state$id)[1])
+```
+
+This path is useful for hidden productivity states, latent consumer types, or
+classical measurement error in observed state variables.  See the dedicated
+hidden-state vignette below.
 
 ---
 
@@ -646,6 +685,7 @@ src/
 ├── loglik.cpp      # C++ vectorised log-likelihood
 ├── emax.cpp        # Standalone Emax functions (EV1 and normal errors)
 ├── mpec.cpp        # MPEC C++ hot-path: Bellman residual + analytical V gradient
+├── hmm_filter.cpp  # HMM forward / backward / smoothing / Viterbi kernels
 └── RcppExports.cpp # Auto-generated Rcpp registration (do not edit)
 R/
 ├── ddcm.R          # Main entry point — ddcm() and formula parser
@@ -662,6 +702,8 @@ R/
 │                   # engine resolution; bellman_finite(); emax_logsum()
 ├── simulator.R     # Non-separable shock generators and panel simulation:
 │                   # draw_shocks(), simulate_path_nonsep()
+├── hmm.R           # Latent-state HMM helpers: new_hmm_obs(), ddcm_hmm(),
+│                   # hmm_filter(), hmm_smoother(), hmm_viterbi(), hmm_loglik()
 ├── state_space.R   # build_state_space(), discretize(), impute_panel()
 ├── transitions.R   # estimate_transitions() → sparse dgCMatrix list
 ├── methods.R       # S3: print, summary, coef, logLik, predict, simulate,
@@ -718,6 +760,15 @@ separable estimation fails but MSL succeeds.
 
 ```r
 vignette("synthetic-data-lab", package = "ddcm")
+```
+
+**Hidden state / HMM filtering** — partially observed-state DDC estimation via
+`ddcm_hmm()`, emission-model specification with `new_hmm_obs()`, exact forward
+filtering, backward smoothing, Viterbi decoding, and belief-weighted
+prediction.
+
+```r
+vignette("hidden-state", package = "ddcm")
 ```
 
 **Adding a solver** — developer guide showing how to integrate a new solver
