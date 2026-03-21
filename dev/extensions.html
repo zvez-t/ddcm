@@ -1,6 +1,6 @@
 <h1 id="extension-roadmap">Extension Roadmap</h1>
 <p>This document specifies the files, tests, vignette sections, and mathematical foundations needed to extend <code>ddcm</code>. Extensions are presented in the order they should be implemented so that each one stands on the shoulders of the previous ones.</p>
-<p>As of <code>ddcm</code> 0.10.0, the first eight roadmap items are already implemented when Extensions <code>3b</code>, <code>4</code>, <code>4b</code>, and <code>5b</code> are counted explicitly:</p>
+<p>As of <code>ddcm</code> 0.10.0, the first nine roadmap items are already implemented when Extensions <code>3b</code>, <code>4</code>, <code>4b</code>, <code>5b</code>, and <code>6</code> are counted explicitly:</p>
 <ul>
 <li><strong>Extension 1</strong> — Rcpp acceleration, pure-R fallback, and the full 12-method Bellman inner-loop registry are shipped.</li>
 <li><strong>Extension 2</strong> — flexible utility specification via function closures, single formulas, and named per-action formula lists is shipped.</li>
@@ -10,11 +10,12 @@
 <li><strong>Extension 4b</strong> — the Structural Synthetic-Data Laboratory (<code>new_dgp()</code>, <code>solve_dgp()</code>, <code>simulate_dgp()</code>, <code>perturb_dgp()</code>, <code>monte_carlo_study()</code>, <code>as_dgp()</code>) is shipped.</li>
 <li><strong>Extension 5</strong> — non-separable / correlated errors and MSL (<code>algorithm = "msl"</code>, <code>error_sep = FALSE</code>, <code>draw_shocks()</code>, <code>simulate_path_nonsep()</code>, <code>em_iterate()</code>) are shipped.</li>
 <li><strong>Extension 5b</strong> — latent-state HMM filtering (<code>ddcm_hmm()</code>, <code>new_hmm_obs()</code>, <code>hmm_filter()</code>, <code>hmm_smoother()</code>, <code>hmm_viterbi()</code>) is shipped.</li>
+<li><strong>Extension 6</strong> — jointly estimated transition parameters (<code>new_transition_model()</code>, <code>build_P_from_gamma()</code>, <code>gamma_dim()</code>, <code>gamma_names_default()</code>, <code>precompute_mnl_features()</code>, <code>ddcm(..., transition_model = ..., gamma_init = ...)</code>) is shipped.</li>
 </ul>
 <p>The roadmap below is therefore best read in two parts:</p>
 <ul>
 <li><strong>Extensions 1–4</strong> are retained as historical design notes documenting the implementation intent and dependencies of features that now exist.</li>
-<li><strong>Extension 6 onward</strong> is the active forward-looking roadmap.</li>
+<li><strong>Extension 7 onward</strong> is the active forward-looking roadmap.</li>
 </ul>
 <p>The reference file <code>ddc_estimators_reference.txt</code> provides an exhaustive taxonomy of inner-loop and outer-loop methods in the DDC literature. The extensions in the <strong>core roadmap</strong> below are selected because each one materially expands the methodological frontier of the package and is a prerequisite for at least one other extension. Methods that are interesting but narrower in scope, or that follow naturally from the core extensions without requiring separate architectural work, are catalogued in the <strong>Contributor Exercise List</strong> at the end of this document.</p>
 <hr />
@@ -83,32 +84,36 @@
 <td><strong>Extension 5</strong> ✅ DONE (v0.9.0)</td>
 </tr>
 <tr class="even">
+<td>Jointly estimated transition parameters</td>
+<td><strong>Extension 6</strong> ✅ DONE (v0.10.0)</td>
+</tr>
+<tr class="odd">
 <td>Cross-domain economics / finance showcase</td>
 <td><strong>New Extension 11</strong></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>K-stage NPL</td>
 <td>Already supported via <code>npl_iter</code>; document only</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Semiparametric / nonparametric</td>
 <td>Contributor list</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Set estimators</td>
 <td>Contributor list</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>EMM / Indirect Inference</td>
 <td>Contributor list</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone)</td>
 <td>✅ DONE (v0.4.0)</td>
 </tr>
 </tbody>
 </table>
-<p>The roadmap now comprises <strong>eight shipped extensions</strong> (<code>1</code>, <code>2</code>, <code>3</code>, <code>3b</code>, <code>4</code>, <code>4b</code>, <code>5</code>, <code>5b</code>) and <strong>six forward-looking extensions</strong> (<code>6</code>–<code>11</code>).</p>
+<p>The roadmap now comprises <strong>nine shipped extensions</strong> (<code>1</code>, <code>2</code>, <code>3</code>, <code>3b</code>, <code>4</code>, <code>4b</code>, <code>5</code>, <code>5b</code>, <code>6</code>) and <strong>five forward-looking extensions</strong> (<code>7</code>–<code>11</code>).</p>
 <hr />
 <h2 id="recommended-implementation-order">Recommended Implementation Order</h2>
 <pre><code>1.  Rcpp acceleration               ← foundational speed layer  ✅ DONE
@@ -123,7 +128,7 @@
                                        power studies, and assumption stress tests (v0.9.0)
 5.  Non-separable / correlated errors + MSL ← builds on 4 ✅ DONE (v0.9.0)
 5b. Latent-state HMM filtering      ← builds on 4, 5  ✅ DONE (v0.10.0)
-6.  Jointly estimated transition parameters ← builds on 1, 2, 4
+6.  Jointly estimated transition parameters ← builds on 1, 2, 4  ✅ DONE (v0.10.0)
 7.  Approximate value function (GAM / NN) ← builds on 1, 6; unlocks 10
 8.  Full Bayesian estimation (Stan) ← builds on 4, 6
 9.  Approximate Bayesian / SBI      ← builds on 7, 8
@@ -136,7 +141,7 @@ Error dist → Non-sep + MSL → HMM → Bayesian → Approx Bayesian
 Utility + Bellman + policy + error_dist → Synthetic DGP lab → Monte Carlo estimator studies
 Joint transitions → Approx VF → Multi-agent
 Core estimators + DGP lab + examples → Cross-domain economics / finance showcase
-GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–5)</code></pre>
+GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–6)</code></pre>
 <hr />
 <h2 id="extension-1-rcpp-acceleration-done">Extension 1 — Rcpp Acceleration ✅ DONE</h2>
 <blockquote>
@@ -664,7 +669,10 @@ src/hmm_filter.cpp   # fast C++ forward-backward for discrete HMM</code></pre>
 <p>New vignette <code>vignettes/hidden-state.Rmd</code>: <em>“DDC with latent states: HMM filtering”</em> — simulated example where mileage accumulation is partially observed, showing filter output, smoothed state probabilities, and structural estimates.</p>
 <h3 id="dependencies-7">Dependencies</h3>
 <p>Extension 5 (correlated errors) for the simulation infrastructure; Extension 1 (Rcpp) for the fast forward-backward C++ implementation; Extension 6 (joint transitions) if the emission parameters <span class="math inline"><em>F</em><sub>obs</sub></span> are also estimated jointly.</p>
-<h2 id="extension-6-jointly-estimated-transition-parameters">Extension 6 — Jointly Estimated Transition Parameters</h2>
+<h2 id="extension-6-jointly-estimated-transition-parameters-done-v0.10.0">Extension 6 — Jointly Estimated Transition Parameters ✅ DONE (v0.10.0)</h2>
+<blockquote>
+<p><strong>Implemented in v0.10.0.</strong> Three transition model types (<code>"ordered_logit"</code>, <code>"mnl"</code>, <code>"custom"</code>), joint NFXP solver over <span class="math inline">$(\\theta,\\gamma)$</span>, full coef/vcov/print/summary support, 80 new tests, and a vignette. No C++ code was added (not needed: the Bellman inner loop is unchanged; only the outer likelihood gains a transition component).</p>
+</blockquote>
 <h3 id="motivation-8">Motivation</h3>
 <p>The current two-step approach estimates <span class="math inline"><em>P</em>(<em>s</em>′ ∣ <em>s</em>, <em>a</em>)</span> non-parametrically in a first stage, then treats these estimates as fixed during utility estimation. This is consistent but inefficient and ignores sampling uncertainty in the transition matrix. Parametric transitions (e.g., a logit model for the next-state distribution) can be estimated jointly with utility parameters in a single likelihood, recovering the efficiency of full MLE.</p>
 <h3 id="mathematics-6">Mathematics</h3>
@@ -672,9 +680,12 @@ src/hmm_filter.cpp   # fast C++ forward-backward for discrete HMM</code></pre>
 <p><br /><span class="math display">$$L(\theta, \gamma) = \sum_{i,t} \bigl[\underbrace{\log P(a_{it} \mid s_{it}; \theta, \gamma)}_{\text{choice}} + \underbrace{\log P(s_{i,t+1} \mid s_{it}, a_{it}; \gamma)}_{\text{transition}}\bigr]$$</span><br /></p>
 <p>The Bellman equation inside the solver now takes <span class="math inline"><em>P</em>(⋅;<em>γ</em>)</span> rather than a fixed matrix, so the inner loop reconstructs <span class="math inline"><em>P</em></span> at every <span class="math inline">(<em>θ</em>, <em>γ</em>)</span> evaluation.</p>
 <h3 id="new-files-8">New files</h3>
-<pre><code>R/transition_model.R # make_transition_model(): logit / ordered-logit / custom
-                     # transition_loglik(): log P(s&#39; | s, a; gamma)
-                     # build_P_from_gamma(): constructs sparse dgCMatrix at (s, gamma)</code></pre>
+<pre><code>R/transition_model.R     # new_transition_model(), check_transition_model(),
+                         # build_P_from_gamma(), gamma_dim(), gamma_names_default(),
+                         # precompute_mnl_features(), .extract_trans_pairs(),
+                         # .trans_loglik_vec(), print.ddcm_transition_model()
+tests/testthat/test-joint.R # Extension 6 joint-transition tests
+vignettes/joint-estimation.Rmd # End-to-end joint NFXP vignette</code></pre>
 <h3 id="modified-files-8">Modified files</h3>
 <table>
 <colgroup>
@@ -690,23 +701,23 @@ src/hmm_filter.cpp   # fast C++ forward-backward for discrete HMM</code></pre>
 <tbody>
 <tr class="odd">
 <td><code>R/ddcm.R</code></td>
-<td>New argument <code>transition_fn</code>; if provided, <code>gamma_init</code> also required</td>
+<td>New arguments <code>transition_model</code>, <code>gamma_init</code>, <code>lower_gamma</code>, <code>upper_gamma</code></td>
 </tr>
 <tr class="even">
 <td><code>R/dispatch.R</code></td>
-<td>Joint solver path: augmented parameter vector <code>c(theta, gamma)</code></td>
+<td>Routes joint-transition fits to <code>nfxp_solve_joint()</code></td>
 </tr>
 <tr class="odd">
 <td><code>R/solver_nfxp.R</code></td>
-<td>Inner loop rebuilds <code>P</code> via <code>build_P_from_gamma()</code> at each eval</td>
+<td>Implements the joint NFXP objective over <code>(theta, gamma)</code></td>
 </tr>
 <tr class="even">
 <td><code>R/methods.R</code></td>
-<td><code>coef.ddcm()</code> returns named vector with both <code>theta</code> and <code>gamma</code> parts</td>
+<td><code>coef()</code>, <code>logLik()</code>, <code>vcov()</code>, <code>print()</code>, and <code>summary()</code> all account for <code>gamma</code></td>
 </tr>
 <tr class="odd">
-<td><code>R/domain.R</code></td>
-<td><code>update.ddcm()</code> supports re-estimating <code>gamma_init</code></td>
+<td><code>NAMESPACE</code> / <code>man/*.Rd</code></td>
+<td>Export surface and documentation for the new transition-model APIs</td>
 </tr>
 </tbody>
 </table>
@@ -717,9 +728,9 @@ src/hmm_filter.cpp   # fast C++ forward-backward for discrete HMM</code></pre>
 <span id="cb21-4"><a href="#cb21-4" aria-hidden="true"></a><span class="kw">test_that</span>(<span class="st">&quot;coef() returns correctly named theta + gamma components&quot;</span>, { ... })</span>
 <span id="cb21-5"><a href="#cb21-5" aria-hidden="true"></a><span class="kw">test_that</span>(<span class="st">&quot;vcov() spans both utility and transition parameters&quot;</span>, { ... })</span></code></pre></div>
 <h3 id="vignette-addition-7">Vignette addition</h3>
-<p>New vignette <code>vignettes/joint-estimation.Rmd</code>: <em>“Jointly estimating utility and transition parameters”</em> — illustrates a logit mileage-accumulation model estimated jointly with replacement cost.</p>
+<p>New vignette <code>vignettes/joint-estimation.Rmd</code>: <em>“Extension 6: Jointly Estimated Transition Parameters”</em> — illustrates two-step vs joint NFXP, built-in and custom transition models, coefficient extraction, and joint standard errors.</p>
 <h3 id="dependencies-8">Dependencies</h3>
-<p>Extension 1 (Rcpp) for fast <span class="math inline"><em>P</em></span> reconstruction; Extension 2 (utility interface) ensures consistent parameter naming for the joint vector.</p>
+<p>Extension 2 (utility interface) ensures consistent parameter naming for the joint vector; Extension 1 remains useful for Bellman-loop speed, but no new C++ code was required for Extension 6 itself.</p>
 <hr />
 <h2 id="extension-7-approximate-value-function-methods">Extension 7 — Approximate Value Function Methods</h2>
 <h3 id="motivation-9">Motivation</h3>

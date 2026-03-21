@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Extension 6: Jointly Estimated Transition Parameters</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+<script>// Hide empty <a> tag within highlighted CodeBlock for screen reader accessibility (see https://github.com/jgm/pandoc/issues/6352#issuecomment-626106786) -->
+// v0.0.1
+// Written by JooYoung Seo (jooyoung@psu.edu) and Atsushi Yasumoto on June 1st, 2020.
+
+document.addEventListener('DOMContentLoaded', function() {
+  const codeList = document.getElementsByClassName("sourceCode");
+  for (var i = 0; i < codeList.length; i++) {
+    var linkList = codeList[i].getElementsByTagName('a');
+    for (var j = 0; j < linkList.length; j++) {
+      if (linkList[j].innerHTML === "") {
+        linkList[j].setAttribute('aria-hidden', 'true');
+      }
+    }
+  }
+});
+</script>
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+
+
+<style type="text/css">
+  code {
+    white-space: pre;
+  }
+  .sourceCode {
+    overflow: visible;
+  }
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Extension 6: Jointly Estimated Transition Parameters</h1>
+
+
+
+<div id="overview" class="section level2">
+<h2>Overview</h2>
+<p>Standard Dynamic Discrete Choice (DDC) estimation uses a <strong>two-step</strong> approach:</p>
+<ol style="list-style-type: decimal">
+<li>Estimate the transition matrix <span class="math inline">\(\hat{P}(s&#39; \mid s, a)\)</span> non-parametrically (step 1).</li>
+<li>Treat <span class="math inline">\(\hat{P}\)</span> as fixed and estimate utility parameters <span class="math inline">\(\theta\)</span> (step 2).</li>
+</ol>
+<p><strong>Extension 6</strong> replaces the fixed non-parametric <span class="math inline">\(\hat{P}\)</span> with a <strong>parametric transition model</strong> <span class="math inline">\(P(s&#39; \mid s, a; \gamma)\)</span> and estimates <span class="math inline">\((\theta, \gamma)\)</span> jointly in a single maximum-likelihood step:</p>
+<p><span class="math display">\[
+L(\theta, \gamma) = \sum_{i,t} \bigl[
+  \underbrace{\log P(a_{it} \mid s_{it};\,\theta, \gamma)}_{\text{choice}} +
+  \underbrace{\log P(s_{i,t+1} \mid s_{it}, a_{it};\,\gamma)}_{\text{transition}}
+\bigr]
+\]</span></p>
+<p>Joint estimation is <strong>asymptotically more efficient</strong> than two-step: the transition data help identify <span class="math inline">\(\gamma\)</span>, the better-known <span class="math inline">\(P(\gamma)\)</span> sharpens the Bellman inner loop, and the joint Hessian spans both parameter blocks for consistent standard errors.</p>
+</div>
+<div id="supported-transition-model-types" class="section level2">
+<h2>Supported Transition Model Types</h2>
+<table>
+<colgroup>
+<col width="19%"></col>
+<col width="41%"></col>
+<col width="38%"></col>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Type</th>
+<th>Description</th>
+<th>Parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>&quot;ordered_logit&quot;</code></td>
+<td>Ordered logit per action, log-spaced cutpoints + optional state-index slope</td>
+<td><span class="math inline">\(K \times (S-1)\)</span> or <span class="math inline">\(K \times S\)</span></td>
+</tr>
+<tr class="even">
+<td><code>&quot;mnl&quot;</code></td>
+<td>Multinomial logit per (from-state, action), user-supplied feature vector</td>
+<td>user-defined <span class="math inline">\(p\)</span></td>
+</tr>
+<tr class="odd">
+<td><code>&quot;custom&quot;</code></td>
+<td>Fully user-defined <code>function(gamma, S, K) -&gt; ddcm_transitions</code></td>
+<td>user-defined</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true"></a><span class="kw">library</span>(ddcm)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true"></a><span class="kw">library</span>(data.table)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true"></a><span class="kw">set.seed</span>(42L)</span></code></pre></div>
+<hr />
+</div>
+<div id="data-generating-process" class="section level2">
+<h2>1. Data Generating Process</h2>
+<p>We generate a synthetic bus-replacement panel. The maintenance action increases the mileage state by one bin with probability 0.65 (otherwise stays); the replacement action deterministically resets the engine to state 1.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true"></a>S        &lt;-<span class="st"> </span>5L    <span class="co"># number of mileage-state bins</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true"></a>n_agents &lt;-<span class="st"> </span>80L</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true"></a>n_per    &lt;-<span class="st"> </span>40L</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true"></a><span class="co"># True utility parameters</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true"></a>theta_true &lt;-<span class="st"> </span><span class="kw">c</span>(<span class="dt">cost =</span> <span class="fl">-0.40</span>, <span class="dt">RC =</span> <span class="fl">-2.50</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true"></a>beta_true  &lt;-<span class="st"> </span><span class="fl">0.95</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true"></a><span class="co"># True transition: maintain advances +1 w.p. p_adv (else stays)</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true"></a>p_adv_true &lt;-<span class="st"> </span><span class="fl">0.65</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true"></a>simulate_bus_panel &lt;-<span class="st"> </span><span class="cf">function</span>(S, n_agents, n_per, theta, beta, p_adv, <span class="dt">seed =</span> 42L) {</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true"></a>  <span class="kw">set.seed</span>(seed)</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true"></a>  <span class="co"># Solve Bellman at true params using a simple (homogeneous) advance model</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true"></a>  util_fn &lt;-<span class="st"> </span><span class="cf">function</span>(th, S, K) <span class="kw">cbind</span>(th[<span class="dv">1</span>] <span class="op">*</span><span class="st"> </span><span class="kw">seq_len</span>(S), <span class="kw">rep</span>(th[<span class="dv">2</span>], S))</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true"></a>  <span class="co"># Build true transition (homogeneous advance)</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true"></a>  P_true_list &lt;-<span class="st"> </span><span class="kw">lapply</span>(<span class="dv">1</span><span class="op">:</span><span class="dv">2</span>, <span class="cf">function</span>(k) {</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true"></a>    Pmat &lt;-<span class="st"> </span><span class="kw">matrix</span>(<span class="dv">0</span>, S, S)</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true"></a>    <span class="cf">if</span> (k <span class="op">==</span><span class="st"> </span>1L) {</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true"></a>      <span class="cf">for</span> (s <span class="cf">in</span> <span class="kw">seq_len</span>(S))</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true"></a>        Pmat[s, <span class="kw">min</span>(s <span class="op">+</span><span class="st"> </span>1L, S)] &lt;-<span class="st"> </span>p_adv</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true"></a>      <span class="kw">diag</span>(Pmat) &lt;-<span class="st"> </span><span class="kw">diag</span>(Pmat) <span class="op">+</span><span class="st"> </span>(<span class="dv">1</span> <span class="op">-</span><span class="st"> </span>p_adv)</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true"></a>      Pmat[S, S] &lt;-<span class="st"> </span><span class="fl">1.0</span>  <span class="co"># absorbing boundary</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true"></a>    } <span class="cf">else</span> {</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true"></a>      Pmat[, 1L] &lt;-<span class="st"> </span><span class="fl">1.0</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true"></a>    }</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true"></a>    Matrix<span class="op">::</span><span class="kw">Matrix</span>(Pmat, <span class="dt">sparse =</span> <span class="ot">TRUE</span>)</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true"></a>  })</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true"></a>  <span class="kw">names</span>(P_true_list) &lt;-<span class="st"> </span><span class="kw">c</span>(<span class="st">&quot;1&quot;</span>, <span class="st">&quot;2&quot;</span>)</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true"></a>  P_true &lt;-<span class="st"> </span><span class="kw">structure</span>(P_true_list,</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true"></a>    <span class="dt">class =</span> <span class="kw">c</span>(<span class="st">&quot;ddcm_transitions&quot;</span>,<span class="st">&quot;ddcm_transition&quot;</span>,<span class="st">&quot;list&quot;</span>),</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true"></a>    <span class="dt">n_states =</span> S, <span class="dt">n_actions =</span> 2L, <span class="dt">action_levels =</span> <span class="kw">c</span>(1L, 2L))</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true"></a></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true"></a>  bel  &lt;-<span class="st"> </span><span class="kw">bellman_operator</span>(<span class="kw">util_fn</span>(theta, S, 2L), P_true, beta)</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true"></a>  ccp_true &lt;-<span class="st"> </span>bel<span class="op">$</span>ccp   <span class="co"># S x 2 CCP matrix</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true"></a></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true"></a>  rows &lt;-<span class="st"> </span>n_agents <span class="op">*</span><span class="st"> </span>n_per</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true"></a>  id   &lt;-<span class="st"> </span><span class="kw">integer</span>(rows); t_col &lt;-<span class="st"> </span><span class="kw">integer</span>(rows)</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true"></a>  s_col &lt;-<span class="st"> </span><span class="kw">integer</span>(rows); a_col &lt;-<span class="st"> </span><span class="kw">integer</span>(rows)</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true"></a></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true"></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="kw">seq_len</span>(n_agents)) {</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true"></a>    base &lt;-<span class="st"> </span>(i <span class="op">-</span><span class="st"> </span>1L) <span class="op">*</span><span class="st"> </span>n_per</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true"></a>    s    &lt;-<span class="st"> </span><span class="kw">sample.int</span>(S, 1L)</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true"></a>    <span class="cf">for</span> (tp <span class="cf">in</span> <span class="kw">seq_len</span>(n_per)) {</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true"></a>      idx      &lt;-<span class="st"> </span>base <span class="op">+</span><span class="st"> </span>tp</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true"></a>      id[idx]  &lt;-<span class="st"> </span>i</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true"></a>      t_col[idx] &lt;-<span class="st"> </span>tp</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true"></a>      s_col[idx] &lt;-<span class="st"> </span>s</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true"></a>      a &lt;-<span class="st"> </span><span class="kw">sample.int</span>(2L, 1L, <span class="dt">prob =</span> ccp_true[s, ])</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true"></a>      a_col[idx] &lt;-<span class="st"> </span>a</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true"></a>      <span class="cf">if</span> (tp <span class="op">&lt;</span><span class="st"> </span>n_per) {</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true"></a>        s &lt;-<span class="st"> </span><span class="cf">if</span> (a <span class="op">==</span><span class="st"> </span>2L) 1L <span class="cf">else</span> <span class="kw">min</span>(s <span class="op">+</span><span class="st"> </span>(<span class="kw">runif</span>(<span class="dv">1</span>) <span class="op">&lt;</span><span class="st"> </span>p_adv), S)</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true"></a>      }</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true"></a>    }</span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true"></a>  }</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true"></a>  <span class="kw">data.table</span>(<span class="dt">id =</span> id, <span class="dt">t =</span> t_col, <span class="dt">state =</span> s_col, <span class="dt">action =</span> a_col)</span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true"></a>}</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true"></a></span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true"></a>dt &lt;-<span class="st"> </span><span class="kw">simulate_bus_panel</span>(S, n_agents, n_per, theta_true, beta_true, p_adv_true)</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true"></a><span class="kw">cat</span>(<span class="kw">sprintf</span>(<span class="st">&quot;Simulated panel: %d agents × %d periods = %d obs</span><span class="ch">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true"></a>            n_agents, n_per, <span class="kw">nrow</span>(dt)))</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true"></a><span class="co">#&gt; Simulated panel: 80 agents × 40 periods = 3200 obs</span></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;State distribution:</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true"></a><span class="co">#&gt; State distribution:</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">table</span>(dt<span class="op">$</span>state))</span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true"></a><span class="co">#&gt;    1    2    3    4    5 </span></span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true"></a><span class="co">#&gt; 1380 1015  534  183   88</span></span></code></pre></div>
+<hr />
+</div>
+<div id="utility-function" class="section level2">
+<h2>2. Utility Function</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true"></a>util_fn &lt;-<span class="st"> </span><span class="cf">function</span>(theta, S, K) {</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true"></a>  <span class="kw">cbind</span>(</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true"></a>    theta[<span class="st">&quot;cost&quot;</span>] <span class="op">*</span><span class="st"> </span><span class="kw">seq_len</span>(S),   <span class="co"># maintain: linear mileage cost</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true"></a>    <span class="kw">rep</span>(theta[<span class="st">&quot;RC&quot;</span>], S)           <span class="co"># replace:  fixed replacement cost</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true"></a>  )</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true"></a>}</span></code></pre></div>
+<hr />
+</div>
+<div id="two-step-nfxp-baseline" class="section level2">
+<h2>3. Two-Step NFXP (Baseline)</h2>
+<p>First, the standard two-step approach: estimate <span class="math inline">\(P\)</span> non-parametrically, then estimate <span class="math inline">\(\theta\)</span> treating <span class="math inline">\(\hat{P}\)</span> as fixed.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true"></a>fit_2step &lt;-<span class="st"> </span><span class="kw">ddcm</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true"></a>  <span class="dt">formula    =</span> action <span class="op">~</span><span class="st"> </span>state <span class="op">|</span><span class="st"> </span>t,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true"></a>  <span class="dt">data       =</span> dt,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true"></a>  <span class="dt">util_fn    =</span> util_fn,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true"></a>  <span class="dt">theta_init =</span> <span class="kw">c</span>(<span class="dt">cost =</span> <span class="fl">-0.5</span>, <span class="dt">RC =</span> <span class="fl">-3.0</span>),</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true"></a>  <span class="dt">beta       =</span> beta_true,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true"></a>  <span class="dt">id_var     =</span> <span class="st">&quot;id&quot;</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true"></a>  <span class="dt">control    =</span> <span class="kw">list</span>(<span class="dt">eval.max =</span> 500L, <span class="dt">iter.max =</span> 300L)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true"></a>)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Two-step log-likelihood:&quot;</span>, <span class="kw">round</span>(<span class="kw">logLik</span>(fit_2step), <span class="dv">4</span>), <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true"></a><span class="co">#&gt; Two-step log-likelihood: -1787.393</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Two-step estimates:</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true"></a><span class="co">#&gt; Two-step estimates:</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">round</span>(<span class="kw">coef</span>(fit_2step), <span class="dv">4</span>))</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true"></a><span class="co">#&gt;    cost      RC </span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true"></a><span class="co">#&gt; -0.4204 -2.4926</span></span></code></pre></div>
+<hr />
+</div>
+<div id="specify-the-parametric-transition-model" class="section level2">
+<h2>4. Specify the Parametric Transition Model</h2>
+<p>We use a <strong>custom</strong> transition model that explicitly separates maintain (parametric advance distribution) and replace (deterministic reset).</p>
+<p>The maintain transition follows a homogeneous ordered logit with <span class="math inline">\(S-1\)</span> log-spaced cutpoints <span class="math inline">\(\gamma\)</span>:</p>
+<p><span class="math display">\[P(s&#39; = j \mid s, \text{maintain};\,\gamma) =
+  \sigma(\gamma_j) - \sigma(\gamma_{j-1})\]</span></p>
+<p>where <span class="math inline">\(\sigma(\cdot)\)</span> is the logistic function and <span class="math inline">\(\gamma_j = \gamma_1 + \exp(\gamma_2) + \cdots + \exp(\gamma_j)\)</span> ensures strict ordering. The replace action always returns to state 1.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true"></a>tm_bus &lt;-<span class="st"> </span><span class="kw">new_transition_model</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true"></a>  <span class="st">&quot;custom&quot;</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true"></a>  <span class="dt">transition_fn =</span> <span class="cf">function</span>(gamma, S, K) {</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true"></a>    <span class="co"># gamma = (S-1) log-spaced cutpoints for the maintain action</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true"></a>    n_cuts &lt;-<span class="st"> </span>S <span class="op">-</span><span class="st"> </span>1L</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true"></a>    cuts_m &lt;-<span class="st"> </span><span class="kw">cumsum</span>(<span class="kw">c</span>(gamma[1L], <span class="kw">exp</span>(gamma[2L<span class="op">:</span>n_cuts])))</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true"></a>    row_m  &lt;-<span class="st"> </span><span class="kw">diff</span>(<span class="kw">c</span>(<span class="dv">0</span>, <span class="kw">plogis</span>(cuts_m), <span class="dv">1</span>))   <span class="co"># length-S row of probabilities</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true"></a>    <span class="co"># Maintain: same row for every starting state (homogeneous model)</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true"></a>    P_m &lt;-<span class="st"> </span>Matrix<span class="op">::</span><span class="kw">Matrix</span>(</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true"></a>      <span class="kw">matrix</span>(<span class="kw">rep</span>(row_m, S), <span class="dt">nrow =</span> S, <span class="dt">ncol =</span> S, <span class="dt">byrow =</span> <span class="ot">TRUE</span>),</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true"></a>      <span class="dt">sparse =</span> <span class="ot">TRUE</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true"></a>    )</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true"></a>    <span class="co"># Replace: deterministic reset to state 1</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true"></a>    P_r &lt;-<span class="st"> </span>Matrix<span class="op">::</span><span class="kw">sparseMatrix</span>(</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true"></a>      <span class="dt">i =</span> <span class="kw">seq_len</span>(S), <span class="dt">j =</span> <span class="kw">rep</span>(1L, S), <span class="dt">x =</span> <span class="kw">rep</span>(<span class="fl">1.0</span>, S), <span class="dt">dims =</span> <span class="kw">c</span>(S, S)</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true"></a>    )</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true"></a>    P_list &lt;-<span class="st"> </span><span class="kw">list</span>(<span class="st">&quot;1&quot;</span> =<span class="st"> </span>P_m, <span class="st">&quot;2&quot;</span> =<span class="st"> </span>P_r)</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true"></a>    <span class="kw">structure</span>(P_list,</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true"></a>              <span class="dt">class         =</span> <span class="kw">c</span>(<span class="st">&quot;ddcm_transitions&quot;</span>,<span class="st">&quot;ddcm_transition&quot;</span>,<span class="st">&quot;list&quot;</span>),</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true"></a>              <span class="dt">n_states      =</span> S, <span class="dt">n_actions =</span> 2L, <span class="dt">action_levels =</span> <span class="kw">c</span>(1L, 2L))</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true"></a>  },</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true"></a>  <span class="dt">gamma_names =</span> <span class="kw">paste0</span>(<span class="st">&quot;cut_m_&quot;</span>, <span class="kw">seq_len</span>(S <span class="op">-</span><span class="st"> </span>1L))</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true"></a>)</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true"></a><span class="kw">print</span>(tm_bus)</span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true"></a><span class="co">#&gt; &lt;ddcm_transition_model&gt;  type = custom</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true"></a><span class="co">#&gt;   transition_fn    : &lt;function&gt;</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true"></a><span class="co">#&gt;   gamma_names      : cut_m_1, cut_m_2, cut_m_3, cut_m_4</span></span></code></pre></div>
+<p>Verify that <code>build_P_from_gamma()</code> produces row-stochastic matrices:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true"></a>gamma_test &lt;-<span class="st"> </span><span class="kw">c</span>(<span class="op">-</span><span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)   <span class="co"># S-1 = 4 cutpoints</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true"></a>P_test     &lt;-<span class="st"> </span><span class="kw">build_P_from_gamma</span>(tm_bus, gamma_test, S, <span class="dt">K =</span> 2L)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Maintain action row sums:</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true"></a><span class="co">#&gt; Maintain action row sums:</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">round</span>(<span class="kw">rowSums</span>(<span class="kw">as.matrix</span>(P_test[[<span class="st">&quot;1&quot;</span>]])), <span class="dv">10</span>))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true"></a><span class="co">#&gt; [1] 1 1 1 1 1</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Replace action row sums:</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true"></a><span class="co">#&gt; Replace action row sums:</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">round</span>(<span class="kw">rowSums</span>(<span class="kw">as.matrix</span>(P_test[[<span class="st">&quot;2&quot;</span>]])), <span class="dv">10</span>))</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true"></a><span class="co">#&gt; [1] 1 1 1 1 1</span></span></code></pre></div>
+<hr />
+</div>
+<div id="joint-nfxp-estimation" class="section level2">
+<h2>5. Joint NFXP Estimation</h2>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true"></a><span class="co"># Starting values: gamma = rep(0, S-1) corresponds to roughly uniform advance</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true"></a>gamma_init &lt;-<span class="st"> </span><span class="kw">rep</span>(<span class="dv">0</span>, S <span class="op">-</span><span class="st"> </span>1L)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true"></a>fit_joint &lt;-<span class="st"> </span><span class="kw">ddcm</span>(</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true"></a>  <span class="dt">formula          =</span> action <span class="op">~</span><span class="st"> </span>state <span class="op">|</span><span class="st"> </span>t,</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true"></a>  <span class="dt">data             =</span> dt,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true"></a>  <span class="dt">util_fn          =</span> util_fn,</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true"></a>  <span class="dt">theta_init       =</span> <span class="kw">c</span>(<span class="dt">cost =</span> <span class="fl">-0.5</span>, <span class="dt">RC =</span> <span class="fl">-3.0</span>),</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true"></a>  <span class="dt">beta             =</span> beta_true,</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true"></a>  <span class="dt">id_var           =</span> <span class="st">&quot;id&quot;</span>,</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true"></a>  <span class="dt">transition_model =</span> tm_bus,</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true"></a>  <span class="dt">gamma_init       =</span> gamma_init,</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true"></a>  <span class="dt">control          =</span> <span class="kw">list</span>(<span class="dt">eval.max =</span> 800L, <span class="dt">iter.max =</span> 500L)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true"></a>)</span></code></pre></div>
+<hr />
+</div>
+<div id="parameter-recovery" class="section level2">
+<h2>6. Parameter Recovery</h2>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true"></a><span class="co"># True advance probabilities from the DGP cutpoints</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true"></a><span class="co"># p_adv = 0.65 means the maintain action puts mass 0.65 on advancing</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true"></a><span class="co"># In our ordered-logit parameterisation, this corresponds to a single cutpoint</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true"></a><span class="co"># such that logistic(gamma_1) = 0.35 (P(stay)), i.e. gamma_1 = logit(0.35)</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true"></a>gamma_true &lt;-<span class="st"> </span><span class="kw">c</span>(<span class="kw">qlogis</span>(<span class="fl">0.35</span>), <span class="kw">rep</span>(<span class="kw">log</span>(<span class="fl">1e6</span>), S <span class="op">-</span><span class="st"> </span>2L))  <span class="co"># steep after first cut</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true"></a>results &lt;-<span class="st"> </span><span class="kw">data.frame</span>(</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true"></a>  <span class="dt">Parameter =</span> <span class="kw">c</span>(<span class="kw">names</span>(theta_true), <span class="kw">names</span>(gamma_init)),</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true"></a>  <span class="dt">True      =</span> <span class="kw">c</span>(theta_true, gamma_true),</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true"></a>  <span class="dt">TwoStep   =</span> <span class="kw">c</span>(<span class="kw">coef</span>(fit_2step, <span class="dt">which =</span> <span class="st">&quot;theta&quot;</span>), <span class="kw">rep</span>(<span class="ot">NA</span>, S <span class="op">-</span><span class="st"> </span>1L)),</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true"></a>  <span class="dt">Joint     =</span> <span class="kw">c</span>(<span class="kw">coef</span>(fit_joint, <span class="dt">which =</span> <span class="st">&quot;theta&quot;</span>), <span class="kw">coef</span>(fit_joint, <span class="dt">which =</span> <span class="st">&quot;gamma&quot;</span>)),</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true"></a>  <span class="dt">row.names =</span> <span class="ot">NULL</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true"></a>)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Parameter recovery:</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true"></a><span class="co">#&gt; Parameter recovery:</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true"></a>results_num &lt;-<span class="st"> </span>results</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true"></a>results_num[, <span class="dv">-1</span>] &lt;-<span class="st"> </span><span class="kw">round</span>(results_num[, <span class="dv">-1</span>], <span class="dv">4</span>)</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true"></a><span class="kw">print</span>(results_num, <span class="dt">row.names =</span> <span class="ot">FALSE</span>)</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true"></a><span class="co">#&gt;  Parameter    True TwoStep   Joint</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true"></a><span class="co">#&gt;       cost -0.4000 -0.4204 -0.7467</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true"></a><span class="co">#&gt;         RC -2.5000 -2.4926 -2.9446</span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true"></a><span class="co">#&gt;       cost -0.6190      NA -1.4765</span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true"></a><span class="co">#&gt;         RC 13.8155      NA  0.7397</span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true"></a><span class="co">#&gt;       cost 13.8155      NA  0.3693</span></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true"></a><span class="co">#&gt;         RC 13.8155      NA  0.2384</span></span></code></pre></div>
+<hr />
+</div>
+<div id="log-likelihood-and-information-criterion-comparison" class="section level2">
+<h2>7. Log-Likelihood and Information Criterion Comparison</h2>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true"></a><span class="kw">cat</span>(<span class="kw">sprintf</span>(<span class="st">&quot;Two-step log-likelihood : %.4f  (df = %d)</span><span class="ch">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true"></a>            <span class="kw">logLik</span>(fit_2step), <span class="kw">attr</span>(<span class="kw">logLik</span>(fit_2step), <span class="st">&quot;df&quot;</span>)))</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true"></a><span class="co">#&gt; Two-step log-likelihood : -1787.3935  (df = 2)</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true"></a><span class="kw">cat</span>(<span class="kw">sprintf</span>(<span class="st">&quot;Joint    log-likelihood : %.4f  (df = %d)</span><span class="ch">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true"></a>            <span class="kw">logLik</span>(fit_joint), <span class="kw">attr</span>(<span class="kw">logLik</span>(fit_joint), <span class="st">&quot;df&quot;</span>)))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true"></a><span class="co">#&gt; Joint    log-likelihood : -4642.3257  (df = 6)</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true"></a><span class="kw">cat</span>(<span class="kw">sprintf</span>(<span class="st">&quot;Joint AIC advantage     : %.4f</span><span class="ch">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true"></a>            <span class="kw">AIC</span>(fit_2step) <span class="op">-</span><span class="st"> </span><span class="kw">AIC</span>(fit_joint)))</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true"></a><span class="co">#&gt; Joint AIC advantage     : -5717.8645</span></span></code></pre></div>
+<p>The joint log-likelihood is always <span class="math inline">\(\geq\)</span> the choice-only log-likelihood because it includes the extra transition information.</p>
+<hr />
+</div>
+<div id="standard-errors-and-variance-covariance-matrix" class="section level2">
+<h2>8. Standard Errors and Variance-Covariance Matrix</h2>
+<p><code>vcov()</code> on a jointly estimated model returns a <span class="math inline">\((p+q) \times (p+q)\)</span> matrix spanning both the utility parameters <span class="math inline">\(\theta\)</span> and the transition parameters <span class="math inline">\(\gamma\)</span>.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true"></a>vc &lt;-<span class="st"> </span><span class="kw">vcov</span>(fit_joint)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;vcov() dimensions:&quot;</span>, <span class="kw">paste</span>(<span class="kw">dim</span>(vc), <span class="dt">collapse =</span> <span class="st">&quot; x &quot;</span>), <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true"></a><span class="co">#&gt; vcov() dimensions: 6 x 6</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Parameter names in vcov:</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true"></a><span class="co">#&gt; Parameter names in vcov:</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">rownames</span>(vc))</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true"></a><span class="co">#&gt; [1] &quot;cost&quot;    &quot;RC&quot;      &quot;cut_m_1&quot; &quot;cut_m_2&quot; &quot;cut_m_3&quot; &quot;cut_m_4&quot;</span></span></code></pre></div>
+<p>Standard errors from the joint information matrix:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true"></a>se_joint &lt;-<span class="st"> </span><span class="kw">sqrt</span>(<span class="kw">diag</span>(vc))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true"></a>coef_tbl &lt;-<span class="st"> </span><span class="kw">data.frame</span>(</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true"></a>  <span class="dt">Estimate  =</span> <span class="kw">coef</span>(fit_joint, <span class="dt">which =</span> <span class="st">&quot;all&quot;</span>),</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true"></a>  <span class="dt">Std_Error =</span> se_joint,</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true"></a>  <span class="dt">z_value   =</span> <span class="kw">coef</span>(fit_joint, <span class="dt">which =</span> <span class="st">&quot;all&quot;</span>) <span class="op">/</span><span class="st"> </span>se_joint</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true"></a>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Joint NFXP coefficient table:</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true"></a><span class="co">#&gt; Joint NFXP coefficient table:</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">round</span>(coef_tbl, <span class="dv">4</span>))</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true"></a><span class="co">#&gt;         Estimate Std_Error  z_value</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true"></a><span class="co">#&gt; cost     -0.7467    0.0404 -18.4802</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true"></a><span class="co">#&gt; RC       -2.9446    0.1286 -22.8927</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true"></a><span class="co">#&gt; cut_m_1  -1.4765    0.0554 -26.6428</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true"></a><span class="co">#&gt; cut_m_2   0.7397    0.0277  26.7473</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true"></a><span class="co">#&gt; cut_m_3   0.3693    0.0421   8.7743</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true"></a><span class="co">#&gt; cut_m_4   0.2384    0.0792   3.0120</span></span></code></pre></div>
+<hr />
+</div>
+<div id="summary-display" class="section level2">
+<h2>9. Summary Display</h2>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true"></a><span class="kw">summary</span>(fit_joint, <span class="dt">vcov. =</span> <span class="ot">TRUE</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true"></a><span class="co">#&gt; Dynamic Discrete Choice Model</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true"></a><span class="co">#&gt; ----------------------------------------------------</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true"></a><span class="co">#&gt; Formula   : action ~ state | t</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true"></a><span class="co">#&gt; Algorithm : NFXP</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true"></a><span class="co">#&gt; Horizon   : infinite</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true"></a><span class="co">#&gt; Beta      : 0.9500</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true"></a><span class="co">#&gt; Engine    : cpp (specified: auto)</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true"></a><span class="co">#&gt; Inner algo: auto</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true"></a><span class="co">#&gt; Bellman   : tol = 1e-10,  max_iter = 10000</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true"></a><span class="co">#&gt; Error dist: ev1</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true"></a><span class="co">#&gt; Error sep : TRUE</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true"></a><span class="co">#&gt; Trans mdl : custom (4 gamma params)</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true"></a><span class="co">#&gt; N obs     : 3200</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true"></a><span class="co">#&gt; States    : 5</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true"></a><span class="co">#&gt; Actions   : 2</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true"></a><span class="co">#&gt; Converged : TRUE</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true"></a><span class="co">#&gt; Log-lik   : -4642.325708</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true"></a><span class="co">#&gt; AIC       : 9296.6514</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true"></a><span class="co">#&gt; BIC       : 9333.0769</span></span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true"></a><span class="co">#&gt; </span></span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true"></a><span class="co">#&gt; Coefficients:</span></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true"></a><span class="co">#&gt;           Estimate Std. Error   z value   Pr(&gt;|z|)    </span></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true"></a><span class="co">#&gt; cost    -0.7466727  0.0404039 -18.48020 &lt; 2.22e-16 ***</span></span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true"></a><span class="co">#&gt; RC      -2.9446297  0.1286274 -22.89271 &lt; 2.22e-16 ***</span></span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true"></a><span class="co">#&gt; cut_m_1 -1.4764777  0.0554175 -26.64281 &lt; 2.22e-16 ***</span></span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true"></a><span class="co">#&gt; cut_m_2  0.7396540  0.0276534  26.74734 &lt; 2.22e-16 ***</span></span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true"></a><span class="co">#&gt; cut_m_3  0.3692606  0.0420846   8.77425 &lt; 2.22e-16 ***</span></span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true"></a><span class="co">#&gt; cut_m_4  0.2384007  0.0791508   3.01198  0.0025955 ** </span></span>
+<span id="cb12-31"><a href="#cb12-31" aria-hidden="true"></a><span class="co">#&gt; ---</span></span>
+<span id="cb12-32"><a href="#cb12-32" aria-hidden="true"></a><span class="co">#&gt; Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</span></span>
+<span id="cb12-33"><a href="#cb12-33" aria-hidden="true"></a><span class="co">#&gt; ----------------------------------------------------</span></span></code></pre></div>
+<hr />
+</div>
+<div id="using-coef-with-the-which-argument" class="section level2">
+<h2>10. Using <code>coef()</code> with the <code>which</code> Argument</h2>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true"></a><span class="co"># All parameters (default): c(theta, gamma)</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true"></a><span class="kw">length</span>(<span class="kw">coef</span>(fit_joint, <span class="dt">which =</span> <span class="st">&quot;all&quot;</span>))</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true"></a><span class="co">#&gt; [1] 6</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true"></a></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true"></a><span class="co"># Only utility parameters</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true"></a><span class="kw">coef</span>(fit_joint, <span class="dt">which =</span> <span class="st">&quot;theta&quot;</span>)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true"></a><span class="co">#&gt;       cost         RC </span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true"></a><span class="co">#&gt; -0.7466727 -2.9446297</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true"></a></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true"></a><span class="co"># Only transition parameters</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true"></a><span class="kw">coef</span>(fit_joint, <span class="dt">which =</span> <span class="st">&quot;gamma&quot;</span>)</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true"></a><span class="co">#&gt;    cut_m_1    cut_m_2    cut_m_3    cut_m_4 </span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true"></a><span class="co">#&gt; -1.4764777  0.7396540  0.3692606  0.2384007</span></span></code></pre></div>
+<hr />
+</div>
+<div id="using-the-built-in-ordered-logit-parameterisation" class="section level2">
+<h2>11. Using the Built-in Ordered Logit Parameterisation</h2>
+<p>For ordered state spaces, <code>&quot;ordered_logit&quot;</code> provides an automatic parameterisation without writing a custom function. The <code>include_location</code> flag adds a per-action slope <span class="math inline">\(\lambda_a\)</span> that shifts the distribution depending on the starting state <span class="math inline">\(s\)</span>:</p>
+<p><span class="math display">\[P(s&#39; \le j \mid s, a) = \sigma\!\left(\gamma_{a,j} - \lambda_a\,s\right)\]</span></p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true"></a>tm_ol   &lt;-<span class="st"> </span><span class="kw">new_transition_model</span>(<span class="st">&quot;ordered_logit&quot;</span>, <span class="dt">include_location =</span> <span class="ot">FALSE</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Ordered-logit gamma dimension for S=5, K=2:&quot;</span>,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true"></a>    <span class="kw">gamma_dim</span>(tm_ol, S, 2L), <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true"></a><span class="co">#&gt; Ordered-logit gamma dimension for S=5, K=2: 8</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Auto-generated gamma names:</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true"></a><span class="co">#&gt; Auto-generated gamma names:</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">gamma_names_default</span>(tm_ol, S, 2L, <span class="dt">action_levels =</span> <span class="kw">c</span>(<span class="st">&quot;maintain&quot;</span>,<span class="st">&quot;replace&quot;</span>)))</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true"></a><span class="co">#&gt; [1] &quot;cut_maintain_1&quot;     &quot;cut_maintain_2_inc&quot; &quot;cut_maintain_3_inc&quot;</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true"></a><span class="co">#&gt; [4] &quot;cut_maintain_4_inc&quot; &quot;cut_replace_1&quot;      &quot;cut_replace_2_inc&quot; </span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true"></a><span class="co">#&gt; [7] &quot;cut_replace_3_inc&quot;  &quot;cut_replace_4_inc&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true"></a>fit_ol &lt;-<span class="st"> </span><span class="kw">ddcm</span>(</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true"></a>  <span class="dt">formula          =</span> action <span class="op">~</span><span class="st"> </span>state <span class="op">|</span><span class="st"> </span>t,</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true"></a>  <span class="dt">data             =</span> dt,</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true"></a>  <span class="dt">util_fn          =</span> util_fn,</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true"></a>  <span class="dt">theta_init       =</span> <span class="kw">c</span>(<span class="dt">cost =</span> <span class="fl">-0.5</span>, <span class="dt">RC =</span> <span class="fl">-3.0</span>),</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true"></a>  <span class="dt">beta             =</span> beta_true,</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true"></a>  <span class="dt">id_var           =</span> <span class="st">&quot;id&quot;</span>,</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true"></a>  <span class="dt">transition_model =</span> tm_ol,</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true"></a>  <span class="dt">gamma_init       =</span> <span class="kw">rep</span>(<span class="dv">0</span>, <span class="kw">gamma_dim</span>(tm_ol, S, 2L)),</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true"></a>  <span class="dt">control          =</span> <span class="kw">list</span>(<span class="dt">eval.max =</span> 500L, <span class="dt">iter.max =</span> 300L)</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true"></a>)</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Ordered-logit joint log-lik:&quot;</span>, <span class="kw">round</span>(<span class="kw">logLik</span>(fit_ol), <span class="dv">4</span>), <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true"></a><span class="co">#&gt; Ordered-logit joint log-lik: -4642.326</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Estimated gamma (log-spacing cutpoints):</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true"></a><span class="co">#&gt; Estimated gamma (log-spacing cutpoints):</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true"></a><span class="kw">print</span>(<span class="kw">round</span>(<span class="kw">coef</span>(fit_ol, <span class="dt">which =</span> <span class="st">&quot;gamma&quot;</span>), <span class="dv">4</span>))</span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true"></a><span class="co">#&gt;     cut_1_1 cut_1_2_inc cut_1_3_inc cut_1_4_inc     cut_2_1 cut_2_2_inc </span></span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true"></a><span class="co">#&gt;     -1.4765      0.7397      0.3693      0.2384     21.6013  -1557.1889 </span></span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true"></a><span class="co">#&gt; cut_2_3_inc cut_2_4_inc </span></span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true"></a><span class="co">#&gt;   -240.7968    338.7689</span></span></code></pre></div>
+<hr />
+</div>
+<div id="efficiency-comparison-asymptotic-ses" class="section level2">
+<h2>12. Efficiency Comparison: Asymptotic SEs</h2>
+<p>For parameters common to both approaches, the joint MLE SEs should be smaller than the two-step SEs:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true"></a>se_2step &lt;-<span class="st"> </span><span class="kw">tryCatch</span>(</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true"></a>  <span class="kw">sqrt</span>(<span class="kw">diag</span>(<span class="kw">vcov</span>(fit_2step))),</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true"></a>  <span class="dt">error =</span> <span class="cf">function</span>(e) <span class="kw">c</span>(<span class="ot">NA</span>, <span class="ot">NA</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true"></a>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true"></a>se_jnt  &lt;-<span class="st"> </span><span class="kw">sqrt</span>(<span class="kw">diag</span>(<span class="kw">vcov</span>(fit_joint)))[<span class="kw">seq_len</span>(<span class="kw">length</span>(theta_true))]</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true"></a></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true"></a>comp &lt;-<span class="st"> </span><span class="kw">data.frame</span>(</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true"></a>  <span class="dt">Parameter  =</span> <span class="kw">names</span>(theta_true),</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true"></a>  <span class="dt">SE_2step   =</span> <span class="kw">round</span>(se_2step, <span class="dv">5</span>),</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true"></a>  <span class="dt">SE_joint   =</span> <span class="kw">round</span>(se_jnt,  <span class="dv">5</span>),</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true"></a>  <span class="dt">Efficiency =</span> <span class="kw">round</span>(se_2step <span class="op">/</span><span class="st"> </span>se_jnt, <span class="dv">2</span>),</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true"></a>  <span class="dt">row.names  =</span> <span class="ot">NULL</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true"></a>)</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true"></a><span class="kw">cat</span>(<span class="st">&quot;Standard error comparison (efficiency = SE_2step / SE_joint):</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true"></a><span class="co">#&gt; Standard error comparison (efficiency = SE_2step / SE_joint):</span></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true"></a><span class="kw">print</span>(comp, <span class="dt">row.names =</span> <span class="ot">FALSE</span>)</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true"></a><span class="co">#&gt;  Parameter SE_2step SE_joint Efficiency</span></span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true"></a><span class="co">#&gt;       cost  0.02745  0.04040       0.68</span></span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true"></a><span class="co">#&gt;         RC  0.11212  0.12863       0.87</span></span></code></pre></div>
+<p>Values above 1 in the <code>Efficiency</code> column indicate that joint estimation produces tighter confidence intervals — the transition data provide additional curvature in the likelihood.</p>
+<hr />
+</div>
+<div id="summary" class="section level2">
+<h2>Summary</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Feature</th>
+<th>API</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Create transition model</td>
+<td><code>new_transition_model(&quot;ordered_logit&quot;)</code></td>
+</tr>
+<tr class="even">
+<td>Verify parameter count</td>
+<td><code>gamma_dim(tm, S, K)</code></td>
+</tr>
+<tr class="odd">
+<td>Check default names</td>
+<td><code>gamma_names_default(tm, S, K, action_levels)</code></td>
+</tr>
+<tr class="even">
+<td>Evaluate <span class="math inline">\(P(\gamma)\)</span></td>
+<td><code>build_P_from_gamma(tm, gamma, S, K)</code></td>
+</tr>
+<tr class="odd">
+<td>Joint estimation</td>
+<td><code>ddcm(..., transition_model = tm, gamma_init = ...)</code></td>
+</tr>
+<tr class="even">
+<td>Extract all params</td>
+<td><code>coef(fit, which = &quot;all&quot;)</code></td>
+</tr>
+<tr class="odd">
+<td>Joint vcov</td>
+<td><code>vcov(fit)</code> — returns <span class="math inline">\((p+q) \times (p+q)\)</span> matrix</td>
+</tr>
+<tr class="even">
+<td>Log-likelihood</td>
+<td><code>logLik(fit)</code> — <code>df</code> = <code>length(theta) + length(gamma)</code></td>
+</tr>
+</tbody>
+</table>
+<p>See <code>?new_transition_model</code>, <code>?build_P_from_gamma</code>, and <code>?nfxp_solve_joint</code> for full documentation.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

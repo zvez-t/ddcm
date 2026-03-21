@@ -44,7 +44,11 @@ ddcm_solve_infinite(
   obs_model = NULL,
   hmm_init_dist = "uniform",
   id_var = NULL,
-  time_var = NULL
+  time_var = NULL,
+  transition_model = NULL,
+  gamma_init = NULL,
+  lower_gamma = -Inf,
+  upper_gamma = Inf
 )
 }
 \arguments{

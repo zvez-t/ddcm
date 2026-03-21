@@ -11,10 +11,11 @@ estimating **single-agent dynamic discrete choice (DDC)** models. It covers
 the full structural workflow — state-space construction, empirical transition
 estimation, Bellman-equation solution, maximum-likelihood or moment-based
 parameter recovery, non-separable / correlated-shock estimation via MSL,
-latent-state filtering via exact discrete HMM methods, and structural
-synthetic-data generation — with smart algorithm dispatch, optional MPEC
-estimation, likelihood-free SMM/GMM estimation, a first-class DGP laboratory,
-and built-in post-estimation methods.
+latent-state filtering via exact discrete HMM methods, jointly estimated
+parametric transition models, and structural synthetic-data generation — with
+smart algorithm dispatch, optional MPEC estimation, likelihood-free SMM/GMM
+estimation, a first-class DGP laboratory, and built-in post-estimation
+methods.
 
 ---
 
@@ -42,6 +43,7 @@ and built-in post-estimation methods.
 | **GMM solver** | Analytic ergodic-distribution moments (no simulation); stationary distribution via linear solve; delta-method `vcov()`; `algorithm = "gmm"` |
 | **MSL solver for non-separable shocks** | Maximum Simulated Likelihood with `algorithm = "msl"`, `error_sep = FALSE`, `n_sim_draws`, and `shock_process` for correlated, AR(1), and latent-type shock structures |
 | **Latent-state HMM filtering** | `ddcm_hmm()` + `new_hmm_obs()` for partially observed states: exact HMM forward algorithm likelihood, `hmm_filter()` / `hmm_smoother()` / `hmm_viterbi()` for post-estimation belief analysis, belief-weighted `predict()` |
+| **Jointly estimated transition parameters** | `new_transition_model()` + `ddcm(..., transition_model, gamma_init)` for parametric P(s′\|s,a;γ); built-in `"ordered_logit"` and `"mnl"` types; custom closures via `"custom"`; joint NFXP over (θ,γ); `coef(which="gamma")`, joint `vcov()`, and `logLik()` df accounting for γ |
 | **Structural synthetic-data lab** | `new_dgp()`, `solve_dgp()`, `simulate_dgp()`, `perturb_dgp()`, `monte_carlo_study()`, and `as_dgp()` for Monte Carlo studies, power analysis, and misspecification experiments |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
 | **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, and the full synthetic-data / DGP workflow |
@@ -421,6 +423,41 @@ hidden-state vignette below.
 
 ---
 
+### Jointly estimated transition parameters
+
+When the transition probabilities P(s′|s,a) are themselves parameterised by a
+vector γ, `ddcm` can estimate θ and γ jointly in a single NFXP pass.
+
+```r
+# Ordered-logit transition model (built-in):  K*(S-1) cut-point parameters
+tm <- new_transition_model(type = "ordered_logit")
+
+S <- length(unique(dt$state_id))
+K <- length(unique(dt$choice))
+
+fit_joint <- ddcm(
+  formula          = choice ~ state_id | t,
+  data             = dt,
+  util_fn          = util_fn,
+  theta_init       = c(cost = -0.2, RC = -2.0),
+  beta             = 0.9,
+  id_var           = "id",
+  transition_model = tm,
+  gamma_init       = rep(0, gamma_dim(tm, S = S, K = K))
+)
+
+coef(fit_joint, which = "theta")   # structural parameters
+coef(fit_joint, which = "gamma")   # transition cut-points
+vcov(fit_joint)                    # joint (p_θ + p_γ) × (p_θ + p_γ) Hessian-based vcov
+```
+
+Custom transition families — multinomial logit, proportional-hazard, or any
+other smooth P(s′|s,a;γ) — can be passed via `type = "custom"` and a
+user-supplied `transition_fn`.  See `vignette("joint-estimation")` for a
+complete worked example.
+
+---
+
 ## Computation Engine
 
 All solvers expose two additional arguments that control the underlying
@@ -704,6 +741,9 @@ R/
 │                   # draw_shocks(), simulate_path_nonsep()
 ├── hmm.R           # Latent-state HMM helpers: new_hmm_obs(), ddcm_hmm(),
 │                   # hmm_filter(), hmm_smoother(), hmm_viterbi(), hmm_loglik()
+├── transition_model.R # Joint-transition helpers: new_transition_model(),
+│                   # build_P_from_gamma(), gamma_dim(), gamma_names_default(),
+│                   # precompute_mnl_features(), and transition log-likelihood tools
 ├── state_space.R   # build_state_space(), discretize(), impute_panel()
 ├── transitions.R   # estimate_transitions() → sparse dgCMatrix list
 ├── methods.R       # S3: print, summary, coef, logLik, predict, simulate,
@@ -769,6 +809,15 @@ prediction.
 
 ```r
 vignette("hidden-state", package = "ddcm")
+```
+
+**Joint estimation of utility and transitions** — parametric
+`P(s'|s,a;gamma)` models via `new_transition_model()`, two-step vs joint NFXP
+comparison, coefficient extraction with `coef(which = "gamma")`, and full
+joint `vcov()` / `logLik()` reporting.
+
+```r
+vignette("joint-estimation", package = "ddcm")
 ```
 
 **Adding a solver** — developer guide showing how to integrate a new solver

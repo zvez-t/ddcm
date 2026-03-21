@@ -46,7 +46,11 @@ ddcm(
   n_sim_draws = 500L,
   shock_process = NULL,
   obs_model = NULL,
-  hmm_init_dist = "uniform"
+  hmm_init_dist = "uniform",
+  transition_model = NULL,
+  gamma_init = NULL,
+  lower_gamma = -Inf,
+  upper_gamma = Inf
 )
 }
 \arguments{
@@ -225,6 +229,20 @@ Default `NULL` uses the standard CCP log-likelihood (no HMM).}
 algorithm.  `"uniform"` (default), `"ergodic"` (stationary distribution
 of the CCP-mixed Markov chain), or a numeric probability vector of
 length S.  Ignored when `obs_model = NULL`.}
+
+\item{transition_model}{Optional `"ddcm_transition_model"` object from
+[new_transition_model()].  When non-null, the transition matrix
+\eqn{P(s'\mid s,a;\gamma)} is parameterised and estimated jointly with
+the utility parameters \eqn{\theta}.  Requires `gamma_init`.  Only
+supported for infinite-horizon NFXP.  Default `NULL` uses the standard
+non-parametric `estimate_transitions()` approach.}
+
+\item{gamma_init}{Numeric vector.  Starting values for the transition
+parameters \eqn{\gamma}.  Required when `transition_model` is non-null.}
+
+\item{lower_gamma, upper_gamma}{Numeric scalar or vector.  Lower/upper
+bounds on the transition parameters \eqn{\gamma} passed to
+[stats::nlminb()].  Default `±Inf` (unconstrained).}
 }
 \value{
 A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],

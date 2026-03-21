@@ -115,8 +115,47 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 obs_model       = NULL,
                                 hmm_init_dist   = "uniform",
                                 id_var          = NULL,
-                                time_var        = NULL) {
+                                time_var        = NULL,
+                                transition_model = NULL,
+                                gamma_init      = NULL,
+                                lower_gamma     = -Inf,
+                                upper_gamma     =  Inf) {
   if (algorithm %in% c("nfxp", "msl")) {
+    # Joint transition path: when transition_model is specified, jointly
+    # estimate utility and transition parameters.
+    if (!is.null(transition_model) && algorithm == "nfxp") {
+      return(do.call(nfxp_solve_joint, list(
+        dt               = dt,
+        P                = P,
+        util_fn          = util_fn,
+        theta_init       = theta_init,
+        gamma_init       = gamma_init,
+        beta             = beta,
+        transition_model = transition_model,
+        state_var        = state_var,
+        action_var       = action_var,
+        id_var           = id_var,
+        time_var         = time_var,
+        lower            = lower,
+        upper            = upper,
+        lower_gamma      = lower_gamma,
+        upper_gamma      = upper_gamma,
+        control          = control,
+        bellman_tol      = bellman_tol,
+        bellman_iter     = bellman_iter,
+        inner_algo       = inner_algo,
+        engine           = engine,
+        error_dist       = error_dist,
+        m                = m,
+        k_eval           = k_eval,
+        omega            = omega,
+        frac             = frac,
+        seed             = seed,
+        n_coarse         = n_coarse,
+        coarse_tol       = coarse_tol
+      )))
+    }
+
     # HMM path: when obs_model is specified, use HMM forward-algorithm
     # likelihood instead of the standard CCP log-likelihood.
     if (!is.null(obs_model) && algorithm == "nfxp") {

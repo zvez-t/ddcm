@@ -43,6 +43,14 @@ print.ddcm <- function(x, ...) {
   for (i in seq_along(x$theta)) {
     cat(sprintf("    %-20s %10.6f\n", nms[i], x$theta[i]))
   }
+  if (!is.null(x$gamma) && length(x$gamma) > 0L) {
+    cat("  Transition parameters:\n")
+    gnms <- names(x$gamma)
+    if (is.null(gnms)) gnms <- paste0("gamma[", seq_along(x$gamma), "]")
+    for (i in seq_along(x$gamma)) {
+      cat(sprintf("    %-20s %10.6f\n", gnms[i], x$gamma[i]))
+    }
+  }
   invisible(x)
 }
 
@@ -69,13 +77,19 @@ summary.ddcm <- function(object, vcov. = TRUE, ...) {
   nms <- names(object$theta)
   if (is.null(nms)) nms <- paste0("theta[", seq_along(object$theta), "]")
 
-  np  <- length(object$theta)
+  has_gamma  <- !is.null(object$gamma) && length(object$gamma) > 0L
+  n_gamma    <- if (has_gamma) length(object$gamma) else 0L
+  np         <- length(object$theta) + n_gamma
+  all_pars   <- coef(object, which = "all")  # c(theta, gamma) or just theta
+  all_nms    <- names(all_pars)
+  if (is.null(all_nms)) all_nms <- paste0("par[", seq_len(np), "]")
+
   aic <- -2 * object$loglik + 2 * np
   bic <- -2 * object$loglik + np * log(max(object$n_obs, 1L))
 
   coef_tbl <- data.frame(
-    Estimate  = object$theta,
-    row.names = nms,
+    Estimate  = all_pars,
+    row.names = all_nms,
     stringsAsFactors = FALSE
   )
 
@@ -88,7 +102,7 @@ summary.ddcm <- function(object, vcov. = TRUE, ...) {
     )
     if (!is.null(vc) && !anyNA(diag(vc)) && all(diag(vc) >= 0)) {
       se  <- sqrt(diag(vc))
-      z   <- object$theta / se
+      z   <- all_pars / se
       p   <- 2 * stats::pnorm(-abs(z))
       coef_tbl$`Std. Error` <- se
       coef_tbl$`z value`    <- z
@@ -120,6 +134,9 @@ summary.ddcm <- function(object, vcov. = TRUE, ...) {
       error_sep    = esep,
       n_sim_draws  = nsdraw,
       obs_model    = object$obs_model,
+      joint_model  = has_gamma,
+      transition_model = object$transition_model,
+      n_gamma      = n_gamma,
       n_obs     = object$n_obs,
       n_states  = object$state_space$n_states,
       n_actions = attr(object$P, "n_actions"),
@@ -156,6 +173,9 @@ print.summary.ddcm <- function(x, ...) {
     cat(sprintf("Sim draws : %d\n", x$n_sim_draws))
   if (!is.null(x$obs_model))
     cat(sprintf("HMM obs   : %s emission\n", x$obs_model$type))
+  if (isTRUE(x$joint_model) && !is.null(x$transition_model))
+    cat(sprintf("Trans mdl : %s (%d gamma params)\n",
+                x$transition_model$type, x$n_gamma))
   cat(sprintf("N obs     : %d\n",    x$n_obs))
   cat(sprintf("States    : %d\n",    x$n_states))
   cat(sprintf("Actions   : %d\n",    x$n_actions))
@@ -178,11 +198,27 @@ print.summary.ddcm <- function(x, ...) {
 #' Extract coefficients from a fitted DDC model
 #'
 #' @param object A `"ddcm"` object.
+#' @param which  Character scalar.  `"all"` (default) returns the full
+#'   parameter vector — both utility parameters `theta` and, for jointly
+#'   estimated models, transition parameters `gamma`.  `"theta"` returns only
+#'   the utility parameters.  `"gamma"` returns only the transition parameters
+#'   (a zero-length vector for non-joint models).
 #' @param ...    Ignored.
 #'
-#' @return Named numeric vector of estimated parameters.
+#' @return Named numeric vector.
 #' @export
-coef.ddcm <- function(object, ...) object$theta
+coef.ddcm <- function(object, which = c("all", "theta", "gamma"), ...) {
+  which     <- match.arg(which)
+  has_gamma <- !is.null(object$gamma) && length(object$gamma) > 0L
+  if (which == "theta") return(object$theta)
+  if (which == "gamma") {
+    if (!has_gamma) return(setNames(numeric(0L), character(0L)))
+    return(object$gamma)
+  }
+  # "all": include gamma when present
+  if (!has_gamma) return(object$theta)
+  c(object$theta, object$gamma)
+}
 
 #' Extract the log-likelihood from a fitted DDC model
 #'
@@ -194,7 +230,8 @@ coef.ddcm <- function(object, ...) object$theta
 #' @export
 logLik.ddcm <- function(object, ...) {
   val <- object$loglik
-  attr(val, "df")   <- length(object$theta)
+  n_gamma         <- if (!is.null(object$gamma)) length(object$gamma) else 0L
+  attr(val, "df")   <- length(object$theta) + n_gamma
   attr(val, "nobs") <- object$n_obs
   class(val)        <- "logLik"
   val
@@ -572,19 +609,27 @@ simulate.ddcm <- function(object, nsim = 100L, seed = NULL,
 #' @return A \eqn{p \times p} named numeric matrix, or a matrix of `NA` with
 #'   a warning if the Hessian is singular or could not be computed.
 #'
-#' @importFrom stats optimHess vcov
+#' @importFrom stats optimHess vcov coef
 #' @export
 vcov.ddcm <- function(object, ...) {
-  np          <- length(object$theta)
+  n_theta     <- length(object$theta)
+  n_gamma     <- if (!is.null(object$gamma)) length(object$gamma) else 0L
+  np          <- n_theta + n_gamma        # total parameter count
   S           <- object$state_space$n_states
   K           <- attr(object$P, "n_actions")
   is_infinite <- identical(object$horizon, "infinite")
-  nms         <- names(object$theta)
   edist       <- object$error_dist
   esep        <- if (!is.null(object$error_sep)) object$error_sep else TRUE
   nsdraw      <- if (!is.null(object$n_sim_draws)) object$n_sim_draws else 500L
   shproc      <- object$shock_process
-  if (is.null(nms)) nms <- paste0("theta[", seq_len(np), "]")
+
+  # Build combined parameter names (theta then gamma)
+  nms_theta <- names(object$theta)
+  if (is.null(nms_theta)) nms_theta <- paste0("theta[", seq_len(n_theta), "]")
+  nms_gamma <- if (n_gamma > 0L) names(object$gamma) else character(0L)
+  if (n_gamma > 0L && is.null(nms_gamma))
+    nms_gamma <- paste0("gamma[", seq_len(n_gamma), "]")
+  nms <- c(nms_theta, nms_gamma)
 
   na_mat <- function() {
     m <- matrix(NA_real_, np, np)
@@ -690,6 +735,61 @@ vcov.ddcm <- function(object, ...) {
   beta  <- object$beta
   ufn   <- object$util_fn
 
+  # ── Joint model: NLL over c(theta, gamma) ────────────────────────────────────
+  is_joint <- n_gamma > 0L && !is.null(object$inner$trans_from)
+
+  if (is_joint && is_infinite) {
+    tm_fit     <- object$inner$transition_model
+    trans_from <- object$inner$trans_from
+    trans_act  <- object$inner$trans_action_id
+    trans_to   <- object$inner$trans_to
+    al         <- attr(P, "action_levels")
+
+    nll_fn_joint <- function(par) {
+      theta <- par[seq_len(n_theta)]
+      gamma <- par[n_theta + seq_len(n_gamma)]
+      P_g <- tryCatch(
+        build_P_from_gamma(tm_fit, gamma, S, K, al),
+        error = function(e) NULL
+      )
+      if (is.null(P_g)) return(1e15)
+      util <- tryCatch(
+        .base_util_from_fn(ufn, theta, S, K),
+        error = function(e) NULL
+      )
+      if (is.null(util)) return(1e15)
+      bel <- tryCatch(
+        bellman_operator(util, P_g, beta, error_dist = edist),
+        error = function(e) NULL
+      )
+      if (is.null(bel)) return(1e15)
+      choice_ll <- sum(log(pmax(bel$ccp[cbind(s_ids, a_ids)], .Machine$double.eps)))
+      P_g_dense <- lapply(P_g, as.matrix)
+      trans_ll  <- .trans_loglik_vec(P_g_dense, trans_from, trans_act, trans_to)
+      -(choice_ll + trans_ll)
+    }
+
+    H <- tryCatch(
+      stats::optimHess(c(object$theta, object$gamma), nll_fn_joint),
+      error = function(e) {
+        warning("[ddcm] Hessian computation failed: ", conditionMessage(e))
+        NULL
+      }
+    )
+    if (is.null(H)) return(na_mat())
+    vc <- tryCatch(
+      solve(H),
+      error = function(e) {
+        warning("[ddcm] Information matrix is singular; standard errors unavailable.")
+        NULL
+      }
+    )
+    if (is.null(vc)) return(na_mat())
+    dimnames(vc) <- list(nms, nms)
+    return(vc)
+  }
+
+  # ── Standard theta-only NLL (NFXP / CCP / MSL) ───────────────────────────────
   if (is_infinite) {
     nll_fn <- function(theta) {
       util  <- .base_util_from_fn(ufn, theta, S, K)
@@ -739,7 +839,7 @@ vcov.ddcm <- function(object, ...) {
   )
   if (is.null(vc)) return(na_mat())
 
-  dimnames(vc) <- list(nms, nms)
+  dimnames(vc) <- list(nms_theta, nms_theta)
   vc
 }
 

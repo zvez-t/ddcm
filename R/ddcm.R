@@ -188,6 +188,17 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #'   algorithm.  `"uniform"` (default), `"ergodic"` (stationary distribution
 #'   of the CCP-mixed Markov chain), or a numeric probability vector of
 #'   length S.  Ignored when `obs_model = NULL`.
+#' @param transition_model Optional `"ddcm_transition_model"` object from
+#'   [new_transition_model()].  When non-null, the transition matrix
+#'   \eqn{P(s'\mid s,a;\gamma)} is parameterised and estimated jointly with
+#'   the utility parameters \eqn{\theta}.  Requires `gamma_init`.  Only
+#'   supported for infinite-horizon NFXP.  Default `NULL` uses the standard
+#'   non-parametric `estimate_transitions()` approach.
+#' @param gamma_init Numeric vector.  Starting values for the transition
+#'   parameters \eqn{\gamma}.  Required when `transition_model` is non-null.
+#' @param lower_gamma,upper_gamma Numeric scalar or vector.  Lower/upper
+#'   bounds on the transition parameters \eqn{\gamma} passed to
+#'   [stats::nlminb()].  Default `±Inf` (unconstrained).
 #'
 #' @return A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],
 #'   [predict()][predict.ddcm], [simulate()][simulate.ddcm],
@@ -301,7 +312,11 @@ ddcm <- function(formula,
                 n_sim_draws   = 500L,
                 shock_process = NULL,
                 obs_model     = NULL,
-                hmm_init_dist = "uniform") {
+                hmm_init_dist = "uniform",
+                transition_model = NULL,
+                gamma_init    = NULL,
+                lower_gamma   = -Inf,
+                upper_gamma   =  Inf) {
 
   cl <- match.call()
 
@@ -350,6 +365,35 @@ ddcm <- function(formula,
     if (!algorithm %in% c("auto", "nfxp")) {
       stop_ddcm(
         '`obs_model` requires algorithm = "nfxp" or "auto".'
+      )
+    }
+  }
+
+  # Validate joint transition model
+  if (!is.null(transition_model)) {
+    check_transition_model(transition_model)
+    if (is.null(gamma_init)) {
+      stop_ddcm(
+        "`gamma_init` is required when `transition_model` is specified. ",
+        "Pass a numeric vector of starting values for the transition parameters."
+      )
+    }
+    if (!is.numeric(gamma_init) || length(gamma_init) < 1L) {
+      stop_ddcm("`gamma_init` must be a non-empty numeric vector.")
+    }
+    if (!identical(horizon_val, "infinite")) {
+      stop_ddcm(
+        "Joint transition estimation is only supported for infinite-horizon models."
+      )
+    }
+    if (!algorithm %in% c("auto", "nfxp")) {
+      stop_ddcm(
+        "Joint transition estimation requires `algorithm = \"nfxp\"` or `\"auto\"`."
+      )
+    }
+    if (!is.null(obs_model)) {
+      stop_ddcm(
+        "`transition_model` and `obs_model` (HMM) cannot be used simultaneously."
       )
     }
   }
@@ -492,7 +536,11 @@ ddcm <- function(formula,
       obs_model      = obs_model,
       hmm_init_dist  = hmm_init_dist,
       id_var         = id_var,
-      time_var       = time_var
+      time_var       = time_var,
+      transition_model = transition_model,
+      gamma_init     = gamma_init,
+      lower_gamma    = lower_gamma,
+      upper_gamma    = upper_gamma
     ))
   } else {
     # Finite horizon: backward induction inner loop
@@ -524,6 +572,10 @@ ddcm <- function(formula,
     NULL
   }
 
+  # For joint estimation, use the fitted parametric P rather than the
+  # non-parametric initial P.
+  P_for_obj <- if (!is.null(fit$P)) fit$P else P
+
   # ── Assemble "ddcm" object ────────────────────────────────────────────────────
   new_ddcm(
     call           = cl,
@@ -537,7 +589,7 @@ ddcm <- function(formula,
     converged      = fit$converged,
     V              = fit$V,
     ccp            = fit$ccp,
-    P              = P,
+    P              = P_for_obj,
     state_space    = ss,
     breaks         = breaks,
     n_obs          = nrow(dt),
@@ -561,7 +613,9 @@ ddcm <- function(formula,
     shock_process  = shock_process,
     obs_model      = obs_model,
     hmm_init_dist  = hmm_init_dist,
-    belief_states  = fit$belief_states   # NULL for non-HMM fits
+    belief_states  = fit$belief_states,   # NULL for non-HMM fits
+    gamma          = fit$gamma,           # NULL for non-joint fits
+    transition_model = transition_model   # NULL for non-joint fits
   )
 }
 
@@ -613,7 +667,9 @@ new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
                      shock_process = NULL,
                      obs_model     = NULL,
                      hmm_init_dist = "uniform",
-                     belief_states = NULL) {
+                     belief_states = NULL,
+                     gamma         = NULL,
+                     transition_model = NULL) {
   structure(
     list(
       call           = call,
@@ -648,7 +704,9 @@ new_ddcm <- function(call, formula, formula_parsed, beta, algorithm, horizon,
       shock_process  = shock_process,
       obs_model      = obs_model,
       hmm_init_dist  = hmm_init_dist,
-      belief_states  = belief_states
+      belief_states  = belief_states,
+      gamma          = gamma,
+      transition_model = transition_model
     ),
     class = "ddcm"
   )

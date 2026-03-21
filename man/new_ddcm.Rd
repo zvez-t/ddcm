@@ -37,7 +37,9 @@ new_ddcm(
   shock_process = NULL,
   obs_model = NULL,
   hmm_init_dist = "uniform",
-  belief_states = NULL
+  belief_states = NULL,
+  gamma = NULL,
+  transition_model = NULL
 )
 }
 \arguments{

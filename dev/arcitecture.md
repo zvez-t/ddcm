@@ -137,6 +137,17 @@ ddcm/
 │   │                         #   hmm_loglik()         — panel log-likelihood helper.
 │   │                         #   nfxp_solve_hmm()     — HMM-likelihood NFXP outer loop.
 │   │                         #   ddcm_hmm()           — convenience wrapper around ddcm().
+│   ├── transition_model.R    # Extension 6 — Jointly Estimated Transition Parameters (v0.10.0):
+│   │                         #   new_transition_model()    — spec constructor ("ordered_logit",
+│   │                         #                               "mnl", "custom").
+│   │                         #   check_transition_model()  — validation.
+│   │                         #   build_P_from_gamma()      — evaluates P(s'|s,a;gamma) → ddcm_transitions.
+│   │                         #   gamma_dim()               — expected parameter count.
+│   │                         #   gamma_names_default()     — auto-generate gamma names.
+│   │                         #   precompute_mnl_features() — materialize MNL feature tensor.
+│   │                         #   .extract_trans_pairs()    — consecutive (s,a,s') from panel.
+│   │                         #   .trans_loglik_vec()       — fast transition log-likelihood.
+│   │                         #   print.ddcm_transition_model() — S3 print.
 │   ├── state_space.R         # build_state_space() → "ddcm_space"; discretize(); impute_panel().
 │   ├── transitions.R         # estimate_transitions() → sparse dgCMatrix list ("ddcm_transitions").
 │   ├── methods.R             # S3 methods for "ddcm": print, summary (with SEs/AIC/BIC), coef,
@@ -229,11 +240,18 @@ ddcm/
 │       │                       #   ddcm(..., algorithm = "msl"), and non-separable DGP flow.
 │       ├── test-hmm.R          # Extension 5b tests (v0.10.0): likelihood, filtering,
 │       │                       #   smoothing, Viterbi, and structural recovery checks.
+│       ├── test-joint.R        # Extension 6 tests (v0.10.0): 80 tests covering
+│       │                       #   new_transition_model/check/gamma_dim/names,
+│       │                       #   build_P_from_gamma (ordered_logit/mnl/custom),
+│       │                       #   precompute_mnl_features, .extract_trans_pairs,
+│       │                       #   .trans_loglik_vec, end-to-end ddcm() with transition_model,
+│       │                       #   coef/logLik/vcov/print/summary for joint fits, and
+│       │                       #   all validation error paths.
 │       └── test-utility.R      # Unit tests for all three utility specification styles:
 │                               #   check_util_spec() classification, make_util_fn()
 │                               #   numerical equivalence across all three styles,
 │                               #   error cases, gradient correctness, end-to-end ddcm().
-│                               # Test suite spans 16 testthat files across all layers.
+│                               # Test suite spans 17 testthat files across all layers.
 ├── vignettes/
 │   ├── bus-replacement.Rmd   # Full Rust (1987) replication: data prep, utility specification
 │   │                         #   (all three styles: function, formula list, single formula),
@@ -241,6 +259,10 @@ ddcm/
 │   │                         #   post-estimation analysis, and SMM/GMM likelihood-free
 │   │                         #   estimators (compute_moments, one-step SMM, two-step
 │   │                         #   efficient SMM, GMM, ddcm() integration, vcov()).
+│   ├── joint-estimation.Rmd  # Extension 6 vignette — jointly estimated
+│   │                         #   transition parameters: parametric P(s'|s,a;gamma),
+│   │                         #   two-step vs joint NFXP, built-in ordered-logit / MNL,
+│   │                         #   custom transition models, and joint vcov()/coef().
 │   ├── error-distributions.Rmd # Extension 4 vignette — Beyond Logit:
 │   │                           #   EV1, Normal (probit), GEV (nested logit), and custom
 │   │                           #   error distributions; make_error_dist(); comparison table;

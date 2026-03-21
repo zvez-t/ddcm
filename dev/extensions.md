@@ -5,8 +5,8 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
-As of `ddcm` 0.10.0, the first eight roadmap items are already implemented when
-Extensions `3b`, `4`, `4b`, and `5b` are counted explicitly:
+As of `ddcm` 0.10.0, the first nine roadmap items are already implemented when
+Extensions `3b`, `4`, `4b`, `5b`, and `6` are counted explicitly:
 
 - **Extension 1** — Rcpp acceleration, pure-R fallback, and the full 12-method
   Bellman inner-loop registry are shipped.
@@ -26,12 +26,16 @@ Extensions `3b`, `4`, `4b`, and `5b` are counted explicitly:
 - **Extension 5b** — latent-state HMM filtering
   (`ddcm_hmm()`, `new_hmm_obs()`, `hmm_filter()`, `hmm_smoother()`,
   `hmm_viterbi()`) is shipped.
+- **Extension 6** — jointly estimated transition parameters
+  (`new_transition_model()`, `build_P_from_gamma()`, `gamma_dim()`,
+  `gamma_names_default()`, `precompute_mnl_features()`,
+  `ddcm(..., transition_model = ..., gamma_init = ...)`) is shipped.
 
 The roadmap below is therefore best read in two parts:
 
 - **Extensions 1–4** are retained as historical design notes documenting the
   implementation intent and dependencies of features that now exist.
-- **Extension 6 onward** is the active forward-looking roadmap.
+- **Extension 7 onward** is the active forward-looking roadmap.
 
 The reference file `ddc_estimators_reference.txt` provides an exhaustive
 taxonomy of inner-loop and outer-loop methods in the DDC literature.  The
@@ -129,6 +133,7 @@ contributor list.
 | GMM / SMM | **Extension 3b** ✅ DONE (v0.7.0) |
 | Structural synthetic-data lab | **Extension 4b** ✅ DONE (v0.9.0) |
 | Non-separable / correlated errors + MSL | **Extension 5** ✅ DONE (v0.9.0) |
+| Jointly estimated transition parameters | **Extension 6** ✅ DONE (v0.10.0) |
 | Cross-domain economics / finance showcase | **New Extension 11** |
 | K-stage NPL | Already supported via `npl_iter`; document only |
 | Semiparametric / nonparametric | Contributor list |
@@ -136,8 +141,8 @@ contributor list.
 | EMM / Indirect Inference | Contributor list |
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
 
-The roadmap now comprises **eight shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`, `4b`, `5`, `5b`) and **six forward-looking extensions** (`6`–`11`).
+The roadmap now comprises **nine shipped extensions** (`1`, `2`, `3`, `3b`,
+`4`, `4b`, `5`, `5b`, `6`) and **five forward-looking extensions** (`7`–`11`).
 
 ---
 
@@ -156,7 +161,7 @@ The roadmap now comprises **eight shipped extensions** (`1`, `2`, `3`, `3b`,
                                        power studies, and assumption stress tests (v0.9.0)
 5.  Non-separable / correlated errors + MSL ← builds on 4 ✅ DONE (v0.9.0)
 5b. Latent-state HMM filtering      ← builds on 4, 5  ✅ DONE (v0.10.0)
-6.  Jointly estimated transition parameters ← builds on 1, 2, 4
+6.  Jointly estimated transition parameters ← builds on 1, 2, 4  ✅ DONE (v0.10.0)
 7.  Approximate value function (GAM / NN) ← builds on 1, 6; unlocks 10
 8.  Full Bayesian estimation (Stan) ← builds on 4, 6
 9.  Approximate Bayesian / SBI      ← builds on 7, 8
@@ -173,7 +178,7 @@ Error dist → Non-sep + MSL → HMM → Bayesian → Approx Bayesian
 Utility + Bellman + policy + error_dist → Synthetic DGP lab → Monte Carlo estimator studies
 Joint transitions → Approx VF → Multi-agent
 Core estimators + DGP lab + examples → Cross-domain economics / finance showcase
-GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–5)
+GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–6)
 ```
 
 ---
@@ -829,7 +834,13 @@ Extension 5 (correlated errors) for the simulation infrastructure; Extension 1
 (Rcpp) for the fast forward-backward C++ implementation; Extension 6 (joint
 transitions) if the emission parameters $F_\text{obs}$ are also estimated jointly.
 
-## Extension 6 — Jointly Estimated Transition Parameters
+## Extension 6 — Jointly Estimated Transition Parameters ✅ DONE (v0.10.0)
+
+> **Implemented in v0.10.0.** Three transition model types (`"ordered_logit"`,
+> `"mnl"`, `"custom"`), joint NFXP solver over $(\\theta,\\gamma)$, full
+> coef/vcov/print/summary support, 80 new tests, and a vignette.
+> No C++ code was added (not needed: the Bellman inner loop is unchanged;
+> only the outer likelihood gains a transition component).
 
 ### Motivation
 
@@ -854,20 +865,23 @@ than a fixed matrix, so the inner loop reconstructs $P$ at every $(\theta,
 ### New files
 
 ```
-R/transition_model.R # make_transition_model(): logit / ordered-logit / custom
-                     # transition_loglik(): log P(s' | s, a; gamma)
-                     # build_P_from_gamma(): constructs sparse dgCMatrix at (s, gamma)
+R/transition_model.R     # new_transition_model(), check_transition_model(),
+                         # build_P_from_gamma(), gamma_dim(), gamma_names_default(),
+                         # precompute_mnl_features(), .extract_trans_pairs(),
+                         # .trans_loglik_vec(), print.ddcm_transition_model()
+tests/testthat/test-joint.R # Extension 6 joint-transition tests
+vignettes/joint-estimation.Rmd # End-to-end joint NFXP vignette
 ```
 
 ### Modified files
 
 | File | Change |
 |---|---|
-| `R/ddcm.R` | New argument `transition_fn`; if provided, `gamma_init` also required |
-| `R/dispatch.R` | Joint solver path: augmented parameter vector `c(theta, gamma)` |
-| `R/solver_nfxp.R` | Inner loop rebuilds `P` via `build_P_from_gamma()` at each eval |
-| `R/methods.R` | `coef.ddcm()` returns named vector with both `theta` and `gamma` parts |
-| `R/domain.R` | `update.ddcm()` supports re-estimating `gamma_init` |
+| `R/ddcm.R` | New arguments `transition_model`, `gamma_init`, `lower_gamma`, `upper_gamma` |
+| `R/dispatch.R` | Routes joint-transition fits to `nfxp_solve_joint()` |
+| `R/solver_nfxp.R` | Implements the joint NFXP objective over `(theta, gamma)` |
+| `R/methods.R` | `coef()`, `logLik()`, `vcov()`, `print()`, and `summary()` all account for `gamma` |
+| `NAMESPACE` / `man/*.Rd` | Export surface and documentation for the new transition-model APIs |
 
 ### Unit tests — `tests/testthat/test-joint.R`
 
@@ -881,14 +895,16 @@ test_that("vcov() spans both utility and transition parameters", { ... })
 
 ### Vignette addition
 
-New vignette `vignettes/joint-estimation.Rmd`: *"Jointly estimating utility
-and transition parameters"* — illustrates a logit mileage-accumulation model
-estimated jointly with replacement cost.
+New vignette `vignettes/joint-estimation.Rmd`: *"Extension 6: Jointly
+Estimated Transition Parameters"* — illustrates two-step vs joint NFXP,
+built-in and custom transition models, coefficient extraction, and joint
+standard errors.
 
 ### Dependencies
 
-Extension 1 (Rcpp) for fast $P$ reconstruction; Extension 2 (utility
-interface) ensures consistent parameter naming for the joint vector.
+Extension 2 (utility interface) ensures consistent parameter naming for the
+joint vector; Extension 1 remains useful for Bellman-loop speed, but no new
+C++ code was required for Extension 6 itself.
 
 ---
 
