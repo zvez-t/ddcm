@@ -1,4 +1,55 @@
+# ddcm 0.11.0
+
+### New feature — Jointly Estimated Transition Parameters (Extension 6)
+
+The transition matrix $P(s'\mid s,a)$ can now be **parameterised** and
+**estimated jointly** with the utility parameters inside a single NFXP
+log-likelihood that combines both the choice component and a transition
+log-likelihood component:
+$$L(\theta,\gamma) = \sum_{i,t}[\log P(a_{it}|s_{it};\theta,\gamma) + \log P(s_{i,t+1}|s_{it},a_{it};\gamma)]$$
+
+#### New exported functions
+
+* `new_transition_model()` — creates a `"ddcm_transition_model"` specification.
+  Three supported types: `"ordered_logit"` (log-spaced cutpoints per action,
+  optional per-action state-index slope), `"mnl"` (multinomial logit per
+  (from-state, action) with user-supplied feature function), and `"custom"`
+  (user function `function(gamma, S, K) -> ddcm_transitions`).
+* `check_transition_model()` — validates a `"ddcm_transition_model"` object.
+* `build_P_from_gamma()` — evaluates $P(s'\mid s,a;\gamma)$ and returns a
+  `ddcm_transitions` object compatible with the existing Bellman operator.
+* `gamma_dim()` — returns the expected number of $\gamma$ parameters.
+* `gamma_names_default()` — auto-generates parameter names for `gamma`.
+* `precompute_mnl_features()` — materialises the MNL feature tensor once
+  before optimisation to avoid repeated `features_fn()` calls.
+* `nfxp_solve_joint()` — internal NFXP solver over the joint parameter vector
+  $(\theta, \gamma)$; called by `ddcm_solve_infinite()` when `transition_model`
+  is non-null.
+
+#### Updated functions
+
+* `ddcm()` — four new arguments: `transition_model`, `gamma_init`,
+  `lower_gamma`, `upper_gamma`.
+* `coef.ddcm()` — new `which` argument: `"all"` (default, returns
+  $c(\theta, \gamma)$), `"theta"`, or `"gamma"`.
+* `logLik.ddcm()` — `df` attribute now counts both $\theta$ and $\gamma$
+  parameters for joint fits.
+* `vcov.ddcm()` — for joint models the Hessian spans the full $(p+q)\times(p+q)$
+  parameter space and the NLL includes both the choice and transition components.
+* `print.ddcm()` — shows a `"Transition parameters:"` block when $\gamma$
+  is present.
+* `summary.ddcm()` — coefficient table includes $\gamma$ rows; transition
+  model type is displayed in the header.
+
+#### New vignette
+
+* `vignette("joint-estimation")` — end-to-end bus-replacement example:
+  DGP simulation, two-step vs. joint NFXP comparison, SE efficiency gains,
+  and `coef()`/`vcov()` display for joint fits.
+
+
 # ddcm 0.10.0
+
 ### New feature — Latent-State HMM Filtering (Extension 5b)
 
 When the structural state $s_t$ is only partially observed, the likelihood can

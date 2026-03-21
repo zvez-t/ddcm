@@ -1,7 +1,7 @@
 Package: ddcm
 Type: Package
 Title: Solvers for Dynamic Discrete Choice Models
-Version: 0.10.0
+Version: 0.11.0
 Author: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Maintainer: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Description: Solves, simulates, and estimates single-agent dynamic discrete 
@@ -21,7 +21,9 @@ Description: Solves, simulates, and estimates single-agent dynamic discrete
     Markov Model (HMM) filtering; when the structural state is only partially
     observed, the outer log-likelihood is computed by the scaled forward
     algorithm and filtered beliefs are stored on the fitted object for
-    post-estimation analysis.
+    post-estimation analysis. Supports jointly estimated parametric transition
+    models where the transition matrix P(s'|s,a;gamma) is parameterised and
+    estimated together with utility parameters in a single NFXP likelihood.
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
