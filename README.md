@@ -12,10 +12,10 @@ the full structural workflow — state-space construction, empirical transition
 estimation, Bellman-equation solution, maximum-likelihood or moment-based
 parameter recovery, non-separable / correlated-shock estimation via MSL,
 latent-state filtering via exact discrete HMM methods, jointly estimated
-parametric transition models, and structural synthetic-data generation — with
-smart algorithm dispatch, optional MPEC estimation, likelihood-free SMM/GMM
-estimation, a first-class DGP laboratory, and built-in post-estimation
-methods.
+parametric transition models, finite-mixture estimation for unobserved agent
+heterogeneity, and structural synthetic-data generation — with smart algorithm
+dispatch, optional MPEC estimation, likelihood-free SMM/GMM estimation, a
+first-class DGP laboratory, and built-in post-estimation methods.
 
 ---
 
@@ -44,9 +44,10 @@ methods.
 | **MSL solver for non-separable shocks** | Maximum Simulated Likelihood with `algorithm = "msl"`, `error_sep = FALSE`, `n_sim_draws`, and `shock_process` for correlated, AR(1), and latent-type shock structures |
 | **Latent-state HMM filtering** | `ddcm_hmm()` + `new_hmm_obs()` for partially observed states: exact HMM forward algorithm likelihood, `hmm_filter()` / `hmm_smoother()` / `hmm_viterbi()` for post-estimation belief analysis, belief-weighted `predict()` |
 | **Jointly estimated transition parameters** | `new_transition_model()` + `ddcm(..., transition_model, gamma_init)` for parametric P(s′\|s,a;γ); built-in `"ordered_logit"` and `"mnl"` types; custom closures via `"custom"`; joint NFXP over (θ,γ); `coef(which="gamma")`, joint `vcov()`, and `logLik()` df accounting for γ |
+| **Finite-mixture estimation** | `ddcm_mixture()` + `new_mixture_dgp()` for K-type agent heterogeneity; MLE-NFXP and EM-NFXP algorithms; per-individual log-likelihood via `indiv_loglik()`; posterior type assignments from `predict()`; BIC type-count selection via `select_n_types()`; convert fitted models to solved DGPs with `as_dgp()` |
 | **Structural synthetic-data lab** | `new_dgp()`, `solve_dgp()`, `simulate_dgp()`, `perturb_dgp()`, `monte_carlo_study()`, and `as_dgp()` for Monte Carlo studies, power analysis, and misspecification experiments |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, and the full synthetic-data / DGP workflow |
+| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, finite-mixture (MLE-NFXP, EM-NFXP, type selection), and the full synthetic-data / DGP workflow |
 
 ---
 
@@ -458,6 +459,61 @@ complete worked example.
 
 ---
 
+### Finite-mixture estimation
+
+When the population contains **K unobserved agent types**, each with distinct
+utility parameters θ_k and mixing weight π_k, `ddcm_mixture()` estimates the
+full mixture model.  Two optimisation strategies are available:
+
+- **MLE-NFXP** (`method = "mle"`) — flat parameter vector optimised with
+  `nlminb`; numerically equivalent to NFXP on the mixture likelihood.
+- **EM-NFXP** (`method = "em"`) — alternates a closed-form E-step (posterior
+  type weights) with per-type NFXP M-steps; guarantees a non-decreasing
+  log-likelihood path.
+
+```r
+# Declare a mixture DGP and simulate
+dgp_mix <- new_mixture_dgp(
+  dgps    = list(solve_dgp(dgp_type1), solve_dgp(dgp_type2)),
+  weights = c(0.6, 0.4)
+)
+syn <- simulate_dgp(dgp_mix, n_agents = 500L, n_periods = 60L)
+
+# Fit with EM-NFXP
+fit_mix <- ddcm_mixture(
+  formula    = choice ~ state_id | t,
+  data       = syn,
+  util_fn    = util_bus,
+  n_types    = 2L,
+  method     = "em",
+  beta       = 0.9,
+  id_var     = "id",
+  theta_init = list(c(cost = -0.1, RC = -2), c(cost = -0.1, RC = -6))
+)
+
+summary(fit_mix)         # per-type coefficients + SEs
+coef(fit_mix, which = "weights")  # estimated mixing weights
+predict(fit_mix, type = "posterior")  # posterior type probabilities
+```
+
+BIC-based model selection over the number of types:
+
+```r
+sel <- select_n_types(fit_mix, K_max = 4L)
+sel  # prints selected K and BIC table
+```
+
+A fitted mixture can be converted back to a solved DGP for re-simulation:
+
+```r
+mix_dgp <- as_dgp(fit_mix)
+syn2 <- simulate_dgp(mix_dgp, n_agents = 300L, n_periods = 50L)
+```
+
+See `vignette("finite-mixture")` for a complete worked example.
+
+---
+
 ## Computation Engine
 
 All solvers expose two additional arguments that control the underlying
@@ -744,6 +800,12 @@ R/
 ├── transition_model.R # Joint-transition helpers: new_transition_model(),
 │                   # build_P_from_gamma(), gamma_dim(), gamma_names_default(),
 │                   # precompute_mnl_features(), and transition log-likelihood tools
+├── mixture.R           # Finite-mixture estimation: ddcm_mixture() (MLE-NFXP + EM-NFXP),
+│                   # new_mixture_dgp(), indiv_loglik(), em_mixture_loop(),
+│                   # select_n_types() (BIC type-count selection)
+├── methods_mixture.R   # S3 methods for "ddcm_mixture": print, summary, coef (which=, type=),
+│                   # logLik, vcov, predict (posterior/prob), nobs, as_dgp,
+│                   # print.ddcm_type_selection
 ├── state_space.R   # build_state_space(), discretize(), impute_panel()
 ├── transitions.R   # estimate_transitions() → sparse dgCMatrix list
 ├── methods.R       # S3: print, summary, coef, logLik, predict, simulate,
@@ -818,6 +880,17 @@ joint `vcov()` / `logLik()` reporting.
 
 ```r
 vignette("joint-estimation", package = "ddcm")
+```
+
+**Finite-mixture estimation** — K-type heterogeneous agents via
+`ddcm_mixture()`: declaring a mixture DGP with `new_mixture_dgp()`, simulating
+heterogeneous populations, MLE-NFXP and EM-NFXP fitting, posterior type
+assignments from `predict()`, `summary()` / `coef()` / `vcov()` methods, K=1
+degenerate-mixture limit, BIC type-count selection with `select_n_types()`,
+and converting a fitted mixture back to a solved DGP with `as_dgp()`.
+
+```r
+vignette("finite-mixture", package = "ddcm")
 ```
 
 **Adding a solver** — developer guide showing how to integrate a new solver

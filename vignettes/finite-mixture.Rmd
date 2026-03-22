@@ -1,0 +1,354 @@
+---
+title: "Extension 6b: Finite-Mixture Estimation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Extension 6b: Finite-Mixture Estimation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment  = "#>",
+  fig.width = 7, fig.height = 4
+)
+```
+
+## Overview
+
+Standard DDC estimation assumes **homogeneous agents**: every individual in the
+panel shares the same utility parameters $\theta$.  In practice, populations
+are often heterogeneous in ways that are **unobserved** to the researcher.
+
+**Extension 6b** relaxes this assumption by modelling the population as a
+**finite mixture of K latent types**.  Each type $k$ has its own utility
+parameters $\theta_k$ and mixing weight $\pi_k$:
+
+$$
+L(\theta_{1:K},\,\pi_{1:K}) =
+  \sum_{i=1}^{N} \log\!\Bigl(
+    \sum_{k=1}^{K} \pi_k \exp\!\bigl(\ell_{ik}(\theta_k)\bigr)
+  \Bigr), \qquad \sum_{k=1}^{K} \pi_k = 1
+$$
+
+where $\ell_{ik}(\theta_k)$ is the log-likelihood contribution of individual
+$i$ under the assumption that they are type $k$.
+
+### Two estimation strategies
+
+| Method | Description |
+|--------|-------------|
+| `"mle"` | Joint MLE: flat parameter vector $(\theta_{1:K}, \pi_{1:K})$ optimised jointly with `nlminb`. |
+| `"em"` | EM-NFXP: alternates between computing posterior type weights (E-step) and maximising per-type NFXP likelihoods (M-step). Guaranteed non-decreasing LL path. |
+
+```{r load}
+library(ddcm)
+library(data.table)
+set.seed(42L)
+```
+
+---
+
+## 1. Declaring a Mixture DGP
+
+Use `new_mixture_dgp()` to bundle two or more individually solved DGPs into a
+mixture.  The `weights` argument controls the population mixing probabilities.
+
+```{r dgp-setup}
+S    <- 5L
+beta <- 0.9
+
+# Utility function shared across types: linear in state index
+util_fn <- function(theta, S, K) {
+  cbind(
+    theta["cost"] * seq_len(S),
+    rep(theta["cost"] + theta["RC"], S)
+  )
+}
+
+# Build a deterministic bus transition matrix
+make_bus_P <- function(S) {
+  P_maintain <- Matrix::sparseMatrix(
+    i    = seq_len(S),
+    j    = pmin(seq_len(S) + 1L, S),
+    x    = rep(1.0, S),
+    dims = c(S, S)
+  )
+  P_replace <- Matrix::sparseMatrix(
+    i    = seq_len(S),
+    j    = rep(1L, S),
+    x    = rep(1.0, S),
+    dims = c(S, S)
+  )
+  structure(
+    list(maintain = P_maintain, replace = P_replace),
+    class         = c("ddcm_transitions", "ddcm_transition", "list"),
+    n_states      = S,
+    n_actions     = 2L,
+    action_levels = c("maintain", "replace")
+  )
+}
+
+P <- make_bus_P(S)
+
+# Type 1: low-cost type (maintains longer)
+dgp1 <- solve_dgp(
+  new_dgp(util_fn    = util_fn,
+          theta      = c(cost = -0.15, RC = -2.0),
+          transitions = P,
+          beta       = beta,
+          error_dist = "ev1")
+)
+
+# Type 2: high-cost type (replaces sooner)
+dgp2 <- solve_dgp(
+  new_dgp(util_fn    = util_fn,
+          theta      = c(cost = -0.60, RC = -4.0),
+          transitions = P,
+          beta       = beta,
+          error_dist = "ev1")
+)
+
+# Declare the mixture: 70% type 1, 30% type 2
+mix_dgp <- new_mixture_dgp(
+  dgp_list = list(type1 = dgp1, type2 = dgp2),
+  weights  = c(0.7, 0.3)
+)
+mix_dgp
+```
+
+---
+
+## 2. Simulating Panel Data from a Mixture DGP
+
+`simulate_dgp()` dispatches automatically to `.simulate_mixture_dgp()` when
+the DGP inherits from `"ddcm_mixture_dgp"`.  Each agent is drawn from a type
+independently; the type label is stored in the `type` column.
+
+```{r simulate}
+set.seed(42L)
+dt <- simulate_dgp(
+  mix_dgp,
+  n_agents  = 200L,
+  n_periods = 30L,
+  seed      = 42L
+)
+
+cat("Panel dimensions:", nrow(dt), "rows,", ncol(dt), "columns\n")
+cat("Columns:", paste(names(dt), collapse = ", "), "\n")
+
+# Check empirical type proportions
+ag <- unique(dt[, .(agent_id, type)])
+cat("\nEmpirical type proportions (true = 0.7 / 0.3):\n")
+print(ag[, .N / nrow(ag), by = type])
+```
+
+---
+
+## 3. MLE-NFXP Estimation
+
+The simplest call to `ddcm_mixture()` uses `method = "mle"` (the default).
+All per-type utility parameters and mixing weights are optimised jointly by
+`nlminb`.
+
+```{r fit-mle}
+fit_mle <- ddcm_mixture(
+  data       = dt,
+  formula    = action ~ state_id | period,
+  util_fn    = util_fn,
+  theta_init = list(
+    type1 = c(cost = -0.2, RC = -2.5),
+    type2 = c(cost = -0.5, RC = -3.5)
+  ),
+  beta       = 0.9,
+  n_types    = 2L,
+  id_var     = "agent_id",
+  method     = "mle",
+  control    = list(eval.max = 500L, iter.max = 300L)
+)
+
+fit_mle
+```
+
+### Inspecting the fit
+
+```{r inspect}
+# Log-likelihood and information criteria
+logLik(fit_mle)
+cat("BIC:", fit_mle$bic, "  AIC:", fit_mle$aic, "\n")
+
+# All coefficients including weights
+coef(fit_mle, which = "all")
+
+# Just the mixing weights
+coef(fit_mle, which = "weights")
+
+# Theta parameters per type
+coef(fit_mle, which = "theta")
+```
+
+### Standard errors via numerical Hessian
+
+```{r se}
+# vcov() uses optimHess() at the MLE solution
+vc <- suppressWarnings(vcov(fit_mle))
+if (!all(is.na(vc))) {
+  se <- sqrt(pmax(diag(vc), 0.0))
+  cat("\nParameter SEs (structural params only):\n")
+  print(round(se, 4L))
+}
+```
+
+---
+
+## 4. EM-NFXP Estimation
+
+`method = "em"` alternates between the E-step (posterior type assignment) and
+the M-step (per-type NFXP optimisation).  This guarantees a non-decreasing
+log-likelihood path and often converges from cruder starting values.
+
+```{r fit-em}
+fit_em <- ddcm_mixture(
+  data       = dt,
+  formula    = action ~ state_id | period,
+  util_fn    = util_fn,
+  theta_init = list(
+    type1 = c(cost = -0.2, RC = -2.5),
+    type2 = c(cost = -0.5, RC = -3.5)
+  ),
+  beta       = 0.9,
+  n_types    = 2L,
+  id_var     = "agent_id",
+  method     = "em",
+  em_control = list(max_iter = 30L, tol = 1e-4)
+)
+
+cat("EM converged:", fit_em$converged, "\n")
+cat("EM final log-lik:", round(fit_em$loglik, 4L), "\n")
+
+# LL path: must be non-decreasing
+if (length(fit_em$ll_path) >= 2L) {
+  diffs <- diff(fit_em$ll_path)
+  cat("Max LL decrease across EM steps:", min(diffs), "(expect >= -1e-3)\n")
+}
+```
+
+---
+
+## 5. Posterior Type Probabilities
+
+`predict()` returns either the **posterior** responsibility matrix
+($\tau_{ik}$: probability that agent $i$ is type $k$) or **probability-weighted
+average CCPs** across types.
+
+```{r posterior}
+# Posterior probabilities (n_indiv x K matrix)
+tau <- predict(fit_mle, type = "posterior")
+cat("Posterior matrix dim:", dim(tau), "\n")
+cat("Row sums (all should be 1):", range(rowSums(tau)), "\n")
+
+# Most likely type assignment
+pred_type <- apply(tau, 1L, which.max)
+cat("\nPredicted type distribution:\n")
+print(table(pred_type))
+
+# Probability-weighted average CCPs
+ccp_avg <- predict(fit_mle, type = "prob")
+cat("\nDim of weighted-average CCP matrix:", dim(ccp_avg), "\n")
+```
+
+---
+
+## 6. Summary and Print Methods
+
+```{r summary}
+summary(fit_mle)
+```
+
+---
+
+## 7. Single-Type Limit (K = 1)
+
+Setting `n_types = 1L` recovers the standard homogeneous DDC model.  With a
+single type the mixture collapses to a plain NFXP likelihood.
+
+```{r k1}
+fit_k1 <- ddcm_mixture(
+  data       = dt,
+  formula    = action ~ state_id | period,
+  util_fn    = util_fn,
+  theta_init = list(type1 = c(cost = -0.35, RC = -2.5)),
+  beta       = 0.9,
+  n_types    = 1L,
+  id_var     = "agent_id",
+  control    = list(eval.max = 300L, iter.max = 200L)
+)
+
+cat("K=1 log-lik:", round(fit_k1$loglik, 4L), "\n")
+cat("K=2 log-lik:", round(fit_mle$loglik, 4L), "\n")
+cat("K=2 should be >= K=1:", fit_mle$loglik >= fit_k1$loglik, "\n")
+```
+
+---
+
+## 8. BIC-Based Type-Count Selection
+
+`select_n_types()` fits `ddcm_mixture()` for $K = 1, \ldots,$ `max_types` and
+returns the BIC table together with the best-BIC model.
+
+```{r select}
+sel <- select_n_types(
+  data             = dt,
+  formula          = action ~ state_id | period,
+  util_fn          = util_fn,
+  theta_init_1type = c(cost = -0.35, RC = -2.5),
+  beta             = 0.9,
+  id_var           = "agent_id",
+  max_types        = 3L,
+  method           = "mle",
+  control          = list(eval.max = 300L, iter.max = 150L),
+  verbose          = FALSE
+)
+
+print(sel)
+cat("\nBest number of types:", sel$best_n_types, "\n")
+```
+
+---
+
+## 9. Converting to a Mixture DGP for Simulation
+
+`as_dgp()` re-solves the fitted model and returns a `"ddcm_mixture_dgp"`
+object, enabling downstream simulation (Monte Carlo studies, policy
+counterfactuals, etc.).
+
+```{r as-dgp}
+mix_fitted <- as_dgp(fit_mle)
+class(mix_fitted)
+cat("Solved:", mix_fitted$solved, "\n")
+cat("Weights:", round(mix_fitted$weights, 4L), "\n")
+
+# Simulate from the fitted mixture
+set.seed(99L)
+dt_sim <- simulate_dgp(mix_fitted, n_agents = 50L, n_periods = 20L, seed = 99L)
+cat("Simulated panel dim:", dim(dt_sim), "\n")
+```
+
+---
+
+## Summary of New Functions
+
+| Function | Purpose |
+|----------|---------|
+| `new_mixture_dgp(dgp_list, weights)` | Declare a mixture of solved DGPs |
+| `ddcm_mixture(data, formula, ...)` | Fit a finite-mixture DDC model (MLE or EM) |
+| `select_n_types(data, formula, ...)` | BIC-based number-of-types selection |
+| `indiv_loglik(ccp, ...)` | Per-individual log-likelihood vector |
+| `em_mixture_loop(...)` | Low-level EM-NFXP loop (advanced use) |
+| `predict.ddcm_mixture(fit, type=)` | Posterior responsibilities or weighted CCPs |
+| `as_dgp.ddcm_mixture(fit)` | Convert fitted model to a mixture DGP |
+
+```{r sessioninfo}
+sessionInfo()
+```

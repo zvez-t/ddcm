@@ -1,6 +1,6 @@
 # `ddcm` architecture map
 
-Developer-facing repository layout, updated for `ddcm` `0.10.0`.
+Developer-facing repository layout, updated for `ddcm` `0.12.0`.
 
 ```text
 ddcm/
@@ -137,7 +137,7 @@ ddcm/
 │   │                         #   hmm_loglik()         — panel log-likelihood helper.
 │   │                         #   nfxp_solve_hmm()     — HMM-likelihood NFXP outer loop.
 │   │                         #   ddcm_hmm()           — convenience wrapper around ddcm().
-│   ├── transition_model.R    # Extension 6 — Jointly Estimated Transition Parameters (v0.10.0):
+│   ├── transition_model.R    # Extension 6 — Jointly Estimated Transition Parameters (v0.11.0):
 │   │                         #   new_transition_model()    — spec constructor ("ordered_logit",
 │   │                         #                               "mnl", "custom").
 │   │                         #   check_transition_model()  — validation.
@@ -148,6 +148,31 @@ ddcm/
 │   │                         #   .extract_trans_pairs()    — consecutive (s,a,s') from panel.
 │   │                         #   .trans_loglik_vec()       — fast transition log-likelihood.
 │   │                         #   print.ddcm_transition_model() — S3 print.
+│   ├── mixture.R             # Extension 6b — Finite-Mixture Estimation (v0.12.0):
+│   │                         #   ddcm_mixture()       — MLE-NFXP and EM-NFXP estimator for
+│   │                         #                          K heterogeneous agent types.
+│   │                         #   new_mixture_dgp()    — declare a mixture DGP over K component
+│   │                         #                          DGPs with mixing weights.
+│   │                         #   indiv_loglik()       — per-individual log-likelihood vector.
+│   │                         #   em_mixture_loop()    — low-level EM-NFXP outer loop.
+│   │                         #   select_n_types()     — BIC-based type-count selection;
+│   │                         #                          returns "ddcm_type_selection" object.
+│   │                         #   print.ddcm_type_selection() — S3 print for selection result.
+│   │                         #   .simulate_mixture_dgp()     — internal simulation dispatch.
+│   ├── methods_mixture.R     # Extension 6b — S3 methods for "ddcm_mixture" (v0.12.0):
+│   │                         #   print.ddcm_mixture()   — concise console overview.
+│   │                         #   summary.ddcm_mixture() — mixing weights + per-type coef tables
+│   │                         #                            with SEs, AIC/BIC.
+│   │                         #   coef.ddcm_mixture()    — extract params; which= "all",
+│   │                         #                            "theta", "weights", "gamma";
+│   │                         #                            type= index or name.
+│   │                         #   logLik.ddcm_mixture()  — log-likelihood with df = n_par.
+│   │                         #   vcov.ddcm_mixture()    — Hessian-based covariance matrix.
+│   │                         #   predict.ddcm_mixture() — type= "posterior" (responsibilities)
+│   │                         #                            or "prob" (weighted CCPs).
+│   │                         #   nobs.ddcm_mixture()    — total observation count.
+│   │                         #   as_dgp.ddcm_mixture()  — convert fitted mixture to a solved
+│   │                         #                            "ddcm_mixture_dgp" for simulation.
 │   ├── state_space.R         # build_state_space() → "ddcm_space"; discretize(); impute_panel().
 │   ├── transitions.R         # estimate_transitions() → sparse dgCMatrix list ("ddcm_transitions").
 │   ├── methods.R             # S3 methods for "ddcm": print, summary (with SEs/AIC/BIC), coef,
@@ -240,18 +265,26 @@ ddcm/
 │       │                       #   ddcm(..., algorithm = "msl"), and non-separable DGP flow.
 │       ├── test-hmm.R          # Extension 5b tests (v0.10.0): likelihood, filtering,
 │       │                       #   smoothing, Viterbi, and structural recovery checks.
-│       ├── test-joint.R        # Extension 6 tests (v0.10.0): 80 tests covering
+│       ├── test-joint.R        # Extension 6 tests (v0.11.0): 80 tests covering
 │       │                       #   new_transition_model/check/gamma_dim/names,
 │       │                       #   build_P_from_gamma (ordered_logit/mnl/custom),
 │       │                       #   precompute_mnl_features, .extract_trans_pairs,
 │       │                       #   .trans_loglik_vec, end-to-end ddcm() with transition_model,
 │       │                       #   coef/logLik/vcov/print/summary for joint fits, and
 │       │                       #   all validation error paths.
+│       ├── test-mixture.R      # Extension 6b tests (v0.12.0): 64 tests covering
+│       │                       #   new_mixture_dgp() validation and normalisation,
+│       │                       #   simulate_dgp() / solve_dgp() dispatch,
+│       │                       #   indiv_loglik() consistency and validation,
+│       │                       #   K=1 limit, MLE-NFXP and EM-NFXP fitting,
+│       │                       #   predict() posteriors, coef/logLik/nobs/print/summary,
+│       │                       #   select_n_types() BIC selection, as_dgp() conversion,
+│       │                       #   and all validation error paths.
 │       └── test-utility.R      # Unit tests for all three utility specification styles:
 │                               #   check_util_spec() classification, make_util_fn()
 │                               #   numerical equivalence across all three styles,
 │                               #   error cases, gradient correctness, end-to-end ddcm().
-│                               # Test suite spans 17 testthat files across all layers.
+│                               # Test suite spans 18 testthat files across all layers.
 ├── vignettes/
 │   ├── bus-replacement.Rmd   # Full Rust (1987) replication: data prep, utility specification
 │   │                         #   (all three styles: function, formula list, single formula),
@@ -277,6 +310,15 @@ ddcm/
 │   │                           #   ddcm_hmm() structural estimation;
 │   │                           #   hmm_filter() / hmm_smoother() / hmm_viterbi();
 │   │                           #   belief-weighted predict(); identity-emission equivalence.
+│   ├── finite-mixture.Rmd      # Extension 6b vignette — Finite-Mixture Estimation:
+│   │                           #   declaring a mixture DGP with new_mixture_dgp();
+│   │                           #   simulating heterogeneous populations;
+│   │                           #   MLE-NFXP and EM-NFXP estimation via ddcm_mixture();
+│   │                           #   posterior type probabilities via predict();
+│   │                           #   summary / coef / logLik / vcov methods;
+│   │                           #   K=1 degenerate-mixture limit;
+│   │                           #   BIC type-count selection with select_n_types();
+│   │                           #   converting a fitted mixture back to a DGP with as_dgp().
 │   ├── bellman-solvers.Rmd   # Mathematical reference for all 12 inner-loop solvers:
 │   │                         #   Bellman fixed-point theory, per-algorithm derivations,
 │   │                         #   convergence proofs, paper citations, selection guide

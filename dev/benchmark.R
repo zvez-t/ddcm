@@ -142,7 +142,7 @@ SIZES      <- c(10L, 50L, 100L, 200L)
 # ── header ────────────────────────────────────────────────────────────────────
 
 cat("\n"); hr("═")
-cat(" ddcm — acceleration algorithms benchmark (v0.10.0)\n")
+cat(" ddcm — acceleration algorithms benchmark (v0.12.0)\n")
 cat(sprintf(" Date  : %s\n", Sys.time()))
 cat(sprintf(" R     : %s\n", R.version$version.string))
 cat(sprintf(" Rcpp  : %s\n", if (rcpp_ok) "✔  compiled" else "✗  pure-R build"))

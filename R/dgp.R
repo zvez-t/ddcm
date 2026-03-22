@@ -389,6 +389,17 @@ solve_dgp <- function(dgp, tol = 1e-10, max_iter = 10000L,
     stop_ddcm("`dgp` must be a `\"ddcm_dgp\"` object from new_dgp().")
   }
 
+  # Dispatch: solve each component DGP for mixture objects
+  if (inherits(dgp, "ddcm_mixture_dgp")) {
+    dgp$dgp_list <- lapply(dgp$dgp_list, function(d) {
+      if (!d$solved) solve_dgp(d, tol = tol, max_iter = max_iter,
+                               inner_algo = inner_algo, engine = engine, ...)
+      else d
+    })
+    dgp$solved <- TRUE
+    return(dgp)
+  }
+
   S    <- dgp$n_states
   K    <- dgp$n_actions
   util <- .base_util_from_fn(dgp$util_fn, dgp$theta, S, K)
@@ -490,6 +501,22 @@ simulate_dgp <- function(dgp,
   if (!inherits(dgp, "ddcm_dgp")) {
     stop_ddcm("`dgp` must be a `\"ddcm_dgp\"` object from new_dgp().")
   }
+
+  # ── Dispatch: mixture DGP ─────────────────────────────────────────────────
+  if (inherits(dgp, "ddcm_mixture_dgp")) {
+    return(
+      .simulate_mixture_dgp(
+        dgp       = dgp,
+        n_agents  = n_agents,
+        n_periods = n_periods,
+        burn_in   = burn_in,
+        obs_design = obs_design,
+        seed      = seed,
+        verbose   = verbose
+      )
+    )
+  }
+
   if (!dgp$solved) {
     if (verbose) message("[ddcm] simulate_dgp: calling solve_dgp() automatically.")
     dgp <- solve_dgp(dgp)

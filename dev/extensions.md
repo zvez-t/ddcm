@@ -5,8 +5,8 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
-As of `ddcm` 0.10.0, the first nine roadmap items are already implemented when
-Extensions `3b`, `4`, `4b`, `5b`, and `6` are counted explicitly:
+As of `ddcm` 0.12.0, the first ten roadmap items are already implemented when
+Extensions `3b`, `4`, `4b`, `5b`, `6`, and `6b` are counted explicitly:
 
 - **Extension 1** — Rcpp acceleration, pure-R fallback, and the full 12-method
   Bellman inner-loop registry are shipped.
@@ -30,10 +30,13 @@ Extensions `3b`, `4`, `4b`, `5b`, and `6` are counted explicitly:
   (`new_transition_model()`, `build_P_from_gamma()`, `gamma_dim()`,
   `gamma_names_default()`, `precompute_mnl_features()`,
   `ddcm(..., transition_model = ..., gamma_init = ...)`) is shipped.
+- **Extension 6b** — finite-mixture estimation
+  (`ddcm_mixture()`, `new_mixture_dgp()`, `select_n_types()`,
+  `indiv_loglik()`, `em_mixture_loop()`, `as_dgp.ddcm_mixture()`) is shipped.
 
 The roadmap below is therefore best read in two parts:
 
-- **Extensions 1–6** are retained as historical design notes documenting the
+- **Extensions 1–6b** are retained as historical design notes documenting the
   implementation intent and dependencies of features that now exist.
 - **Extension 7 onward** is the active forward-looking roadmap.
 
@@ -133,18 +136,17 @@ contributor list.
 | GMM / SMM | **Extension 3b** ✅ DONE (v0.7.0) |
 | Structural synthetic-data lab | **Extension 4b** ✅ DONE (v0.9.0) |
 | Non-separable / correlated errors + MSL | **Extension 5** ✅ DONE (v0.9.0) |
-| Jointly estimated transition parameters | **Extension 6** ✅ DONE (v0.10.0) |
+| Jointly estimated transition parameters | **Extension 6** ✅ DONE (v0.11.0) |
 | Cross-domain economics / finance showcase | **New Extension 11** |
 | K-stage NPL | Already supported via `npl_iter`; document only |
 | Semiparametric / nonparametric | Contributor list |
 | Set estimators | Contributor list |
 | EMM / Indirect Inference | Contributor list |
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
-| Finite-mixture estimation (MLE + EM) | **Extension 6b** (elevated from contributor list) |
+| Finite-mixture estimation (MLE + EM) | **Extension 6b** ✅ DONE (v0.12.0) |
 
-The roadmap now comprises **nine shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`, `4b`, `5`, `5b`, `6`) and **six forward-looking extensions** (`6b`,
-`7`–`11`).
+The roadmap now comprises **ten shipped extensions** (`1`, `2`, `3`, `3b`,
+`4`, `4b`, `5`, `5b`, `6`, `6b`) and **five forward-looking extensions** (`7`–`11`).
 
 ---
 
@@ -163,8 +165,8 @@ The roadmap now comprises **nine shipped extensions** (`1`, `2`, `3`, `3b`,
                                        power studies, and assumption stress tests (v0.9.0)
 5.  Non-separable / correlated errors + MSL ← builds on 4 ✅ DONE (v0.9.0)
 5b. Latent-state HMM filtering      ← builds on 4, 5  ✅ DONE (v0.10.0)
-6.  Jointly estimated transition parameters ← builds on 1, 2, 4  ✅ DONE (v0.10.0)
-6b. Finite-mixture estimation (MLE + EM)  ← builds on 4b, 5, 6; unlocks 11
+6.  Jointly estimated transition parameters ← builds on 1, 2, 4  ✅ DONE (v0.11.0)
+6b. Finite-mixture estimation (MLE + EM)  ← builds on 4b, 5, 6; unlocks 11  ✅ DONE (v0.12.0)
 7.  Approximate value function (GAM / NN) ← builds on 1, 6; unlocks 10
 8.  Full Bayesian estimation (Stan) ← builds on 4, 6
 9.  Approximate Bayesian / SBI      ← builds on 7, 8
@@ -182,7 +184,7 @@ Utility + Bellman + policy + error_dist → Synthetic DGP lab → Monte Carlo es
 Joint transitions → Approx VF → Multi-agent
 DGP lab + Non-sep/EM + Joint transitions → Finite-mixture estimation
 Core estimators + DGP lab + Mixture + examples → Cross-domain economics / finance showcase
-GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–6)
+GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–6b)
 ```
 
 ---
@@ -838,9 +840,9 @@ Extension 5 (correlated errors) for the simulation infrastructure; Extension 1
 (Rcpp) for the fast forward-backward C++ implementation; Extension 6 (joint
 transitions) if the emission parameters $F_\text{obs}$ are also estimated jointly.
 
-## Extension 6 — Jointly Estimated Transition Parameters ✅ DONE (v0.10.0)
+## Extension 6 — Jointly Estimated Transition Parameters ✅ DONE (v0.11.0)
 
-> **Implemented in v0.10.0.** Three transition model types (`"ordered_logit"`,
+> **Implemented in v0.11.0.** Three transition model types (`"ordered_logit"`,
 > `"mnl"`, `"custom"`), joint NFXP solver over $(\\theta,\\gamma)$, full
 > coef/vcov/print/summary support, 80 new tests, and a vignette.
 > No C++ code was added (not needed: the Bellman inner loop is unchanged;
@@ -912,9 +914,9 @@ C++ code was required for Extension 6 itself.
 
 ---
 
-## Extension 6b — Finite-Mixture Estimation
+## Extension 6b — Finite-Mixture Estimation ✅ DONE (v0.12.0)
 
-> Elevated from the Contributor Exercise List.  The existing `em_iterate()`
+> **Implemented in v0.12.0.** Elevated from the Contributor Exercise List.  The existing `em_iterate()`
 > (Extension 5) provides the E-step building block, and Extension 6 (joint
 > transitions) allows type-specific transition parameters.  This extension
 > wraps them into a complete, user-facing finite-mixture estimator with both
@@ -941,11 +943,6 @@ user must currently glue them together manually:
    call.
 4. Compute standard errors with `stats::optimHess()` manually.
 5. Simulate mixed-type panels by looping over individual DGPs.
-
-This extension consolidates all five tasks into a single `ddcm_mixture()` entry
-point with proper S3 methods, eliminating approximately 150 lines of
-application-specific boilerplate (as measured in the `dev/econ768_solution.R`
-reference script).
 
 ### Mathematics
 
@@ -1135,30 +1132,6 @@ two-type labor-supply model:
 4. Type-count selection via `select_n_types()` with BIC table.
 5. Counterfactual: simulate policy under a type-weighted average DGP vs
    type-specific DGPs.
-
-### Impact on `dev/econ768_solution.R`
-
-With this extension, Problem 3 of the reference solution collapses from
-~170 lines of custom code to:
-
-```r
-# 3(a) MLE-NFXP mixture
-fit_mix <- ddcm_mixture(
-  data = dt_mix, n_types = 2L, util_fn = util_fn,
-  theta_init = list(type1 = theta1, type2 = theta2),
-  beta = 0.95, id_var = "agent_id",
-  transition_model = tm_labor,
-  gamma_init = list(type1 = gamma1, type2 = gamma2),
-  shared = list(theta = c("a2", "a3", "a4"), gamma = c("g2")),
-  method = "mle")
-summary(fit_mix)
-
-# 3(b) EM-NFXP mixture
-fit_em <- update(fit_mix, method = "em",
-                 em_control = list(max_iter = 30, tol = 1e-5))
-summary(fit_em)
-predict(fit_em)  # posterior type probabilities
-```
 
 ### Dependencies
 

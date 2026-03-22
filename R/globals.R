@@ -61,5 +61,12 @@ utils::globalVariables(c(
   "estimate",        # point estimate column in mc study results
   "bias",            # bias column in mc study results
   "loglik",          # log-likelihood column in mc study results
-  "converged"        # convergence flag column in mc study results
+  "converged",       # convergence flag column in mc study results
+
+  # -- mixture.R columns (Extension 6b) -----------------------------------------
+  ".tmp_id__",       # temporary single-unit id column in .extract_obs_indices()
+  ".group__",        # contiguous individual index column
+  ".to_state__",     # lead state column in .extract_obs_indices()
+  ".tdiff__",        # time-diff column in .extract_obs_indices()
+  "type"             # latent type label column in simulate_mixture_dgp output
 ))
