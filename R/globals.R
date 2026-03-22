@@ -17,6 +17,8 @@ utils::globalVariables(c(
   "..action_col",
 
   # ── state_space.R columns ───────────────────────────────────────────────────
+  ".new_state_id.",  # temporary compact-index column used inside build_state_space()
+  "i.state_id",      # data.table suffix produced when dt has a state_id column during join
   "state_id",        # integer key assigned to each unique state cell
   "action",          # discrete action label / index
   "action_id",       # integer key for actions

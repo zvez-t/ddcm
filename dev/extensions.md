@@ -33,7 +33,7 @@ Extensions `3b`, `4`, `4b`, `5b`, and `6` are counted explicitly:
 
 The roadmap below is therefore best read in two parts:
 
-- **Extensions 1–4** are retained as historical design notes documenting the
+- **Extensions 1–6** are retained as historical design notes documenting the
   implementation intent and dependencies of features that now exist.
 - **Extension 7 onward** is the active forward-looking roadmap.
 
@@ -140,9 +140,11 @@ contributor list.
 | Set estimators | Contributor list |
 | EMM / Indirect Inference | Contributor list |
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
+| Finite-mixture estimation (MLE + EM) | **Extension 6b** (elevated from contributor list) |
 
 The roadmap now comprises **nine shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`, `4b`, `5`, `5b`, `6`) and **five forward-looking extensions** (`7`–`11`).
+`4`, `4b`, `5`, `5b`, `6`) and **six forward-looking extensions** (`6b`,
+`7`–`11`).
 
 ---
 
@@ -162,11 +164,12 @@ The roadmap now comprises **nine shipped extensions** (`1`, `2`, `3`, `3b`,
 5.  Non-separable / correlated errors + MSL ← builds on 4 ✅ DONE (v0.9.0)
 5b. Latent-state HMM filtering      ← builds on 4, 5  ✅ DONE (v0.10.0)
 6.  Jointly estimated transition parameters ← builds on 1, 2, 4  ✅ DONE (v0.10.0)
+6b. Finite-mixture estimation (MLE + EM)  ← builds on 4b, 5, 6; unlocks 11
 7.  Approximate value function (GAM / NN) ← builds on 1, 6; unlocks 10
 8.  Full Bayesian estimation (Stan) ← builds on 4, 6
 9.  Approximate Bayesian / SBI      ← builds on 7, 8
 10. Multi-agent / dynamic games     ← builds on 1, 6, 7
-11. Cross-domain economics / finance showcase ← builds on 4b and the core estimators
+11. Cross-domain economics / finance showcase ← builds on 4b, 6b, and the core estimators
 ```
 
 The key structural dependency chain is:
@@ -177,7 +180,8 @@ Custom utility → (consistent interface for joint estimation, Bayes, multi-agen
 Error dist → Non-sep + MSL → HMM → Bayesian → Approx Bayesian
 Utility + Bellman + policy + error_dist → Synthetic DGP lab → Monte Carlo estimator studies
 Joint transitions → Approx VF → Multi-agent
-Core estimators + DGP lab + examples → Cross-domain economics / finance showcase
+DGP lab + Non-sep/EM + Joint transitions → Finite-mixture estimation
+Core estimators + DGP lab + Mixture + examples → Cross-domain economics / finance showcase
 GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–6)
 ```
 
@@ -908,6 +912,266 @@ C++ code was required for Extension 6 itself.
 
 ---
 
+## Extension 6b — Finite-Mixture Estimation
+
+> Elevated from the Contributor Exercise List.  The existing `em_iterate()`
+> (Extension 5) provides the E-step building block, and Extension 6 (joint
+> transitions) allows type-specific transition parameters.  This extension
+> wraps them into a complete, user-facing finite-mixture estimator with both
+> MLE-NFXP and EM-NFXP outer loops, per-individual log-likelihood
+> infrastructure, mixture DGP simulation, and full S3 method support.
+
+### Motivation
+
+Unobserved heterogeneity is pervasive in applied DDC work: workers differ in
+preferences for leisure, firms differ in maintenance costs, households differ
+in discount factors.  A finite mixture of $K$ discrete types is the standard
+tractable formulation (Arcidiacono & Miller, 2011; Kasahara & Shimotsu, 2009).
+
+The package already provides the ingredients — `bellman_operator()` solves the
+Bellman equation for each type, `em_iterate()` updates posterior type weights,
+and `new_transition_model()` parameterises type-specific transitions — but the
+user must currently glue them together manually:
+
+1. Write a custom mixture log-likelihood function that solves $K$ Bellman
+   problems and log-sum-exp-mixes per-individual contributions.
+2. Build per-individual log-likelihood vectors by hand (vectorised `ccp[cbind()]`
+   + `rowsum()` over agent IDs, plus transition contributions).
+3. Wrap `em_iterate()` in a hand-written EM loop with a custom M-step `optim()`
+   call.
+4. Compute standard errors with `stats::optimHess()` manually.
+5. Simulate mixed-type panels by looping over individual DGPs.
+
+This extension consolidates all five tasks into a single `ddcm_mixture()` entry
+point with proper S3 methods, eliminating approximately 150 lines of
+application-specific boilerplate (as measured in the `dev/econ768_solution.R`
+reference script).
+
+### Mathematics
+
+Let there be $K$ unobserved types with mixing probabilities
+$\boldsymbol{\pi} = (\pi_1, \ldots, \pi_K)$, $\sum_k \pi_k = 1$.
+Type $k$ has utility parameters $\theta_k$ and (optionally) transition
+parameters $\gamma_k$.  Some components may be shared across types.
+
+**Per-individual log-likelihood under type $k$:**
+
+$$\ell_{ik}(\theta_k, \gamma_k) = \underbrace{\sum_t \log P(a_{it} \mid s_{it};\, \theta_k, \gamma_k)}_{\text{choice}} + \underbrace{\sum_t \log P(s_{i,t+1} \mid s_{it}, a_{it};\, \gamma_k)}_{\text{transition}}$$
+
+**Observed-data log-likelihood (mixture):**
+
+$$\ell(\boldsymbol{\theta}, \boldsymbol{\gamma}, \boldsymbol{\pi}) = \sum_i \log \sum_{k=1}^K \pi_k \exp\bigl[\ell_{ik}(\theta_k, \gamma_k)\bigr]$$
+
+This is evaluated via the log-sum-exp trick for numerical stability.
+
+**MLE-NFXP** maximises $\ell$ directly over
+$(\boldsymbol{\theta}, \boldsymbol{\gamma}, \boldsymbol{\pi})$ using
+`optim()` (Nelder-Mead + BFGS refinement), with $K$ inner Bellman solves
+per function evaluation.
+
+**EM-NFXP** alternates:
+
+- **E-step:** Compute posterior type probabilities
+  $\tau_{ik} = \pi_k \exp(\ell_{ik}) / \sum_{k'} \pi_{k'} \exp(\ell_{ik'})$
+  via `em_iterate(loglik_mat, ...)`.
+
+- **M-step:** Maximise the expected complete-data log-likelihood
+  $Q = \sum_i \sum_k \tau_{ik}[\log \pi_k + \ell_{ik}]$ over
+  $(\boldsymbol{\theta}, \boldsymbol{\gamma})$, and update
+  $\pi_k = \bar\tau_{\cdot k}$.
+
+**Type-count selection** via BIC:
+$\text{BIC}_K = -2\ell^* + p_K \log N$ where $p_K$ is the total number of
+free parameters under $K$ types.
+
+### Design — User-facing API
+
+```r
+# ── Mixture DGP simulation ──────────────────────────────────────────────
+mix_dgp <- new_mixture_dgp(
+  dgp_list    = list(dgp_t1, dgp_t2),
+  weights     = c(0.73, 0.27)        # mixing probabilities
+)
+sim <- simulate_dgp(mix_dgp, n_agents = 300, n_periods = 5, seed = 42)
+
+# ── MLE-NFXP for the mixture ───────────────────────────────────────────
+fit_mle <- ddcm_mixture(
+  data             = sim,
+  n_types          = 2L,
+  util_fn          = util_fn,
+  theta_init       = list(type1 = th1, type2 = th2),  # or single vector with shared/free map
+  beta             = 0.95,
+  id_var           = "agent_id",
+  transition_model = tm_custom,
+  gamma_init       = list(type1 = g1, type2 = g2),
+  shared           = list(theta = c("a2", "a3", "a4"), gamma = c("g2")),
+  method           = "mle",           # "mle" (full NFXP) or "em" (EM-NFXP)
+  weight_param     = "logit",         # parameterisation of pi ("logit" or "raw")
+  control          = list(maxit = 25000)
+)
+
+summary(fit_mle)   # SEs via vcov.ddcm_mixture (optimHess)
+coef(fit_mle)      # full parameter vector with type labels
+predict(fit_mle)   # posterior type probabilities per individual
+
+# ── EM-NFXP for the mixture ────────────────────────────────────────────
+fit_em <- ddcm_mixture(
+  data = sim, n_types = 2L, util_fn = util_fn,
+  theta_init = list(type1 = th1, type2 = th2),
+  beta = 0.95, id_var = "agent_id",
+  transition_model = tm_custom,
+  gamma_init = list(type1 = g1, type2 = g2),
+  shared = list(theta = c("a2", "a3", "a4"), gamma = c("g2")),
+  method = "em",
+  em_control = list(max_iter = 40, tol = 1e-5)
+)
+
+# ── BIC-based type selection ───────────────────────────────────────────
+select_n_types(data = sim, util_fn = util_fn, ..., max_types = 4L)
+```
+
+### Key internal components
+
+**`indiv_loglik()`** — Vectorised per-individual log-likelihood computation.
+Given a CCP matrix and a set of (optionally dense) transition matrices, plus
+pre-extracted observation and transition-triple vectors, returns a numeric
+vector of length $N_{\text{ind}}$.  Uses `ccp[cbind(obs_s, obs_a)]` for the
+choice component and the `.trans_loglik_vec()` pattern for the transition
+component, aggregated per individual via `rowsum()`.  This mirrors the
+scalar-total computation inside `nfxp_solve_joint()` / `vcov.ddcm()` but
+returns the per-individual breakdown needed by the E-step.
+
+**`mixture_loglik()`** — Wraps $K$ calls to `bellman_operator()` +
+`indiv_loglik()`, applies the log-sum-exp mixture, and returns the scalar
+observed-data log-likelihood.  Handles the shared/free parameter mapping so
+that a single flat optimisation vector unpacks correctly into $K$ type-specific
+$(\theta_k, \gamma_k)$ pairs.
+
+**`em_mixture_loop()`** — Implements the full EM-NFXP iteration:
+1. Solve $K$ Bellman problems at current parameters.
+2. Build `loglik_mat` ($N_{\text{ind}} \times K$) via `indiv_loglik()`.
+3. Call `em_iterate(loglik_mat, ...)` for the E-step.
+4. Optimise $Q(\boldsymbol{\theta}, \boldsymbol{\gamma} \mid \boldsymbol{\tau})$ for the M-step.
+5. Check convergence; repeat.
+
+### New files
+
+```
+R/mixture.R              # ddcm_mixture(): top-level entry point
+                         # new_mixture_dgp(): declares a mixture DGP
+                         # mixture_loglik(): observed-data mixture LL
+                         # em_mixture_loop(): full EM-NFXP iteration
+                         # indiv_loglik(): vectorised per-individual LL
+                         # select_n_types(): BIC-based type-count selection
+                         # .unpack_mixture_par(): shared/free parameter bookkeeping
+                         # .extract_obs_indices(): pre-extract obs_s, obs_a, trans triples
+
+R/methods_mixture.R      # print.ddcm_mixture, summary.ddcm_mixture,
+                         # coef.ddcm_mixture, vcov.ddcm_mixture,
+                         # logLik.ddcm_mixture, predict.ddcm_mixture
+                         # (predict returns posterior type assignment)
+
+tests/testthat/test-mixture.R
+vignettes/finite-mixture.Rmd
+```
+
+### Modified files
+
+| File | Change |
+|---|---|
+| `R/dgp.R` | `new_dgp()` and `simulate_dgp()` gain a mixture dispatch: when the DGP is class `"ddcm_mixture_dgp"`, each agent is drawn from a type-specific DGP according to the mixing probabilities |
+| `R/em_types.R` | Minor: `em_iterate()` gains an option to return the observed-data log-likelihood path across outer EM iterations (currently returns only the final value) |
+| `R/methods.R` | `as_dgp.ddcm_mixture()` converts a fitted mixture object back to a mixture DGP for re-simulation |
+| `NAMESPACE` | Export `ddcm_mixture`, `new_mixture_dgp`, `select_n_types`, `indiv_loglik`, and S3 methods |
+| `man/` | New `.Rd` files for all exported functions |
+
+### Unit tests — `tests/testthat/test-mixture.R`
+
+```r
+# ── DGP and simulation ──────────────────────────────────────────────────
+test_that("new_mixture_dgp() validates weights sum to 1", { ... })
+test_that("simulate_dgp(mixture_dgp) produces correct type proportions", { ... })
+test_that("simulated type assignment is reproducible under fixed seed", { ... })
+
+# ── Per-individual log-likelihood ───────────────────────────────────────
+test_that("indiv_loglik() sums to total LL from ddcm_loglik_cpp", { ... })
+test_that("indiv_loglik() includes transition component when P given", { ... })
+test_that("indiv_loglik() handles single-period panels (no transitions)", { ... })
+
+# ── MLE-NFXP mixture ───────────────────────────────────────────────────
+test_that("mixture MLE recovers theta, gamma, pi from 2-type DGP (tol 10%)", { ... })
+test_that("mixture MLE with shared parameters enforces equality", { ... })
+test_that("vcov.ddcm_mixture spans all free parameters", { ... })
+test_that("summary.ddcm_mixture prints SEs and type weights", { ... })
+
+# ── EM-NFXP mixture ────────────────────────────────────────────────────
+test_that("EM-NFXP converges to same estimates as MLE-NFXP (tol 5%)", { ... })
+test_that("EM-NFXP observed-data LL is monotonically non-decreasing", { ... })
+test_that("predict(fit_em) returns posterior type probabilities that sum to 1", { ... })
+test_that("EM posterior correctly assigns agents to generating type (>80%)", { ... })
+
+# ── Type selection ─────────────────────────────────────────────────────
+test_that("select_n_types picks K=2 when DGP has 2 types", { ... })
+test_that("select_n_types picks K=1 when DGP is homogeneous", { ... })
+test_that("BIC is correctly computed from loglik and parameter count", { ... })
+
+# ── Edge cases ─────────────────────────────────────────────────────────
+test_that("ddcm_mixture with n_types = 1 reduces to ddcm()", { ... })
+test_that("mixture with only theta-specific params (shared gamma) works", { ... })
+test_that("mixture with only gamma-specific params (shared theta) works", { ... })
+```
+
+### Vignette addition
+
+New vignette `vignettes/finite-mixture.Rmd`: *"Unobserved heterogeneity:
+finite-mixture estimation with `ddcm`"* — end-to-end example using a
+two-type labor-supply model:
+
+1. Declare two-type DGP via `new_mixture_dgp()` and simulate a mixed panel.
+2. Estimate the mixture via MLE-NFXP (`method = "mle"`) — show `summary()`,
+   `coef()`, `vcov()`, and comparison to true parameters.
+3. Estimate via EM-NFXP (`method = "em"`) — show the EM convergence path,
+   posterior type assignment, and comparison to MLE.
+4. Type-count selection via `select_n_types()` with BIC table.
+5. Counterfactual: simulate policy under a type-weighted average DGP vs
+   type-specific DGPs.
+
+### Impact on `dev/econ768_solution.R`
+
+With this extension, Problem 3 of the reference solution collapses from
+~170 lines of custom code to:
+
+```r
+# 3(a) MLE-NFXP mixture
+fit_mix <- ddcm_mixture(
+  data = dt_mix, n_types = 2L, util_fn = util_fn,
+  theta_init = list(type1 = theta1, type2 = theta2),
+  beta = 0.95, id_var = "agent_id",
+  transition_model = tm_labor,
+  gamma_init = list(type1 = gamma1, type2 = gamma2),
+  shared = list(theta = c("a2", "a3", "a4"), gamma = c("g2")),
+  method = "mle")
+summary(fit_mix)
+
+# 3(b) EM-NFXP mixture
+fit_em <- update(fit_mix, method = "em",
+                 em_control = list(max_iter = 30, tol = 1e-5))
+summary(fit_em)
+predict(fit_em)  # posterior type probabilities
+```
+
+### Dependencies
+
+Extension 4b (DGP lab) provides `new_dgp()` / `simulate_dgp()` to dispatch
+mixture DGP simulation; Extension 5 provides `em_iterate()` for the E-step;
+Extension 6 (joint transitions) allows type-specific $\gamma_k$ to be
+estimated within each Bellman solve.  Extension 1 (Rcpp) ensures the $K$
+Bellman inner loops remain fast.  No new C++ code is needed — the existing
+`bellman_operator()`, `ddcm_loglik_cpp()`, and `.trans_loglik_vec()` are
+reused internally.
+
+---
+
 ## Extension 7 — Approximate Value Function Methods
 
 ### Motivation
@@ -1459,10 +1723,11 @@ reference.
   Gaussian quadrature.  Implement as `random_effects = list(theta = ...)` in
   `ddcm()`.  Ref: MSL literature.
 
-- **Finite mixture of types with EM** — the `em_iterate()` function in
-  Extension 5 handles this.  A contributor exercise is to add: (i) BIC-based
-  type-count selection, (ii) posterior type-assignment export via `predict()`,
-  and (iii) a vignette section.  Ref: Arcidiacono & Miller (2011).
+- **Finite mixture of types with EM** — **elevated to Extension 6b**.  See
+  the full specification above for the complete design including
+  `ddcm_mixture()`, `new_mixture_dgp()`, `indiv_loglik()`,
+  `select_n_types()`, and S3 methods.  Ref: Arcidiacono & Miller (2011);
+  Kasahara & Shimotsu (2009).
 
 - **Duration / renewal models** — DDC models where the state includes time
   since last action.  Implement as a special state-space construction helper

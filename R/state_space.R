@@ -157,13 +157,27 @@ build_state_space <- function(dt, state_vars, min_obs = 0L) {
     }
   }
 
-  # Assign contiguous 1-indexed identifiers after any filtering
-  states[, state_id := .I]
+  # Assign contiguous 1-indexed identifiers after any filtering.
+  # Use a temporary name to avoid a collision when one of the state_vars is
+  # already called "state_id" (the standard output column of this function).
+  # Without this, states[, state_id := .I] overwrites the original state_id
+  # values before the join, causing from/to indices in estimate_transitions()
+  # to exceed n_states and triggering a sparseMatrix dims error.
+  states[, .new_state_id. := .I]
 
   # Right-join: keep every original row; unmatched rows (excluded states)
-  # receive state_id = NA and n_obs = NA.
-  state_lookup <- states[, c(state_vars, "state_id", "n_obs"), with = FALSE]
+  # receive .new_state_id. = NA and n_obs = NA.
+  state_lookup <- states[, c(state_vars, ".new_state_id.", "n_obs"), with = FALSE]
   dt <- state_lookup[dt, on = state_vars]   # right-join: all dt rows preserved
+
+  # Promote the new compact index to the canonical "state_id" column.
+  # Remove any pre-existing state_id: either the original state variable column
+  # (when state_vars includes "state_id") or the "i.state_id" suffix that
+  # data.table adds when the right table has a same-named non-key column.
+  if ("i.state_id" %in% names(dt)) dt[, i.state_id   := NULL]
+  if ("state_id"   %in% names(dt)) dt[, state_id     := NULL]
+  data.table::setnames(dt,     ".new_state_id.", "state_id")
+  data.table::setnames(states, ".new_state_id.", "state_id")
 
   structure(
     list(
