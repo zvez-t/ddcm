@@ -1,6 +1,50 @@
+# ddcm 0.12.0
+
+### New feature -- Finite-Mixture Estimation (Extension 6b)
+
+Introduces `ddcm_mixture()`, a full-information estimator for DDC models with
+**K unobserved agent types**.  Each type has its own utility parameters
+$\theta_k$ and a mixing weight $\pi_k$, estimated jointly over a panel of
+individual histories.  Two optimisation strategies are supported:
+
+* **MLE-NFXP** (`method = "mle"`) -- flat parameter vector optimised with
+  `nlminb`; numerically equivalent to NFXP on the observed-data mixture LL.
+* **EM-NFXP** (`method = "em"`) -- alternates a closed-form E-step (posterior
+  type weights) with per-type NFXP M-steps; guarantees a non-decreasing
+  log-likelihood path.
+
+#### New exported functions
+
+* `ddcm_mixture()` -- estimate a K-type finite-mixture DDC model.
+* `new_mixture_dgp()` -- declare a mixture of K solved DGPs for simulation.
+* `select_n_types()` -- BIC-based grid search over $K = 1, \ldots, K_{max}$.
+* `indiv_loglik()` -- vectorised per-individual log-likelihood given CCPs.
+* `em_mixture_loop()` -- low-level EM-NFXP loop for advanced use.
+
+#### New S3 methods
+
+* `print.ddcm_mixture()`, `summary.ddcm_mixture()`,
+  `print.summary.ddcm_mixture()`
+* `coef.ddcm_mixture()` -- with `which` and `type` arguments.
+* `logLik.ddcm_mixture()`, `nobs.ddcm_mixture()`, `vcov.ddcm_mixture()`
+* `predict.ddcm_mixture()` -- posterior responsibilities or
+  probability-weighted CCPs.
+* `as_dgp.ddcm_mixture()` -- convert a fitted mixture back to a
+  `"ddcm_mixture_dgp"` for simulation.
+* `print.ddcm_type_selection()`
+
+#### Updated functions
+
+* `simulate_dgp()` -- dispatches to `.simulate_mixture_dgp()` when the DGP
+  inherits from `"ddcm_mixture_dgp"`.  A `type` column is added to the output
+  recording each agent's latent type.
+* `solve_dgp()` -- solves each component DGP in a mixture.
+
+---
+
 # ddcm 0.11.0
 
-### New feature — Jointly Estimated Transition Parameters (Extension 6)
+### New feature -- Jointly Estimated Transition Parameters (Extension 6)
 
 The transition matrix $P(s'\mid s,a)$ can now be **parameterised** and
 **estimated jointly** with the utility parameters inside a single NFXP
