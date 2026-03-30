@@ -242,13 +242,15 @@ ccp_solve <- function(dt,
   user_scale     <- control$scale
   control$scale  <- NULL
 
-  opt       <- NULL
-  theta_cur <- theta_init
-  ll_cur    <- -Inf
+  opt        <- NULL
+  theta_cur  <- theta_init
+  ll_cur     <- -Inf
+  ccp_frozen <- ccp_init  # will track the CCP frozen in the last optimisation step
 
   for (r in seq_len(npl_iter)) {
 
-    ccp_r <- ccp_cur   # freeze for this iteration's pseudo-likelihood
+    ccp_r      <- ccp_cur   # freeze for this iteration's pseudo-likelihood
+    ccp_frozen <- ccp_r     # remember which CCP was frozen for SE computation
 
     # Pseudo negative log-likelihood: uses pre-computed policy value
     pnll <- function(theta) {
@@ -302,16 +304,69 @@ ccp_solve <- function(dt,
 
   if (!is.null(names(theta_init))) names(theta_cur) <- names(theta_init)
 
+  # ── Post-fit Hessian and variance-covariance ─────────────────────────────────
+  # Compute the Hessian of the pseudo-NLL (frozen at ccp_frozen) at theta_cur.
+  # Storing both $hessian and $vcov lets callers use either:
+  #   solve(fit$hessian)  ("Hessian → covariance" pattern), or
+  #   vcov(fit)           (direct S3 dispatch).
+  ccp_fix_final <- ccp_frozen
+  pnll_final <- function(theta) {
+    util <- tryCatch(.base_util_from_fn(util_fn, theta, S, K), error = function(e) NULL)
+    if (is.null(util)) return(1e15)
+    V <- tryCatch(
+      ccp_policy_value(util, P, ccp_fix_final, beta, iterative = policy_iterative),
+      error = function(e) NULL
+    )
+    if (is.null(V)) return(1e15)
+    EV  <- compute_ev(P, V)
+    v   <- util + beta * EV
+    rm_v    <- apply(v, 1L, max)
+    ev_v    <- exp(v - rm_v)
+    ccp_new <- ev_v / rowSums(ev_v)
+    log_p   <- log(pmax(ccp_new[cbind(obs_state_idx, obs_action_idx)],
+                        .Machine$double.eps))
+    -sum(log_p)
+  }
+
+  H_fit <- tryCatch(
+    stats::optimHess(theta_cur, pnll_final),
+    error = function(e) NULL
+  )
+  vcov_fit <- if (!is.null(H_fit)) {
+    nms_par  <- names(theta_cur)
+    .invert_hessian_robust(H_fit, par_names = nms_par)
+  } else NULL
+  if (!is.null(vcov_fit)) {
+    nms_par <- names(theta_cur)
+    if (!is.null(nms_par)) dimnames(H_fit)    <- list(nms_par, nms_par)
+    if (!is.null(nms_par)) dimnames(vcov_fit) <- list(nms_par, nms_par)
+  }
+
   structure(
     list(
-      theta     = theta_cur,
-      loglik    = ll_cur,
-      V         = V_cur,
-      ccp       = ccp_cur,
-      ccp_init  = ccp_init,
-      npl_iter  = as.integer(npl_iter),
-      optimizer = opt,
-      converged = (opt$convergence == 0L)
+      theta         = theta_cur,
+      loglik        = ll_cur,
+      V             = V_cur,
+      ccp           = ccp_cur,
+      ccp_init      = ccp_init,
+      # Frozen CCP used in the last optimisation step — needed for SE computation
+      # (the Hessian must be of the pseudo-NLL that was actually minimised).
+      ccp_frozen    = ccp_frozen,
+      hessian       = H_fit,      # Hessian of pnll at theta_cur (information matrix)
+      vcov          = vcov_fit,   # solve(hessian) — direct covariance matrix
+      npl_iter      = as.integer(npl_iter),
+      optimizer     = opt,
+      converged     = (opt$convergence == 0L),
+      # Cache for vcov / summary
+      .util_fn      = util_fn,
+      .P            = P,
+      .beta         = beta,
+      .obs_s        = obs_state_idx,
+      .obs_a        = obs_action_idx,
+      .S            = S,
+      .K            = K,
+      .policy_iterative = policy_iterative,
+      .n_obs        = nrow(dt)
     ),
     class = "ddcm_ccp"
   )
@@ -341,4 +396,184 @@ logLik.ddcm_ccp <- function(object, ...) {
   attr(val, "df") <- length(object$theta)
   class(val) <- "logLik"
   val
+}
+
+
+#' Variance-covariance matrix for a CCP / NPL estimator
+#'
+#' Returns the variance-covariance matrix of \eqn{\hat\theta}.  When the
+#' object was fitted with the current version of the package, the Hessian of
+#' the pseudo log-likelihood is pre-computed inside [ccp_solve()] and cached
+#' as `$hessian`/`$vcov`; this method simply returns that cache.  For legacy
+#' objects that lack the cache, the Hessian is recomputed via
+#' [stats::optimHess()].
+#'
+#' @param object A `"ddcm_ccp"` object.
+#' @param ...    Ignored.
+#' @return Numeric matrix of dimension `p x p`, or a matrix of `NA` values
+#'   when the Hessian is singular.
+#' @importFrom stats optimHess
+#' @export
+vcov.ddcm_ccp <- function(object, ...) {
+  np  <- length(object$theta)
+  nms <- names(object$theta)
+  if (is.null(nms)) nms <- paste0("theta[", seq_len(np), "]")
+
+  na_mat <- function() {
+    m <- matrix(NA_real_, np, np)
+    dimnames(m) <- list(nms, nms)
+    m
+  }
+
+  # -- Fast path: use the Hessian that was computed inside ccp_solve() --------
+  if (!is.null(object$vcov)) {
+    vc <- object$vcov
+    if (is.null(dimnames(vc))) dimnames(vc) <- list(nms, nms)
+    return(vc)
+  }
+
+  # -- Slow path: recompute for legacy objects (fitted before this version) ---
+  if (is.null(object$.util_fn) || is.null(object$.P) ||
+      is.null(object$.obs_s)   || is.null(object$.obs_a)) {
+    warning(
+      "[ddcm] vcov.ddcm_ccp(): this object was fitted with an older version ",
+      "of ddcm that did not cache the data needed for SE computation. ",
+      "Please re-fit the model."
+    )
+    return(na_mat())
+  }
+
+  util_fn   <- object$.util_fn
+  P         <- object$.P
+  beta      <- object$.beta
+  obs_s     <- object$.obs_s
+  obs_a     <- object$.obs_a
+  S         <- object$.S
+  K         <- object$.K
+  poly_iter <- object$.policy_iterative
+  ccp_fix   <- object$ccp_frozen %||% object$ccp_init
+
+  pnll <- function(theta) {
+    util <- tryCatch(
+      .base_util_from_fn(util_fn, theta, S, K),
+      error = function(e) NULL
+    )
+    if (is.null(util)) return(1e15)
+    V  <- tryCatch(
+      ccp_policy_value(util, P, ccp_fix, beta, iterative = poly_iter),
+      error = function(e) NULL
+    )
+    if (is.null(V)) return(1e15)
+    EV      <- compute_ev(P, V)
+    v       <- util + beta * EV
+    rm_v    <- apply(v, 1L, max)
+    ev_v    <- exp(v - rm_v)
+    ccp_new <- ev_v / rowSums(ev_v)
+    log_p   <- log(pmax(ccp_new[cbind(obs_s, obs_a)], .Machine$double.eps))
+    -sum(log_p)
+  }
+
+  H <- tryCatch(
+    stats::optimHess(object$theta, pnll),
+    error = function(e) {
+      warning("[ddcm] vcov.ddcm_ccp(): Hessian computation failed: ",
+              conditionMessage(e))
+      NULL
+    }
+  )
+  if (is.null(H)) return(na_mat())
+
+  vc <- tryCatch(
+    solve(H),
+    error = function(e) {
+      warning(
+        "[ddcm] vcov.ddcm_ccp(): information matrix is singular; ",
+        "standard errors unavailable."
+      )
+      NULL
+    }
+  )
+  if (is.null(vc)) return(na_mat())
+
+  dimnames(vc) <- list(nms, nms)
+  vc
+}
+
+
+#' Summarise a CCP / NPL fitted model
+#'
+#' Prints a formatted coefficient table with estimates, standard errors,
+#' z-statistics and p-values.  Standard errors are computed via
+#' [vcov.ddcm_ccp()].
+#'
+#' @param object A `"ddcm_ccp"` object.
+#' @param ...    Ignored.
+#' @return An object of class `"summary.ddcm_ccp"` (invisibly).
+#' @export
+summary.ddcm_ccp <- function(object, ...) {
+  np    <- length(object$theta)
+  n_obs <- object$.n_obs %||% NA_integer_
+  n_par <- np
+  aic   <- -2 * object$loglik + 2 * n_par
+  bic   <- if (!is.na(n_obs)) -2 * object$loglik + n_par * log(n_obs) else NA_real_
+
+  vc <- suppressWarnings(
+    tryCatch(stats::vcov(object), error = function(e) NULL)
+  )
+
+  theta <- object$theta
+  nms   <- names(theta)
+  if (is.null(nms)) nms <- paste0("theta[", seq_len(np), "]")
+
+  coef_tbl <- data.frame(
+    Estimate  = theta,
+    row.names = nms,
+    stringsAsFactors = FALSE
+  )
+
+  if (!is.null(vc) && !anyNA(diag(vc)) && all(diag(vc) >= 0)) {
+    se <- sqrt(diag(vc))
+    z  <- theta / se
+    p  <- 2 * stats::pnorm(-abs(z))
+    coef_tbl$`Std. Error` <- se
+    coef_tbl$`z value`    <- z
+    coef_tbl$`Pr(>|z|)`   <- p
+  }
+
+  out <- structure(
+    list(
+      coef_tbl  = coef_tbl,
+      loglik    = object$loglik,
+      n_par     = n_par,
+      n_obs     = n_obs,
+      aic       = aic,
+      bic       = bic,
+      npl_iter  = object$npl_iter,
+      converged = object$converged,
+      vcov      = vc
+    ),
+    class = "summary.ddcm_ccp"
+  )
+  print(out)
+  invisible(out)
+}
+
+#' @importFrom stats printCoefmat
+#' @export
+print.summary.ddcm_ccp <- function(x, digits = 4L, ...) {
+  cat("\nCCP / NPL DDC Model\n")
+  cat(strrep("-", 44), "\n", sep = "")
+  cat(sprintf("NPL iterations : %d\n", x$npl_iter))
+  cat(sprintf("Converged      : %s\n", x$converged))
+  cat(sprintf("Log-lik        : %.6f\n", x$loglik))
+  cat(sprintf("AIC            : %.4f\n", x$aic))
+  if (!is.na(x$bic)) cat(sprintf("BIC            : %.4f\n", x$bic))
+  if (!is.na(x$n_obs)) cat(sprintf("N obs          : %d\n", x$n_obs))
+  cat("\nCoefficients:\n")
+  stats::printCoefmat(
+    x$coef_tbl, digits = digits, signif.stars = TRUE,
+    has.Pvalue = "Pr(>|z|)" %in% names(x$coef_tbl), ...
+  )
+  cat(strrep("-", 44), "\n", sep = "")
+  invisible(x)
 }

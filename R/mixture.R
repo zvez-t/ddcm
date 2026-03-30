@@ -107,7 +107,12 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
 
   for (k in seq_len(K)) {
     out_theta[[k]] <- par[spec$theta_idx[[k]]]
-    out_gamma[[k]] <- if (!is.null(spec$gamma_idx[[k]])) par[spec$gamma_idx[[k]]] else NULL
+    names(out_theta[[k]]) <- spec$theta_nms
+    out_gamma[[k]] <- if (!is.null(spec$gamma_idx[[k]])) {
+      gv <- par[spec$gamma_idx[[k]]]
+      names(gv) <- spec$gamma_nms
+      gv
+    } else NULL
   }
   pi_logit <- par[spec$pi_idx]
 
@@ -116,12 +121,21 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
 
 # Compute mixing weights from the (K-1) logit parameterisation.
 # Ensures all weights are strictly positive and sum to 1.
+# Guard against floating-point underflow: exp(x) flushes to 0 for x < -745,
+# which can happen when nlminb drives pi_logit to extreme values.
 .pi_from_logit <- function(pi_logit) {
   K       <- length(pi_logit) + 1L
   raw     <- c(pi_logit, 0.0)   # last type is the reference (0)
   raw     <- raw - max(raw)      # numerical stability
   weights <- exp(raw)
-  weights / sum(weights)
+  w       <- weights / sum(weights)
+  # Apply a floor equal to the smallest positive normal double to prevent
+  # any type from receiving exactly-zero weight due to underflow.
+  if (anyNA(w) || any(w <= 0)) {
+    w <- pmax(w, .Machine$double.xmin)
+    w <- w / sum(w)
+  }
+  w
 }
 
 # Pack per-type theta lists + gamma lists + pi_logit back into a flat vector.
@@ -576,6 +590,7 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
 em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
                             util_fn, P, S, K, beta, action_levels,
                             transition_model, obs_info,
+                            spec = NULL, shared = list(),
                             lower_list = NULL, upper_list = NULL,
                             lower_gamma_list = NULL, upper_gamma_list = NULL,
                             em_control    = list(),
@@ -641,7 +656,86 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
 
     ll_path[iter] <- res$total_ll
 
-    # -- M step: per-type weighted NLL optimisation --------------------------
+    # -- M step ----------------------------------------------------------------
+    # Detect shared parameters
+    shared_theta_nms <- if (!is.null(spec)) intersect(
+      shared$theta %||% character(0L), spec$theta_nms) else character(0L)
+    shared_gamma_nms <- if (!is.null(spec) && has_gamma) intersect(
+      shared$gamma %||% character(0L), spec$gamma_nms) else character(0L)
+    has_shared_params <- length(shared_theta_nms) > 0L ||
+                         length(shared_gamma_nms) > 0L
+
+    if (has_shared_params) {
+      # -- Joint M-step: optimise packed structural vector -------------------
+      # Shared parameters appear once in the packed vector, so the constraint
+      # is enforced automatically by the parameterisation.
+      n_struct  <- spec$n_par - (n_types - 1L)
+      pi_dummy  <- rep(0, n_types - 1L)
+      par_struct <- .pack_mixture_par(theta_list, gamma_list,
+                                      pi_dummy, spec)[seq_len(n_struct)]
+
+      # Bounds for structural parameters (tightest across types)
+      lo_full <- rep(-Inf, spec$n_par)
+      hi_full <- rep( Inf, spec$n_par)
+      for (kk in seq_len(n_types)) {
+        lo_full[spec$theta_idx[[kk]]] <- pmax(
+          lo_full[spec$theta_idx[[kk]]],
+          lower_list[[kk]] %||% rep(-Inf, spec$p_theta))
+        hi_full[spec$theta_idx[[kk]]] <- pmin(
+          hi_full[spec$theta_idx[[kk]]],
+          upper_list[[kk]] %||% rep( Inf, spec$p_theta))
+        if (!is.null(spec$gamma_idx[[kk]])) {
+          lo_full[spec$gamma_idx[[kk]]] <- pmax(
+            lo_full[spec$gamma_idx[[kk]]],
+            lower_gamma_list[[kk]] %||% rep(-Inf, spec$p_gamma))
+          hi_full[spec$gamma_idx[[kk]]] <- pmin(
+            hi_full[spec$gamma_idx[[kk]]],
+            upper_gamma_list[[kk]] %||% rep( Inf, spec$p_gamma))
+        }
+      }
+      lo_struct <- lo_full[seq_len(n_struct)]
+      hi_struct <- hi_full[seq_len(n_struct)]
+
+      # Q-function: negative expected complete-data log-likelihood
+      Q_joint <- function(ps) {
+        pf <- c(ps, pi_dummy)
+        up <- .unpack_mixture_par(pf, spec)
+        res_q <- tryCatch(
+          .compute_loglik_mat(
+            theta_list = up$theta_list, gamma_list = up$gamma_list,
+            weights = weights, util_fn = util_fn,
+            P = P, S = S, K = K, beta = beta,
+            action_levels = action_levels,
+            transition_model = transition_model, obs_info = obs_info,
+            bellman_tol = bellman_tol, bellman_iter = bellman_iter,
+            inner_algo = inner_algo, engine = engine,
+            error_dist = error_dist,
+            m = m, k_eval = k_eval, omega = omega,
+            frac = frac, seed = seed,
+            n_coarse = n_coarse, coarse_tol = coarse_tol),
+          error = function(e) NULL)
+        if (is.null(res_q)) return(1e15)
+        -sum(tau * res_q$loglik_mat)
+      }
+
+      sc_struct  <- pmax(abs(par_struct), 1e-4)
+      ctrl_joint <- ms_ctrl
+      ctrl_joint$scale <- NULL
+      opt_joint <- tryCatch(
+        stats::nlminb(par_struct, Q_joint,
+                      scale = sc_struct, lower = lo_struct, upper = hi_struct,
+                      control = ctrl_joint),
+        error = function(e) NULL)
+
+      if (!is.null(opt_joint)) {
+        pf <- c(opt_joint$par, pi_dummy)
+        up <- .unpack_mixture_par(pf, spec)
+        theta_list <- up$theta_list
+        if (has_gamma) gamma_list <- up$gamma_list
+      }
+
+    } else {
+      # -- Per-type M-step (no shared parameters) ---------------------------
     for (k in seq_len(n_types)) {
       tau_k <- tau[, k]   # length n_indiv
 
@@ -735,7 +829,8 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
           gamma_list[[k]] <- opt_k$par[p_th + seq_len(length(gamma_init_list[[k]]))]
         }
       }
-    }  # end M-step
+    }  # end per-type M-step
+    }  # end has_shared_params else
 
     # -- Convergence check ---------------------------------------------------
     if (iter > 1L && abs(ll_path[iter] - ll_path[iter - 1L]) < tol) {
@@ -1022,13 +1117,31 @@ ddcm_mixture <- function(data,
   time_var   <- parsed$time_var
 
   # Build state space
-  ss   <- build_state_space(dt, state_vars)
-  dt   <- ss$data
-  S    <- ss$n_states
+  # When P is pre-supplied, the state_id column must already match P's row
 
-  # Action levels
-  action_levels <- sort(unique(as.character(dt[[choice_var]])))
-  K <- length(action_levels)
+  # indexing (1-based, up to attr(P, "n_states")).  Remapping through
+  # build_state_space() would renumber the observed states to 1:n_observed,
+  # which silently breaks the correspondence with util_fn and the
+  # transition matrices.
+  if (is.null(P)) {
+    ss   <- build_state_space(dt, state_vars)
+    dt   <- ss$data
+    S    <- ss$n_states
+  } else {
+    # P supplied: trust the data's state_id and derive S from P
+    if (!inherits(P, "ddcm_transitions")) {
+      stop_ddcm("`P` must be a `ddcm_transitions` object.")
+    }
+    S             <- attr(P, "n_states")
+    K             <- attr(P, "n_actions")
+    action_levels <- attr(P, "action_levels")
+  }
+
+  # Action levels (may already be set from P branch)
+  if (is.null(P)) {
+    action_levels <- sort(unique(as.character(dt[[choice_var]])))
+    K <- length(action_levels)
+  }
 
   # Build transitions if not supplied
   if (is.null(P)) {
@@ -1037,13 +1150,6 @@ ddcm_mixture <- function(data,
                               action_var = choice_var,
                               time_var   = time_var,
                               id_var     = id_var)
-  } else {
-    if (!inherits(P, "ddcm_transitions")) {
-      stop_ddcm("`P` must be a `ddcm_transitions` object.")
-    }
-    S <- attr(P, "n_states")
-    K <- attr(P, "n_actions")
-    action_levels <- attr(P, "action_levels")
   }
 
   # Validate gamma dimension
@@ -1099,6 +1205,9 @@ ddcm_mixture <- function(data,
   # Initial mixing weights: uniform
   weights_init <- rep(1.0 / n_types, n_types)
 
+  # Build spec for both MLE and EM (needed for pack/unpack + shared params)
+  spec <- .mixture_spec_dims(theta_init, gamma_init, shared, n_types)
+
   # -- Dispatch to MLE or EM -------------------------------------------------
 
   if (method == "em") {
@@ -1114,6 +1223,8 @@ ddcm_mixture <- function(data,
       action_levels    = action_levels,
       transition_model = if (has_gamma) transition_model else NULL,
       obs_info         = obs_info,
+      spec             = spec,
+      shared           = shared,
       lower_list       = lower_list,
       upper_list       = upper_list,
       lower_gamma_list = lower_gamma_list,
@@ -1137,12 +1248,9 @@ ddcm_mixture <- function(data,
     loglik_hat  <- em_res$loglik
     converged   <- em_res$converged
     ll_path     <- em_res$ll_path
-    spec        <- NULL  # EM doesn't use spec
 
   } else {
     # MLE: flat parameter vector over all types
-    spec <- .mixture_spec_dims(theta_init, gamma_init, shared, n_types)
-
     # Build flat starting vector
     pi_logit_init <- log(weights_init[-n_types]) - log(weights_init[n_types])
     par_init <- .pack_mixture_par(theta_init, gamma_init, pi_logit_init, spec)
@@ -1212,6 +1320,12 @@ ddcm_mixture <- function(data,
     theta_hat    <- unpacked$theta_list
     gamma_hat_raw <- unpacked$gamma_list
     weights_hat  <- .pi_from_logit(unpacked$pi_logit)
+    # Secondary guard: ensure stored weights are always strictly positive
+    # (catches NAs from failed evaluations at extreme pi_logit values).
+    if (anyNA(weights_hat) || any(weights_hat <= 0)) {
+      weights_hat <- pmax(weights_hat, .Machine$double.xmin)
+      weights_hat <- weights_hat / sum(weights_hat)
+    }
     converged    <- (opt$convergence == 0L)
     ll_path      <- NULL
 

@@ -730,3 +730,126 @@ test_that("print.ddcm_type_selection() prints without error", {
   )
   expect_output(print(sel), regexp = "ddcm_type_selection")
 })
+
+
+# ---- 27. shared parameter: vcov dimensions correct -------------------------
+
+test_that("vcov.ddcm_mixture() dimensions match n_par with shared params", {
+  skip_on_cran()
+  # 3-param utility: (cost, RC, bonus) where bonus is shared across types
+  util_3 <- function(theta, S, K) {
+    cbind(
+      theta["cost"] * seq_len(S),
+      rep(theta["cost"] + theta["RC"] + theta["bonus"], S)
+    )
+  }
+
+  dgp1 <- solve_dgp(new_dgp(util_3, c(cost = -0.2, RC = -2.0, bonus = 0.5),
+                              .make_base_dgp()$transitions, 0.9, "ev1"))
+  dgp2 <- solve_dgp(new_dgp(util_3, c(cost = -0.6, RC = -4.0, bonus = 0.5),
+                              .make_base_dgp()$transitions, 0.9, "ev1"))
+  mix  <- new_mixture_dgp(list(t1 = dgp1, t2 = dgp2), c(0.6, 0.4))
+  dt   <- simulate_dgp(mix, n_agents = 40L, n_periods = 15L, seed = 77L)
+
+  fit <- ddcm_mixture(
+    data       = dt,
+    formula    = action ~ state_id | period,
+    util_fn    = util_3,
+    theta_init = list(t1 = c(cost = -0.3, RC = -2.5, bonus = 0.4),
+                      t2 = c(cost = -0.5, RC = -3.5, bonus = 0.4)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    shared  = list(theta = "bonus"),
+    method  = "mle",
+    control = list(eval.max = 500L, iter.max = 300L)
+  )
+
+  # With shared "bonus": 1 shared + 2*2 free + 1 pi_logit = 6 free params
+  expect_equal(fit$n_par, 6L)
+
+  # vcov should be 6x6 (or all-NA 6x6 if singular) without error
+  vc <- suppressWarnings(vcov(fit))
+  expect_equal(dim(vc), c(6L, 6L))
+  expect_equal(length(colnames(vc)), 6L)
+})
+
+
+# ---- 28. shared parameter: summary runs without error ----------------------
+
+test_that("summary.ddcm_mixture() works with shared params", {
+  skip_on_cran()
+  util_3 <- function(theta, S, K) {
+    cbind(
+      theta["cost"] * seq_len(S),
+      rep(theta["cost"] + theta["RC"] + theta["bonus"], S)
+    )
+  }
+
+  dgp1 <- solve_dgp(new_dgp(util_3, c(cost = -0.2, RC = -2.0, bonus = 0.5),
+                              .make_base_dgp()$transitions, 0.9, "ev1"))
+  dgp2 <- solve_dgp(new_dgp(util_3, c(cost = -0.6, RC = -4.0, bonus = 0.5),
+                              .make_base_dgp()$transitions, 0.9, "ev1"))
+  mix  <- new_mixture_dgp(list(t1 = dgp1, t2 = dgp2), c(0.6, 0.4))
+  dt   <- simulate_dgp(mix, n_agents = 40L, n_periods = 15L, seed = 77L)
+
+  fit <- ddcm_mixture(
+    data       = dt,
+    formula    = action ~ state_id | period,
+    util_fn    = util_3,
+    theta_init = list(t1 = c(cost = -0.3, RC = -2.5, bonus = 0.4),
+                      t2 = c(cost = -0.5, RC = -3.5, bonus = 0.4)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    shared  = list(theta = "bonus"),
+    method  = "mle",
+    control = list(eval.max = 500L, iter.max = 300L)
+  )
+
+  s <- summary(fit)
+  expect_s3_class(s, "summary.ddcm_mixture")
+  # Structural params: 1 shared + 2*2 free = 5 (no pi_logit in coef table)
+  expect_equal(nrow(s$coef_table), 5L)
+  expect_output(print(s), regexp = "Finite-Mixture")
+})
+
+
+# ---- 29. shared parameter: EM n_par correct --------------------------------
+
+test_that("EM with shared params has correct n_par", {
+  skip_on_cran()
+  util_3 <- function(theta, S, K) {
+    cbind(
+      theta["cost"] * seq_len(S),
+      rep(theta["cost"] + theta["RC"] + theta["bonus"], S)
+    )
+  }
+  s <- .make_mix_setup()
+  # Reuse the standard 2-param data but fit a 3-param model with shared
+  dgp1 <- solve_dgp(new_dgp(util_3, c(cost = -0.2, RC = -2.0, bonus = 0.5),
+                              .make_base_dgp()$transitions, 0.9, "ev1"))
+  dgp2 <- solve_dgp(new_dgp(util_3, c(cost = -0.6, RC = -4.0, bonus = 0.5),
+                              .make_base_dgp()$transitions, 0.9, "ev1"))
+  mix  <- new_mixture_dgp(list(t1 = dgp1, t2 = dgp2), c(0.6, 0.4))
+  dt   <- simulate_dgp(mix, n_agents = 40L, n_periods = 15L, seed = 88L)
+
+  fit_em <- ddcm_mixture(
+    data       = dt,
+    formula    = action ~ state_id | period,
+    util_fn    = util_3,
+    theta_init = list(t1 = c(cost = -0.3, RC = -2.5, bonus = 0.4),
+                      t2 = c(cost = -0.5, RC = -3.5, bonus = 0.4)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    shared  = list(theta = "bonus"),
+    method  = "em",
+    em_control = list(max_iter = 5L, tol = 1e-3)
+  )
+  # 1 shared + 2*2 free + 1 pi_logit = 6
+  expect_equal(fit_em$n_par, 6L)
+  expect_false(is.null(fit_em$spec))
+  expect_equal(length(fit_em$spec$par_names), 6L)
+})
+

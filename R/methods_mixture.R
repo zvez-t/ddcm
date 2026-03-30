@@ -73,12 +73,40 @@ summary.ddcm_mixture <- function(object, ...) {
     )
   )
 
-  # coef() with which="all" includes weights; for the SE table we need only
-  # the n_par free structural parameters (theta + gamma, no weights)
-  cf_struct <- coef(object, which = "theta")
-  if (!is.null(object$gamma_list) && length(object$gamma_list) > 0L) {
-    cf_gamma  <- coef(object, which = "gamma")
-    cf_struct <- c(cf_struct, cf_gamma)
+  # Build the coefficient table from the flat (packed) parameter vector
+  # that matches the vcov layout.  When shared parameters exist, the packed
+  # vector is shorter than the per-type expanded coef() output.
+  K    <- object$n_types
+  spec <- object$spec
+  if (is.null(spec)) {
+    spec <- tryCatch(
+      .mixture_spec_dims(object$theta_list, object$gamma_list,
+                         object$shared %||% list(), object$n_types),
+      error = function(e) NULL
+    )
+  }
+
+  if (!is.null(spec)) {
+    # Guard against zero/near-zero weights before log() to avoid -Inf.
+    w_s      <- pmax(object$weights, .Machine$double.eps)
+    w_s      <- w_s / sum(w_s)
+    pi_logit <- log(w_s[-K]) - log(w_s[K])
+    par_hat  <- .pack_mixture_par(
+      object$theta_list,
+      object$gamma_list %||% vector("list", K),
+      pi_logit, spec
+    )
+    # Structural params = everything except the (K-1) pi_logit at the end
+    n_struct <- spec$n_par - (K - 1L)
+    cf_struct <- par_hat[seq_len(n_struct)]
+    names(cf_struct) <- spec$par_names[seq_len(n_struct)]
+  } else {
+    # Fallback when spec cannot be built (should not happen)
+    cf_struct <- coef(object, which = "theta")
+    if (!is.null(object$gamma_list) && length(object$gamma_list) > 0L) {
+      cf_struct <- c(cf_struct, coef(object, which = "gamma"))
+    }
+    n_struct <- length(cf_struct)
   }
 
   n_struct <- length(cf_struct)
@@ -288,25 +316,22 @@ vcov.ddcm_mixture <- function(object, ...) {
     m
   }
 
-  if (is.null(object$spec)) {
-    # EM estimate: numerical Hessian requires rebuilding spec
-    warning(
-      "[ddcm] vcov() for EM-fitted mixtures uses a reconstructed MLE spec; ",
-      "standard errors are approximate. Consider refitting with method = \"mle\"."
+  if (identical(object$method, "em")) {
+    message(
+      "[ddcm] vcov() for EM-fitted mixtures uses a numerical Hessian at the ",
+      "EM solution; standard errors are approximate."
     )
-    if (is.null(object$spec)) {
-      # Rebuild a minimal spec from the theta/gamma lists
-      theta_init_list  <- object$theta_list
-      gamma_init_list  <- object$gamma_list
-      shared           <- object$shared %||% list()
-      spec <- tryCatch(
-        .mixture_spec_dims(theta_init_list, gamma_init_list, shared, K),
-        error = function(e) NULL
-      )
-      if (is.null(spec)) return(na_mat())
-    }
-  } else {
-    spec <- object$spec
+  }
+
+  spec <- object$spec
+  if (is.null(spec)) {
+    # Rebuild spec from the theta/gamma lists and shared info
+    spec <- tryCatch(
+      .mixture_spec_dims(object$theta_list, object$gamma_list,
+                         object$shared %||% list(), K),
+      error = function(e) NULL
+    )
+    if (is.null(spec)) return(na_mat())
   }
 
   obs_info <- tryCatch({
@@ -349,8 +374,12 @@ vcov.ddcm_mixture <- function(object, ...) {
     n_coarse = NULL, coarse_tol = NULL
   )
 
-  # Build flat par at estimate
-  pi_logit <- log(object$weights[-K]) - log(object$weights[K])
+  # Build flat par at estimate.
+  # Guard against zero/near-zero weights (degenerate MLE solution) before
+  # computing pi_logit = log(pi_k / pi_K), otherwise log(0) = -Inf.
+  w_vc     <- pmax(object$weights, .Machine$double.eps)
+  w_vc     <- w_vc / sum(w_vc)
+  pi_logit <- log(w_vc[-K]) - log(w_vc[K])
   par_hat  <- .pack_mixture_par(object$theta_list, object$gamma_list %||%
                                   vector("list", K),
                                 pi_logit, spec)
@@ -364,38 +393,29 @@ vcov.ddcm_mixture <- function(object, ...) {
   )
   if (is.null(H)) return(na_mat())
 
-  vc <- tryCatch(
-    solve(H),
-    error = function(e) {
-      warning("[ddcm] Information matrix is singular; ",
-              "standard errors unavailable.")
-      NULL
-    }
-  )
+  cn <- .mixture_coef_names(object)
+  vc <- .invert_hessian_robust(H, par_names = cn)
   if (is.null(vc)) return(na_mat())
 
-  cn <- .mixture_coef_names(object)
   dimnames(vc) <- list(cn, cn)
   vc
 }
 
 # Build coefficient names in the same order as the flat parameter vector
-# used by the MLE/EM optimiser: theta (all types) + gamma (all types) +
-# (K-1) pi_logit parameters (the K-th weight is pinned by the simplex
-# constraint).
+# used by the MLE/EM optimiser.  When `shared` parameters are present the
+# flat vector is shorter than K * p_theta + K * p_gamma + (K-1), so we
+# must use the authoritative `spec$par_names`.
 .mixture_coef_names <- function(object) {
-  K <- object$n_types
-  theta_nms <- unlist(lapply(seq_len(K), function(k) {
-    paste0(object$type_labels[k], ".", names(object$theta_list[[k]]))
-  }))
-  gamma_nms <- if (!is.null(object$gamma_list)) {
-    unlist(lapply(seq_len(K), function(k) {
-      paste0(object$type_labels[k], ".", names(object$gamma_list[[k]]))
-    }))
-  } else character(0L)
-  # Only K-1 free weight parameters (logit parameterisation)
-  weight_nms <- paste0("pi_logit_", seq_len(K - 1L))
-  c(theta_nms, gamma_nms, weight_nms)
+  spec <- object$spec
+  if (is.null(spec)) {
+    spec <- .mixture_spec_dims(
+      object$theta_list,
+      object$gamma_list,
+      object$shared %||% list(),
+      object$n_types
+    )
+  }
+  spec$par_names
 }
 
 
@@ -542,7 +562,24 @@ as_dgp.ddcm_mixture <- function(x, initial_dist = "ergodic",
   })
 
   names(dgp_list) <- x$type_labels
-  result <- new_mixture_dgp(dgp_list, x$weights)
+
+  # Guard against degenerate MLE solutions where one weight underflows to 0.
+  # new_mixture_dgp() requires strictly positive weights; clip and warn.
+  safe_weights <- x$weights
+  degenerate   <- !is.finite(safe_weights) | safe_weights <= 0
+  if (any(degenerate)) {
+    warning(
+      "[ddcm] as_dgp(): mixing weight(s) for type(s) ",
+      paste(which(degenerate), collapse = ", "),
+      " are non-positive or non-finite (degenerate MLE solution). ",
+      "Clipping to a small positive value. ",
+      "Consider re-fitting with different starting values."
+    )
+    safe_weights[degenerate] <- .Machine$double.xmin
+    safe_weights <- safe_weights / sum(safe_weights)
+  }
+
+  result <- new_mixture_dgp(dgp_list, safe_weights)
   # All component DGPs were solved above; mark the mixture as solved too
   result$solved <- TRUE
   result

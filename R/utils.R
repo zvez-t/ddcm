@@ -222,3 +222,62 @@ check_algorithm <- function(algorithm) {
   )
   invisible(algorithm)
 }
+
+# ── Robust Hessian inversion ──────────────────────────────────────────────────
+
+# Invert a symmetric matrix that is expected to be positive-definite (e.g.,
+# the Hessian of a negative log-likelihood at an optimum).
+#
+# Strategy:
+#   1. Fast path:  exact  solve().  Returned when the result is finite.
+#   2. Fallback:   eigendecomposition pseudoinverse.
+#      - Eigenvalues below  tol_rel * max(|d|)  are treated as zero.
+#      - The corresponding parameter directions receive NA in the returned
+#        matrix and trigger a targeted warning naming those directions.
+#   3. If *no* positive eigenvalue exists, returns NULL (caller falls back
+#      to an all-NA matrix).
+#
+# par_names : character vector of length nrow(H) used in the warning message.
+# tol_rel   : relative tolerance for eigenvalue truncation.
+#
+# Returns the (possibly pseudoinverse) variance-covariance matrix, or NULL.
+.invert_hessian_robust <- function(H, par_names = NULL,
+                                   tol_rel = sqrt(.Machine$double.eps)) {
+  n <- nrow(H)
+  if (is.null(par_names)) par_names <- paste0("par[", seq_len(n), "]")
+
+  # -- Fast path -----------------------------------------------------------
+  vc <- tryCatch(solve(H), error = function(e) NULL)
+  if (!is.null(vc) && all(is.finite(vc))) return(vc)
+
+  # -- Eigendecomposition pseudoinverse ------------------------------------
+  eig <- tryCatch(eigen(H, symmetric = TRUE), error = function(e) NULL)
+  if (is.null(eig)) return(NULL)
+
+  d   <- eig$values
+  tol <- max(abs(d)) * tol_rel
+
+  if (!any(d > tol)) return(NULL)   # completely degenerate
+
+  bad   <- d <= tol
+  inv_d <- ifelse(bad, 0, 1 / d)
+  vc    <- eig$vectors %*% diag(inv_d, n) %*% t(eig$vectors)
+
+  if (any(bad)) {
+    # For each degenerate eigenvector, identify which parameters load
+    # heavily on it (|loading|^2 > 0.25 means |loading| > 0.5).
+    null_vecs  <- eig$vectors[, bad, drop = FALSE]
+    degenerate <- apply(null_vecs^2, 1L, max) > 0.25
+    nms_bad    <- paste(par_names[degenerate], collapse = ", ")
+    warning(
+      "[ddcm] Information matrix is near-singular; standard errors for ",
+      nms_bad, " are set to NA. ",
+      "The model may be weakly identified in those directions. ",
+      "Consider re-fitting with different starting values or tighter convergence."
+    )
+    vc[degenerate, ] <- NA_real_
+    vc[, degenerate] <- NA_real_
+  }
+
+  vc
+}

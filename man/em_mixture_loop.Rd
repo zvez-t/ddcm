@@ -16,6 +16,8 @@ em_mixture_loop(
   action_levels,
   transition_model,
   obs_info,
+  spec = NULL,
+  shared = list(),
   lower_list = NULL,
   upper_list = NULL,
   lower_gamma_list = NULL,
