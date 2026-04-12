@@ -64,7 +64,18 @@
 #' @param em_control  Named list with EM-specific settings:
 #'   \describe{
 #'     \item{`max_iter`}{Maximum EM iterations.  Default `40L`.}
-#'     \item{`tol`}{Log-likelihood change tolerance.  Default `1e-5`.}
+#'     \item{`tol_ll`}{Log-likelihood change tolerance.  Default `1e-5`.
+#'       Backward-compatible alias: `tol`.}
+#'     \item{`tol_param`}{Maximum absolute theta change tolerance (M-step).
+#'       Default `1e-4`.}
+#'     \item{`tol_weight`}{Maximum absolute weight change tolerance (E-step).
+#'       Default `1e-4`.}
+#'     \item{`tol_aitken`}{Aitken \eqn{\ell_\infty} stopping threshold.
+#'       `NULL` disables (default).}
+#'     \item{`verbose`}{Logical; print per-iteration diagnostics via
+#'       [message()].  Default `FALSE`.}
+#'     \item{`min_weight_warn`}{Warn threshold for near-zero type weights.
+#'       Default `0.01`.}
 #'     \item{`mstep_control`}{`nlminb` control for M-step.}
 #'   }
 #' @param bellman_tol   Bellman convergence tolerance.  Default `1e-10`.
@@ -96,6 +107,9 @@
 #'     \item{`converged`}{Logical.}
 #'     \item{`method`}{`"mle"` or `"em"`.}
 #'     \item{`ll_path`}{Log-likelihood path (EM only; NULL for MLE).}
+#'     \item{`em_diagnostics`}{Named list of EM diagnostic paths
+#'       (`theta_path`, `weight_path`, `aitken_path`,
+#'       `convergence_criteria`).  `NULL` for MLE fits.}
 #'     \item{`spec`}{Parameter-index specification (internal).}
 #'     \item{`call`}{The matched call.}
 #'   }
@@ -360,14 +374,20 @@ ddcm_mixture <- function(data,
       opts             = opts
     )
 
-    theta_hat   <- em_res$theta_list
-    gamma_hat   <- em_res$gamma_list
-    weights_hat <- em_res$weights
-    loglik_mat  <- em_res$loglik_mat
-    posterior   <- em_res$posterior
-    loglik_hat  <- em_res$loglik
-    converged   <- em_res$converged
-    ll_path     <- em_res$ll_path
+    theta_hat      <- em_res$theta_list
+    gamma_hat      <- em_res$gamma_list
+    weights_hat    <- em_res$weights
+    loglik_mat     <- em_res$loglik_mat
+    posterior      <- em_res$posterior
+    loglik_hat     <- em_res$loglik
+    converged      <- em_res$converged
+    ll_path        <- em_res$ll_path
+    em_diagnostics <- list(
+      theta_path           = em_res$theta_path,
+      weight_path          = em_res$weight_path,
+      aitken_path          = em_res$aitken_path,
+      convergence_criteria = em_res$convergence_criteria
+    )
 
   } else {
     # MLE: flat parameter vector over all types
@@ -439,8 +459,9 @@ ddcm_mixture <- function(data,
       weights_hat <- pmax(weights_hat, .Machine$double.xmin)
       weights_hat <- weights_hat / sum(weights_hat)
     }
-    converged    <- (opt$convergence == 0L)
-    ll_path      <- NULL
+    converged      <- (opt$convergence == 0L)
+    ll_path        <- NULL
+    em_diagnostics <- NULL
 
     # Final E-step to get loglik_mat and posterior
     gamma_hat <- if (has_gamma) gamma_hat_raw else vector("list", n_types)
@@ -520,6 +541,7 @@ ddcm_mixture <- function(data,
       converged        = converged,
       method           = method,
       ll_path          = ll_path,
+      em_diagnostics   = em_diagnostics,
       spec             = spec,
       P                = P,
       beta             = beta,

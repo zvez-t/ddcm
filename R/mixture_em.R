@@ -101,6 +101,23 @@
 
 # -- EM-NFXP loop --------------------------------------------------------------
 
+# Internal: format and emit one verbose EM iteration log line via message().
+.em_log_line <- function(iter, ll, delta_ll, delta_theta, delta_weight,
+                         weights, converged = FALSE) {
+  fmt_d <- function(x) {
+    if (is.na(x) || !is.finite(x)) formatC("NA", width = 10L, flag = "-")
+    else                            formatC(sprintf("%.5f", x), width = 10L, flag = "-")
+  }
+  w_str <- paste0("(", paste(sprintf("%.2f", weights), collapse = ", "), ")")
+  mark  <- if (converged) "  \u2713 converged" else ""
+  message(sprintf(
+    "[EM iter %2d] LL = %12.4f  \u0394LL = %s  \u0394\u03b8 = %s  \u0394\u03c0 = %s  weights = %s%s",
+    iter, ll, fmt_d(delta_ll), fmt_d(delta_theta), fmt_d(delta_weight),
+    w_str, mark
+  ))
+}
+
+
 #' Run the EM-NFXP loop for finite-mixture estimation
 #'
 #' @description
@@ -129,8 +146,25 @@
 #' @param obs_info      Output of [`.extract_obs_indices()`].
 #' @param lower_list,upper_list Lists of K bound vectors for theta.
 #' @param lower_gamma_list,upper_gamma_list Lists of K bound vectors for gamma.
-#' @param em_control    Named list with elements `max_iter` (default 40),
-#'   `tol` (default 1e-5), and `mstep_control` (passed to `nlminb`).
+#' @param em_control    Named list with EM-specific settings:
+#'   \describe{
+#'     \item{`max_iter`}{Maximum EM iterations.  Default `40L`.}
+#'     \item{`tol_ll`}{Log-likelihood change tolerance.  Default `1e-5`.
+#'       Backward-compatible alias: `tol`.}
+#'     \item{`tol_param`}{Maximum absolute theta change tolerance (M-step).
+#'       Default `1e-4`.}
+#'     \item{`tol_weight`}{Maximum absolute weight change tolerance (E-step).
+#'       Default `1e-4`.}
+#'     \item{`tol_aitken`}{Aitken \eqn{\ell_\infty} stopping threshold.
+#'       `NULL` disables (default).}
+#'     \item{`verbose`}{Logical; print per-iteration diagnostics via
+#'       [message()].  Default `FALSE`.}
+#'     \item{`min_weight_warn`}{Warn when any type weight drops below this
+#'       threshold.  Default `0.01`.}
+#'     \item{`drop_empty_types`}{Not yet implemented; reserved for future
+#'       use.  Default `FALSE`.}
+#'     \item{`mstep_control`}{`nlminb` control list for the M-step.}
+#'   }
 #' @param opts A [bellman_opts()] object bundling all Bellman tuning parameters.
 #'   See [bellman_opts()] for full documentation and defaults.
 #'
@@ -145,6 +179,15 @@
 #'     \item{`ll_path`}{Vector of observed-data LL across EM iterations.}
 #'     \item{`iter`}{Number of completed EM iterations.}
 #'     \item{`converged`}{Logical convergence flag.}
+#'     \item{`theta_path`}{List of K matrices (n_iter \eqn{\times} p_theta)
+#'       tracking per-type parameter evolution across EM iterations.}
+#'     \item{`weight_path`}{n_iter \eqn{\times} K matrix of mixing weights.}
+#'     \item{`aitken_path`}{Numeric vector of Aitken \eqn{\ell_\infty}
+#'       estimates; `NA` for iterations with insufficient history or
+#'       numerically degenerate denominators.}
+#'     \item{`convergence_criteria`}{Named list recording which criteria
+#'       triggered convergence: `ll_converged`, `param_converged`,
+#'       `weight_converged`, `aitken_converged`, `iter`.}
 #'   }
 #' @keywords internal
 em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
@@ -155,9 +198,15 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
                             lower_gamma_list = NULL, upper_gamma_list = NULL,
                             em_control    = list(),
                             opts          = bellman_opts()) {
-  max_iter   <- em_control$max_iter    %||% 40L
-  tol        <- em_control$tol         %||% 1e-5
-  ms_ctrl    <- em_control$mstep_control %||% list()
+  max_iter         <- em_control$max_iter         %||% 40L
+  tol_ll           <- em_control$tol_ll           %||% em_control$tol %||% 1e-5
+  tol_param        <- em_control$tol_param        %||% 1e-4
+  tol_weight       <- em_control$tol_weight       %||% 1e-4
+  tol_aitken       <- em_control$tol_aitken        # NULL disables Aitken stopping
+  em_verbose       <- isTRUE(em_control$verbose)
+  min_weight_warn  <- em_control$min_weight_warn  %||% 0.01
+  drop_empty_types <- isTRUE(em_control$drop_empty_types)
+  ms_ctrl          <- em_control$mstep_control    %||% list()
 
   n_types  <- length(theta_init_list)
   n_indiv  <- obs_info$n_indiv
@@ -170,7 +219,19 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
   ll_path     <- numeric(max_iter)
   converged   <- FALSE
 
+  # Diagnostic path storage
+  theta_path  <- lapply(seq_len(n_types), function(k) {
+    matrix(NA_real_, max_iter, length(theta_init_list[[k]]))
+  })
+  weight_path          <- matrix(NA_real_, max_iter, n_types)
+  aitken_path          <- rep(NA_real_, max_iter)
+  convergence_criteria <- NULL
+
   for (iter in seq_len(max_iter)) {
+    # Save state at start of this iteration for convergence comparison
+    theta_at_iter_start   <- theta_list
+    weights_at_iter_start <- weights
+
     # -- E step: evaluate ell_ik for current params --------------------------
     res <- .compute_loglik_mat(
       theta_list       = theta_list,
@@ -197,6 +258,26 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
     weights <- em_res$weights
 
     ll_path[iter] <- res$total_ll
+
+    # -- Weight-collapse detection (after E-step) ----------------------------
+    collapsed <- which(weights < min_weight_warn)
+    if (length(collapsed) > 0L) {
+      for (k in collapsed) {
+        warning(sprintf(
+          "[EM iter %d] Type %d has near-zero weight (pi_%d = %.4f). Consider reducing n_types.",
+          iter, k, k, weights[k]
+        ), call. = FALSE)
+      }
+      if (drop_empty_types) {
+        warning(
+          "drop_empty_types = TRUE is not yet implemented; continuing with all types.",
+          call. = FALSE
+        )
+      }
+    }
+
+    # Weight change (E-step effect on mixing weights)
+    delta_weight <- if (iter > 1L) max(abs(weights - weights_at_iter_start)) else NA_real_
 
     # -- M step ----------------------------------------------------------------
     # Detect shared parameters
@@ -287,7 +368,7 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
         p_theta <- length(theta_init_list[[k]])
         theta_k <- par_k[seq_len(p_theta)]
         gamma_k <- if (has_gamma && length(par_k) > p_theta)
-          par_k[p_theta + seq_len(length(gamma_init_list[[k]]))] else NULL
+          par_k[p_theta + seq_along(gamma_init_list[[k]])] else NULL
 
         sol_k <- .solve_model(theta_k, util_fn, P, beta, S, K, opts,
                               gamma = gamma_k,
@@ -341,21 +422,89 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
         p_th  <- length(theta_init_list[[k]])
         theta_list[[k]] <- opt_k$par[seq_len(p_th)]
         if (has_gamma && length(opt_k$par) > p_th) {
-          gamma_list[[k]] <- opt_k$par[p_th + seq_len(length(gamma_init_list[[k]]))]
+          gamma_list[[k]] <- opt_k$par[p_th + seq_along(gamma_init_list[[k]])]
         }
       }
     }  # end per-type M-step
     }  # end has_shared_params else
 
-    # -- Convergence check ---------------------------------------------------
-    if (iter > 1L && abs(ll_path[iter] - ll_path[iter - 1L]) < tol) {
-      converged <- TRUE
-      ll_path   <- ll_path[seq_len(iter)]
+    # Theta change (M-step: compare current theta to start of this iteration)
+    delta_theta <- if (iter > 1L) {
+      max(abs(unlist(theta_list) - unlist(theta_at_iter_start)))
+    } else NA_real_
+
+    # -- Track diagnostic paths ----------------------------------------------
+    weight_path[iter, ] <- weights
+    for (k in seq_len(n_types)) {
+      theta_path[[k]][iter, ] <- theta_list[[k]]
+    }
+
+    # -- Aitken acceleration diagnostic (requires iter >= 3) ----------------
+    if (iter >= 3L) {
+      denom <- ll_path[iter - 1L] - ll_path[iter - 2L]
+      if (is.finite(denom) && abs(denom) > .Machine$double.eps) {
+        a_t <- (ll_path[iter] - ll_path[iter - 1L]) / denom
+        if (is.finite(a_t) && a_t < 1.0) {
+          aitken_path[iter] <- ll_path[iter - 1L] +
+            (ll_path[iter] - ll_path[iter - 1L]) / (1.0 - a_t)
+        }
+      }
+    }
+
+    # -- Multi-criterion convergence check -----------------------------------
+    if (iter > 1L) {
+      ll_converged     <- abs(ll_path[iter] - ll_path[iter - 1L]) < tol_ll
+      param_converged  <- max(abs(unlist(theta_list) -
+                                  unlist(theta_at_iter_start))) < tol_param
+      weight_converged <- max(abs(weights - weights_at_iter_start)) < tol_weight
+      aitken_converged <- !is.null(tol_aitken) && iter >= 3L &&
+        is.finite(aitken_path[iter]) &&
+        abs(aitken_path[iter] - ll_path[iter]) < tol_aitken
+      converged <- (ll_converged && (param_converged || weight_converged)) ||
+                   aitken_converged
+    } else {
+      ll_converged <- param_converged <- weight_converged <-
+        aitken_converged <- FALSE
+    }
+
+    # -- Verbose logging -----------------------------------------------------
+    if (em_verbose) {
+      .em_log_line(
+        iter, ll_path[iter],
+        if (iter > 1L) abs(ll_path[iter] - ll_path[iter - 1L]) else NA_real_,
+        delta_theta, delta_weight, weights, converged
+      )
+    }
+
+    if (converged) {
+      convergence_criteria <- list(
+        ll_converged     = ll_converged,
+        param_converged  = param_converged,
+        weight_converged = weight_converged,
+        aitken_converged = aitken_converged,
+        iter             = iter
+      )
       break
     }
   }
 
-  if (!converged) ll_path <- ll_path[seq_len(min(iter, max_iter))]
+  # Trim all diagnostic paths to the number of completed iterations
+  n_iter_done <- iter
+  ll_path     <- ll_path[seq_len(n_iter_done)]
+  theta_path  <- lapply(theta_path,
+                        function(m) m[seq_len(n_iter_done), , drop = FALSE])
+  weight_path <- weight_path[seq_len(n_iter_done), , drop = FALSE]
+  aitken_path <- aitken_path[seq_len(n_iter_done)]
+
+  if (is.null(convergence_criteria)) {
+    convergence_criteria <- list(
+      ll_converged     = FALSE,
+      param_converged  = FALSE,
+      weight_converged = FALSE,
+      aitken_converged = FALSE,
+      iter             = n_iter_done
+    )
+  }
 
   # Final E-step for the posterior
   res_final <- .compute_loglik_mat(
@@ -376,15 +525,19 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
                          max_iter = 1L, tol = 1e-12)
 
   list(
-    theta_list  = theta_list,
-    gamma_list  = if (has_gamma) gamma_list else NULL,
-    weights     = weights,
-    loglik_mat  = res_final$loglik_mat,
-    posterior   = em_final$posterior,
-    loglik      = res_final$total_ll,
-    ll_path     = ll_path,
-    iter        = length(ll_path),
-    converged   = converged
+    theta_list           = theta_list,
+    gamma_list           = if (has_gamma) gamma_list else NULL,
+    weights              = weights,
+    loglik_mat           = res_final$loglik_mat,
+    posterior            = em_final$posterior,
+    loglik               = res_final$total_ll,
+    ll_path              = ll_path,
+    iter                 = length(ll_path),
+    converged            = converged,
+    theta_path           = theta_path,
+    weight_path          = weight_path,
+    aitken_path          = aitken_path,
+    convergence_criteria = convergence_criteria
   )
 }
 

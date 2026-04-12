@@ -52,8 +52,25 @@ values, or `NULL`.}
 
 \item{lower_gamma_list, upper_gamma_list}{Lists of K bound vectors for gamma.}
 
-\item{em_control}{Named list with elements `max_iter` (default 40),
-`tol` (default 1e-5), and `mstep_control` (passed to `nlminb`).}
+\item{em_control}{Named list with EM-specific settings:
+\describe{
+  \item{`max_iter`}{Maximum EM iterations.  Default `40L`.}
+  \item{`tol_ll`}{Log-likelihood change tolerance.  Default `1e-5`.
+    Backward-compatible alias: `tol`.}
+  \item{`tol_param`}{Maximum absolute theta change tolerance (M-step).
+    Default `1e-4`.}
+  \item{`tol_weight`}{Maximum absolute weight change tolerance (E-step).
+    Default `1e-4`.}
+  \item{`tol_aitken`}{Aitken \eqn{\ell_\infty} stopping threshold.
+    `NULL` disables (default).}
+  \item{`verbose`}{Logical; print per-iteration diagnostics via
+    [message()].  Default `FALSE`.}
+  \item{`min_weight_warn`}{Warn when any type weight drops below this
+    threshold.  Default `0.01`.}
+  \item{`drop_empty_types`}{Not yet implemented; reserved for future
+    use.  Default `FALSE`.}
+  \item{`mstep_control`}{`nlminb` control list for the M-step.}
+}}
 
 \item{opts}{A [bellman_opts()] object bundling all Bellman tuning parameters.
 See [bellman_opts()] for full documentation and defaults.}
@@ -70,6 +87,15 @@ A list with:
     \item{`ll_path`}{Vector of observed-data LL across EM iterations.}
     \item{`iter`}{Number of completed EM iterations.}
     \item{`converged`}{Logical convergence flag.}
+    \item{`theta_path`}{List of K matrices (n_iter \eqn{\times} p_theta)
+      tracking per-type parameter evolution across EM iterations.}
+    \item{`weight_path`}{n_iter \eqn{\times} K matrix of mixing weights.}
+    \item{`aitken_path`}{Numeric vector of Aitken \eqn{\ell_\infty}
+      estimates; `NA` for iterations with insufficient history or
+      numerically degenerate denominators.}
+    \item{`convergence_criteria`}{Named list recording which criteria
+      triggered convergence: `ll_converged`, `param_converged`,
+      `weight_converged`, `aitken_converged`, `iter`.}
   }
 }
 \description{

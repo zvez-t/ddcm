@@ -134,19 +134,23 @@ summary.ddcm_mixture <- function(object, ...) {
   )
 
   out <- list(
-    call        = object$call,
-    coef_table  = tbl,
-    loglik      = object$loglik,
-    n_par       = object$n_par,
-    bic         = object$bic,
-    aic         = object$aic,
-    n_obs       = object$n_obs,
-    n_indiv     = object$n_indiv,
-    n_types     = object$n_types,
-    method      = object$method,
-    converged   = object$converged,
-    weights     = object$weights,
-    ll_path     = object$ll_path
+    call                 = object$call,
+    coef_table           = tbl,
+    loglik               = object$loglik,
+    n_par                = object$n_par,
+    bic                  = object$bic,
+    aic                  = object$aic,
+    n_obs                = object$n_obs,
+    n_indiv              = object$n_indiv,
+    n_types              = object$n_types,
+    method               = object$method,
+    converged            = object$converged,
+    weights              = object$weights,
+    ll_path              = object$ll_path,
+    convergence_criteria = if (!is.null(object$em_diagnostics))
+                             object$em_diagnostics$convergence_criteria else NULL,
+    aitken_path          = if (!is.null(object$em_diagnostics))
+                             object$em_diagnostics$aitken_path else NULL
   )
   class(out) <- "summary.ddcm_mixture"
   out
@@ -173,10 +177,25 @@ print.summary.ddcm_mixture <- function(x, digits = 4L, ...) {
   print(round(x$coef_table, digits))
 
   if (!is.null(x$ll_path) && length(x$ll_path) > 0L) {
-    cat(sprintf("\nEM path (%d iterations): LL %.4f - %.4f\n",
+    cat(sprintf("\nEM path (%d iterations): LL %.4f \u2192 %.4f\n",
                 length(x$ll_path),
                 x$ll_path[1L],
                 x$ll_path[length(x$ll_path)]))
+  }
+  if (!is.null(x$convergence_criteria)) {
+    cc <- x$convergence_criteria
+    cat(sprintf(
+      "  Convergence: LL=%s  param=%s  weight=%s  aitken=%s\n",
+      cc$ll_converged, cc$param_converged,
+      cc$weight_converged, cc$aitken_converged
+    ))
+  }
+  if (!is.null(x$aitken_path)) {
+    valid_aitken <- x$aitken_path[is.finite(x$aitken_path)]
+    if (length(valid_aitken) > 0L) {
+      cat(sprintf("  Aitken \u2113\u221e (final): %.4f\n",
+                  valid_aitken[length(valid_aitken)]))
+    }
   }
   invisible(x)
 }
@@ -502,6 +521,45 @@ predict.ddcm_mixture <- function(object,
 #' @importFrom stats nobs
 #' @export
 nobs.ddcm_mixture <- function(object, ...) object$n_obs
+
+
+# -- em_diagnostics
+
+#' Extract EM convergence diagnostics from a fitted finite-mixture DDC model
+#'
+#' Returns the iteration-level diagnostic paths stored on a
+#' `"ddcm_mixture"` object fitted with `method = "em"`.  Returns `NULL`
+#' invisibly when the object was fitted with MLE.
+#'
+#' @param object A `"ddcm_mixture"` object.
+#' @param ...    Ignored.
+#' @return A named list with elements:
+#'   \describe{
+#'     \item{`theta_path`}{List of K matrices (n_iter \eqn{\times} p_theta)
+#'       recording per-type utility parameter values at each EM iteration.}
+#'     \item{`weight_path`}{n_iter \eqn{\times} K matrix of mixing weights.}
+#'     \item{`aitken_path`}{Numeric vector of Aitken \eqn{\ell_\infty}
+#'       estimates; `NA` for iterations with insufficient history.}
+#'     \item{`convergence_criteria`}{Named list: `ll_converged`,
+#'       `param_converged`, `weight_converged`, `aitken_converged`, `iter`.}
+#'   }
+#'   Returns `NULL` invisibly when the object was fitted with `method = "mle"`.
+#' @seealso [ddcm_mixture()], [em_iterate()]
+#' @export
+em_diagnostics <- function(object, ...) UseMethod("em_diagnostics")
+
+#' @rdname em_diagnostics
+#' @export
+em_diagnostics.ddcm_mixture <- function(object, ...) {
+  if (is.null(object$em_diagnostics)) {
+    message(
+      "[ddcm] em_diagnostics(): object was fitted with method = \"mle\"; ",
+      "no EM paths available."
+    )
+    return(invisible(NULL))
+  }
+  object$em_diagnostics
+}
 
 
 # -- as_dgp

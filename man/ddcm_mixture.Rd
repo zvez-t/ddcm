@@ -91,7 +91,18 @@ or used as `mstep_control` in the M-step (EM).}
 \item{em_control}{Named list with EM-specific settings:
 \describe{
   \item{`max_iter`}{Maximum EM iterations.  Default `40L`.}
-  \item{`tol`}{Log-likelihood change tolerance.  Default `1e-5`.}
+  \item{`tol_ll`}{Log-likelihood change tolerance.  Default `1e-5`.
+    Backward-compatible alias: `tol`.}
+  \item{`tol_param`}{Maximum absolute theta change tolerance (M-step).
+    Default `1e-4`.}
+  \item{`tol_weight`}{Maximum absolute weight change tolerance (E-step).
+    Default `1e-4`.}
+  \item{`tol_aitken`}{Aitken \eqn{\ell_\infty} stopping threshold.
+    `NULL` disables (default).}
+  \item{`verbose`}{Logical; print per-iteration diagnostics via
+    [message()].  Default `FALSE`.}
+  \item{`min_weight_warn`}{Warn threshold for near-zero type weights.
+    Default `0.01`.}
   \item{`mstep_control`}{`nlminb` control for M-step.}
 }}
 
@@ -130,6 +141,9 @@ An S3 object of class `"ddcm_mixture"` with elements:
     \item{`converged`}{Logical.}
     \item{`method`}{`"mle"` or `"em"`.}
     \item{`ll_path`}{Log-likelihood path (EM only; NULL for MLE).}
+    \item{`em_diagnostics`}{Named list of EM diagnostic paths
+      (`theta_path`, `weight_path`, `aitken_path`,
+      `convergence_criteria`).  `NULL` for MLE fits.}
     \item{`spec`}{Parameter-index specification (internal).}
     \item{`call`}{The matched call.}
   }
