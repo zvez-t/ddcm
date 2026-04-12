@@ -144,9 +144,21 @@ contributor list.
 | EMM / Indirect Inference | Contributor list |
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
 | Finite-mixture estimation (MLE + EM) | **Extension 6b** ✅ DONE (v0.12.0) |
+| Config-object refactor (`bellman_opts`) | **Refactoring R0a** — TOP PRIORITY |
+| Shared model-likelihood core (`model_loglik`) | **Refactoring R0b** — TOP PRIORITY |
+| File decomposition (split giant files) | **Refactoring R0c** — TOP PRIORITY |
+| EM convergence hardening & diagnostics | **Refactoring R0d** — TOP PRIORITY |
+| Shared test fixtures (`helper-fixtures.R`) | **Refactoring R0e** — PRIORITY |
+| C++ shared header & file split | **Refactoring R0f** — PRIORITY |
+| S3 method consistency & vcov dedup | **Refactoring R0g** — PRIORITY |
+| Dense-P / softmax / nlminb-scale dedup | **Refactoring R0h** — HOUSEKEEPING |
+| Performance inconsistency fixes | **Refactoring R0i** — HOUSEKEEPING |
+| Project polish & CRAN readiness | **Refactoring R0j** — HOUSEKEEPING |
 
 The roadmap now comprises **ten shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`, `4b`, `5`, `5b`, `6`, `6b`) and **five forward-looking extensions** (`7`–`11`).
+`4`, `4b`, `5`, `5b`, `6`, `6b`), **ten refactoring phases** (`R0a`–`R0j`),
+and **five forward-looking extensions** (`7`–`11`).  The refactoring phases
+are prerequisites for all future extensions and should be completed first.
 
 ---
 
@@ -167,11 +179,25 @@ The roadmap now comprises **ten shipped extensions** (`1`, `2`, `3`, `3b`,
 5b. Latent-state HMM filtering      ← builds on 4, 5  ✅ DONE (v0.10.0)
 6.  Jointly estimated transition parameters ← builds on 1, 2, 4  ✅ DONE (v0.11.0)
 6b. Finite-mixture estimation (MLE + EM)  ← builds on 4b, 5, 6; unlocks 11  ✅ DONE (v0.12.0)
-7.  Approximate value function (GAM / NN) ← builds on 1, 6; unlocks 10
-8.  Full Bayesian estimation (Stan) ← builds on 4, 6
+
+--- REFACTORING PHASES (TOP PRIORITY — prerequisite for all future extensions) ---
+R0a. bellman_opts config object     ← eliminates parameter-threading explosion
+R0b. Shared model_loglik core       ← eliminates 6 copy-pasted NLL closures
+R0c. File decomposition              ← splits 1800-line files into focused modules
+R0d. EM convergence hardening        ← robust convergence + iteration diagnostics
+R0e. Shared test fixtures            ← eliminates ~400 lines of duplicated test setup
+R0f. C++ shared header & file split  ← deduplicates C++ primitives, splits 1363-line bellman.cpp
+R0g. vcov deduplication              ← unifies 4 copy-pasted vcov implementations
+R0h. Dense-P / softmax / scale dedup← extracts ~15 micro-patterns into shared helpers
+R0i. Performance inconsistency fixes ← prebuilt cache for joint, warm-start for HMM
+R0j. Project polish & CRAN readiness  ← vignette consistency, DESCRIPTION, undocumented S3 methods
+--- END REFACTORING PHASES ---
+
+7.  Approximate value function (GAM / NN) ← builds on 1, 6, R0a; unlocks 10
+8.  Full Bayesian estimation (Stan) ← builds on 4, 6, R0b
 9.  Approximate Bayesian / SBI      ← builds on 7, 8
-10. Multi-agent / dynamic games     ← builds on 1, 6, 7
-11. Cross-domain economics / finance showcase ← builds on 4b, 6b, and the core estimators
+10. Multi-agent / dynamic games     ← builds on 1, 6, 7, R0a
+11. Cross-domain economics / finance showcase ← builds on 4b, 6b, R0c, and the core estimators
 ```
 
 The key structural dependency chain is:
@@ -185,6 +211,22 @@ Joint transitions → Approx VF → Multi-agent
 DGP lab + Non-sep/EM + Joint transitions → Finite-mixture estimation
 Core estimators + DGP lab + Mixture + examples → Cross-domain economics / finance showcase
 GMM/SMM → (independent of inner-loop; can run in parallel with Extensions 3–6b)
+
+REFACTORING (inserted after 6b, before 7):
+R0a (bellman_opts) → R0b (model_loglik) → R0c (file splits) → R0d (EM hardening)
+R0e (test fixtures)     — independent, can run in parallel with R0a
+R0f (C++ header split)  — independent, can run in parallel with R0a-R0d
+R0g (vcov dedup)        — depends on R0b (shared helpers live there)
+R0h (dense-P/softmax)   — depends on R0b (helpers may co-locate)
+R0i (perf fixes)        — depends on R0a (uses bellman_opts)
+R0j (CRAN polish)       — independent, can run in parallel with everything
+  R0a → every future extension that touches Bellman (7, 8, 10)
+  R0b → every future extension that evaluates likelihoods (8, 9)
+  R0c → maintainability gate for all future work
+  R0d → prerequisite for robust mixture / HMM / Bayesian workflows
+  R0e → test maintainability gate
+  R0f → C++ maintainability gate
+  R0g → consistency gate for all solver classes
 ```
 
 ---
@@ -1142,6 +1184,859 @@ estimated within each Bellman solve.  Extension 1 (Rcpp) ensures the $K$
 Bellman inner loops remain fast.  No new C++ code is needed — the existing
 `bellman_operator()`, `ddcm_loglik_cpp()`, and `.trans_loglik_vec()` are
 reused internally.
+
+---
+
+## Refactoring R0a — Config-Object Refactor (`bellman_opts`) ⚠️ TOP PRIORITY
+
+### Motivation
+
+As of v0.12.0, twelve Bellman-related tuning parameters (`bellman_tol`,
+`bellman_iter`, `inner_algo`, `engine`, `m`, `k_eval`, `omega`, `frac`,
+`seed`, `n_coarse`, `coarse_tol`, `error_dist`) are manually threaded through
+**4–5 call layers**: `ddcm()` → `ddcm_solve_infinite()` → `nfxp_solve()` →
+`bellman_operator()`, and in the mixture path an additional two layers via
+`em_mixture_loop()` → `.compute_loglik_mat()` → `.build_type_bellman()`.
+A grep count across the four heaviest files shows **~249 references** to these
+parameters.  This makes every function signature bloated (up to 45 parameters
+for `ddcm()`), every new Bellman option a multi-file edit, and the code
+difficult to read or extend.
+
+### Design
+
+Introduce a lightweight S3 constructor `bellman_opts()` that bundles all
+Bellman tuning into a single validated list:
+
+```r
+#' @export
+bellman_opts <- function(tol        = 1e-10,
+                         max_iter   = 10000L,
+                         inner_algo = "auto",
+                         engine     = "auto",
+                         error_dist = "ev1",
+                         m          = 5L,
+                         k_eval     = 20L,
+                         omega      = 1.5,
+                         frac       = 0.3,
+                         seed       = 42L,
+                         n_coarse   = NULL,
+                         coarse_tol = NULL) {
+  # validate, return structure(..., class = "bellman_opts")
+}
+```
+
+Every function that currently accepts the 12 individual Bellman parameters
+gains a single `opts = bellman_opts()` argument instead.  The old individual
+arguments are retained in `ddcm()` and `ddcm_mixture()` **only** for
+backward compatibility, coalesced into an `opts` object at the top of those
+functions.  All internal functions (`ddcm_solve_infinite()`, `nfxp_solve()`,
+`ccp_solve()`, `em_mixture_loop()`, `.compute_loglik_mat()`,
+`.build_type_bellman()`, etc.) accept only `opts`.
+
+### Scope of changes
+
+| File | Change |
+|---|---|
+| `R/bellman_opts.R` (NEW) | Constructor, validator, print method |
+| `R/solver_bellman.R` | `bellman_operator()` accepts `opts`; internal dispatch unpacks from it |
+| `R/solver_nfxp.R` | `nfxp_solve()`, `nfxp_solve_joint()` accept `opts` |
+| `R/solver_ccp.R` | `ccp_solve()` accepts `opts` |
+| `R/solver_mpec.R` | `mpec_solve()` accepts `opts` |
+| `R/solver_smm.R` | `smm_solve()`, `gmm_solve()` accept `opts` |
+| `R/dispatch.R` | `ddcm_solve_infinite()`, `ddcm_solve_finite()` accept `opts` |
+| `R/ddcm.R` | `ddcm()` coalesces individual args → `opts`; passes `opts` downstream |
+| `R/mixture.R` | `ddcm_mixture()` coalesces → `opts`; `em_mixture_loop()`, `.compute_loglik_mat()`, `.build_type_bellman()`, `.make_mle_nll()` all accept `opts` |
+| `R/hmm.R` | `nfxp_solve_hmm()`, `ddcm_hmm()` accept `opts` |
+| `R/methods.R` | `vcov.ddcm()`, `predict.ddcm()` unpack `opts` from fitted object |
+| `R/methods_mixture.R` | `vcov.ddcm_mixture()` unpacks `opts` |
+| `R/dgp.R` | `solve_dgp()`, `monte_carlo_study()` accept `opts` |
+| `NAMESPACE` | Export `bellman_opts` |
+| `man/bellman_opts.Rd` | New man page |
+
+### Estimated impact
+
+- Removes **~180 lines** of parameter forwarding across the package.
+- Reduces `ddcm()` from 45 → ~33 formal arguments.
+- Reduces `ddcm_mixture()` from 31 → ~20 formal arguments.
+- Makes adding a new Bellman option (e.g. a damping parameter) a **1-file**
+  change instead of ~6 files.
+
+### Unit tests — `tests/testthat/test-bellman-opts.R` (NEW)
+
+```r
+test_that("bellman_opts() creates valid defaults", { ... })
+test_that("bellman_opts() validates inputs", { ... })
+test_that("bellman_opts round-trips through ddcm()", {
+  # Fit with individual args, fit with opts, compare results
+})
+test_that("backward-compat: individual args in ddcm() still work", { ... })
+test_that("opts stored on fitted object for vcov/predict reuse", { ... })
+```
+
+### Migration strategy
+
+1. Add `bellman_opts.R` with constructor + validator.
+2. Add `opts` argument to `bellman_operator()` alongside existing args;
+   if `opts` is non-NULL, it overrides individual args.  Existing tests
+   pass unchanged.
+3. Convert internal callers one file at a time (dispatch → nfxp → ccp →
+   mixture → hmm → dgp), running `R CMD check` after each.
+4. Deprecate individual Bellman args in `ddcm()` and `ddcm_mixture()` docs
+   with a note pointing to `bellman_opts()`.
+
+### Dependencies
+
+None — this is a pure refactoring with no functional change.
+
+---
+
+## Refactoring R0b — Shared Model-Likelihood Core ⚠️ TOP PRIORITY
+
+### Motivation
+
+The same negative-log-likelihood pattern is independently implemented in **6
+places** across the codebase:
+
+1. `nfxp_solve()` — inner `nll()` closure
+2. `nfxp_solve_joint()` — inner `nll_joint()` closure
+3. `ddcm_solve_finite()` — inner `nll()` closure
+4. `ccp_solve()` — inner `pnll()` closure
+5. `vcov.ddcm()` — rebuilds the NLL for Hessian computation
+6. `vcov.ddcm_ccp()` — rebuilds the NLL for Hessian computation
+
+Each independently: calls `util_fn(theta, S, K)`, runs `bellman_operator()`
+or computes CCP from continuation values, indexes
+`ccp[cbind(obs_state, obs_action)]`, takes `log(pmax(..., eps))`, and sums.
+Additionally, `lapply(P, as.matrix)` for dense P conversion appears in 5+
+places.
+
+This copy-paste means every bug fix or performance improvement must be
+replicated in 6 places, and new estimators must re-derive the same boilerplate.
+
+### Design
+
+Introduce two internal workhorse functions:
+
+```r
+# Given parameters, solve and return CCP + optionally transition matrices
+.solve_model(theta, util_fn, P, beta, S, K, opts,
+             gamma = NULL, transition_model = NULL, action_levels = NULL)
+# → list(ccp, V, EV, P_dense)
+
+# Given a solved model, compute per-observation log-likelihood
+.obs_loglik(ccp, obs_s, obs_a, P_dense = NULL,
+            trans_from = NULL, trans_act = NULL, trans_to = NULL)
+# → numeric vector (one entry per observation or per individual)
+```
+
+The NLL closures in every solver then reduce to:
+
+```r
+nll <- function(theta) {
+  sol <- .solve_model(theta, util_fn, P, beta, S, K, opts)
+  if (is.null(sol)) return(1e15)
+  -sum(.obs_loglik(sol$ccp, obs_s, obs_a))
+}
+```
+
+Also extract a helper `.as_dense_P(P)` to replace the repeated
+`lapply(P, as.matrix)` + zero-row-fix pattern.
+
+### Scope of changes
+
+| File | Change |
+|---|---|
+| `R/model_loglik.R` (NEW) | `.solve_model()`, `.obs_loglik()`, `.as_dense_P()` |
+| `R/solver_nfxp.R` | `nfxp_solve()` and `nfxp_solve_joint()` NLL closures simplified |
+| `R/solver_ccp.R` | `ccp_solve()` `pnll()` closure simplified |
+| `R/dispatch.R` | `ddcm_solve_finite()` NLL closure simplified |
+| `R/methods.R` | `vcov.ddcm()`, `vcov.ddcm_ccp()` reuse `.solve_model()` |
+| `R/methods_mixture.R` | `vcov.ddcm_mixture()` reuses `.solve_model()` |
+| `R/mixture.R` | `.compute_loglik_mat()` and per-type M-step NLL use shared core |
+| `R/dgp.R` | `simulate_dgp()` dense-P conversion uses `.as_dense_P()` |
+| `R/simulator.R` | Dense-P conversion uses `.as_dense_P()` |
+
+### Estimated impact
+
+- Eliminates **~6 independent NLL implementations** (roughly 300 lines of
+  duplicated logic).
+- Eliminates **~5 copies** of the dense-P conversion pattern.
+- Future estimators (Bayesian, approximate) get the NLL for free.
+- Bug fixes to likelihood computation propagate automatically to all solvers.
+
+### Unit tests — `tests/testthat/test-model-loglik.R` (NEW)
+
+```r
+test_that(".solve_model returns correct CCP for known DGP", { ... })
+test_that(".obs_loglik matches manual computation", { ... })
+test_that(".as_dense_P preserves row-stochastic property", { ... })
+test_that("nfxp_solve with shared core matches previous results", {
+  # Regression: re-run existing test-solvers.R fixture, compare
+})
+test_that("vcov.ddcm with shared core matches previous results", { ... })
+```
+
+### Migration strategy
+
+1. Create `R/model_loglik.R` with the three helpers.
+2. Write `test-model-loglik.R` to validate them against known DGPs.
+3. Refactor one solver at a time (nfxp → ccp → dispatch → mixture),
+   verifying numerical equivalence after each via existing tests.
+4. Refactor `vcov.*()` methods last (they are called less frequently).
+
+### Dependencies
+
+**R0a** (`bellman_opts`) — `.solve_model()` accepts an `opts` object rather
+than 12 individual Bellman parameters.
+
+---
+
+## Refactoring R0c — File Decomposition ⚠️ TOP PRIORITY
+
+### Motivation
+
+Three files have grown beyond maintainable size:
+
+| File | Lines | Concerns |
+|---|---|---|
+| `R/mixture.R` | 1,817 | Parameter packing/unpacking, observation-index extraction, per-type Bellman dispatch, MLE objective, EM-NFXP loop, mixture DGP construction, mixture DGP simulation, type-count BIC selection |
+| `R/methods.R` | 1,264 | S3 methods for `ddcm`, `ddcm_sim`, `ddcm_dgp`, `ddcm_dgp_sim`, `ddcm_mc_study` — five unrelated S3 classes in one file |
+| `R/dgp.R` | 1,003 | DGP construction, solving, simulation, perturbation, Monte Carlo study — five distinct workflows |
+
+Navigating, reviewing, and merging changes in files this large is error-prone.
+Git diffs become unreadable, IDE outline panels are crowded, and unrelated
+changes create merge conflicts.
+
+### Design
+
+Split each file along its natural concern boundaries.  No code changes —
+pure file reorganisation.  Every function stays identical; only the file it
+lives in changes.
+
+#### `R/mixture.R` (1,817 lines) → 5 files
+
+| New file | Contents | Approx lines |
+|---|---|---|
+| `R/mixture.R` | `ddcm_mixture()` top-level entry point, MLE dispatch, input validation | ~350 |
+| `R/mixture_em.R` | `em_mixture_loop()`, `.compute_loglik_mat()`, `.make_mle_nll()` | ~400 |
+| `R/mixture_helpers.R` | `.unpack_mixture_par()`, `.pack_mixture_par()`, `.pi_from_logit()`, `.mixture_spec_dims()`, `.extract_obs_indices()`, `.build_type_bellman()`, `.mixture_free_params()`, `indiv_loglik()` | ~400 |
+| `R/mixture_dgp.R` | `new_mixture_dgp()`, `.simulate_mixture_dgp()` | ~200 |
+| `R/mixture_select.R` | `select_n_types()`, `print.ddcm_type_selection` | ~250 |
+
+#### `R/methods.R` (1,264 lines) → 3 files
+
+| New file | Contents | Approx lines |
+|---|---|---|
+| `R/methods.R` | S3 methods for `ddcm` class: `print`, `summary`, `coef`, `logLik`, `vcov`, `predict`, `simulate`, `residuals`, `nobs`, `plot`, `update` | ~700 |
+| `R/methods_dgp.R` | S3 methods for `ddcm_dgp`, `ddcm_dgp_sim`, `ddcm_sim`: `print`, `summary`, `plot` | ~350 |
+| `R/methods_mc.R` | S3 methods for `ddcm_mc_study`: `print`, `summary`, `plot` | ~200 |
+
+#### `R/dgp.R` (1,003 lines) → 3 files
+
+| New file | Contents | Approx lines |
+|---|---|---|
+| `R/dgp.R` | `new_dgp()`, `solve_dgp()`, `.coerce_transitions()`, `.check_initial_dist()`, internal DGP helpers | ~350 |
+| `R/dgp_simulate.R` | `simulate_dgp()`, `.apply_obs_design()`, `.compute_stationary()` | ~350 |
+| `R/dgp_tools.R` | `perturb_dgp()`, `monte_carlo_study()`, `as_dgp()`, `as_dgp.ddcm()` | ~300 |
+
+### Scope of changes
+
+| Action | Count |
+|---|---|
+| New files created (by splitting) | 8 |
+| Files removed (replaced by splits) | 0 (originals become smaller) |
+| Functions moved | ~60 |
+| Functions modified | 0 |
+| Lines of code changed | 0 (pure move) |
+| `NAMESPACE` changes | 0 (roxygen regenerates from `@export` tags) |
+| `Collate:` in DESCRIPTION | Add explicit collation order if needed |
+
+### Unit tests
+
+No new tests needed — all existing tests must pass unchanged.  The CI gate
+is `R CMD check --as-cran` with zero errors, warnings, or notes.
+
+### Migration strategy
+
+1. Create each new file by cutting the relevant functions from the old file
+   and pasting into the new one.  Keep roxygen `@keywords internal` and
+   `@export` tags intact.
+2. Run `devtools::document()` to regenerate `NAMESPACE` and man pages.
+3. Run `R CMD check` after each file split to catch any issues immediately.
+4. If `R CMD check` warns about collation order, add a `Collate:` field to
+   `DESCRIPTION`.
+
+### Dependencies
+
+None — this is a pure reorganisation.  Can be done before, after, or in
+parallel with R0a and R0b.  However, doing R0c **after** R0a and R0b means
+the files being split are already smaller (the parameter-threading and
+NLL-duplication code will have been removed), resulting in cleaner splits.
+
+---
+
+## Refactoring R0d — EM Convergence Hardening & Diagnostics ⚠️ TOP PRIORITY
+
+### Motivation
+
+The current `em_mixture_loop()` checks convergence solely on the change in
+observed-data log-likelihood:
+
+```r
+if (iter > 1L && abs(ll_path[iter] - ll_path[iter - 1L]) < tol) {
+  converged <- TRUE
+  ...
+}
+```
+
+This has several weaknesses:
+
+1. **Premature convergence on a flat likelihood surface.**  The LL may plateau
+   while structural parameters $\theta_k$ and mixing weights $\pi_k$ are
+   still moving.  This is especially common with weakly identified types.
+
+2. **No parameter-change monitoring.**  Users cannot tell whether convergence
+   was driven by actual parameter stability or by a flat objective.
+
+3. **No iteration-level diagnostics.**  When the EM fails to converge, the
+   user has no visibility into what went wrong — only a `converged = FALSE`
+   flag.
+
+4. **No Aitken acceleration diagnostic.**  The Aitken acceleration estimate
+   of the asymptotic log-likelihood is a standard EM convergence diagnostic
+   (Böhning et al., 1994) that provides a much sharper stopping criterion
+   than raw LL change.
+
+5. **Silent weight collapse.**  If a type's mixing weight drops to
+   `min_weight` (effectively zero), the EM continues wasting compute on a
+   degenerate component.  There is no warning or early stopping.
+
+### Design
+
+#### A. Multi-criterion convergence
+
+Replace the single LL-change check with a joint criterion:
+
+```r
+ll_converged    <- abs(ll_path[iter] - ll_path[iter - 1L]) < tol_ll
+param_converged <- max(abs(theta_new - theta_old)) < tol_param
+weight_converged <- max(abs(weights_new - weights_old)) < tol_weight
+converged <- ll_converged && (param_converged || weight_converged)
+```
+
+New `em_control` elements:
+- `tol_ll` (default `1e-5`, current behaviour)
+- `tol_param` (default `1e-4`)
+- `tol_weight` (default `1e-4`)
+
+The old `tol` name maps to `tol_ll` for backward compatibility.
+
+#### B. Aitken acceleration diagnostic
+
+Compute the Aitken estimate $\ell_\infty^{(t)}$ after iteration $t \geq 3$:
+
+$$a^{(t)} = \frac{\ell^{(t)} - \ell^{(t-1)}}{\ell^{(t-1)} - \ell^{(t-2)}}$$
+$$\ell_\infty^{(t)} = \ell^{(t-1)} + \frac{\ell^{(t)} - \ell^{(t-1)}}{1 - a^{(t)}}$$
+
+Store in the returned object as `aitken_path`.  Optionally use
+$|\ell_\infty^{(t)} - \ell^{(t)}| < \text{tol\_aitken}$ as an additional
+stopping criterion (default `NULL` = disabled).
+
+#### C. Verbose iteration logging
+
+When `verbose = TRUE` (new `em_control` element, default `FALSE`):
+
+```
+[EM iter  1] LL = -12345.67  ΔLL = NA        Δθ = NA      Δπ = NA      weights = (0.50, 0.50)
+[EM iter  2] LL = -12300.12  ΔLL = 45.55     Δθ = 0.324   Δπ = 0.031   weights = (0.53, 0.47)
+[EM iter  3] LL = -12298.01  ΔLL = 2.11      Δθ = 0.018   Δπ = 0.005   weights = (0.54, 0.46)
+...
+[EM iter 12] LL = -12297.88  ΔLL = 0.00001   Δθ = 0.00002 Δπ = 0.00001 weights = (0.55, 0.45)  ✓ converged
+```
+
+#### D. Weight-collapse detection
+
+After each E-step, check whether any type's weight has fallen below a
+threshold (default `min_weight_warn = 0.01`).  If so:
+
+- Issue `warning("Type k has near-zero weight (pi_k = ...). Consider reducing n_types.")`
+- Optionally drop the degenerate type and continue with $K-1$ types
+  (`drop_empty_types = FALSE` by default).
+
+#### E. Richer return object
+
+Add to the `em_mixture_loop()` return value:
+
+| Field | Description |
+|---|---|
+| `theta_path` | List of $K$ matrices, each `n_iter × p_theta`, tracking parameter evolution |
+| `weight_path` | `n_iter × K` matrix of mixing weights across iterations |
+| `aitken_path` | Numeric vector of Aitken $\ell_\infty$ estimates |
+| `convergence_criteria` | Named list recording which criteria triggered convergence |
+
+These are also stored on the `ddcm_mixture` fitted object and available
+via a new `em_diagnostics()` accessor.
+
+### Scope of changes
+
+| File | Change |
+|---|---|
+| `R/mixture_em.R` (after R0c split) | `em_mixture_loop()` gains multi-criterion convergence, Aitken diagnostic, verbose logging, weight-collapse detection, richer return |
+| `R/mixture.R` | `ddcm_mixture()` passes new `em_control` elements; stores diagnostics on fitted object |
+| `R/em_types.R` | `em_iterate()` optionally returns Aitken estimate |
+| `R/methods_mixture.R` | New `em_diagnostics.ddcm_mixture()` accessor; `summary.ddcm_mixture()` prints convergence detail |
+| `man/em_diagnostics.Rd` (NEW) | Man page for the accessor |
+
+### Unit tests — `tests/testthat/test-em-convergence.R` (NEW)
+
+```r
+test_that("EM converges on well-separated two-type DGP", { ... })
+test_that("EM detects weight collapse and warns", { ... })
+test_that("Aitken diagnostic is monotone after burn-in", { ... })
+test_that("verbose = TRUE produces expected message pattern", {
+  expect_message(ddcm_mixture(..., em_control = list(verbose = TRUE)),
+                 "\\[EM iter")
+})
+test_that("tol_param prevents premature convergence on flat LL", { ... })
+test_that("theta_path and weight_path have correct dimensions", { ... })
+```
+
+### Dependencies
+
+**R0a** (`bellman_opts`) — `em_mixture_loop()` uses the `opts` object.
+**R0c** (file decomposition) — the edits target `mixture_em.R` (the split-out
+EM file), but the refactoring can also be applied to the monolithic
+`mixture.R` if R0c is deferred.
+
+---
+
+## Refactoring R0e — Shared Test Fixtures ⚠️ PRIORITY
+
+### Problem
+
+The same Rust-model test fixture is independently copy-pasted across **7+
+test files**.  The canonical patterns are:
+
+| Fixture pattern | Duplicated in |
+|---|---|
+| `make_P2()` / `make_util2()` (2-state, 2-action) | `test-bellman.R`, `test-bellman-accel.R`, `test-rcpp.R`, `test-rcpp-accel.R` |
+| `make_P20()` / `make_util20()` (20-state Rust) | `test-bellman-accel.R`, `test-rcpp-accel.R` |
+| `rust_model` / `smm_fixture` (S=10, simulate panel) | `test-solvers.R`, `test-mpec.R`, `test-smm.R` |
+| `make_bus_fixture()` / `util_fn_bus()` (S=8 bus) | `test-ddc.R` |
+| Error-dist fixtures (`make_P2_ed()` etc.) | `test-error-dist.R` |
+
+This accounts for **~400+ duplicated lines** of setup code and makes test
+maintenance fragile — any change to the canonical model (e.g., adding a new
+field to `ddcm_transitions`) must be applied in 7+ places.
+
+### Solution
+
+Create `tests/testthat/helper-fixtures.R` (automatically sourced by testthat
+before all test files) containing:
+
+```r
+# Canonical 2-state fixture (used by bellman and rcpp tests)
+make_P2 <- function() { ... }
+make_util2 <- function() { ... }
+
+# 20-state Rust-style fixture (used by accel and rcpp-accel tests)
+make_P20 <- function() { ... }
+make_util20 <- function() { ... }
+
+# Parameterised Rust model fixture factory
+make_rust_fixture <- function(S = 10L, n_bus = 200L, beta = 0.9,
+                               n_periods = 100L, seed = 42L) { ... }
+
+# Standard util_fn_bus for integration tests
+util_fn_bus <- function(theta, S, K) { ... }
+```
+
+### Scope
+
+- New file: `tests/testthat/helper-fixtures.R` (~120 lines)
+- Modify: 7 test files to remove inline fixture definitions and call shared
+  helpers instead
+- Net lines removed: ~400
+- No production code changes
+
+### Validation
+
+All existing tests must pass unchanged with `devtools::test()`.
+
+---
+
+## Refactoring R0f — C++ Shared Header & File Split ⚠️ PRIORITY
+
+### Problem
+
+The C++ layer has five `.cpp` files with significant code duplication:
+
+1. **Euler-Mascheroni constant `0.5772156649015329`** — hard-coded in 6+
+   places across `bellman.cpp`, `emax.cpp`, and `loglik.cpp`.
+2. **`emax_ev1_cpp()` is duplicated as inline `logsumexp_row()`** — identical
+   row-wise log-sum-exp logic exists in both `emax.cpp` (standalone) and
+   `bellman.cpp` (inlined in every accelerator).
+3. **`dgCMatrix_to_sp_mat()` S4 slot parsing** — duplicated between
+   `bellman.cpp` (sparse) and `mpec.cpp` (dense).  The dense path also
+   parses S4 slots redundantly.
+4. **Identical prologue/epilogue in all 10 accelerator functions** — each of
+   the 10 acceleration methods in `bellman.cpp` copies the same ~15-line
+   setup (parse `P_list`, convert to `sp_mat`, extract dimensions) and the
+   same ~10-line finalise (convergence warning, `make_bellman_result()`).
+5. **`#pragma GCC optimize` / `#pragma GCC target`** — copied at the top of
+   all 5 `.cpp` files instead of being set in `Makevars`.
+6. **`bellman.cpp` is 1,363 lines** — the 10 acceleration methods should be
+   in a separate file for navigability.
+
+### Solution
+
+1. Create `src/ddcm_internal.h` shared header:
+   ```cpp
+   #pragma once
+   #include <RcppArmadillo.h>
+   constexpr double EULER_MASCHERONI = 0.5772156649015329;
+
+   // Shared conversions
+   arma::sp_mat dgCMatrix_to_sp_mat(SEXP x);
+   arma::mat    dgCMatrix_to_dense(SEXP x);
+
+   // Shared Bellman primitives
+   arma::vec emax_ev1(const arma::mat& v);  // row-wise LSE + γ
+   Rcpp::List make_bellman_result(
+     const std::vector<arma::sp_mat>& P,
+     const arma::mat& U, double beta,
+     const arma::vec& V, int iter, double delta, bool converged
+   );
+
+   // Prologue: parse P_list → vector<sp_mat>, extract S, K
+   struct BellmanSetup {
+     int S, K;
+     std::vector<arma::sp_mat> P;
+     arma::mat U;
+     arma::vec V;
+   };
+   BellmanSetup parse_bellman_args(Rcpp::List P_list,
+                                    Rcpp::NumericMatrix util,
+                                    Rcpp::NumericVector V_init);
+   ```
+
+2. Split `bellman.cpp` into:
+   - `src/bellman_core.cpp` (~200 lines): VFI, Howard, prebuilt-cache,
+     `pack_transitions_cpp()`, `make_bellman_result()`
+   - `src/bellman_accel.cpp` (~800 lines): 10 accelerator methods
+   - `src/ddcm_internal.cpp` (~150 lines): shared helper implementations
+
+3. Move compiler pragmas to `Makevars`:
+   ```makefile
+   PKG_CXXFLAGS = -O3 -funroll-loops
+   ```
+
+### Scope
+
+- New: `src/ddcm_internal.h`, `src/ddcm_internal.cpp`, `src/bellman_accel.cpp`
+- Modify: `bellman.cpp` (split), `loglik.cpp`, `emax.cpp`, `mpec.cpp`,
+  `hmm_filter.cpp` (all include shared header, remove duplicates)
+- Modify: `src/Makevars` (add `PKG_CXXFLAGS`)
+- No R-level API changes
+
+### Validation
+
+`R CMD check` must pass; C++/R numerical parity tests in `test-rcpp.R` and
+`test-rcpp-accel.R` confirm no regressions.
+
+---
+
+## Refactoring R0g — S3 Method Consistency & vcov Deduplication ⚠️ PRIORITY
+
+### Problem
+
+1. **vcov() is independently implemented 4 times** with near-identical logic:
+   - `vcov.ddcm()` in `methods.R` (~90 lines)
+   - `vcov.ddcm_ccp()` in `solver_ccp.R` (~80 lines, slow path recomputes)
+   - `vcov.ddcm_mixture()` in `methods_mixture.R` (~60 lines)
+   - Post-fit Hessian computation inlined in `ccp_solve()` (~30 lines)
+
+   All four follow the pattern: build NLL closure → `optimHess()` →
+   `solve()` with singular fallback → dimension-name the result.
+
+2. **`.invert_hessian_robust()`** is called by `ccp_solve()` but defined
+   elsewhere and could serve all four vcov implementations.
+
+3. **print/summary/coef patterns across 6 solver classes** (`ddcm_nfxp`,
+   `ddcm_ccp`, `ddcm_mpec`, `ddcm_smm`, `ddcm_gmm`, `ddcm_mixture`) each
+   have independent `print.*()` and `summary.*()` methods with similar
+   structure but inconsistent formatting (some use `sprintf`, some `cat`,
+   some include AIC/BIC, some don't).
+
+4. **Dual class name on transitions**: `ddcm_transitions` and
+   `ddcm_transition` are both assigned, with `print.ddcm_transition` being a
+   "legacy alias" for `print.ddcm_transitions`.  This should be consolidated.
+
+### Solution
+
+1. Extract `compute_vcov(theta, nll_fn, par_names)` — a single shared helper:
+   ```r
+   .compute_vcov <- function(theta, nll_fn, par_names = NULL) {
+     H <- tryCatch(stats::optimHess(theta, nll_fn), error = function(e) NULL)
+     if (is.null(H)) return(.na_vcov(length(theta), par_names))
+     .invert_hessian_robust(H, par_names = par_names)
+   }
+   ```
+   Place in `R/model_loglik.R` (R0b) or a new `R/vcov_helpers.R`.
+
+2. Standardise print/summary formatting across solver classes with shared
+   helper `.format_coef_table()` and `.format_model_header()`.
+
+3. Remove `ddcm_transition` class (keep only `ddcm_transitions`) and the
+   `print.ddcm_transition` legacy alias.
+
+### Scope
+
+- Modify: `methods.R`, `solver_ccp.R`, `methods_mixture.R`, `transitions.R`
+- New helper: ~40 lines in `R/model_loglik.R` or `R/vcov_helpers.R`
+- Net lines removed: ~150
+
+---
+
+## Refactoring R0h — Dense-P Conversion & Softmax Deduplication ⚠️ HOUSEKEEPING
+
+### Problem
+
+Several small utility patterns are copy-pasted throughout the codebase:
+
+1. **`lapply(P, as.matrix)` dense-P conversion** — appears in 5+ places:
+   `solver_nfxp.R` (`nfxp_solve_joint()`), `solver_mpec.R`, `solver_smm.R`
+   (`.smm_forward_moments()`), `solver_bellman.R` (`bellman_sor_r()`,
+   `bellman_randomized_r()`, `bellman_multigrid_r()`), and `hmm.R`.
+   Each callsite independently normalises rows (some add `/ rowSums(m)`,
+   some don't).
+
+2. **Row-wise softmax** — the pattern
+   `rm <- apply(v, 1L, max); ev <- exp(v - rm); ccp <- ev / rowSums(ev)`
+   is repeated in 8+ places: `ccp_solve()` (×2), `nfxp_solve()`,
+   `.bellman_howard_r()`, `solver_mpec.R` (`.mpec_softmax()`), `errors.R`
+   (`.ccp_gev()`), `mixture.R`, and `methods.R`.  Only `solver_mpec.R`
+   extracts it as a named helper.
+
+3. **nlminb scale extraction** — the pattern
+   `nlminb_scale <- if (!is.null(user_scale)) user_scale else pmax(abs(theta_cur), 1e-4)`
+   followed by `control$scale <- NULL` is duplicated in `nfxp_solve()`,
+   `nfxp_solve_joint()`, `nfxp_solve_hmm()`, and `ccp_solve()`.
+
+4. **`pmax(ccp, .Machine$double.eps)` safe-log guard** — appears in 10+
+   places with slight variations (`pmax(p_ref, .Machine$double.eps)` vs
+   `pmax(ccp[cbind(...)], .Machine$double.eps)`).
+
+### Solution
+
+Add to `R/utils.R` (or the new `R/model_loglik.R`):
+
+```r
+# Dense-P with row-normalisation
+.as_dense_P <- function(P) {
+  lapply(P, function(m) {
+    d <- as.matrix(m)
+    rs <- rowSums(d)
+    d[rs == 0, ] <- 1.0 / ncol(d)
+    d / rowSums(d)
+  })
+}
+
+# Numerically stable row-wise softmax
+.softmax_rows <- function(v) {
+  rm <- apply(v, 1L, max)
+  ev <- exp(v - rm)
+  ev / rowSums(ev)
+}
+
+# Safe log (floor at machine epsilon)
+.safe_log <- function(x) log(pmax(x, .Machine$double.eps))
+
+# nlminb scale extraction
+.extract_nlminb_scale <- function(theta, control) {
+  scale <- control$scale
+  control$scale <- NULL
+  if (is.null(scale)) scale <- pmax(abs(theta), 1e-4)
+  list(scale = scale, control = control)
+}
+```
+
+### Scope
+
+- New helpers: ~30 lines in `R/utils.R`
+- Modify: ~15 callsites across 8 files
+- Net lines removed: ~60
+- No API changes
+
+---
+
+## Refactoring R0i — Performance Inconsistency Fixes ⚠️ HOUSEKEEPING
+
+### Problem
+
+1. **`nfxp_solve_joint()` does not use the prebuilt transition cache** —
+   `nfxp_solve()` calls `.ddcm_prebuilt_transitions(P)` once and then uses
+   `.bellman_operator_prebuilt()` in the NLL closure, avoiding repeated S4
+   slot parsing.  But `nfxp_solve_joint()` calls `bellman_operator()`
+   directly, paying the S4 conversion cost on every likelihood evaluation.
+   For a 200-state model with 500 optimizer iterations, this wastes ~100k
+   S4 slot parses.
+
+2. **`nfxp_solve_hmm()` creates `rep(0.0, S)` V_init on every NLL call** —
+   the Bellman should be warm-started from the previous iterate's V, not
+   cold-started from zero.
+
+3. **`bellman_sor_r()` and `bellman_randomized_r()` call
+   `lapply(P, as.matrix)` once** — this is correct for those methods, but
+   inconsistent with the rest of the accelerator methods which use sparse
+   matrices throughout.  The dense conversion is unavoidable for the per-state
+   inner loop, but it should be documented.
+
+### Solution
+
+1. Add `.ddcm_prebuilt_transitions()` + `.bellman_operator_prebuilt()` to
+   `nfxp_solve_joint()`, mirroring the pattern in `nfxp_solve()`.
+2. In `nfxp_solve_hmm()`, warm-start V from the previous Bellman solution
+   by capturing `V_prev` in the NLL closure.
+3. Add a comment in `bellman_sor_r()` and `bellman_randomized_r()` explaining
+   the dense conversion is intentional for per-state update performance.
+
+### Scope
+
+- Modify: `solver_nfxp.R` (~20 lines changed in `nfxp_solve_joint()`),
+  `hmm.R` (~10 lines changed in `nfxp_solve_hmm()`)
+- Performance impact: measurable speedup for joint estimation on S > 50
+
+---
+
+## Refactoring R0j — Project Polish & CRAN Readiness ⚠️ HOUSEKEEPING
+
+### Problem
+
+A sweep of infrastructure, documentation, and vignettes found the following
+issues that collectively make the package harder to maintain and are
+blockers for a clean `R CMD check --as-cran` pass:
+
+1. **30 S3 methods registered in NAMESPACE but lacking `@param`/`@return`
+   roxygen** — the per-solver `print.ddcm_nfxp`, `print.ddcm_ccp`,
+   `print.ddcm_mpec`, `print.ddcm_smm`, `print.ddcm_gmm`,
+   `coef.ddcm_nfxp`, `coef.ddcm_ccp`, etc. have `#' @export` but no full
+   roxygen block.  `R CMD check --as-cran` will flag them as
+   "undocumented S3 methods".  Full list: `as_dgp.ddcm`, `coef.ddcm_ccp`,
+   `coef.ddcm_gmm`, `coef.ddcm_mpec`, `coef.ddcm_nfxp`, `coef.ddcm_smm`,
+   `logLik.ddcm_ccp`, `logLik.ddcm_gmm`, `logLik.ddcm_mpec`,
+   `logLik.ddcm_nfxp`, `logLik.ddcm_smm`, `policy_function.ddcm`,
+   `print.ddcm_ccp`, `print.ddcm_em_types`, `print.ddcm_error_dist`,
+   `print.ddcm_gmm`, `print.ddcm_hmm_filter`, `print.ddcm_hmm_obs`,
+   `print.ddcm_hmm_smoother`, `print.ddcm_mpec`, `print.ddcm_nfxp`,
+   `print.ddcm_smm`, `print.ddcm_transitions`, `print.ddcm_type_selection`,
+   `print.summary.ddcm`, `print.summary.ddcm_ccp`,
+   `print.summary.ddcm_mixture`, `summary.ddcm_hmm_filter`,
+   `summary.ddcm_hmm_smoother`, `value_function.ddcm`.
+
+2. **Vignette YAML inconsistency** — 3 of 8 vignettes (`finite-mixture`,
+   `joint-estimation`, `synthetic-data-lab`) lack `toc: true`,
+   `number_sections: true`, `author:`, and `date:` fields that the other 5
+   all include.
+
+3. **Internal extension numbers leaked into vignette titles** —
+   `finite-mixture.Rmd` title is *"Extension 6b: Finite-Mixture Estimation"*
+   and `joint-estimation.Rmd` is *"Extension 6: Jointly Estimated Transition
+   Parameters"*.  These internal designations should not appear in
+   user-facing titles.
+
+4. **DESCRIPTION missing metadata** — `URL:` and `BugReports:` fields are
+   absent (recommended by the CRAN checklist in `dev/cicd-and-release.md`).
+   The `Description:` paragraph does not mention finite-mixture estimation
+   (the flagship v0.12.0 feature).
+
+5. **`doc/finite-mixture.html`** — a stale pre-built vignette sits in `doc/`
+   but is excluded from git tracking and the build.  Only 1 of 8 vignettes
+   is pre-compiled there, creating confusion about whether the project uses
+   `doc/` for caching.
+
+6. **`figure/` directory missing** — `README.md` references
+   `<img src="figure/logo.png" .../>` but no `figure/` directory exists,
+   resulting in a broken logo on GitHub.
+
+7. **`dev/cicd-and-release.md` stale test count** — the competitor-feature
+   table says "326 tests" when the actual count is **474 test blocks /
+   1,052 expectations**.
+
+8. **No CI/CD pipeline** — no `.github/workflows/` directory exists.  The
+   `cicd-and-release.md` playbook documents the desired R-CMD-check +
+   codecov workflow but it has never been scaffolded.
+
+### Solution
+
+1. **Add `@rdname` or `@inheritParams` roxygen to all 30 methods** — group
+   trivial per-solver methods under the generic's Rd page (e.g.
+   `coef.ddcm_nfxp` → `@rdname coef.ddcm`).  For print methods that live
+   in solver files, add minimal `@param x ... @return Invisibly returns x.`
+   blocks so `devtools::document()` generates proper Rd stubs.
+
+2. **Standardise vignette YAML** — add `toc: true`, `toc_depth: 3`,
+   `number_sections: true`, `author: "ddcm package"`,
+   `date: "\`r Sys.Date()\`"` to the 3 vignettes that lack them.
+
+3. **Remove "Extension N:" prefixes** from user-facing vignette titles and
+   `VignetteIndexEntry`.
+
+4. **Add to DESCRIPTION:**
+   ```
+   URL: https://github.com/zvez-t/ddcm
+   BugReports: https://github.com/zvez-t/ddcm/issues
+   ```
+   Update `Description:` to mention finite-mixture estimation.
+
+5. **Delete `doc/finite-mixture.html`** or pre-build all 8 vignettes
+   consistently (recommend deletion since `doc/` is already in
+   `.Rbuildignore` and `.gitignore`).
+
+6. **Create `figure/logo.png`** or remove the `<img>` tag from README.
+
+7. **Update the test count** in `dev/cicd-and-release.md`.
+
+8. **Scaffold `.github/workflows/R-CMD-check.yaml`** from
+   `r-lib/actions/examples`.
+
+### Scope
+
+- Modify: 6+ R source files (roxygen blocks only), 3 vignettes (YAML only),
+  DESCRIPTION, README.md, `dev/cicd-and-release.md`
+- Create: `.github/workflows/R-CMD-check.yaml` (~30 lines)
+- Delete: `doc/finite-mixture.html`
+- Zero logic changes — purely documentation, metadata, and CI scaffolding
+
+### Validation
+
+- `devtools::document()` regenerates all man pages with no warnings
+- `R CMD check --as-cran` passes with 0 NOTEs about undocumented methods
+- All 8 vignettes render with consistent TOC, numbering, and metadata
+- GitHub renders README logo correctly
+- CI badge turns green
+
+---
+
+## Updated Refactoring Dependency Order
+
+```
+R0a (bellman_opts) → R0b (model_loglik) → R0c (file splits) → R0d (EM hardening)
+R0e (test fixtures)     — independent, can run in parallel with R0a
+R0f (C++ header split)  — independent, can run in parallel with R0a-R0d
+R0g (vcov dedup)        — depends on R0b (shared helpers live there)
+R0h (dense-P/softmax)   — depends on R0b (helpers may co-locate)
+R0i (perf fixes)        — depends on R0a (uses bellman_opts)
+R0j (CRAN polish)       — independent, can run in parallel with everything
+```
+
+Priority ordering for implementation:
+
+```
+Batch 1 (parallel): R0a, R0e, R0f, R0j    ← no dependencies between them
+Batch 2 (parallel): R0b, R0g, R0h         ← R0b first, then R0g/R0h use it
+Batch 3 (sequential): R0c, R0d, R0i       ← R0c after R0b; R0d after R0a+R0c; R0i after R0a
+```
 
 ---
 

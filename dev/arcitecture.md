@@ -2,6 +2,145 @@
 
 Developer-facing repository layout, updated for `ddcm` `0.12.0`.
 
+---
+
+## Known Technical Debt & Planned Refactoring (v0.13.0)
+
+The following structural issues accumulated during Extensions 1–6b and are
+documented as **top-priority refactoring phases** in `dev/extensions.md`
+(sections R0a–R0d).  All four phases must be completed before Extension 7.
+
+### Problem 1 — Parameter-threading explosion
+
+Twelve Bellman tuning parameters (`bellman_tol`, `bellman_iter`, `inner_algo`,
+`engine`, `m`, `k_eval`, `omega`, `frac`, `seed`, `n_coarse`, `coarse_tol`,
+`error_dist`) are threaded through 4–5 call layers, resulting in **~249
+references** across `ddcm.R`, `dispatch.R`, `solver_nfxp.R`, and `mixture.R`.
+Function signatures reach 45 formals (`ddcm()`).
+
+**Fix (R0a):** Introduce `bellman_opts()` — a validated S3 config object that
+bundles all 12 parameters.  Internal functions accept a single `opts` argument.
+See `dev/extensions.md § Refactoring R0a`.
+
+### Problem 2 — Copy-pasted NLL closures
+
+The pattern "util → Bellman → CCP → log-lik" is independently implemented in
+6 places: `nfxp_solve()`, `nfxp_solve_joint()`, `ddcm_solve_finite()`,
+`ccp_solve()`, `vcov.ddcm()`, `vcov.ddcm_ccp()`.  The dense-P conversion
+`lapply(P, as.matrix)` appears in 5+ places.
+
+**Fix (R0b):** Extract `.solve_model()`, `.obs_loglik()`, and `.as_dense_P()`
+into `R/model_loglik.R`.  Every solver and vcov method calls these shared
+helpers.  See `dev/extensions.md § Refactoring R0b`.
+
+### Problem 3 — Giant files
+
+| File | Lines | Concern count |
+|---|---:|---:|
+| `R/mixture.R` | 1,817 | 8 distinct concerns |
+| `R/methods.R` | 1,264 | 5 unrelated S3 classes |
+| `R/dgp.R`     | 1,003 | 5 distinct workflows |
+
+**Fix (R0c):** Split into ~11 focused files (≤400 lines each), no code
+changes.  See `dev/extensions.md § Refactoring R0c`.
+
+### Problem 4 — Fragile EM convergence
+
+`em_mixture_loop()` checks only LL change for convergence.  No parameter-
+change monitoring, no Aitken diagnostic, no weight-collapse warning, no
+verbose iteration logging.
+
+**Fix (R0d):** Multi-criterion convergence, Aitken acceleration diagnostic,
+verbose logging, weight-collapse detection, richer return object.
+See `dev/extensions.md § Refactoring R0d`.
+
+### Refactoring dependency order
+
+```
+R0a (bellman_opts) → R0b (model_loglik) → R0c (file splits) → R0d (EM hardening)
+R0e (test fixtures)     — independent, can run in parallel with R0a
+R0f (C++ header split)  — independent, can run in parallel with R0a-R0d
+R0g (vcov dedup)        — depends on R0b (shared helpers live there)
+R0h (dense-P/softmax)   — depends on R0b (helpers may co-locate)
+R0i (perf fixes)        — depends on R0a (uses bellman_opts)
+R0j (CRAN polish)       — independent, can run in parallel with everything
+```
+
+R0a has no dependencies.  R0b depends on R0a (`.solve_model()` accepts `opts`).
+R0c is a pure reorganisation (can parallel R0a/R0b but cleaner after them).
+R0d depends on R0a and benefits from R0c.
+R0e, R0f, R0j are fully independent (test-only, C++-only, docs-only respectively).
+R0g, R0h depend on R0b for helper co-location.
+R0i depends on R0a for the `bellman_opts` object in joint/HMM solvers.
+
+### Problem 5 — Duplicated test fixtures (400+ lines)
+
+The same Rust-model test fixture (`make_P2()`, `make_util2()`, `make_P20()`,
+`rust_model` `local({...})` blocks) is copy-pasted across **7+ test files**.
+Any change to the canonical model must be applied in all locations.
+
+**Fix (R0e):** Create `tests/testthat/helper-fixtures.R` with shared
+parameterised fixture factories.  See `dev/extensions.md § Refactoring R0e`.
+
+### Problem 6 — C++ code duplication & monolithic bellman.cpp
+
+`src/bellman.cpp` is **1,363 lines** containing 15 exported functions.  The
+Euler-Mascheroni constant is hard-coded in 6+ places.  `emax_ev1_cpp()` logic
+is duplicated as inline `logsumexp_row()`.  `dgCMatrix_to_sp_mat()` S4 parsing
+is duplicated.  All 10 accelerators share identical ~25-line prologues and
+epilogues.  Compiler pragmas are copy-pasted at the top of all 5 `.cpp` files.
+
+**Fix (R0f):** Create `src/ddcm_internal.h` shared header; split `bellman.cpp`
+into `bellman_core.cpp` + `bellman_accel.cpp`; move pragmas to `Makevars`.
+See `dev/extensions.md § Refactoring R0f`.
+
+### Problem 7 — vcov() implemented 4 times
+
+The Hessian → inverse → dimension-name pattern is independently coded in
+`vcov.ddcm()`, `vcov.ddcm_ccp()`, `vcov.ddcm_mixture()`, and inlined in
+`ccp_solve()`.  Print/summary formatting is inconsistent across 6 solver
+classes.  `ddcm_transition` / `ddcm_transitions` dual class name persists.
+
+**Fix (R0g):** Extract `.compute_vcov()` shared helper; standardise print
+formatting; consolidate to single class name.
+See `dev/extensions.md § Refactoring R0g`.
+
+### Problem 8 — Micro-pattern duplication (softmax, dense-P, nlminb scale)
+
+`lapply(P, as.matrix)` appears 5+ times, row-wise softmax appears 8+ times,
+`nlminb_scale` extraction appears 4 times, safe-log guard appears 10+ times.
+
+**Fix (R0h):** Extract `.as_dense_P()`, `.softmax_rows()`, `.safe_log()`,
+`.extract_nlminb_scale()` into `R/utils.R`.
+See `dev/extensions.md § Refactoring R0h`.
+
+### Problem 9 — Performance inconsistencies
+
+`nfxp_solve_joint()` does not use the prebuilt transition cache (unlike
+`nfxp_solve()`).  `nfxp_solve_hmm()` cold-starts V from zero on every NLL
+call instead of warm-starting from the previous solution.
+
+**Fix (R0i):** Add prebuilt cache to `nfxp_solve_joint()`; warm-start V in
+`nfxp_solve_hmm()`.  See `dev/extensions.md § Refactoring R0i`.
+
+### Problem 10 — Project polish & CRAN-readiness gaps
+
+30 S3 methods are registered in NAMESPACE but lack full roxygen
+documentation (they only have `#' @export`).  `R CMD check --as-cran` will
+flag every one.  Three of eight vignettes use inconsistent YAML frontmatter
+(missing `toc`, `author`, `date`).  Two vignette titles expose internal
+extension numbering ("Extension 6/6b").  DESCRIPTION lacks `URL:` /
+`BugReports:` and does not mention finite-mixture estimation (v0.12.0's
+flagship).  `README.md` references a non-existent `figure/logo.png`.  No
+`.github/workflows/` directory exists for CI.  `doc/finite-mixture.html` is
+a stale pre-built vignette for only 1 of 8 articles.
+
+**Fix (R0j):** Add `@rdname` / `@inheritParams` roxygen to all 30 methods;
+standardise vignette YAML; update DESCRIPTION metadata; scaffold CI; clean
+up dead files.  See `dev/extensions.md § Refactoring R0j`.
+
+---
+
 ```text
 ddcm/
 ├── DESCRIPTION               # Package metadata and dependencies.
@@ -159,6 +298,11 @@ ddcm/
 │   │                         #                          returns "ddcm_type_selection" object.
 │   │                         #   print.ddcm_type_selection() — S3 print for selection result.
 │   │                         #   .simulate_mixture_dgp()     — internal simulation dispatch.
+│   │                         #
+│   │                         #   ⚠  TECH DEBT (v0.12.0): 1,817 lines spanning 8 concerns.
+│   │                         #   Planned R0c split → mixture.R, mixture_em.R,
+│   │                         #   mixture_helpers.R, mixture_dgp.R, mixture_select.R.
+│   │                         #   See dev/extensions.md § Refactoring R0c.
 │   ├── methods_mixture.R     # Extension 6b — S3 methods for "ddcm_mixture" (v0.12.0):
 │   │                         #   print.ddcm_mixture()   — concise console overview.
 │   │                         #   summary.ddcm_mixture() — mixing weights + per-type coef tables
@@ -180,6 +324,10 @@ ddcm/
 │   │                         # S3 methods for "ddcm_sim": print, summary, plot.
 │   │                         # Also includes ddcm_em_types, ddcm_dgp, ddcm_dgp_sim,
 │   │                         # and ddcm_mc_study print/summary/plot methods.
+│   │                         #
+│   │                         #   ⚠  TECH DEBT (v0.12.0): 1,264 lines mixing 5 S3 classes.
+│   │                         #   Planned R0c split → methods.R, methods_dgp.R, methods_mc.R.
+│   │                         #   See dev/extensions.md § Refactoring R0c.
 │   ├── domain.R              # Domain generics: value_function(), policy_function(), update().
 │   ├── em_types.R            # Extension 5 — latent-type EM helper (v0.9.0):
 │   │                         #   em_iterate() — EM for finite-mixture type weights.
@@ -187,6 +335,36 @@ ddcm/
 │   │                         #   check_discount(), check_horizon(), check_positive_integer(),
 │   │                         #   check_algorithm() — valid set: "auto","nfxp","ccp","mpec",
 │   │                         #     "smm","gmm","msl"; check_util_fn().
+│   │                         #
+│   │                         # ── PLANNED NEW FILES (v0.13.0 refactoring) ──────────────────
+│   │                         #
+│   │                         # R/bellman_opts.R     (R0a) — bellman_opts() constructor,
+│   │                         #                             validator, print method.
+│   │                         # R/model_loglik.R     (R0b) — .solve_model(), .obs_loglik(),
+│   │                         #                             .as_dense_P() shared helpers.
+│   │                         # R/mixture_em.R       (R0c) — em_mixture_loop(),
+│   │                         #                             .compute_loglik_mat(), .make_mle_nll().
+│   │                         # R/mixture_helpers.R   (R0c) — packing/unpacking, obs indices,
+│   │                         #                             per-type Bellman, indiv_loglik().
+│   │                         # R/mixture_dgp.R      (R0c) — new_mixture_dgp(),
+│   │                         #                             .simulate_mixture_dgp().
+│   │                         # R/mixture_select.R   (R0c) — select_n_types().
+│   │                         # R/methods_dgp.R      (R0c) — DGP/sim print/summary/plot.
+│   │                         # R/methods_mc.R       (R0c) — mc_study print/summary/plot.
+│   │                         # R/dgp_simulate.R     (R0c) — simulate_dgp(), obs design.
+│   │                         # R/dgp_tools.R        (R0c) — perturb/monte_carlo/as_dgp.
+│   │                         #
+│   │                         # ── PLANNED NEW FILES (R0e-R0i) ──────────────────────────────
+│   │                         #
+│   │                         # tests/testthat/helper-fixtures.R  (R0e) — shared test fixtures:
+│   │                         #     make_P2(), make_util2(), make_P20(), rust_model(),
+│   │                         #     make_disc(), make_sim_model(), etc.
+│   │                         # src/ddcm_internal.h   (R0f) — C++ shared header:
+│   │                         #     EULER_MASCHERONI, logsumexp_row(), dgCMatrix_to_sp_mat(),
+│   │                         #     compiler pragmas (moved from per-file copy-paste).
+│   │                         # src/bellman_core.cpp  (R0f) — bellman_operator + howard PI.
+│   │                         # src/bellman_accel.cpp (R0f) — 10 acceleration methods.
+│   │                         #
 │   ├── utility.R             # Utility specification module:
 │   │                         #   check_util_spec()       — classifies spec as "function",
 │   │                         #                             "formula", or "list".
