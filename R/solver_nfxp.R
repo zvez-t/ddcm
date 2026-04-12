@@ -159,9 +159,7 @@ nfxp_solve <- function(dt,
       return(-ddcm_loglik_cpp(v, obs_state_idx, obs_action_idx))
     }
 
-    ccp   <- bel$ccp   # S x K  (correctly computed for any error_dist)
-    log_p <- log(pmax(ccp[cbind(obs_state_idx, obs_action_idx)], .Machine$double.eps))
-    -sum(log_p)
+    -sum(.obs_loglik(bel$ccp, obs_state_idx, obs_action_idx))
   }
 
   # ── Outer optimisation ────────────────────────────────────────────────────────
@@ -363,40 +361,15 @@ nfxp_solve_joint <- function(dt,
   nll_joint <- function(par) {
     theta <- par[seq_len(n_theta)]
     gamma <- par[n_theta + seq_len(n_gamma)]
-
-    # Rebuild parametric transition matrix at current gamma
-    P_g <- tryCatch(
-      build_P_from_gamma(tm, gamma, S, K, action_levels),
-      error = function(e) NULL
-    )
-    if (is.null(P_g)) return(1e15)
-
-    # Utility at current theta
-    util <- tryCatch(
-      .base_util_from_fn(util_fn, theta, S, K),
-      error = function(e) NULL
-    )
-    if (is.null(util)) return(1e15)
-
-    # Bellman inner loop with the current parametric transitions
-    bel <- tryCatch(
-      bellman_operator(util, P_g, beta, opts = opts),
-      error = function(e) NULL
-    )
-    if (is.null(bel)) return(1e15)
-
-    # Choice component: log P(a_it | s_it; theta, gamma)
-    choice_ll <- sum(log(pmax(
-      bel$ccp[cbind(obs_state, obs_action)], .Machine$double.eps
-    )))
-
-    # Transition component: log P(s_{t+1} | s_t, a_t; gamma)
-    P_g_dense <- lapply(P_g, as.matrix)
-    trans_ll  <- .trans_loglik_vec(P_g_dense,
+    sol <- .solve_model(theta, util_fn, P, beta, S, K, opts,
+                        gamma = gamma, transition_model = tm,
+                        action_levels = action_levels)
+    if (is.null(sol)) return(1e15)
+    choice_ll <- sum(.obs_loglik(sol$ccp, obs_state, obs_action))
+    trans_ll  <- .trans_loglik_vec(.as_dense_P(sol$P_used),
                                    trans_pairs$from,
                                    trans_pairs$action_id,
                                    trans_pairs$to)
-
     -(choice_ll + trans_ll)
   }
 
@@ -436,7 +409,7 @@ nfxp_solve_joint <- function(dt,
   util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
   bel_hat  <- bellman_operator(util_hat, P_hat, beta, opts = opts)
 
-  P_hat_dense   <- lapply(P_hat, as.matrix)
+  P_hat_dense   <- .as_dense_P(P_hat)
   trans_ll_hat  <- .trans_loglik_vec(P_hat_dense,
                                      trans_pairs$from,
                                      trans_pairs$action_id,

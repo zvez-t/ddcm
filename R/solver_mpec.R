@@ -217,7 +217,7 @@ mpec_solve <- function(dt,
   # MPEC is designed for moderate S (≤ ~200) where dense matrices are cheap.
   # Converting from dgCMatrix once here avoids repeated S4 slot parsing inside
   # the nloptr callback loop.
-  P_dense <- lapply(unclass(P), function(m) as.matrix(m))
+  P_dense <- .as_dense_P(P)
 
   # ── Warm-start V ─────────────────────────────────────────────────────────────
   if (is.null(V_init)) {

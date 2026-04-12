@@ -749,26 +749,13 @@ vcov.ddcm <- function(object, ...) {
     nll_fn_joint <- function(par) {
       theta <- par[seq_len(n_theta)]
       gamma <- par[n_theta + seq_len(n_gamma)]
-      P_g <- tryCatch(
-        build_P_from_gamma(tm_fit, gamma, S, K, al),
-        error = function(e) NULL
-      )
-      if (is.null(P_g)) return(1e15)
-      util <- tryCatch(
-        .base_util_from_fn(ufn, theta, S, K),
-        error = function(e) NULL
-      )
-      if (is.null(util)) return(1e15)
-      bel <- tryCatch(
-        bellman_operator(util, P_g, beta,
-                         opts       = object$opts,
-                         error_dist = edist),
-        error = function(e) NULL
-      )
-      if (is.null(bel)) return(1e15)
-      choice_ll <- sum(log(pmax(bel$ccp[cbind(s_ids, a_ids)], .Machine$double.eps)))
-      P_g_dense <- lapply(P_g, as.matrix)
-      trans_ll  <- .trans_loglik_vec(P_g_dense, trans_from, trans_act, trans_to)
+      sol <- .solve_model(theta, ufn, P, beta, S, K, object$opts,
+                          gamma = gamma, transition_model = tm_fit,
+                          action_levels = al)
+      if (is.null(sol)) return(1e15)
+      choice_ll <- sum(.obs_loglik(sol$ccp, s_ids, a_ids))
+      trans_ll  <- .trans_loglik_vec(.as_dense_P(sol$P_used),
+                                     trans_from, trans_act, trans_to)
       -(choice_ll + trans_ll)
     }
 
@@ -795,16 +782,11 @@ vcov.ddcm <- function(object, ...) {
   # ── Standard theta-only NLL (NFXP / CCP / MSL) ───────────────────────────────
   if (is_infinite) {
     nll_fn <- function(theta) {
-      util  <- .base_util_from_fn(ufn, theta, S, K)
-      bel   <- bellman_operator(util, P, beta,
-                                opts          = object$opts,
-                                error_sep     = esep,
-                                n_sim_draws   = nsdraw,
-                                shock_process = shproc,
-                                util_fn       = ufn,
-                                theta         = theta)
-      log_p <- log(pmax(bel$ccp[cbind(s_ids, a_ids)], .Machine$double.eps))
-      -sum(log_p)
+      sol <- .solve_model(theta, ufn, P, beta, S, K, object$opts,
+                          error_sep = esep, n_sim_draws = nsdraw,
+                          shock_process = shproc)
+      if (is.null(sol)) return(1e15)
+      -sum(.obs_loglik(sol$ccp, s_ids, a_ids))
     }
   } else {
     tids <- object$time_ids

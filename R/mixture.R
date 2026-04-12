@@ -417,38 +417,34 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
   has_trans  <- length(obs_info$trans_from) > 0L
 
   for (k in seq_len(n_types)) {
-    bel_k <- .build_type_bellman(
-      theta_k          = theta_list[[k]],
-      gamma_k          = gamma_list[[k]],
-      util_fn          = util_fn,
-      P                = P,
-      S                = S,
-      K                = K,
-      action_levels    = action_levels,
-      beta             = beta,
-      opts             = opts,
-      transition_model = transition_model
+    sol_k <- .solve_model(
+      theta          = theta_list[[k]],
+      util_fn        = util_fn,
+      P              = P,
+      beta           = beta,
+      S              = S,
+      K              = K,
+      opts           = opts,
+      gamma          = gamma_list[[k]],
+      transition_model = transition_model,
+      action_levels  = action_levels
     )
-    if (is.null(bel_k)) {
+    if (is.null(sol_k)) {
       loglik_mat[, k] <- -1e15
       next
     }
 
-    # P_dense for transition component (only if gamma_k given)
+    # P_dense for transition component (only when gamma_k was used)
     P_k_dense <- if (!is.null(transition_model) && !is.null(gamma_list[[k]])) {
-      P_k_obj <- tryCatch(
-        build_P_from_gamma(transition_model, gamma_list[[k]], S, K, action_levels),
-        error = function(e) NULL
-      )
-      if (is.null(P_k_obj)) NULL else lapply(P_k_obj, as.matrix)
+      .as_dense_P(sol_k$P_used)
     } else if (has_trans) {
-      lapply(P, as.matrix)
+      .as_dense_P(P)
     } else {
       NULL
     }
 
     loglik_mat[, k] <- indiv_loglik(
-      ccp         = bel_k$ccp,
+      ccp         = sol_k$ccp,
       P_dense     = P_k_dense,
       obs_s       = obs_info$obs_s,
       obs_a       = obs_info$obs_a,
@@ -695,35 +691,18 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
         gamma_k <- if (has_gamma && length(par_k) > p_theta)
           par_k[p_theta + seq_len(length(gamma_init_list[[k]]))] else NULL
 
-        P_k <- if (!is.null(transition_model) && !is.null(gamma_k)) {
-          tryCatch(
-            build_P_from_gamma(transition_model, gamma_k, S, K, action_levels),
-            error = function(e) NULL
-          )
-        } else P
-        if (is.null(P_k)) return(1e15)
+        sol_k <- .solve_model(theta_k, util_fn, P, beta, S, K, opts,
+                              gamma = gamma_k,
+                              transition_model = transition_model,
+                              action_levels = action_levels)
+        if (is.null(sol_k)) return(1e15)
 
-        util_k <- tryCatch(
-          .base_util_from_fn(util_fn, theta_k, S, K),
-          error = function(e) NULL
-        )
-        if (is.null(util_k)) return(1e15)
-
-        bel_k <- tryCatch(
-          bellman_operator(util_k, P_k, beta, opts = opts),
-          error = function(e) NULL
-        )
-        if (is.null(bel_k)) return(1e15)
-
-        log_choice <- log(pmax(
-          bel_k$ccp[cbind(obs_info$obs_s, obs_info$obs_a)],
-          .Machine$double.eps
-        ))
-        q_choice <- -sum(tau_obs * log_choice)
+        log_choice <- .obs_loglik(sol_k$ccp, obs_info$obs_s, obs_info$obs_a)
+        q_choice   <- -sum(tau_obs * log_choice)
 
         q_trans <- 0.0
-        if (has_tr && !is.null(P_k)) {
-          P_k_d <- lapply(P_k, as.matrix)
+        if (has_tr) {
+          P_k_d <- .as_dense_P(sol_k$P_used)
           K2    <- length(P_k_d)
           for (kk in seq_len(K2)) {
             idx <- which(obs_info$trans_act == kk)
