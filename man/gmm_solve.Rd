@@ -19,11 +19,7 @@ gmm_solve(
   lower = -Inf,
   upper = Inf,
   control = list(),
-  bellman_tol = 1e-10,
-  bellman_iter = 10000L,
-  inner_algo = "vfi",
-  engine = "auto",
-  error_dist = "ev1",
+  opts = bellman_opts(),
   error_sep = TRUE,
   n_sim_draws = 500L,
   shock_process = NULL
@@ -64,15 +60,9 @@ Default `±Inf` (unconstrained).}
 
 \item{control}{Named list of control options for `optim()`.}
 
-\item{bellman_tol}{Numeric. Bellman convergence tolerance.  Default `1e-10`.}
-
-\item{bellman_iter}{Integer. Max Bellman iterations.  Default `10000L`.}
-
-\item{inner_algo}{Character. Inner-loop Bellman algorithm.  Default `"vfi"`.}
-
-\item{engine}{Character. Compute engine: `"auto"`, `"cpp"`, `"r"`.}
-
-\item{error_dist}{Character scalar or object from [make_error_dist()].}
+\item{opts}{A [bellman_opts()] object bundling all Bellman tuning parameters
+(tolerance, iterations, algorithm, engine, error distribution, etc.).
+See [bellman_opts()] for full documentation and defaults.}
 
 \item{error_sep}{Logical.  `FALSE` activates the non-separable Monte Carlo
 Bellman path.}

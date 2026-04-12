@@ -300,6 +300,11 @@ compute_ev <- function(P, V) {
 #'   the shock enters utility non-linearly.
 #' @param theta Optional parameter vector forwarded to `util_fn` in the
 #'   non-separable path.
+#' @param opts An optional [bellman_opts()] object.  When supplied, it
+#'   provides defaults for all Bellman tuning parameters (`tol`, `max_iter`,
+#'   `inner_algo`, `engine`, `error_dist`, `m`, `k_eval`, `omega`, `frac`,
+#'   `seed`, `n_coarse`, `coarse_tol`); any explicitly named argument still
+#'   takes precedence.
 #' @param ... Additional arguments passed to the selected inner-loop function.
 #'
 #' @return A named list:
@@ -340,7 +345,27 @@ bellman_operator <- function(util, P, beta,
                               shock_process = NULL,
                               util_fn    = NULL,
                               theta      = NULL,
+                              opts       = NULL,
                               ...) {
+
+  # ── opts unpacking: opts provides defaults, explicit args take precedence ──
+  if (!is.null(opts)) {
+    if (!inherits(opts, "bellman_opts")) {
+      stop_ddcm("`opts` must be a `bellman_opts` object from bellman_opts().")
+    }
+    if (missing(tol))        tol        <- opts$tol
+    if (missing(max_iter))   max_iter   <- opts$max_iter
+    if (missing(inner_algo)) inner_algo <- opts$inner_algo
+    if (missing(engine))     engine     <- opts$engine
+    if (missing(error_dist)) error_dist <- opts$error_dist
+    if (missing(m))          m          <- opts$m
+    if (missing(k_eval))     k_eval     <- opts$k_eval
+    if (missing(omega))      omega      <- opts$omega
+    if (missing(frac))       frac       <- opts$frac
+    if (missing(seed))       seed       <- opts$seed
+    if (missing(n_coarse))   n_coarse   <- opts$n_coarse
+    if (missing(coarse_tol)) coarse_tol <- opts$coarse_tol
+  }
 
   S <- nrow(util)
   K <- ncol(util)
@@ -613,37 +638,44 @@ bellman_operator <- function(util, P, beta,
 # likelihood evaluation.  `prebuilt` is the XPtr returned by
 # .ddcm_prebuilt_transitions(); when NULL (pure-R build) falls back to the
 # normal bellman_operator() path.
-.bellman_operator_prebuilt <- function(prebuilt, util, P, beta,
-                                       tol, max_iter, inner_algo, eng, V,
-                                       error_dist = "ev1",
-                                       error_sep = TRUE,
-                                       n_sim_draws = 500L,
+.bellman_operator_prebuilt <- function(prebuilt, util, P, beta, V,
+                                       opts,
+                                       error_sep     = TRUE,
+                                       n_sim_draws   = 500L,
                                        shock_process = NULL,
-                                       util_fn = NULL,
-                                       theta = NULL,
+                                       util_fn       = NULL,
+                                       theta         = NULL,
                                        ...) {
+  tol        <- opts$tol
+  max_iter   <- opts$max_iter
+  inner_algo <- opts$inner_algo
+  eng        <- .resolve_engine(opts$engine)
+  error_dist <- opts$error_dist
+
   # Non-EV1: always use the R path (C++ encodes logit Emax)
   edist_type <- .error_dist_type(error_dist)
   if (!identical(edist_type, "ev1") || !isTRUE(error_sep)) {
-    return(bellman_operator(util, P, beta, tol, max_iter, V,
-                            inner_algo = inner_algo, engine = "r",
-                            error_dist = error_dist,
-                            error_sep = error_sep,
-                            n_sim_draws = n_sim_draws,
+    return(bellman_operator(util, P, beta,
+                            V_init        = V,
+                            opts          = opts,
+                            engine        = "r",
+                            error_sep     = error_sep,
+                            n_sim_draws   = n_sim_draws,
                             shock_process = shock_process,
-                            util_fn = util_fn,
-                            theta = theta,
+                            util_fn       = util_fn,
+                            theta         = theta,
                             ...))
   }
   if (is.null(prebuilt) || eng == "r") {
-    return(bellman_operator(util, P, beta, tol, max_iter, V,
-                            inner_algo = inner_algo, engine = eng,
-                            error_dist = error_dist,
-                            error_sep = error_sep,
-                            n_sim_draws = n_sim_draws,
+    return(bellman_operator(util, P, beta,
+                            V_init        = V,
+                            opts          = opts,
+                            engine        = eng,
+                            error_sep     = error_sep,
+                            n_sim_draws   = n_sim_draws,
                             shock_process = shock_process,
-                            util_fn = util_fn,
-                            theta = theta,
+                            util_fn       = util_fn,
+                            theta         = theta,
                             ...))
   }
   if (inner_algo == "howard") {
@@ -656,14 +688,15 @@ bellman_operator <- function(util, P, beta,
   }
   # Phase-4 methods: prebuilt cache not needed (they parse P_list internally),
   # but we route through the C++ path which already has P_list passed.
-  bellman_operator(util, P, beta, tol, max_iter, V,
-                   inner_algo = inner_algo, engine = "cpp",
-                   error_dist = error_dist,
-                   error_sep = error_sep,
-                   n_sim_draws = n_sim_draws,
+  bellman_operator(util, P, beta,
+                   V_init        = V,
+                   opts          = opts,
+                   engine        = "cpp",
+                   error_sep     = error_sep,
+                   n_sim_draws   = n_sim_draws,
                    shock_process = shock_process,
-                   util_fn = util_fn,
-                   theta = theta,
+                   util_fn       = util_fn,
+                   theta         = theta,
                    ...)
 }
 

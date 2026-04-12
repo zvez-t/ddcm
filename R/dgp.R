@@ -375,6 +375,9 @@ new_dgp <- function(util_fn,
 #'   Default `"auto"`.
 #' @param engine Character.  Compute engine: `"auto"`, `"cpp"`, or `"r"`.
 #'   Default `"auto"`.
+#' @param opts Optional [bellman_opts()] object.  When supplied, provides
+#'   defaults for `tol`, `max_iter`, `inner_algo`, and `engine`; any
+#'   explicitly named argument still takes precedence.
 #' @param ... Additional arguments passed to [bellman_operator()].
 #'
 #' @return The `"ddcm_dgp"` object with `$V`, `$ccp`, `$stationary_dist`,
@@ -384,16 +387,27 @@ new_dgp <- function(util_fn,
 #'
 #' @export
 solve_dgp <- function(dgp, tol = 1e-10, max_iter = 10000L,
-                      inner_algo = "auto", engine = "auto", ...) {
+                      inner_algo = "auto", engine = "auto",
+                      opts = NULL, ...) {
   if (!inherits(dgp, "ddcm_dgp")) {
     stop_ddcm("`dgp` must be a `\"ddcm_dgp\"` object from new_dgp().")
+  }
+
+  # Coalesce individual params and opts; individual named args take precedence
+  if (is.null(opts)) {
+    opts <- bellman_opts(tol = tol, max_iter = max_iter,
+                         inner_algo = inner_algo, engine = engine)
+  } else {
+    if (!missing(tol))        opts$tol        <- tol
+    if (!missing(max_iter))   opts$max_iter   <- as.integer(max_iter)
+    if (!missing(inner_algo)) opts$inner_algo <- inner_algo
+    if (!missing(engine))     opts$engine     <- engine
   }
 
   # Dispatch: solve each component DGP for mixture objects
   if (inherits(dgp, "ddcm_mixture_dgp")) {
     dgp$dgp_list <- lapply(dgp$dgp_list, function(d) {
-      if (!d$solved) solve_dgp(d, tol = tol, max_iter = max_iter,
-                               inner_algo = inner_algo, engine = engine, ...)
+      if (!d$solved) solve_dgp(d, opts = opts, ...)
       else d
     })
     dgp$solved <- TRUE
@@ -405,19 +419,15 @@ solve_dgp <- function(dgp, tol = 1e-10, max_iter = 10000L,
   util <- .base_util_from_fn(dgp$util_fn, dgp$theta, S, K)
 
   bel <- bellman_operator(
-    util       = util,
-    P          = dgp$transitions,
-    beta       = dgp$beta,
-    tol        = tol,
-    max_iter   = as.integer(max_iter),
-    inner_algo = inner_algo,
-    engine     = engine,
-    error_dist = dgp$error_dist,
-    error_sep  = dgp$error_sep %||% TRUE,
-    n_sim_draws = dgp$n_sim_draws %||% 500L,
+    util          = util,
+    P             = dgp$transitions,
+    beta          = dgp$beta,
+    opts          = opts,
+    error_sep     = dgp$error_sep %||% TRUE,
+    n_sim_draws   = dgp$n_sim_draws %||% 500L,
     shock_process = dgp$shock_process,
-    util_fn    = dgp$util_fn,
-    theta      = dgp$theta,
+    util_fn       = dgp$util_fn,
+    theta         = dgp$theta,
     ...
   )
 

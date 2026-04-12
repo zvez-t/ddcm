@@ -46,41 +46,11 @@
 #' @param upper       Numeric vector (or `+Inf`).  Upper bounds.
 #' @param control     Named list of control parameters forwarded to
 #'   [stats::nlminb()].
-#' @param bellman_tol Convergence tolerance for the inner Bellman loop.
-#'   Default `1e-10`.
-#' @param bellman_iter Maximum Bellman iterations.  Default `10000L`.
-#' @param inner_algo Character.  Inner-loop algorithm for the Bellman operator.
-#'   One of `"auto"` (heuristic selection by state-space size), `"vfi"`,
-#'   `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
-#'   `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
-#'   or `"concave_monotone"`.  See [bellman_operator()] for details.
-#' @param engine Character.  Compute engine for the Bellman loop and
-#'   log-likelihood extraction: `"auto"` (default), `"cpp"`, or `"r"`.
-#'   `"auto"` picks C++ when the package was compiled with Rcpp; `"r"` forces
-#'   the pure-R reference path regardless.
-#' @param m Integer.  Anderson-mixing window size.  Passed to
-#'   [bellman_operator()] when `inner_algo = "anderson"`.  Default `5L`.
-#' @param k_eval Integer.  Policy-evaluation steps per Newton-MPI sweep.
-#'   Passed to [bellman_operator()] when `inner_algo = "newton_mpi"`.
-#'   Default `20L`.
-#' @param omega Numeric.  SOR relaxation parameter in (0, 2).  Passed to
-#'   [bellman_operator()] when `inner_algo = "sor"`.  Default `1.5`.
-#' @param frac Numeric.  Fraction of states updated per randomized sweep.
-#'   Passed to [bellman_operator()] when `inner_algo = "randomized"`.
-#'   Default `0.3`.
-#' @param seed Integer.  Random seed for the randomized async sweep.  Passed
-#'   to [bellman_operator()] when `inner_algo = "randomized"`.  Default `42L`.
-#' @param n_coarse Integer.  Number of coarse state groups for multigrid warm
-#'   start.  Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
-#'   Default `NULL` (auto-sized to `max(2, min(S/5, 20))`).
-#' @param coarse_tol Numeric.  Coarse-grid convergence tolerance for multigrid.
-#'   Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
-#'   Default `NULL` (auto-set to `bellman_tol * 100`).
-#' @param error_dist Character scalar or object from [make_error_dist()].
-#'   Controls the private-information shock distribution used when solving the
-#'   Bellman fixed point and mapping value functions into CCPs. Supported
-#'   values are `"ev1"` (default), `"normal"`, `"gev"`, and `"custom"`.
-#'   Non-EV1 distributions bypass the EV1-specific C++ log-likelihood path.
+#' @param opts A [bellman_opts()] object bundling all Bellman tuning parameters:
+#'   convergence tolerance, maximum iterations, inner-loop algorithm, compute
+#'   engine, error distribution, and algorithm-specific tuning (`m`, `k_eval`,
+#'   `omega`, `frac`, `seed`, `n_coarse`, `coarse_tol`).
+#'   See [bellman_opts()] for full documentation and defaults.
 #' @param error_sep Logical.  `TRUE` (default) assumes additive-separable
 #'   utility.  `FALSE` activates the non-separable Maximum Simulated
 #'   Likelihood path.
@@ -112,22 +82,7 @@ nfxp_solve <- function(dt,
                         lower        = -Inf,
                         upper        =  Inf,
                         control      = list(),
-                        bellman_tol  = 1e-10,
-                        bellman_iter = 10000L,
-                        inner_algo   = c("auto", "vfi", "howard",
-                                         "aitken", "steffensen", "squarem",
-                                         "anderson", "epsilon", "newton_mpi",
-                                         "sor", "randomized", "multigrid",
-                                         "concave_monotone"),
-                        engine       = c("auto", "cpp", "r"),
-                        m            = 5L,
-                        k_eval       = 20L,
-                        omega        = 1.5,
-                        frac         = 0.3,
-                        seed         = 42L,
-                        n_coarse     = NULL,
-                        coarse_tol   = NULL,
-                        error_dist   = "ev1",
+                        opts         = bellman_opts(),
                         error_sep    = TRUE,
                         n_sim_draws  = 500L,
                         shock_process = NULL) {
@@ -150,8 +105,7 @@ nfxp_solve <- function(dt,
   K <- attr(P, "n_actions")
 
   # Resolve engine once so every nll() call uses the same path
-  inner_algo <- match.arg(inner_algo)
-  eng        <- .resolve_engine(engine)
+  eng        <- .resolve_engine(opts$engine)
 
   # Pre-convert transition matrices to plain CSC arrays once.
   # bellman_prebuilt_cpp / howard_prebuilt_cpp then skip the S4 slot parse
@@ -184,31 +138,20 @@ nfxp_solve <- function(dt,
     }
 
     bel <- .bellman_operator_prebuilt(
-      prebuilt   = P_prebuilt,
-      util       = util,
-      P          = P,
-      beta       = beta,
-      tol        = bellman_tol,
-      max_iter   = bellman_iter,
-      inner_algo = inner_algo,
-      eng        = eng,
-      V          = rep(0.0, S),
-      error_dist = error_dist,
-      error_sep  = error_sep,
-      n_sim_draws = n_sim_draws,
+      prebuilt      = P_prebuilt,
+      util          = util,
+      P             = P,
+      beta          = beta,
+      V             = rep(0.0, S),
+      opts          = opts,
+      error_sep     = error_sep,
+      n_sim_draws   = n_sim_draws,
       shock_process = shock_process,
-      util_fn    = util_fn,
-      theta      = theta,
-      m          = m,
-      k_eval     = k_eval,
-      omega      = omega,
-      frac       = frac,
-      seed       = seed,
-      n_coarse   = n_coarse,
-      coarse_tol = coarse_tol
+      util_fn       = util_fn,
+      theta         = theta
     )
 
-    if (isTRUE(error_sep) && eng == "cpp" && identical(.error_dist_type(error_dist), "ev1")) {
+    if (isTRUE(error_sep) && eng == "cpp" && identical(.error_dist_type(opts$error_dist), "ev1")) {
       # C++ fast-path: ddcm_loglik_cpp() operates on choice-specific values
       # directly, saving one extra softmax allocation vs. indexing ccp[]
       EV  <- bel$EV
@@ -245,21 +188,17 @@ nfxp_solve <- function(dt,
   # Solve once more at the optimum to recover full Bellman output
   util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
   bel_hat  <- .bellman_operator_prebuilt(
-    prebuilt   = P_prebuilt,
-    util       = util_hat,
-    P          = P,
-    beta       = beta,
-    tol        = bellman_tol,
-    max_iter   = bellman_iter,
-    inner_algo = inner_algo,
-    eng        = eng,
-    V          = rep(0.0, S),
-    error_dist = error_dist,
-    error_sep  = error_sep,
-    n_sim_draws = n_sim_draws,
+    prebuilt      = P_prebuilt,
+    util          = util_hat,
+    P             = P,
+    beta          = beta,
+    V             = rep(0.0, S),
+    opts          = opts,
+    error_sep     = error_sep,
+    n_sim_draws   = n_sim_draws,
     shock_process = shock_process,
-    util_fn    = util_fn,
-    theta      = theta_hat
+    util_fn       = util_fn,
+    theta         = theta_hat
   )
 
   structure(
@@ -338,13 +277,8 @@ logLik.ddcm_nfxp <- function(object, ...) {
 #' @param lower,upper      Bounds on `theta`.
 #' @param lower_gamma,upper_gamma  Bounds on `gamma`.
 #' @param control          `nlminb` control list.
-#' @param bellman_tol      Bellman convergence tolerance.  Default `1e-10`.
-#' @param bellman_iter     Maximum Bellman iterations.  Default `10000L`.
-#' @param inner_algo       Inner-loop algorithm for [bellman_operator()].
-#' @param engine           Compute engine (`"auto"`, `"cpp"`, or `"r"`).
-#' @param m,k_eval,omega,frac,seed,n_coarse,coarse_tol
-#'   Tuning arguments forwarded to [bellman_operator()].
-#' @param error_dist       Private-information shock distribution.
+#' @param opts A [bellman_opts()] object bundling all Bellman tuning parameters.
+#'   See [bellman_opts()] for full documentation and defaults.
 #'
 #' @return A `"ddcm_nfxp"` object.  In addition to the standard fields
 #'   returned by [nfxp_solve()], the following are set:
@@ -377,24 +311,7 @@ nfxp_solve_joint <- function(dt,
                               lower_gamma   = -Inf,
                               upper_gamma   =  Inf,
                               control       = list(),
-                              bellman_tol   = 1e-10,
-                              bellman_iter  = 10000L,
-                              inner_algo    = c("auto", "vfi", "howard",
-                                                "aitken", "steffensen",
-                                                "squarem", "anderson",
-                                                "epsilon", "newton_mpi",
-                                                "sor", "randomized",
-                                                "multigrid",
-                                                "concave_monotone"),
-                              engine        = c("auto", "cpp", "r"),
-                              m             = 5L,
-                              k_eval        = 20L,
-                              omega         = 1.5,
-                              frac          = 0.3,
-                              seed          = 42L,
-                              n_coarse      = NULL,
-                              coarse_tol    = NULL,
-                              error_dist    = "ev1") {
+                              opts          = bellman_opts()) {
 
   dt <- check_data(dt, required = c(state_var, action_var))
   check_discount(beta)
@@ -424,8 +341,6 @@ nfxp_solve_joint <- function(dt,
       "requires ", exp_gamma, " parameters for S = ", S, ", K = ", K, "."
     )
   }
-
-  inner_algo <- match.arg(inner_algo)
 
   # Precompute MNL feature tensor once (no-op for ordered_logit/custom)
   tm <- precompute_mnl_features(transition_model, S, K)
@@ -465,19 +380,7 @@ nfxp_solve_joint <- function(dt,
 
     # Bellman inner loop with the current parametric transitions
     bel <- tryCatch(
-      bellman_operator(util, P_g, beta,
-                       tol        = bellman_tol,
-                       max_iter   = bellman_iter,
-                       inner_algo = inner_algo,
-                       engine     = engine,
-                       error_dist = error_dist,
-                       m          = m,
-                       k_eval     = k_eval,
-                       omega      = omega,
-                       frac       = frac,
-                       seed       = seed,
-                       n_coarse   = n_coarse,
-                       coarse_tol = coarse_tol),
+      bellman_operator(util, P_g, beta, opts = opts),
       error = function(e) NULL
     )
     if (is.null(bel)) return(1e15)
@@ -531,16 +434,7 @@ nfxp_solve_joint <- function(dt,
   # ── Final evaluation at the optimum ──────────────────────────────────────────
   P_hat    <- build_P_from_gamma(tm, gamma_hat, S, K, action_levels)
   util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
-  bel_hat  <- bellman_operator(util_hat, P_hat, beta,
-                               tol        = bellman_tol,
-                               max_iter   = bellman_iter,
-                               inner_algo = inner_algo,
-                               engine     = engine,
-                               error_dist = error_dist,
-                               m          = m,   k_eval = k_eval,
-                               omega      = omega, frac = frac,
-                               seed       = seed, n_coarse = n_coarse,
-                               coarse_tol = coarse_tol)
+  bel_hat  <- bellman_operator(util_hat, P_hat, beta, opts = opts)
 
   P_hat_dense   <- lapply(P_hat, as.matrix)
   trans_ll_hat  <- .trans_loglik_vec(P_hat_dense,

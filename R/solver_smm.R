@@ -348,11 +348,9 @@ optimal_weight <- function(dt, P, state_var = "state_id", action_var,
 #' @param lower,upper Numeric. Parameter bounds passed to `optim()` (L-BFGS-B).
 #'   Default `±Inf` (unconstrained).
 #' @param control     Named list of control options for `optim()`.
-#' @param bellman_tol Numeric. Bellman convergence tolerance.  Default `1e-10`.
-#' @param bellman_iter Integer. Max Bellman iterations.  Default `10000L`.
-#' @param inner_algo  Character. Inner-loop Bellman algorithm.  Default `"vfi"`.
-#' @param engine      Character. Compute engine: `"auto"`, `"cpp"`, `"r"`.
-#' @param error_dist  Character scalar or object from [make_error_dist()].
+#' @param opts A [bellman_opts()] object bundling all Bellman tuning parameters
+#'   (tolerance, iterations, algorithm, engine, error distribution, etc.).
+#'   See [bellman_opts()] for full documentation and defaults.
 #' @param error_sep   Logical.  `FALSE` activates the non-separable Monte Carlo
 #'   Bellman path.
 #' @param n_sim_draws Positive integer.  Simulation draws used by the
@@ -395,11 +393,7 @@ smm_solve <- function(dt,
                        lower        = -Inf,
                        upper        =  Inf,
                        control      = list(),
-                       bellman_tol  = 1e-10,
-                       bellman_iter = 10000L,
-                       inner_algo   = "vfi",
-                       engine       = "auto",
-                       error_dist   = "ev1",
+                       opts         = bellman_opts(),
                        error_sep    = TRUE,
                        n_sim_draws  = 500L,
                        shock_process = NULL) {
@@ -460,25 +454,18 @@ smm_solve <- function(dt,
     W <- weight_matrix
   }
 
-  # ── Resolve engine ───────────────────────────────────────────────────────────
-  eng <- .resolve_engine(engine)
-
   # ── Objective function ───────────────────────────────────────────────────────
   smm_obj <- function(theta) {
     # Solve Bellman at this theta
     util <- .base_util_from_fn(util_fn, theta, S, K)
     bel  <- tryCatch(
       bellman_operator(util, P, beta,
-                       tol       = bellman_tol,
-                       max_iter  = bellman_iter,
-                       inner_algo = inner_algo,
-                       engine    = eng,
-                       error_dist = error_dist,
-                       error_sep = error_sep,
-                       n_sim_draws = n_sim_draws,
+                       opts          = opts,
+                       error_sep     = error_sep,
+                       n_sim_draws   = n_sim_draws,
                        shock_process = shock_process,
-                       util_fn = util_fn,
-                       theta = theta),
+                       util_fn       = util_fn,
+                       theta         = theta),
       error = function(e) NULL
     )
     if (is.null(bel)) return(.Machine$double.xmax / 2.0)
@@ -529,16 +516,12 @@ smm_solve <- function(dt,
   # ── Final Bellman solve at theta_hat ─────────────────────────────────────────
   util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
   bel_hat  <- bellman_operator(util_hat, P, beta,
-                                tol       = bellman_tol,
-                                max_iter  = bellman_iter,
-                                inner_algo = inner_algo,
-                                engine    = eng,
-                                error_dist = error_dist,
-                                error_sep = error_sep,
-                                n_sim_draws = n_sim_draws,
+                                opts          = opts,
+                                error_sep     = error_sep,
+                                n_sim_draws   = n_sim_draws,
                                 shock_process = shock_process,
-                                util_fn = util_fn,
-                                theta = theta_hat)
+                                util_fn       = util_fn,
+                                theta         = theta_hat)
   V_hat    <- bel_hat$V
   ccp_hat  <- bel_hat$ccp
 
@@ -622,11 +605,7 @@ gmm_solve <- function(dt,
                        lower        = -Inf,
                        upper        =  Inf,
                        control      = list(),
-                       bellman_tol  = 1e-10,
-                       bellman_iter = 10000L,
-                       inner_algo   = "vfi",
-                       engine       = "auto",
-                       error_dist   = "ev1",
+                       opts         = bellman_opts(),
                        error_sep    = TRUE,
                        n_sim_draws  = 500L,
                        shock_process = NULL) {
@@ -673,24 +652,17 @@ gmm_solve <- function(dt,
     W <- weight_matrix
   }
 
-  # ── Resolve engine ───────────────────────────────────────────────────────────
-  eng <- .resolve_engine(engine)
-
   # ── Objective function ───────────────────────────────────────────────────────
   gmm_obj <- function(theta) {
     util <- .base_util_from_fn(util_fn, theta, S, K)
     bel  <- tryCatch(
       bellman_operator(util, P, beta,
-                       tol       = bellman_tol,
-                       max_iter  = bellman_iter,
-                       inner_algo = inner_algo,
-                       engine    = eng,
-                       error_dist = error_dist,
-                       error_sep = error_sep,
-                       n_sim_draws = n_sim_draws,
+                       opts          = opts,
+                       error_sep     = error_sep,
+                       n_sim_draws   = n_sim_draws,
                        shock_process = shock_process,
-                       util_fn = util_fn,
-                       theta = theta),
+                       util_fn       = util_fn,
+                       theta         = theta),
       error = function(e) NULL
     )
     if (is.null(bel)) return(.Machine$double.xmax / 2.0)
@@ -726,16 +698,12 @@ gmm_solve <- function(dt,
   # ── Final Bellman solve and ergodic moments at theta_hat ─────────────────────
   util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
   bel_hat  <- bellman_operator(util_hat, P, beta,
-                                tol       = bellman_tol,
-                                max_iter  = bellman_iter,
-                                inner_algo = inner_algo,
-                                engine    = eng,
-                                error_dist = error_dist,
-                                error_sep = error_sep,
-                                n_sim_draws = n_sim_draws,
+                                opts          = opts,
+                                error_sep     = error_sep,
+                                n_sim_draws   = n_sim_draws,
                                 shock_process = shock_process,
-                                util_fn = util_fn,
-                                theta = theta_hat)
+                                util_fn       = util_fn,
+                                theta         = theta_hat)
   V_hat    <- bel_hat$V
   ccp_hat  <- bel_hat$ccp
 

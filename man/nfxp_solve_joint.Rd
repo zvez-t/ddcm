@@ -21,19 +21,7 @@ nfxp_solve_joint(
   lower_gamma = -Inf,
   upper_gamma = Inf,
   control = list(),
-  bellman_tol = 1e-10,
-  bellman_iter = 10000L,
-  inner_algo = c("auto", "vfi", "howard", "aitken", "steffensen", "squarem", "anderson",
-    "epsilon", "newton_mpi", "sor", "randomized", "multigrid", "concave_monotone"),
-  engine = c("auto", "cpp", "r"),
-  m = 5L,
-  k_eval = 20L,
-  omega = 1.5,
-  frac = 0.3,
-  seed = 42L,
-  n_coarse = NULL,
-  coarse_tol = NULL,
-  error_dist = "ev1"
+  opts = bellman_opts()
 )
 }
 \arguments{
@@ -68,17 +56,8 @@ are determined by `transition_model` and `gamma_init`, not by `P`.}
 
 \item{control}{`nlminb` control list.}
 
-\item{bellman_tol}{Bellman convergence tolerance.  Default `1e-10`.}
-
-\item{bellman_iter}{Maximum Bellman iterations.  Default `10000L`.}
-
-\item{inner_algo}{Inner-loop algorithm for [bellman_operator()].}
-
-\item{engine}{Compute engine (`"auto"`, `"cpp"`, or `"r"`).}
-
-\item{m, k_eval, omega, frac, seed, n_coarse, coarse_tol}{Tuning arguments forwarded to [bellman_operator()].}
-
-\item{error_dist}{Private-information shock distribution.}
+\item{opts}{A [bellman_opts()] object bundling all Bellman tuning parameters.
+See [bellman_opts()] for full documentation and defaults.}
 }
 \value{
 A `"ddcm_nfxp"` object.  In addition to the standard fields

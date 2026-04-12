@@ -252,7 +252,7 @@ test_that("smm_solve returns a ddcm_smm object with required slots", {
     smm_seed     = 42L,
     lower        = f$lower,
     control      = list(maxit = 50L),
-    engine       = "r"
+    opts         = bellman_opts(engine = "r")
   )
 
   expect_s3_class(fit, "ddcm_smm")
@@ -286,7 +286,7 @@ test_that("smm_solve S3 methods work", {
     smm_seed     = 42L,
     lower        = f$lower,
     control      = list(maxit = 30L),
-    engine       = "r"
+    opts         = bellman_opts(engine = "r")
   )
 
   # coef()
@@ -319,7 +319,7 @@ test_that("smm_solve uses custom weight_matrix if supplied", {
     weight_matrix = W,
     lower         = f$lower,
     control       = list(maxit = 20L),
-    engine        = "r"
+    opts          = bellman_opts(engine = "r")
   )
 
   expect_equal(fit$weight_matrix, W)
@@ -340,7 +340,7 @@ test_that("gmm_solve returns a ddcm_gmm object with required slots", {
     action_var   = "action",
     lower        = f$lower,
     control      = list(maxit = 50L),
-    engine       = "r"
+    opts         = bellman_opts(engine = "r")
   )
 
   expect_s3_class(fit, "ddcm_gmm")
@@ -369,7 +369,7 @@ test_that("gmm_solve S3 methods work", {
     action_var   = "action",
     lower        = f$lower,
     control      = list(maxit = 30L),
-    engine       = "r"
+    opts         = bellman_opts(engine = "r")
   )
 
   expect_equal(coef(fit), fit$theta)
@@ -392,7 +392,7 @@ test_that("gmm_solve is faster than smm_solve (no simulation loop)", {
     action_var   = "action",
     lower        = f$lower,
     control      = list(maxit = 30L),
-    engine       = "r"
+    opts         = bellman_opts(engine = "r")
   ))[["elapsed"]]
 
   t_smm <- system.time(smm_solve(
@@ -405,7 +405,7 @@ test_that("gmm_solve is faster than smm_solve (no simulation loop)", {
     action_var   = "action",
     n_sim_smm    = 50L,
     control      = list(maxit = 30L),
-    engine       = "r"
+    opts         = bellman_opts(engine = "r")
   ))[["elapsed"]]
 
   # Just check that gmm timing is not grossly larger (no strict bound needed
@@ -552,7 +552,7 @@ test_that("smm_solve with optimal weight runs without error", {
     weight_matrix = W,
     lower         = f$lower,
     control       = list(maxit = 30L),
-    engine        = "r"
+    opts          = bellman_opts(engine = "r")
   )
 
   expect_s3_class(fit, "ddcm_smm")

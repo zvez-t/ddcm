@@ -364,14 +364,7 @@ vcov.ddcm_mixture <- function(object, ...) {
     action_levels    = object$action_levels,
     transition_model = object$transition_model,
     obs_info         = obs_info,
-    bellman_tol      = 1e-10,
-    bellman_iter     = 10000L,
-    inner_algo       = "auto",
-    engine           = "auto",
-    error_dist       = "ev1",
-    m = 5L, k_eval = 20L, omega = 1.5,
-    frac = 0.3, seed = 42L,
-    n_coarse = NULL, coarse_tol = NULL
+    opts             = object$opts %||% bellman_opts()
   )
 
   # Build flat par at estimate.

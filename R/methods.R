@@ -113,8 +113,9 @@ summary.ddcm <- function(object, vcov. = TRUE, ...) {
   eng      <- if (!is.null(object$engine))       object$engine       else "auto"
   eng_used <- if (!is.null(object$engine_used))  object$engine_used  else .resolve_engine(eng)
   ialgo    <- if (!is.null(object$inner_algo))   object$inner_algo   else "vfi"
-  btol     <- if (!is.null(object$bellman_tol))  object$bellman_tol  else 1e-10
-  biter    <- if (!is.null(object$bellman_iter)) object$bellman_iter else 10000L
+  opts_obj <- object$opts %||% bellman_opts()
+  btol     <- opts_obj$tol
+  biter    <- opts_obj$max_iter
   edist    <- if (!is.null(object$error_dist))   .error_dist_type(object$error_dist) else "ev1"
   esep     <- if (!is.null(object$error_sep)) object$error_sep else TRUE
   nsdraw   <- if (!is.null(object$n_sim_draws)) object$n_sim_draws else 500L
@@ -654,12 +655,12 @@ vcov.ddcm <- function(object, ...) {
         util <- .base_util_from_fn(ufn, theta, S, K)
         bel  <- tryCatch(
           bellman_operator(util, P_obj, beta,
-                           error_dist = edist,
-                           error_sep = esep,
-                           n_sim_draws = nsdraw,
+                           opts          = object$opts,
+                           error_sep     = esep,
+                           n_sim_draws   = nsdraw,
                            shock_process = shproc,
-                           util_fn = ufn,
-                           theta = theta),
+                           util_fn       = ufn,
+                           theta         = theta),
           error = function(e) NULL
         )
         if (is.null(bel)) return(rep(NA_real_, L))
@@ -680,12 +681,12 @@ vcov.ddcm <- function(object, ...) {
         util <- .base_util_from_fn(ufn, theta, S, K)
         bel  <- tryCatch(
           bellman_operator(util, P_obj, beta,
-                           error_dist = edist,
-                           error_sep = esep,
-                           n_sim_draws = nsdraw,
+                           opts          = object$opts,
+                           error_sep     = esep,
+                           n_sim_draws   = nsdraw,
                            shock_process = shproc,
-                           util_fn = ufn,
-                           theta = theta),
+                           util_fn       = ufn,
+                           theta         = theta),
           error = function(e) NULL
         )
         if (is.null(bel)) return(rep(NA_real_, L))
@@ -759,7 +760,9 @@ vcov.ddcm <- function(object, ...) {
       )
       if (is.null(util)) return(1e15)
       bel <- tryCatch(
-        bellman_operator(util, P_g, beta, error_dist = edist),
+        bellman_operator(util, P_g, beta,
+                         opts       = object$opts,
+                         error_dist = edist),
         error = function(e) NULL
       )
       if (is.null(bel)) return(1e15)
@@ -794,12 +797,12 @@ vcov.ddcm <- function(object, ...) {
     nll_fn <- function(theta) {
       util  <- .base_util_from_fn(ufn, theta, S, K)
       bel   <- bellman_operator(util, P, beta,
-                                error_dist = edist,
-                                error_sep = esep,
-                                n_sim_draws = nsdraw,
+                                opts          = object$opts,
+                                error_sep     = esep,
+                                n_sim_draws   = nsdraw,
                                 shock_process = shproc,
-                                util_fn = ufn,
-                                theta = theta)
+                                util_fn       = ufn,
+                                theta         = theta)
       log_p <- log(pmax(bel$ccp[cbind(s_ids, a_ids)], .Machine$double.eps))
       -sum(log_p)
     }

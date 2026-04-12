@@ -10,6 +10,7 @@ solve_dgp(
   max_iter = 10000L,
   inner_algo = "auto",
   engine = "auto",
+  opts = NULL,
   ...
 )
 }
@@ -25,6 +26,10 @@ Default `"auto"`.}
 
 \item{engine}{Character.  Compute engine: `"auto"`, `"cpp"`, or `"r"`.
 Default `"auto"`.}
+
+\item{opts}{Optional [bellman_opts()] object.  When supplied, provides
+defaults for `tol`, `max_iter`, `inner_algo`, and `engine`; any
+explicitly named argument still takes precedence.}
 
 \item{...}{Additional arguments passed to [bellman_operator()].}
 }

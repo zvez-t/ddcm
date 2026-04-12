@@ -53,13 +53,9 @@ ddcm_dispatch <- function(n_states, n_actions, algorithm,
 #' @param npl_iter     NPL iterations (CCP only).
 #' @param lower,upper  Parameter bounds.
 #' @param control      `nlminb` control list.
-#' @param bellman_tol  VFI convergence tolerance (NFXP only).
-#' @param bellman_iter Maximum VFI iterations (NFXP only).
-#' @param inner_algo   Inner-loop algorithm.  One of `"auto"`, `"vfi"`,
-#'   `"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
-#'   `"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
-#'   or `"concave_monotone"`.  Ignored for MPEC, SMM, and GMM.
-#' @param engine       Compute engine, `"auto"`, `"cpp"`, or `"r"`.
+#' @param opts         A [bellman_opts()] object bundling Bellman tuning
+#'   parameters (tolerance, max iterations, inner algorithm, compute engine,
+#'   error distribution, etc.).  See [bellman_opts()] for all options.
 #' @param V_init       Optional numeric vector (length S).  MPEC warm-start
 #'   value function.  Default `NULL` (auto from Bellman at `theta_init`).
 #' @param mpec_tol     SLSQP convergence tolerance for MPEC.  Default `1e-6`.
@@ -89,16 +85,7 @@ ddcm_dispatch <- function(n_states, n_actions, algorithm,
 ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 algorithm, state_var, action_var,
                                 npl_iter, lower, upper, control,
-                                bellman_tol, bellman_iter,
-                                inner_algo      = "vfi",
-                                engine          = "auto",
-                                m               = 5L,
-                                k_eval          = 20L,
-                                omega           = 1.5,
-                                frac            = 0.3,
-                                seed            = 42L,
-                                n_coarse        = NULL,
-                                coarse_tol      = NULL,
+                                opts            = bellman_opts(),
                                 V_init          = NULL,
                                 mpec_tol        = 1e-6,
                                 mpec_iter       = 2000L,
@@ -108,7 +95,6 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 n_sim_smm       = 200L,
                                 weight_matrix   = NULL,
                                 smm_seed        = 42L,
-                                error_dist      = "ev1",
                                 error_sep       = TRUE,
                                 n_sim_draws     = 500L,
                                 shock_process   = NULL,
@@ -141,18 +127,7 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
         lower_gamma      = lower_gamma,
         upper_gamma      = upper_gamma,
         control          = control,
-        bellman_tol      = bellman_tol,
-        bellman_iter     = bellman_iter,
-        inner_algo       = inner_algo,
-        engine           = engine,
-        error_dist       = error_dist,
-        m                = m,
-        k_eval           = k_eval,
-        omega            = omega,
-        frac             = frac,
-        seed             = seed,
-        n_coarse         = n_coarse,
-        coarse_tol       = coarse_tol
+        opts             = opts
       )))
     }
 
@@ -174,45 +149,23 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
         lower         = lower,
         upper         = upper,
         control       = control,
-        bellman_tol   = bellman_tol,
-        bellman_iter  = bellman_iter,
-        inner_algo    = inner_algo,
-        engine        = engine,
-        error_dist    = error_dist,
-        m             = m,
-        k_eval        = k_eval,
-        omega         = omega,
-        frac          = frac,
-        seed          = seed,
-        n_coarse      = n_coarse,
-        coarse_tol    = coarse_tol
+        opts          = opts
       )))
     }
     do.call(nfxp_solve, list(
-      dt           = dt,
-      P            = P,
-      util_fn      = util_fn,
-      theta_init   = theta_init,
-      beta         = beta,
-      state_var    = state_var,
-      action_var   = action_var,
-      lower        = lower,
-      upper        = upper,
-      control      = control,
-      bellman_tol  = bellman_tol,
-      bellman_iter = bellman_iter,
-      inner_algo   = inner_algo,
-      engine       = engine,
-      m            = m,
-      k_eval       = k_eval,
-      omega        = omega,
-      frac         = frac,
-      seed         = seed,
-      n_coarse     = n_coarse,
-      coarse_tol   = coarse_tol,
-      error_dist   = error_dist,
-      error_sep    = if (algorithm == "msl") FALSE else error_sep,
-      n_sim_draws  = n_sim_draws,
+      dt            = dt,
+      P             = P,
+      util_fn       = util_fn,
+      theta_init    = theta_init,
+      beta          = beta,
+      state_var     = state_var,
+      action_var    = action_var,
+      lower         = lower,
+      upper         = upper,
+      control       = control,
+      opts          = opts,
+      error_sep     = if (algorithm == "msl") FALSE else error_sep,
+      n_sim_draws   = n_sim_draws,
       shock_process = shock_process
     ))
   } else if (algorithm == "mpec") {
@@ -230,7 +183,7 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       mpec_tol       = mpec_tol,
       mpec_iter      = mpec_iter,
       constraint_tol = constraint_tol,
-      engine         = engine,
+      engine         = opts$engine,
       grad_h         = grad_h
     )
   } else if (algorithm == "smm") {
@@ -249,11 +202,7 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       lower         = lower,
       upper         = upper,
       control       = control,
-      bellman_tol   = bellman_tol,
-      bellman_iter  = bellman_iter,
-      inner_algo    = inner_algo,
-      engine        = engine,
-      error_dist    = error_dist,
+      opts          = opts,
       error_sep     = error_sep,
       n_sim_draws   = n_sim_draws,
       shock_process = shock_process
@@ -274,11 +223,7 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       lower         = lower,
       upper         = upper,
       control       = control,
-      bellman_tol   = bellman_tol,
-      bellman_iter  = bellman_iter,
-      inner_algo    = inner_algo,
-      engine        = engine,
-      error_dist    = error_dist,
+      opts          = opts,
       error_sep     = error_sep,
       n_sim_draws   = n_sim_draws,
       shock_process = shock_process
@@ -296,8 +241,7 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       lower      = lower,
       upper      = upper,
       control    = control,
-      engine     = engine,
-      error_dist = error_dist
+      opts       = opts
     ))
   }
 }

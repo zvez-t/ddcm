@@ -18,7 +18,8 @@ ccp_solve(
   control = list(),
   policy_iterative = NULL,
   engine = c("auto", "cpp", "r"),
-  error_dist = "ev1"
+  error_dist = "ev1",
+  opts = NULL
 )
 }
 \arguments{
@@ -59,6 +60,9 @@ solve in [ccp_policy_value()] always uses the pure-R path via
 Included for API consistency with [ddcm()] and [nfxp_solve()]. The CCP /
 Hotz-Miller estimator is only valid under Type I EV errors, so any value
 other than `"ev1"` triggers an informative error.}
+
+\item{opts}{An optional [bellman_opts()] object providing defaults for
+`engine` and `error_dist`.  Explicit arguments take precedence.}
 }
 \value{
 An S3 object of class `"ddcm_ccp"` with elements:

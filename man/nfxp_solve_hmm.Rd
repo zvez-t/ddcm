@@ -19,18 +19,7 @@ nfxp_solve_hmm(
   lower = -Inf,
   upper = Inf,
   control = list(),
-  bellman_tol = 1e-10,
-  bellman_iter = 10000L,
-  inner_algo = "vfi",
-  engine = "auto",
-  error_dist = "ev1",
-  m = 5L,
-  k_eval = 20L,
-  omega = 1.5,
-  frac = 0.3,
-  seed = 42L,
-  n_coarse = NULL,
-  coarse_tol = NULL
+  opts = bellman_opts()
 )
 }
 \arguments{
@@ -60,15 +49,8 @@ nfxp_solve_hmm(
 
 \item{control}{`nlminb` control list.}
 
-\item{bellman_tol}{VFI tolerance.}
-
-\item{bellman_iter}{Max VFI iterations.}
-
-\item{inner_algo}{Inner Bellman algorithm.}
-
-\item{engine}{Compute engine.}
-
-\item{error_dist}{Error distribution (used for the Bellman inner loop).}
+\item{opts}{A [bellman_opts()] object bundling all Bellman tuning parameters
+(tolerance, iterations, algorithm, engine, error distribution).}
 }
 \value{
 S3 object of class `"ddcm_nfxp"` (same as [nfxp_solve()]).

@@ -148,6 +148,8 @@ ccp_policy_value <- function(util, P, ccp, beta,
 #'   Included for API consistency with [ddcm()] and [nfxp_solve()]. The CCP /
 #'   Hotz-Miller estimator is only valid under Type I EV errors, so any value
 #'   other than `"ev1"` triggers an informative error.
+#' @param opts An optional [bellman_opts()] object providing defaults for
+#'   `engine` and `error_dist`.  Explicit arguments take precedence.
 #'
 #' @return An S3 object of class `"ddcm_ccp"` with elements:
 #' \describe{
@@ -176,7 +178,17 @@ ccp_solve <- function(dt,
                        control           = list(),
                        policy_iterative  = NULL,
                        engine            = c("auto", "cpp", "r"),
-                       error_dist        = "ev1") {
+                       error_dist        = "ev1",
+                       opts              = NULL) {
+
+  # opts provides defaults; explicit engine / error_dist take precedence
+  if (!is.null(opts)) {
+    if (!inherits(opts, "bellman_opts")) {
+      stop_ddcm("`opts` must be a `bellman_opts` object from bellman_opts().")
+    }
+    if (missing(engine))     engine     <- opts$engine
+    if (missing(error_dist)) error_dist <- opts$error_dist
+  }
 
   dt <- check_data(dt, required = c(state_var, action_var))
   check_discount(beta)

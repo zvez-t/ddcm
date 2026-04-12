@@ -698,11 +698,8 @@ hmm_loglik <- function(panel_data, ccp, P, emit, init, engine = "auto") {
 #' @param hmm_init_dist Initial state distribution specification.
 #' @param lower,upper Parameter bounds.
 #' @param control     `nlminb` control list.
-#' @param bellman_tol VFI tolerance.
-#' @param bellman_iter Max VFI iterations.
-#' @param inner_algo  Inner Bellman algorithm.
-#' @param engine      Compute engine.
-#' @param error_dist  Error distribution (used for the Bellman inner loop).
+#' @param opts A [bellman_opts()] object bundling all Bellman tuning parameters
+#'   (tolerance, iterations, algorithm, engine, error distribution).
 #'
 #' @return S3 object of class `"ddcm_nfxp"` (same as [nfxp_solve()]).
 #' @keywords internal
@@ -720,28 +717,11 @@ nfxp_solve_hmm <- function(dt,
                             lower         = -Inf,
                             upper         =  Inf,
                             control       = list(),
-                            bellman_tol   = 1e-10,
-                            bellman_iter  = 10000L,
-                            inner_algo    = "vfi",
-                            engine        = "auto",
-                            error_dist    = "ev1",
-                            m             = 5L,
-                            k_eval        = 20L,
-                            omega         = 1.5,
-                            frac          = 0.3,
-                            seed          = 42L,
-                            n_coarse      = NULL,
-                            coarse_tol    = NULL) {
+                            opts          = bellman_opts()) {
   check_hmm_obs(obs_model)
 
   S <- attr(P, "n_states")
   K <- attr(P, "n_actions")
-
-  inner_algo <- match.arg(inner_algo,
-    c("auto", "vfi", "howard", "aitken", "steffensen", "squarem",
-      "anderson", "epsilon", "newton_mpi", "sor", "randomized",
-      "multigrid", "concave_monotone"))
-  eng <- .resolve_engine(engine)
 
   # Pre-process: split panel into per-agent (obs, act) sequences (0-indexed)
   panel_data <- .prepare_hmm_panel(dt, id_var, time_var, state_var, action_var, P)
@@ -761,35 +741,24 @@ nfxp_solve_hmm <- function(dt,
     )
 
     bel <- .bellman_operator_prebuilt(
-      prebuilt   = P_prebuilt,
-      util       = util,
-      P          = P,
-      beta       = beta,
-      tol        = bellman_tol,
-      max_iter   = bellman_iter,
-      inner_algo = inner_algo,
-      eng        = eng,
-      V          = rep(0.0, S),
-      error_dist = error_dist,
-      error_sep  = TRUE,
-      n_sim_draws = 500L,
+      prebuilt      = P_prebuilt,
+      util          = util,
+      P             = P,
+      beta          = beta,
+      V             = rep(0.0, S),
+      opts          = opts,
+      error_sep     = TRUE,
+      n_sim_draws   = 500L,
       shock_process = NULL,
-      util_fn    = util_fn,
-      theta      = theta,
-      m          = m,
-      k_eval     = k_eval,
-      omega      = omega,
-      frac       = frac,
-      seed       = seed,
-      n_coarse   = n_coarse,
-      coarse_tol = coarse_tol
+      util_fn       = util_fn,
+      theta         = theta
     )
 
     ccp  <- bel$ccp
     # Initial distribution (recomputed at each theta if "ergodic")
     init <- .build_hmm_init(hmm_init_dist, S, ccp = ccp, P = P)
 
-    ll <- hmm_loglik(panel_data, ccp, P, emit, init, engine = eng)
+    ll <- hmm_loglik(panel_data, ccp, P, emit, init, engine = .resolve_engine(opts$engine))
     -ll  # return negative log-likelihood for minimisation
   }
 
@@ -813,28 +782,17 @@ nfxp_solve_hmm <- function(dt,
   # Re-solve Bellman at the optimum
   util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
   bel_hat  <- .bellman_operator_prebuilt(
-    prebuilt   = P_prebuilt,
-    util       = util_hat,
-    P          = P,
-    beta       = beta,
-    tol        = bellman_tol,
-    max_iter   = bellman_iter,
-    inner_algo = inner_algo,
-    eng        = eng,
-    V          = rep(0.0, S),
-    error_dist = error_dist,
-    error_sep  = TRUE,
-    n_sim_draws = 500L,
+    prebuilt      = P_prebuilt,
+    util          = util_hat,
+    P             = P,
+    beta          = beta,
+    V             = rep(0.0, S),
+    opts          = opts,
+    error_sep     = TRUE,
+    n_sim_draws   = 500L,
     shock_process = NULL,
-    util_fn    = util_fn,
-    theta      = theta_hat,
-    m          = m,
-    k_eval     = k_eval,
-    omega      = omega,
-    frac       = frac,
-    seed       = seed,
-    n_coarse   = n_coarse,
-    coarse_tol = coarse_tol
+    util_fn       = util_fn,
+    theta         = theta_hat
   )
 
   ccp_hat  <- bel_hat$ccp
@@ -850,7 +808,7 @@ nfxp_solve_hmm <- function(dt,
       P         = P,
       obs_model = obs_model,
       init_dist = init_hat,
-      engine    = engine
+      engine    = .resolve_engine(opts$engine)
     )
     belief_list[[i]] <- fwd$alpha   # S x T_i matrix
   }

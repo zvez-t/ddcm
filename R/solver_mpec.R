@@ -130,6 +130,8 @@
 #'   by [mpec_bellman_residual_cpp()] and [mpec_loglik_grad_V_cpp()].
 #' @param grad_h       Forward finite-difference step for \eqn{\theta}
 #'   gradients.  Default `1e-6`.
+#' @param opts An optional [bellman_opts()] object providing a default for
+#'   `engine`.  The explicit `engine` argument takes precedence.
 #'
 #' @return An S3 object of class `"ddcm_mpec"` with elements:
 #' \describe{
@@ -162,7 +164,16 @@ mpec_solve <- function(dt,
                        mpec_iter       = 2000L,
                        constraint_tol  = 1e-6,
                        engine          = c("auto", "cpp", "r"),
-                       grad_h          = 1e-6) {
+                       grad_h          = 1e-6,
+                       opts            = NULL) {
+
+  # opts provides engine default; explicit engine takes precedence
+  if (!is.null(opts)) {
+    if (!inherits(opts, "bellman_opts")) {
+      stop_ddcm("`opts` must be a `bellman_opts` object from bellman_opts().")
+    }
+    if (missing(engine)) engine <- opts$engine
+  }
 
   # ── Dependency check ─────────────────────────────────────────────────────────
   if (!requireNamespace("nloptr", quietly = TRUE)) {

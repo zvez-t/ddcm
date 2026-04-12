@@ -17,17 +17,7 @@ ddcm_solve_infinite(
   lower,
   upper,
   control,
-  bellman_tol,
-  bellman_iter,
-  inner_algo = "vfi",
-  engine = "auto",
-  m = 5L,
-  k_eval = 20L,
-  omega = 1.5,
-  frac = 0.3,
-  seed = 42L,
-  n_coarse = NULL,
-  coarse_tol = NULL,
+  opts = bellman_opts(),
   V_init = NULL,
   mpec_tol = 1e-06,
   mpec_iter = 2000L,
@@ -37,7 +27,6 @@ ddcm_solve_infinite(
   n_sim_smm = 200L,
   weight_matrix = NULL,
   smm_seed = 42L,
-  error_dist = "ev1",
   error_sep = TRUE,
   n_sim_draws = 500L,
   shock_process = NULL,
@@ -74,16 +63,9 @@ ddcm_solve_infinite(
 
 \item{control}{`nlminb` control list.}
 
-\item{bellman_tol}{VFI convergence tolerance (NFXP only).}
-
-\item{bellman_iter}{Maximum VFI iterations (NFXP only).}
-
-\item{inner_algo}{Inner-loop algorithm.  One of `"auto"`, `"vfi"`,
-`"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
-`"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
-or `"concave_monotone"`.  Ignored for MPEC, SMM, and GMM.}
-
-\item{engine}{Compute engine, `"auto"`, `"cpp"`, or `"r"`.}
+\item{opts}{A [bellman_opts()] object bundling Bellman tuning
+parameters (tolerance, max iterations, inner algorithm, compute engine,
+error distribution, etc.).  See [bellman_opts()] for all options.}
 
 \item{V_init}{Optional numeric vector (length S).  MPEC warm-start
 value function.  Default `NULL` (auto from Bellman at `theta_init`).}

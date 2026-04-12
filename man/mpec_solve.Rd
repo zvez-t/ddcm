@@ -19,7 +19,8 @@ mpec_solve(
   mpec_iter = 2000L,
   constraint_tol = 1e-06,
   engine = c("auto", "cpp", "r"),
-  grad_h = 1e-06
+  grad_h = 1e-06,
+  opts = NULL
 )
 }
 \arguments{
@@ -58,6 +59,9 @@ by [mpec_bellman_residual_cpp()] and [mpec_loglik_grad_V_cpp()].}
 
 \item{grad_h}{Forward finite-difference step for \eqn{\theta}
 gradients.  Default `1e-6`.}
+
+\item{opts}{An optional [bellman_opts()] object providing a default for
+`engine`.  The explicit `engine` argument takes precedence.}
 }
 \value{
 An S3 object of class `"ddcm_mpec"` with elements:

@@ -23,18 +23,7 @@ em_mixture_loop(
   lower_gamma_list = NULL,
   upper_gamma_list = NULL,
   em_control = list(),
-  bellman_tol = 1e-10,
-  bellman_iter = 10000L,
-  inner_algo = "auto",
-  engine = "auto",
-  error_dist = "ev1",
-  m = 5L,
-  k_eval = 20L,
-  omega = 1.5,
-  frac = 0.3,
-  seed = 42L,
-  n_coarse = NULL,
-  coarse_tol = NULL
+  opts = bellman_opts()
 )
 }
 \arguments{
@@ -66,7 +55,8 @@ values, or `NULL`.}
 \item{em_control}{Named list with elements `max_iter` (default 40),
 `tol` (default 1e-5), and `mstep_control` (passed to `nlminb`).}
 
-\item{bellman_tol, bellman_iter, inner_algo, engine, error_dist, m, k_eval, }{omega,frac,seed,n_coarse,coarse_tol  Bellman tuning.}
+\item{opts}{A [bellman_opts()] object bundling all Bellman tuning parameters.
+See [bellman_opts()] for full documentation and defaults.}
 }
 \value{
 A list with:

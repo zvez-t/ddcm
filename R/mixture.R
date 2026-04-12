@@ -376,11 +376,8 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
 # Helper: run bellman_operator for one type's parameters.
 # Returns bel (the bellman output) or NULL on failure.
 .build_type_bellman <- function(theta_k, gamma_k, util_fn, P, S, K,
-                                action_levels, beta, bellman_tol,
-                                bellman_iter, inner_algo, engine,
-                                error_dist, transition_model,
-                                m, k_eval, omega, frac, seed,
-                                n_coarse, coarse_tol) {
+                                action_levels, beta, opts,
+                                transition_model) {
   # Rebuild transitions if a transition_model is provided
   P_k <- if (!is.null(transition_model) && !is.null(gamma_k)) {
     tryCatch(
@@ -399,19 +396,7 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
   if (is.null(util)) return(NULL)
 
   tryCatch(
-    bellman_operator(util, P_k, beta,
-                     tol        = bellman_tol,
-                     max_iter   = bellman_iter,
-                     inner_algo = inner_algo,
-                     engine     = engine,
-                     error_dist = error_dist,
-                     m          = m,
-                     k_eval     = k_eval,
-                     omega      = omega,
-                     frac       = frac,
-                     seed       = seed,
-                     n_coarse   = n_coarse,
-                     coarse_tol = coarse_tol),
+    bellman_operator(util, P_k, beta, opts = opts),
     error = function(e) NULL
   )
 }
@@ -425,10 +410,7 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
 # Returns list(loglik_mat, total_ll) where loglik_mat[i, k] = ell_{ik}.
 .compute_loglik_mat <- function(theta_list, gamma_list, weights, util_fn, P,
                                 S, K, beta, action_levels, transition_model,
-                                obs_info, bellman_tol, bellman_iter,
-                                inner_algo, engine, error_dist,
-                                m, k_eval, omega, frac, seed,
-                                n_coarse, coarse_tol) {
+                                obs_info, opts) {
   n_types    <- length(theta_list)
   n_indiv    <- obs_info$n_indiv
   loglik_mat <- matrix(NA_real_, n_indiv, n_types)
@@ -444,15 +426,8 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
       K                = K,
       action_levels    = action_levels,
       beta             = beta,
-      bellman_tol      = bellman_tol,
-      bellman_iter     = bellman_iter,
-      inner_algo       = inner_algo,
-      engine           = engine,
-      error_dist       = error_dist,
-      transition_model = transition_model,
-      m = m, k_eval = k_eval, omega = omega,
-      frac = frac, seed = seed,
-      n_coarse = n_coarse, coarse_tol = coarse_tol
+      opts             = opts,
+      transition_model = transition_model
     )
     if (is.null(bel_k)) {
       loglik_mat[, k] <- -1e15
@@ -503,9 +478,7 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
 
 # Build the MLE negative log-likelihood closure.
 .make_mle_nll <- function(spec, util_fn, P, S, K, beta, action_levels,
-                          transition_model, obs_info, bellman_tol,
-                          bellman_iter, inner_algo, engine, error_dist,
-                          m, k_eval, omega, frac, seed, n_coarse, coarse_tol) {
+                          transition_model, obs_info, opts) {
   function(par) {
     unpacked <- .unpack_mixture_par(par, spec)
     weights  <- .pi_from_logit(unpacked$pi_logit)
@@ -522,14 +495,7 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
         action_levels    = action_levels,
         transition_model = transition_model,
         obs_info         = obs_info,
-        bellman_tol      = bellman_tol,
-        bellman_iter     = bellman_iter,
-        inner_algo       = inner_algo,
-        engine           = engine,
-        error_dist       = error_dist,
-        m = m, k_eval = k_eval, omega = omega,
-        frac = frac, seed = seed,
-        n_coarse = n_coarse, coarse_tol = coarse_tol
+        opts             = opts
       ),
       error = function(e) NULL
     )
@@ -571,8 +537,8 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
 #' @param lower_gamma_list,upper_gamma_list Lists of K bound vectors for gamma.
 #' @param em_control    Named list with elements `max_iter` (default 40),
 #'   `tol` (default 1e-5), and `mstep_control` (passed to `nlminb`).
-#' @param bellman_tol,bellman_iter,inner_algo,engine,error_dist,m,k_eval,
-#'   omega,frac,seed,n_coarse,coarse_tol  Bellman tuning.
+#' @param opts A [bellman_opts()] object bundling all Bellman tuning parameters.
+#'   See [bellman_opts()] for full documentation and defaults.
 #'
 #' @return A list with:
 #'   \describe{
@@ -594,18 +560,7 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
                             lower_list = NULL, upper_list = NULL,
                             lower_gamma_list = NULL, upper_gamma_list = NULL,
                             em_control    = list(),
-                            bellman_tol   = 1e-10,
-                            bellman_iter  = 10000L,
-                            inner_algo    = "auto",
-                            engine        = "auto",
-                            error_dist    = "ev1",
-                            m             = 5L,
-                            k_eval        = 20L,
-                            omega         = 1.5,
-                            frac          = 0.3,
-                            seed          = 42L,
-                            n_coarse      = NULL,
-                            coarse_tol    = NULL) {
+                            opts          = bellman_opts()) {
   max_iter   <- em_control$max_iter    %||% 40L
   tol        <- em_control$tol         %||% 1e-5
   ms_ctrl    <- em_control$mstep_control %||% list()
@@ -635,14 +590,7 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
       action_levels    = action_levels,
       transition_model = transition_model,
       obs_info         = obs_info,
-      bellman_tol      = bellman_tol,
-      bellman_iter     = bellman_iter,
-      inner_algo       = inner_algo,
-      engine           = engine,
-      error_dist       = error_dist,
-      m = m, k_eval = k_eval, omega = omega,
-      frac = frac, seed = seed,
-      n_coarse = n_coarse, coarse_tol = coarse_tol
+      opts             = opts
     )
 
     em_res <- em_iterate(
@@ -707,12 +655,7 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
             P = P, S = S, K = K, beta = beta,
             action_levels = action_levels,
             transition_model = transition_model, obs_info = obs_info,
-            bellman_tol = bellman_tol, bellman_iter = bellman_iter,
-            inner_algo = inner_algo, engine = engine,
-            error_dist = error_dist,
-            m = m, k_eval = k_eval, omega = omega,
-            frac = frac, seed = seed,
-            n_coarse = n_coarse, coarse_tol = coarse_tol),
+            opts = opts),
           error = function(e) NULL)
         if (is.null(res_q)) return(1e15)
         -sum(tau * res_q$loglik_mat)
@@ -767,12 +710,7 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
         if (is.null(util_k)) return(1e15)
 
         bel_k <- tryCatch(
-          bellman_operator(util_k, P_k, beta,
-                           tol = bellman_tol, max_iter = bellman_iter,
-                           inner_algo = inner_algo, engine = engine,
-                           error_dist = error_dist, m = m, k_eval = k_eval,
-                           omega = omega, frac = frac, seed = seed,
-                           n_coarse = n_coarse, coarse_tol = coarse_tol),
+          bellman_operator(util_k, P_k, beta, opts = opts),
           error = function(e) NULL
         )
         if (is.null(bel_k)) return(1e15)
@@ -855,14 +793,7 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
     action_levels    = action_levels,
     transition_model = transition_model,
     obs_info         = obs_info,
-    bellman_tol      = bellman_tol,
-    bellman_iter     = bellman_iter,
-    inner_algo       = inner_algo,
-    engine           = engine,
-    error_dist       = error_dist,
-    m = m, k_eval = k_eval, omega = omega,
-    frac = frac, seed = seed,
-    n_coarse = n_coarse, coarse_tol = coarse_tol
+    opts             = opts
   )
   em_final <- em_iterate(res_final$loglik_mat, weights_init = weights,
                          max_iter = 1L, tol = 1e-12)
@@ -1054,6 +985,22 @@ ddcm_mixture <- function(data,
   inner_algo <- match.arg(inner_algo)
   engine     <- match.arg(engine)
 
+  # Coalesce 12 individual Bellman params into a single opts object
+  opts <- bellman_opts(
+    tol        = bellman_tol,
+    max_iter   = bellman_iter,
+    inner_algo = inner_algo,
+    engine     = engine,
+    error_dist = error_dist,
+    m          = m,
+    k_eval     = k_eval,
+    omega      = omega,
+    frac       = frac,
+    seed       = seed,
+    n_coarse   = n_coarse,
+    coarse_tol = coarse_tol
+  )
+
   n_types <- check_positive_integer(n_types, "n_types")
   beta    <- check_discount(beta)
   dt      <- check_data(data, required = character(0L))
@@ -1230,14 +1177,7 @@ ddcm_mixture <- function(data,
       lower_gamma_list = lower_gamma_list,
       upper_gamma_list = upper_gamma_list,
       em_control       = em_control,
-      bellman_tol      = bellman_tol,
-      bellman_iter     = bellman_iter,
-      inner_algo       = inner_algo,
-      engine           = engine,
-      error_dist       = error_dist,
-      m = m, k_eval = k_eval, omega = omega,
-      frac = frac, seed = seed,
-      n_coarse = n_coarse, coarse_tol = coarse_tol
+      opts             = opts
     )
 
     theta_hat   <- em_res$theta_list
@@ -1292,14 +1232,7 @@ ddcm_mixture <- function(data,
       action_levels    = action_levels,
       transition_model = if (has_gamma) transition_model else NULL,
       obs_info         = obs_info,
-      bellman_tol      = bellman_tol,
-      bellman_iter     = bellman_iter,
-      inner_algo       = inner_algo,
-      engine           = engine,
-      error_dist       = error_dist,
-      m = m, k_eval = k_eval, omega = omega,
-      frac = frac, seed = seed,
-      n_coarse = n_coarse, coarse_tol = coarse_tol
+      opts             = opts
     )
 
     sc       <- pmax(abs(par_init), 1e-4)
@@ -1343,14 +1276,7 @@ ddcm_mixture <- function(data,
       action_levels    = action_levels,
       transition_model = if (has_gamma) transition_model else NULL,
       obs_info         = obs_info,
-      bellman_tol      = bellman_tol,
-      bellman_iter     = bellman_iter,
-      inner_algo       = inner_algo,
-      engine           = engine,
-      error_dist       = error_dist,
-      m = m, k_eval = k_eval, omega = omega,
-      frac = frac, seed = seed,
-      n_coarse = n_coarse, coarse_tol = coarse_tol
+      opts             = opts
     )
     loglik_mat <- final_res$loglik_mat
     loglik_hat <- final_res$total_ll
@@ -1422,7 +1348,8 @@ ddcm_mixture <- function(data,
       action_levels    = action_levels,
       S                = S,
       K                = K,
-      obs_info_cache   = obs_info
+      obs_info_cache   = obs_info,
+      opts             = opts
     ),
     class = "ddcm_mixture"
   )

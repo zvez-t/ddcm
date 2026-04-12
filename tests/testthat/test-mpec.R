@@ -188,7 +188,7 @@ test_that("MPEC recovers theta close to NFXP (|Δtheta| < 0.05)", {
   fit_nfxp <- suppressWarnings(nfxp_solve(
     dt = fix$dt, P = fix$P, util_fn = fix$util_fn,
     theta_init = fix$theta_init, beta = fix$beta,
-    action_var = "action", lower = fix$lower, engine = "r"
+    action_var = "action", lower = fix$lower, opts = bellman_opts(engine = "r")
   ))
 
   fit_mpec <- mpec_solve(
@@ -207,7 +207,7 @@ test_that("MPEC log-likelihood matches NFXP log-likelihood (tol 0.05)", {
   fit_nfxp <- suppressWarnings(nfxp_solve(
     dt = fix$dt, P = fix$P, util_fn = fix$util_fn,
     theta_init = fix$theta_init, beta = fix$beta,
-    action_var = "action", lower = fix$lower, engine = "r"
+    action_var = "action", lower = fix$lower, opts = bellman_opts(engine = "r")
   ))
 
   fit_mpec <- mpec_solve(

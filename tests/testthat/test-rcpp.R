@@ -352,7 +352,7 @@ test_that("nfxp_solve() accepts engine='r' and converges", {
     beta       = rust5$beta,
     action_var = "action",
     lower      = c(0.001, 0.001),
-    engine     = "r"
+    opts       = bellman_opts(engine = "r")
   )
   expect_s3_class(out, "ddcm_nfxp")
   expect_true(out$converged)
@@ -367,7 +367,7 @@ test_that("nfxp_solve() accepts engine='auto'", {
     beta       = rust5$beta,
     action_var = "action",
     lower      = c(0.001, 0.001),
-    engine     = "auto"
+    opts       = bellman_opts(engine = "auto")
   )
   expect_s3_class(out, "ddcm_nfxp")
 })
@@ -377,12 +377,14 @@ test_that("nfxp_solve(engine='cpp') and engine='r' agree on theta (tol 0.05)", {
   r_out <- nfxp_solve(
     dt = rust5$dt, P = rust5$P, util_fn = rust5$util_fn,
     theta_init = rust5$theta_init, beta = rust5$beta,
-    action_var = "action", lower = c(0.001, 0.001), engine = "r"
+    action_var = "action", lower = c(0.001, 0.001),
+    opts = bellman_opts(engine = "r")
   )
   cpp_out <- nfxp_solve(
     dt = rust5$dt, P = rust5$P, util_fn = rust5$util_fn,
     theta_init = rust5$theta_init, beta = rust5$beta,
-    action_var = "action", lower = c(0.001, 0.001), engine = "cpp"
+    action_var = "action", lower = c(0.001, 0.001),
+    opts = bellman_opts(engine = "cpp")
   )
   expect_equal(cpp_out$theta, r_out$theta, tolerance = 0.05)
 })
@@ -410,8 +412,7 @@ test_that("nfxp_solve() accepts inner_algo='howard'", {
     beta       = rust5$beta,
     action_var = "action",
     lower      = c(0.001, 0.001),
-    inner_algo = "howard",
-    engine     = "r"
+    opts       = bellman_opts(inner_algo = "howard", engine = "r")
   )
   expect_s3_class(out, "ddcm_nfxp")
   expect_true(out$converged)

@@ -301,7 +301,7 @@ test_that("nfxp_solve() runs with error_dist = 'normal' and converges", {
     lower      = c(-10, -10),
     upper      = c(0, 0),
     control    = list(eval.max = 200L, iter.max = 150L),
-    error_dist = "normal"
+    opts       = bellman_opts(error_dist = "normal")
   ))
   expect_true(is.list(fit))
   expect_true(is.finite(fit$loglik))

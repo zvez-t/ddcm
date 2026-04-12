@@ -27,6 +27,7 @@ bellman_operator(
   shock_process = NULL,
   util_fn = NULL,
   theta = NULL,
+  opts = NULL,
   ...
 )
 }
@@ -111,6 +112,12 @@ the shock enters utility non-linearly.}
 
 \item{theta}{Optional parameter vector forwarded to `util_fn` in the
 non-separable path.}
+
+\item{opts}{An optional [bellman_opts()] object.  When supplied, it
+provides defaults for all Bellman tuning parameters (`tol`, `max_iter`,
+`inner_algo`, `engine`, `error_dist`, `m`, `k_eval`, `omega`, `frac`,
+`seed`, `n_coarse`, `coarse_tol`); any explicitly named argument still
+takes precedence.}
 
 \item{...}{Additional arguments passed to the selected inner-loop function.}
 }

@@ -4,13 +4,10 @@
 \alias{vcov.ddcm_ccp}
 \title{Variance-covariance matrix for a CCP / NPL estimator}
 \usage{
-\method{vcov}{ddcm_ccp}(object, h = 1e-04, ...)
+\method{vcov}{ddcm_ccp}(object, ...)
 }
 \arguments{
 \item{object}{A `"ddcm_ccp"` object.}
-
-\item{h}{Step size for the Richardson-extrapolated numerical Hessian.
-Default `1e-4`.}
 
 \item{...}{Ignored.}
 }
@@ -19,9 +16,10 @@ Numeric matrix of dimension `p x p`, or a matrix of `NA` values
   when the Hessian is singular.
 }
 \description{
-Estimates the asymptotic variance of \eqn{\hat\theta} via a numerical
-Hessian of the pseudo log-likelihood.  The CCP matrix is **frozen** at
-the value that was fixed during the last optimisation step (stored as
-`$ccp_frozen`), ensuring the Hessian is evaluated at the function that
-was actually minimised.
+Returns the variance-covariance matrix of \eqn{\hat\theta}.  When the
+object was fitted with the current version of the package, the Hessian of
+the pseudo log-likelihood is pre-computed inside [ccp_solve()] and cached
+as `$hessian`/`$vcov`; this method simply returns that cache.  For legacy
+objects that lack the cache, the Hessian is recomputed via
+[stats::optimHess()].
 }
