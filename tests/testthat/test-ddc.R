@@ -25,54 +25,7 @@ test_that("ddcm_dispatch validates algorithm string", {
   expect_error(ddcm_dispatch(10L, 2L, "bogus"), class = "ddcm_error")
 })
 
-# ── Shared fixture ─────────────────────────────────────────────────────────────
-
-make_bus_fixture <- function(n_bus = 50L, n_t = 30L, S = 8L, seed = 42L) {
-  set.seed(seed)
-  # Buses transition between mileage states; action 1 = maintain, 2 = replace
-  id  <- rep(seq_len(n_bus), each = n_t)
-  t   <- rep(seq_len(n_t), times = n_bus)
-
-  # Simple stationary mileage-bin process
-  state_seq <- integer(n_bus * n_t)
-  s         <- sample.int(S, n_bus, replace = TRUE)
-  for (tt in seq_len(n_t)) {
-    idx          <- (tt - 1L) * n_bus + seq_len(n_bus)
-    state_seq[idx] <- s
-    # Replace action (choice == 2) with prob inversely related to mileage
-    p_replace     <- pmin(s / S, 0.9)
-    choice_tt     <- ifelse(stats::runif(n_bus) < p_replace, 2L, 1L)
-    # Mileage increases for maintain, resets to 1 for replace
-    s <- ifelse(choice_tt == 2L, 1L, pmin(s + 1L, S))
-  }
-
-  # Re-derive choices
-  choice <- integer(n_bus * n_t)
-  s2     <- sample.int(S, n_bus, replace = TRUE)
-  for (tt in seq_len(n_t)) {
-    idx2          <- (tt - 1L) * n_bus + seq_len(n_bus)
-    choice_tt2    <- ifelse(stats::runif(n_bus) < pmin(s2 / S, 0.9), 2L, 1L)
-    state_seq[idx2] <- s2
-    choice[idx2]  <- choice_tt2
-    s2 <- ifelse(choice_tt2 == 2L, 1L, pmin(s2 + 1L, S))
-  }
-
-  data.table::data.table(
-    bus_id       = id,
-    t            = t,
-    mileage_bin  = state_seq,
-    choice       = choice
-  )
-}
-
-util_fn_bus <- function(theta, S, K) {
-  # theta[1] = mileage cost (<0), theta[2] = replacement cost (<0)
-  states <- seq_len(S)
-  cbind(
-    theta[1] * states,               # maintain: linear mileage cost
-    rep(theta[1] + theta[2], S)      # replace: reset cost + RC
-  )
-}
+# Fixtures provided by tests/testthat/helper-fixtures.R
 
 # ── parse_ddcm_formula ──────────────────────────────────────────────────────────
 

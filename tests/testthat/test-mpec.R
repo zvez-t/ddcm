@@ -11,84 +11,12 @@
 
 library(Matrix)
 
-# ── Shared fixture ────────────────────────────────────────────────────────────
+# Fixtures provided by tests/testthat/helper-fixtures.R
 
-mpec_fixture <- local({
-  set.seed(31415L)
-
-  S      <- 10L
-  beta   <- 0.9
-  theta1 <- 0.05
-  RC     <- 1.0
-  p_inc  <- 0.7
-  n_bus  <- 200L
-  n_t    <- 50L
-
-  rows0 <- integer(0); cols0 <- integer(0); vals0 <- numeric(0)
-  for (s in seq_len(S)) {
-    sn <- min(s + 1L, S)
-    if (sn == s) {
-      rows0 <- c(rows0, s); cols0 <- c(cols0, s); vals0 <- c(vals0, 1.0)
-    } else {
-      rows0 <- c(rows0, s, s); cols0 <- c(cols0, s, sn)
-      vals0 <- c(vals0, 1 - p_inc, p_inc)
-    }
-  }
-  P0 <- Matrix::sparseMatrix(i = rows0, j = cols0, x = vals0, dims = c(S, S))
-  P1 <- Matrix::sparseMatrix(
-    i = seq_len(S), j = rep(1L, S), x = rep(1.0, S), dims = c(S, S)
-  )
-  P <- structure(
-    list("0" = P0, "1" = P1),
-    class         = c("ddcm_transitions", "list"),
-    n_states      = S, n_actions = 2L, action_levels = c(0L, 1L)
-  )
-
-  util_fn <- function(theta, S, K) {
-    u <- matrix(0.0, S, K)
-    u[, 1L] <- -theta[1L] * seq_len(S)
-    u[, 2L] <- -theta[2L] - theta[1L] * 1L
-    u
-  }
-
-  # Simulate from the true model
-  util_true <- util_fn(c(theta1, RC), S, 2L)
-  bel_true  <- bellman_operator(util_true, P, beta = beta, engine = "r")
-  ccp_true  <- bel_true$ccp
-
-  sim <- vector("list", n_bus)
-  set.seed(31415L)
-  for (i in seq_len(n_bus)) {
-    s_cur <- 1L
-    states  <- integer(n_t); actions <- integer(n_t)
-    for (t in seq_len(n_t)) {
-      states[t]  <- s_cur
-      a          <- if (runif(1L) < ccp_true[s_cur, 2L]) 1L else 0L
-      actions[t] <- a
-      if (a == 1L) {
-        s_cur <- 1L
-      } else {
-        s_cur <- if (runif(1L) < p_inc) min(s_cur + 1L, S) else s_cur
-      }
-    }
-    sim[[i]] <- data.table::data.table(
-      id       = i, t = seq_len(n_t),
-      state_id = states, action = actions
-    )
-  }
-  dt <- data.table::rbindlist(sim)
-
-  list(
-    S = S, K = 2L, beta = beta,
-    theta_true = c(theta1 = theta1, RC = RC),
-    theta_init = c(theta1 = 0.10, RC = 0.50),
-    P = P, dt = dt, util_fn = util_fn,
-    lower = c(1e-4, 1e-4)
-  )
-})
+mpec_fixture <- make_rust_fixture(seed = 31415L)
 
 
-# ── check_algorithm() now accepts "mpec" ─────────────────────────────────────
+# ── check_algorithm() now accepts "mpec" ──────────────────────────────────────────
 
 test_that("check_algorithm accepts 'mpec'", {
   expect_equal(ddcm:::check_algorithm("mpec"), "mpec")

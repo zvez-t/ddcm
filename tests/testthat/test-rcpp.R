@@ -17,24 +17,7 @@
 
 library(Matrix)
 
-# ── Shared fixtures (mirrors test-bellman.R) ──────────────────────────────────
-
-make_P2 <- function() {
-  P0 <- Matrix::sparseMatrix(
-    i = c(1L, 2L), j = c(1L, 2L), x = c(1.0, 1.0), dims = c(2L, 2L)
-  )
-  P1 <- Matrix::sparseMatrix(
-    i = c(1L, 2L), j = c(2L, 1L), x = c(1.0, 1.0), dims = c(2L, 2L)
-  )
-  structure(
-    list("0" = P0, "1" = P1),
-    class         = c("ddcm_transitions", "list"),
-    n_states      = 2L,
-    n_actions     = 2L,
-    action_levels = c(0L, 1L)
-  )
-}
-make_util2 <- function() matrix(c(0, 0, -1, -1), nrow = 2L, ncol = 2L)
+# Fixtures provided by tests/testthat/helper-fixtures.R
 
 
 # ── Engine detection helpers ──────────────────────────────────────────────────
@@ -69,11 +52,6 @@ test_that(".resolve_engine() errors on unknown engine string", {
 
 
 # ── C++ engine: numerical equivalence ────────────────────────────────────────
-
-skip_if_no_cpp <- function() {
-  if (!ddcm:::.ddcm_rcpp_loaded())
-    testthat::skip("Rcpp engine not compiled — skipping C++-specific tests")
-}
 
 test_that("bellman_iterate_cpp() returns same V as pure-R VFI (sup-norm < 1e-8)", {
   skip_if_no_cpp()

@@ -12,62 +12,9 @@
 
 library(Matrix)
 
-# ── Shared tiny fixture ────────────────────────────────────────────────────────
+# Fixtures provided by tests/testthat/helper-fixtures.R
 
-# 2 states, 2 actions — same geometry as test-bellman.R
-make_P2_ed <- function() {
-  P0 <- Matrix::sparseMatrix(
-    i = c(1L, 2L), j = c(1L, 2L), x = c(1.0, 1.0), dims = c(2L, 2L)
-  )
-  P1 <- Matrix::sparseMatrix(
-    i = c(1L, 2L), j = c(2L, 1L), x = c(1.0, 1.0), dims = c(2L, 2L)
-  )
-  structure(
-    list("0" = P0, "1" = P1),
-    class         = c("ddcm_transitions", "list"),
-    n_states      = 2L,
-    n_actions     = 2L,
-    action_levels = c(0L, 1L)
-  )
-}
-
-# util matrix for use throughout this file
-UTIL2 <- matrix(c(0, 0, -1, -1), nrow = 2L, ncol = 2L)
-
-# Small bus-style data fixture for full ddcm() calls (copied from test-ddc.R)
-make_bus_small <- function(n_bus = 30L, n_t = 20L, S = 5L, seed = 7L) {
-  set.seed(seed)
-  n     <- n_bus * n_t
-  id    <- rep(seq_len(n_bus), each = n_t)
-  t_var <- rep(seq_len(n_t), times = n_bus)
-  state <- integer(n)
-  choice <- integer(n)
-  s <- sample.int(S, n_bus, replace = TRUE)
-  for (tt in seq_len(n_t)) {
-    idx         <- (tt - 1L) * n_bus + seq_len(n_bus)
-    state[idx]  <- s
-    ch          <- ifelse(stats::runif(n_bus) < pmin(s / S, 0.85), 2L, 1L)
-    choice[idx] <- ch
-    s           <- ifelse(ch == 2L, 1L, pmin(s + 1L, S))
-  }
-  data.table::data.table(
-    bus_id      = id,
-    t           = t_var,
-    mileage_bin = state,
-    choice      = choice
-  )
-}
-
-util_fn_bus2 <- function(theta, S, K) {
-  states <- seq_len(S)
-  cbind(
-    theta[1] * states,
-    rep(theta[1] + theta[2], S)
-  )
-}
-
-
-# ── 1. check_error_dist() ─────────────────────────────────────────────────────
+# ── 1. check_error_dist() ───────────────────────────────────────────────────────────────────────────
 
 test_that("check_error_dist() accepts all four valid character strings", {
   expect_equal(ddcm:::check_error_dist("ev1"),    "ev1")
@@ -236,8 +183,8 @@ test_that("emax_fn errors on unknown type string", {
 # ── 4. bellman_operator() — non-EV1 integration ───────────────────────────────
 
 test_that("bellman_operator() converges with error_dist = 'normal'", {
-  P    <- make_P2_ed()
-  bel  <- bellman_operator(UTIL2, P, beta = 0.9, error_dist = "normal",
+  P    <- make_P2()
+  bel  <- bellman_operator(make_util2(), P, beta = 0.9, error_dist = "normal",
                            tol = 1e-4)
   V    <- bel$V
   expect_length(V, 2L)
@@ -245,29 +192,29 @@ test_that("bellman_operator() converges with error_dist = 'normal'", {
 })
 
 test_that("bellman_operator() converges with error_dist = 'gev', lambda=0.7", {
-  P   <- make_P2_ed()
+  P   <- make_P2()
   ed  <- make_error_dist("gev", lambda = 0.7)
-  bel <- bellman_operator(UTIL2, P, beta = 0.9, error_dist = ed, tol = 1e-4)
+  bel <- bellman_operator(make_util2(), P, beta = 0.9, error_dist = ed, tol = 1e-4)
   expect_length(bel$V, 2L)
   expect_true(all(is.finite(bel$V)))
 })
 
 test_that("bellman_operator() normal/EV1 CCPs both sum to 1 per state", {
-  P      <- make_P2_ed()
-  bel_n  <- bellman_operator(UTIL2, P, beta = 0.9, error_dist = "normal",
+  P      <- make_P2()
+  bel_n  <- bellman_operator(make_util2(), P, beta = 0.9, error_dist = "normal",
                              tol = 1e-4)
-  bel_e  <- bellman_operator(UTIL2, P, beta = 0.9, error_dist = "ev1",
+  bel_e  <- bellman_operator(make_util2(), P, beta = 0.9, error_dist = "ev1",
                              tol = 1e-4)
   expect_equal(rowSums(bel_n$ccp), c(1.0, 1.0), tolerance = 1e-10)
   expect_equal(rowSums(bel_e$ccp), c(1.0, 1.0), tolerance = 1e-14)
 })
 
 test_that("bellman_operator() GEV lambda=1 matches EV1 solution", {
-  P     <- make_P2_ed()
+  P     <- make_P2()
   ed1   <- make_error_dist("gev", lambda = 1.0)
-  bel_g <- bellman_operator(UTIL2, P, beta = 0.9, error_dist = ed1,
+  bel_g <- bellman_operator(make_util2(), P, beta = 0.9, error_dist = ed1,
                             tol = 1e-6)
-  bel_e <- bellman_operator(UTIL2, P, beta = 0.9, error_dist = "ev1",
+  bel_e <- bellman_operator(make_util2(), P, beta = 0.9, error_dist = "ev1",
                             tol = 1e-6)
   # Both converged; value functions should match to high precision
   expect_equal(bel_g$V, bel_e$V, tolerance = 1e-5)
@@ -278,7 +225,7 @@ test_that("bellman_operator() GEV lambda=1 matches EV1 solution", {
 
 test_that("nfxp_solve() runs with error_dist = 'normal' and converges", {
   skip_on_cran()   # MC draws make this slightly slow
-  P    <- make_P2_ed()
+  P    <- make_P2()
   util <- function(th, S, K) matrix(c(th[1], th[1], th[2], th[2]),
                                     nrow = S, ncol = K)
   # Minimal synthetic observations (uniform over states/actions)
@@ -316,7 +263,7 @@ test_that("ccp_solve() throws ddcm_error for non-EV1 error_dist", {
     state_id = 1L,
     choice   = 1L
   )
-  P  <- make_P2_ed()
+  P  <- make_P2()
   expect_error(
     ddcm:::ccp_solve(
       dt        = dt,
@@ -339,7 +286,7 @@ test_that("ccp_solve() throws ddcm_error for GEV error_dist", {
     state_id = 1L,
     choice   = 1L
   )
-  P  <- make_P2_ed()
+  P  <- make_P2()
   expect_error(
     ddcm:::ccp_solve(
       dt         = dt,
@@ -366,7 +313,7 @@ test_that("ddcm() stores error_dist = 'ev1' by default", {
   fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
-    util_fn    = util_fn_bus2,
+    util_fn    = util_fn_bus,
     theta_init = c(cost = -0.05, RC = -1.0),
     beta       = 0.9,
     id_var     = "bus_id",
@@ -382,7 +329,7 @@ test_that("ddcm() stores error_dist when explicitly set to 'normal'", {
   fit <- suppressWarnings(ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
-    util_fn    = util_fn_bus2,
+    util_fn    = util_fn_bus,
     theta_init = c(cost = -0.05, RC = -1.0),
     beta       = 0.9,
     id_var     = "bus_id",
@@ -400,7 +347,7 @@ test_that("ddcm() errors on unknown error_dist string", {
     ddcm(
       formula    = choice ~ mileage_bin | t,
       data       = dt,
-      util_fn    = util_fn_bus2,
+      util_fn    = util_fn_bus,
       theta_init = c(cost = -0.05, RC = -1.0),
       beta       = 0.9,
       id_var     = "bus_id",
@@ -416,7 +363,7 @@ test_that("print.ddcm() displays error_dist when non-EV1", {
   fit <- suppressWarnings(ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
-    util_fn    = util_fn_bus2,
+    util_fn    = util_fn_bus,
     theta_init = c(cost = -0.05, RC = -1.0),
     beta       = 0.9,
     id_var     = "bus_id",
@@ -432,7 +379,7 @@ test_that("summary.ddcm() contains error_dist field", {
   fit <- ddcm(
     formula    = choice ~ mileage_bin | t,
     data       = dt,
-    util_fn    = util_fn_bus2,
+    util_fn    = util_fn_bus,
     theta_init = c(cost = -0.05, RC = -1.0),
     beta       = 0.9,
     id_var     = "bus_id",

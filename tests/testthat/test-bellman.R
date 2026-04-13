@@ -6,30 +6,7 @@
 
 library(Matrix)
 
-# ── Shared fixtures ───────────────────────────────────────────────────────────
-
-# 2 states, 2 actions.
-# Action 0: stay in current state with probability 1.
-# Action 1: move to the *other* state with probability 1.
-make_P2 <- function() {
-  P0 <- Matrix::sparseMatrix(
-    i = c(1L, 2L), j = c(1L, 2L), x = c(1.0, 1.0), dims = c(2L, 2L)
-  )
-  P1 <- Matrix::sparseMatrix(
-    i = c(1L, 2L), j = c(2L, 1L), x = c(1.0, 1.0), dims = c(2L, 2L)
-  )
-  structure(
-    list("0" = P0, "1" = P1),
-    class         = c("ddcm_transitions", "list"),
-    n_states      = 2L,
-    n_actions     = 2L,
-    action_levels = c(0L, 1L)
-  )
-}
-
-# Utility: u(s=1,a=0)=0, u(s=1,a=1)=-1, u(s=2,a=0)=0, u(s=2,a=1)=-1
-# (symmetric: the optimal policy is "stay")
-make_util2 <- function() matrix(c(0, 0, -1, -1), nrow = 2L, ncol = 2L)
+# Fixtures provided by tests/testthat/helper-fixtures.R
 
 # ── emax_logsum() ─────────────────────────────────────────────────────────────
 

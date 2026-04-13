@@ -13,50 +13,7 @@
 
 library(Matrix)
 
-# ── Shared fixtures ────────────────────────────────────────────────────────────
-
-make_P2 <- function() {
-  P0 <- Matrix::sparseMatrix(
-    i = c(1L, 2L), j = c(1L, 2L), x = c(1.0, 1.0), dims = c(2L, 2L)
-  )
-  P1 <- Matrix::sparseMatrix(
-    i = c(1L, 2L), j = c(2L, 1L), x = c(1.0, 1.0), dims = c(2L, 2L)
-  )
-  structure(
-    list("0" = P0, "1" = P1),
-    class         = c("ddcm_transitions", "list"),
-    n_states      = 2L,
-    n_actions     = 2L,
-    action_levels = c(0L, 1L)
-  )
-}
-make_util2 <- function() matrix(c(0, 0, -1, -1), nrow = 2L, ncol = 2L)
-
-# Larger Rust-style problem: 20 states, 2 actions
-make_P20 <- function() {
-  S  <- 20L
-  p  <- 0.7
-  P0 <- Matrix::sparseMatrix(
-    i = c(seq_len(S - 1L), seq_len(S - 1L), S),
-    j = c(seq_len(S - 1L), 2L:S, S),
-    x = c(rep(1 - p, S - 1L), rep(p, S - 1L), 1.0),
-    dims = c(S, S)
-  )
-  P1 <- Matrix::sparseMatrix(
-    i = seq_len(S), j = rep(1L, S), x = rep(1.0, S), dims = c(S, S)
-  )
-  structure(
-    list("0" = P0, "1" = P1),
-    class         = c("ddcm_transitions", "list"),
-    n_states      = S,
-    n_actions     = 2L,
-    action_levels = c(0L, 1L)
-  )
-}
-make_util20 <- function() {
-  S <- 20L
-  matrix(c(-0.05 * seq_len(S), rep(-1.05, S)), nrow = S, ncol = 2L)
-}
+# Fixtures provided by tests/testthat/helper-fixtures.R
 
 # Reference VFI solution
 ref2  <- bellman_operator(make_util2(),  make_P2(),  beta = 0.9, engine = "r",
