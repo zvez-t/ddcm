@@ -7,13 +7,8 @@
 // in state_idx.  For large state spaces with sparse observation coverage this
 // can eliminate the vast majority of log-sum-exp work.
 
-#if defined(__GNUC__) || defined(__clang__)
-#  pragma GCC optimize("O3,unroll-loops")
-#  pragma GCC target("avx2,fma")
-#endif
-
-#include <RcppArmadillo.h>
 // [[Rcpp::depends(RcppArmadillo)]]
+#include <RcppArmadillo.h>
 #include <vector>
 #include <cmath>
 

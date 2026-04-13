@@ -45,40 +45,11 @@
 //                       + log_emit(s', obs[t]) + log_ccp(s', act[t])
 //   psi_t(s')   = argmax_s [delta_{t-1}(s) + log P[act[t-1]][s,s']]
 
-#if defined(__GNUC__) || defined(__clang__)
-#  pragma GCC optimize("O3,unroll-loops")
-#  pragma GCC target("avx2,fma")
-#endif
-
-#include <RcppArmadillo.h>
 // [[Rcpp::depends(RcppArmadillo)]]
-#include <vector>
-#include <cmath>
-#include <limits>
+#include "ddcm_internal.h"
 
 using namespace Rcpp;
 using namespace arma;
-
-// ── Internal helpers ──────────────────────────────────────────────────────────
-
-// Convert dgCMatrix S4 to arma::mat (dense S x S).
-// Used once per estimation to convert sparse transition matrices to dense
-// for fast BLAS matrix-vector multiplies in the inner HMM loop.
-static mat dgCMatrix_to_mat(SEXP x_) {
-  S4 m(x_);
-  IntegerVector Dim = m.slot("Dim");
-  const int nr = Dim[0], nc = Dim[1];
-  mat out(nr, nc, fill::zeros);
-  IntegerVector ri = m.slot("i");
-  IntegerVector cp = m.slot("p");
-  NumericVector xv = m.slot("x");
-  for (int j = 0; j < nc; ++j) {
-    for (int idx = cp[j]; idx < cp[j + 1]; ++idx) {
-      out(ri[idx], j) = xv[idx];
-    }
-  }
-  return out;
-}
 
 // Run the forward algorithm for a single (obs, act) sequence.
 // Returns the normalized alpha matrix (S x T) and total log-likelihood.
@@ -218,7 +189,7 @@ double hmm_panel_loglik_cpp(
   // Convert sparse matrices to dense once
   std::vector<mat> P_dense(K);
   for (int k = 0; k < K; ++k)
-    P_dense[k] = dgCMatrix_to_mat(P_list[k]);
+    P_dense[k] = dgCMatrix_to_dense(P_list[k]);
 
   // Wrap R matrices in arma objects (no copy)
   const mat Emit(emit.begin(), emit.nrow(), emit.ncol(), false);
@@ -273,7 +244,7 @@ List hmm_forward_cpp(
 
   std::vector<mat> P_dense(K);
   for (int k = 0; k < K; ++k)
-    P_dense[k] = dgCMatrix_to_mat(P_list[k]);
+    P_dense[k] = dgCMatrix_to_dense(P_list[k]);
 
   const mat Emit(emit.begin(), emit.nrow(), emit.ncol(), false);
   const mat Ccp(ccp.begin(), S, ccp.ncol(), false);
@@ -319,7 +290,7 @@ NumericMatrix hmm_backward_cpp(
 
   std::vector<mat> P_dense(K);
   for (int k = 0; k < K; ++k)
-    P_dense[k] = dgCMatrix_to_mat(P_list[k]);
+    P_dense[k] = dgCMatrix_to_dense(P_list[k]);
 
   const mat Emit(emit.begin(), emit.nrow(), emit.ncol(), false);
   const mat Ccp(ccp.begin(), S, ccp.ncol(), false);
@@ -372,7 +343,7 @@ List hmm_smooth_cpp(
 
   std::vector<mat> P_dense(K);
   for (int k = 0; k < K; ++k)
-    P_dense[k] = dgCMatrix_to_mat(P_list[k]);
+    P_dense[k] = dgCMatrix_to_dense(P_list[k]);
 
   const mat Emit(emit.begin(), emit.nrow(), emit.ncol(), false);
   const mat Ccp(ccp.begin(), S, ccp.ncol(), false);
@@ -446,7 +417,7 @@ List hmm_viterbi_cpp(
   // Convert transition matrices to log-dense
   std::vector<mat> logP(K);
   for (int k = 0; k < K; ++k) {
-    mat d = dgCMatrix_to_mat(P_list[k]);
+    mat d = dgCMatrix_to_dense(P_list[k]);
     // Replace zeros with NEG_INF in log domain
     for (uword i = 0; i < d.n_elem; ++i)
       d(i) = (d(i) > 0.0) ? std::log(d(i)) : NEG_INF;

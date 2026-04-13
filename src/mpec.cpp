@@ -14,50 +14,13 @@
 //   * mpec_bellman_residual_cpp: O(S * K) per call.
 //   * mpec_loglik_grad_V_cpp:    O(S * K + N) per call.
 
-#if defined(__GNUC__) || defined(__clang__)
-#  pragma GCC optimize("O3,unroll-loops")
-#  pragma GCC target("avx2,fma")
-#endif
-
-#include <RcppArmadillo.h>
 // [[Rcpp::depends(RcppArmadillo)]]
-#include <cmath>
+#include "ddcm_internal.h"
 
 using namespace Rcpp;
 using namespace arma;
 
 
-// ── Internal helpers ──────────────────────────────────────────────────────────
-
-// Row-wise log-sum-exp + Euler-Mascheroni constant.
-// v: S x K.  Writes the length-S result into out.
-static inline void emax_ev1_mpec(const mat& v, vec& out) {
-  const uword S = v.n_rows;
-  const uword K = v.n_cols;
-  out.set_size(S);
-  for (uword s = 0; s < S; ++s) {
-    double rm = v(s, 0);
-    for (uword k = 1; k < K; ++k) if (v(s, k) > rm) rm = v(s, k);
-    double acc = 0.0;
-    for (uword k = 0; k < K; ++k) acc += std::exp(v(s, k) - rm);
-    out[s] = std::log(acc) + rm + 0.5772156649015329;
-  }
-}
-
-// Row-wise softmax.  v: S x K.  Returns S x K CCP matrix.
-static inline mat softmax_rows_mpec(const mat& v) {
-  const uword S = v.n_rows;
-  const uword K = v.n_cols;
-  mat ccp(S, K);
-  for (uword s = 0; s < S; ++s) {
-    double rm = v(s, 0);
-    for (uword k = 1; k < K; ++k) if (v(s, k) > rm) rm = v(s, k);
-    double acc = 0.0;
-    for (uword k = 0; k < K; ++k) acc += std::exp(v(s, k) - rm);
-    for (uword k = 0; k < K; ++k) ccp(s, k) = std::exp(v(s, k) - rm) / acc;
-  }
-  return ccp;
-}
 
 
 // ── Exported functions ────────────────────────────────────────────────────────
@@ -106,7 +69,7 @@ NumericVector mpec_bellman_residual_cpp(NumericVector V_r,
   mat v = U + beta * EV;
 
   vec emax(S);
-  emax_ev1_mpec(v, emax);
+  emax_ev1_inplace(v, emax);
 
   vec resid = V - emax;
   return NumericVector(resid.begin(), resid.end());
@@ -152,7 +115,8 @@ NumericVector mpec_loglik_grad_V_cpp(NumericMatrix v_r,
   mat v(v_r.begin(), S, K, false);
 
   // CCP via softmax rows
-  mat ccp = softmax_rows_mpec(v);
+  mat ccp(S, K);
+  softmax_rows_inplace(v, ccp);
 
   // Count tables
   mat obs_count(S, K, fill::zeros);

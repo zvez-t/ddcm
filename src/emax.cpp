@@ -1,18 +1,12 @@
 // emax.cpp — Standalone Emax / social-surplus functions (C++/Armadillo).
 //
-// Per-TU optimisation pragmas (CRAN-safe — no Makevars changes needed).
-#if defined(__GNUC__) || defined(__clang__)
-#  pragma GCC optimize("O3,unroll-loops")
-#  pragma GCC target("avx2,fma")
-#endif
-//
 // emax_ev1_cpp():     Type I extreme-value (logit) errors — analytic.
 // emax_normal_cpp():  Normal-error Emax via Monte Carlo simulation (Ext. 4).
 // emax_mc_cpp():      General Monte Carlo Emax from user-supplied draws.
 // ccp_normal_cpp():   Monte Carlo CCPs for normal errors (Ext. 4).
 
-#include <RcppArmadillo.h>
 // [[Rcpp::depends(RcppArmadillo)]]
+#include "ddcm_internal.h"
 
 using namespace Rcpp;
 using namespace arma;
@@ -39,7 +33,7 @@ using namespace arma;
 NumericVector emax_ev1_cpp(NumericMatrix v) {
   mat V(v.begin(), v.nrow(), v.ncol(), false);
   vec rm = max(V, 1);
-  vec out = log(sum(exp(V.each_col() - rm), 1)) + rm + 0.5772156649015329;
+  vec out = log(sum(exp(V.each_col() - rm), 1)) + rm + EULER_MASCHERONI;
   return NumericVector(out.begin(), out.end());
 }
 
