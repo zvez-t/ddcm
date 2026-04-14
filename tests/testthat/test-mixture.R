@@ -44,7 +44,7 @@ library(data.table)
                                      x = rep(1.0, S), dims = c(S, S))
   P_list <- structure(
     list(maintain = P_maintain, replace = P_replace),
-    class         = c("ddcm_transitions", "ddcm_transition", "list"),
+    class         = c("ddcm_transitions", "list"),
     n_states      = S,
     n_actions     = 2L,
     action_levels = c("maintain", "replace")

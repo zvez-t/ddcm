@@ -154,7 +154,7 @@ estimate_transitions <- function(dt,
 
   structure(
     P,
-    class         = c("ddcm_transitions", "ddcm_transition", "list"),
+    class         = c("ddcm_transitions", "list"),
     n_states      = n_states,
     n_actions     = n_actions,
     action_levels = action_levels
@@ -163,17 +163,6 @@ estimate_transitions <- function(dt,
 
 
 # ── S3 print method ───────────────────────────────────────────────────────────
-
-#' Print a `ddcm_transition` object
-#'
-#' @param x   A `"ddcm_transition"` object returned by [estimate_transitions()].
-#' @param ... Ignored.
-#' @return Invisibly returns `x`.
-#' @export
-print.ddcm_transition <- function(x, ...) {
-  # Legacy alias kept for backward compatibility.
-  print.ddcm_transitions(x, ...)
-}
 
 #' @export
 print.ddcm_transitions <- function(x, ...) {

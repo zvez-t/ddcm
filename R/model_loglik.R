@@ -107,6 +107,61 @@
 }
 
 
+# ── vcov helpers ─────────────────────────────────────────────────────────────
+#
+# These three helpers eliminate the repeated optimHess + solve / na_mat
+# pattern that previously appeared independently in vcov.ddcm(),
+# vcov.ddcm_ccp(), and vcov.ddcm_mixture().
+
+# Return an n×n NA matrix with dimnames set to par_names.
+.na_vcov <- function(n, par_names = NULL) {
+  if (is.null(par_names)) par_names <- paste0("par[", seq_len(n), "]")
+  m <- matrix(NA_real_, n, n)
+  dimnames(m) <- list(par_names, par_names)
+  m
+}
+
+# Numerically invert the observed information matrix at theta.
+# Returns a named p×p covariance matrix, or .na_vcov() if the Hessian
+# cannot be computed or inverted.
+.compute_vcov <- function(theta, nll_fn, par_names = NULL) {
+  n <- length(theta)
+  if (is.null(par_names)) par_names <- names(theta)
+  if (is.null(par_names)) par_names <- paste0("par[", seq_len(n), "]")
+  H <- tryCatch(
+    stats::optimHess(theta, nll_fn),
+    error = function(e) {
+      warning("[ddcm] Hessian computation failed: ", conditionMessage(e))
+      NULL
+    }
+  )
+  if (is.null(H)) return(.na_vcov(n, par_names))
+  vc <- .invert_hessian_robust(H, par_names = par_names)
+  if (is.null(vc)) return(.na_vcov(n, par_names))
+  dimnames(vc) <- list(par_names, par_names)
+  vc
+}
+
+# Build a coefficient table (data.frame) with Estimate, and optionally
+# Std. Error, z value, and Pr(>|z|) columns when vc is non-NULL and
+# has non-negative diagonal entries.
+.format_coef_table <- function(theta, vc, par_names = NULL) {
+  if (is.null(par_names)) par_names <- names(theta)
+  if (is.null(par_names)) par_names <- paste0("par[", seq_along(theta), "]")
+  tbl <- data.frame(Estimate = theta, row.names = par_names,
+                    stringsAsFactors = FALSE)
+  if (!is.null(vc) && !anyNA(diag(vc)) && all(diag(vc) >= 0)) {
+    se <- sqrt(diag(vc))
+    z  <- theta / se
+    p  <- 2 * stats::pnorm(-abs(z))
+    tbl$`Std. Error` <- se
+    tbl$`z value`    <- z
+    tbl$`Pr(>|z|)`   <- p
+  }
+  tbl
+}
+
+
 # ── .obs_loglik ───────────────────────────────────────────────────────────────
 
 #' Per-observation choice log-likelihoods

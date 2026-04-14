@@ -328,12 +328,6 @@ logLik.ddcm_mixture <- function(object, ...) {
 vcov.ddcm_mixture <- function(object, ...) {
   K         <- object$n_types
   n_par     <- object$n_par
-  na_mat    <- function() {
-    m <- matrix(NA_real_, n_par, n_par)
-    cn <- .mixture_coef_names(object)
-    dimnames(m) <- list(cn, cn)
-    m
-  }
 
   if (identical(object$method, "em")) {
     message(
@@ -341,6 +335,8 @@ vcov.ddcm_mixture <- function(object, ...) {
       "EM solution; standard errors are approximate."
     )
   }
+
+  cn <- .mixture_coef_names(object)
 
   spec <- object$spec
   if (is.null(spec)) {
@@ -350,11 +346,10 @@ vcov.ddcm_mixture <- function(object, ...) {
                          object$shared %||% list(), K),
       error = function(e) NULL
     )
-    if (is.null(spec)) return(na_mat())
+    if (is.null(spec)) return(.na_vcov(n_par, cn))
   }
 
   obs_info <- tryCatch({
-    dt       <- NULL   # no data stored; reconstruct from stored indices
     NULL
   }, error = function(e) NULL)
 
@@ -368,7 +363,7 @@ vcov.ddcm_mixture <- function(object, ...) {
       "Standard errors unavailable. ",
       "This will be resolved in a future release."
     )
-    return(na_mat())
+    return(.na_vcov(n_par, cn))
   }
 
   obs_info <- object$obs_info_cache
@@ -396,21 +391,7 @@ vcov.ddcm_mixture <- function(object, ...) {
                                   vector("list", K),
                                 pi_logit, spec)
 
-  H <- tryCatch(
-    stats::optimHess(par_hat, nll_fn),
-    error = function(e) {
-      warning("[ddcm] Hessian computation failed: ", conditionMessage(e))
-      NULL
-    }
-  )
-  if (is.null(H)) return(na_mat())
-
-  cn <- .mixture_coef_names(object)
-  vc <- .invert_hessian_robust(H, par_names = cn)
-  if (is.null(vc)) return(na_mat())
-
-  dimnames(vc) <- list(cn, cn)
-  vc
+  .compute_vcov(par_hat, nll_fn, cn)
 }
 
 # Build coefficient names in the same order as the flat parameter vector

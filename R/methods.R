@@ -87,28 +87,10 @@ summary.ddcm <- function(object, vcov. = TRUE, ...) {
   aic <- -2 * object$loglik + 2 * np
   bic <- -2 * object$loglik + np * log(max(object$n_obs, 1L))
 
-  coef_tbl <- data.frame(
-    Estimate  = all_pars,
-    row.names = all_nms,
-    stringsAsFactors = FALSE
-  )
-
-  vc <- NULL
-  if (vcov.) {
-    vc <- tryCatch(
-      stats::vcov(object),
-      warning = function(w) NULL,
-      error   = function(e) NULL
-    )
-    if (!is.null(vc) && !anyNA(diag(vc)) && all(diag(vc) >= 0)) {
-      se  <- sqrt(diag(vc))
-      z   <- all_pars / se
-      p   <- 2 * stats::pnorm(-abs(z))
-      coef_tbl$`Std. Error` <- se
-      coef_tbl$`z value`    <- z
-      coef_tbl$`Pr(>|z|)`   <- p
-    }
-  }
+  vc <- if (vcov.) {
+    tryCatch(stats::vcov(object), warning = function(w) NULL, error = function(e) NULL)
+  } else NULL
+  coef_tbl <- .format_coef_table(all_pars, vc, all_nms)
 
   eng      <- if (!is.null(object$engine))       object$engine       else "auto"
   eng_used <- if (!is.null(object$engine_used))  object$engine_used  else .resolve_engine(eng)
@@ -619,7 +601,6 @@ vcov.ddcm <- function(object, ...) {
   S           <- object$state_space$n_states
   K           <- attr(object$P, "n_actions")
   is_infinite <- identical(object$horizon, "infinite")
-  edist       <- object$error_dist
   esep        <- if (!is.null(object$error_sep)) object$error_sep else TRUE
   nsdraw      <- if (!is.null(object$n_sim_draws)) object$n_sim_draws else 500L
   shproc      <- object$shock_process
@@ -631,12 +612,6 @@ vcov.ddcm <- function(object, ...) {
   if (n_gamma > 0L && is.null(nms_gamma))
     nms_gamma <- paste0("gamma[", seq_len(n_gamma), "]")
   nms <- c(nms_theta, nms_gamma)
-
-  na_mat <- function() {
-    m <- matrix(NA_real_, np, np)
-    dimnames(m) <- list(nms, nms)
-    m
-  }
 
   # -- SMM / GMM: delta-method sandwich variance -----------------------------
   if (object$algorithm %in% c("smm", "gmm")) {
@@ -696,14 +671,14 @@ vcov.ddcm <- function(object, ...) {
 
     # Numerical Jacobian: J (L x p)
     m0  <- m_fn(theta0)
-    if (anyNA(m0)) return(na_mat())
+    if (anyNA(m0)) return(.na_vcov(np, nms))
     h   <- 1e-5
     J   <- matrix(0.0, L, np)
     for (j in seq_len(np)) {
       th_h     <- theta0
       th_h[j]  <- th_h[j] + h
       m_h      <- m_fn(th_h)
-      if (anyNA(m_h)) return(na_mat())
+      if (anyNA(m_h)) return(.na_vcov(np, nms))
       J[, j]   <- (m_h - m0) / h
     }
 
@@ -722,7 +697,7 @@ vcov.ddcm <- function(object, ...) {
         NULL
       }
     )
-    if (is.null(Ainv)) return(na_mat())
+    if (is.null(Ainv)) return(.na_vcov(np, nms))
 
     vc <- (Ainv %*% B %*% Ainv) / n_obs
     dimnames(vc) <- list(nms, nms)
@@ -759,24 +734,7 @@ vcov.ddcm <- function(object, ...) {
       -(choice_ll + trans_ll)
     }
 
-    H <- tryCatch(
-      stats::optimHess(c(object$theta, object$gamma), nll_fn_joint),
-      error = function(e) {
-        warning("[ddcm] Hessian computation failed: ", conditionMessage(e))
-        NULL
-      }
-    )
-    if (is.null(H)) return(na_mat())
-    vc <- tryCatch(
-      solve(H),
-      error = function(e) {
-        warning("[ddcm] Information matrix is singular; standard errors unavailable.")
-        NULL
-      }
-    )
-    if (is.null(vc)) return(na_mat())
-    dimnames(vc) <- list(nms, nms)
-    return(vc)
+    return(.compute_vcov(c(object$theta, object$gamma), nll_fn_joint, nms))
   }
 
   # ── Standard theta-only NLL (NFXP / CCP / MSL) ───────────────────────────────
@@ -793,7 +751,7 @@ vcov.ddcm <- function(object, ...) {
     if (is.null(tids)) {
       warning("[ddcm] vcov() for finite-horizon models requires time indices. ",
               "Re-fit with the current package version to enable vcov().")
-      return(na_mat())
+      return(.na_vcov(n_theta, nms_theta))
     }
     T_hor  <- object$horizon
     nll_fn <- function(theta) {
@@ -806,26 +764,7 @@ vcov.ddcm <- function(object, ...) {
     }
   }
 
-  H <- tryCatch(
-    stats::optimHess(object$theta, nll_fn),
-    error = function(e) {
-      warning("[ddcm] Hessian computation failed: ", conditionMessage(e))
-      NULL
-    }
-  )
-  if (is.null(H)) return(na_mat())
-
-  vc <- tryCatch(
-    solve(H),
-    error = function(e) {
-      warning("[ddcm] Information matrix is singular; standard errors unavailable.")
-      NULL
-    }
-  )
-  if (is.null(vc)) return(na_mat())
-
-  dimnames(vc) <- list(nms_theta, nms_theta)
-  vc
+  .compute_vcov(object$theta, nll_fn, nms_theta)
 }
 
 

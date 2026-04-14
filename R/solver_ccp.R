@@ -431,12 +431,6 @@ vcov.ddcm_ccp <- function(object, ...) {
   nms <- names(object$theta)
   if (is.null(nms)) nms <- paste0("theta[", seq_len(np), "]")
 
-  na_mat <- function() {
-    m <- matrix(NA_real_, np, np)
-    dimnames(m) <- list(nms, nms)
-    m
-  }
-
   # -- Fast path: use the Hessian that was computed inside ccp_solve() --------
   if (!is.null(object$vcov)) {
     vc <- object$vcov
@@ -452,7 +446,7 @@ vcov.ddcm_ccp <- function(object, ...) {
       "of ddcm that did not cache the data needed for SE computation. ",
       "Please re-fit the model."
     )
-    return(na_mat())
+    return(.na_vcov(np, nms))
   }
 
   util_fn   <- object$.util_fn
@@ -485,30 +479,7 @@ vcov.ddcm_ccp <- function(object, ...) {
     -sum(log_p)
   }
 
-  H <- tryCatch(
-    stats::optimHess(object$theta, pnll),
-    error = function(e) {
-      warning("[ddcm] vcov.ddcm_ccp(): Hessian computation failed: ",
-              conditionMessage(e))
-      NULL
-    }
-  )
-  if (is.null(H)) return(na_mat())
-
-  vc <- tryCatch(
-    solve(H),
-    error = function(e) {
-      warning(
-        "[ddcm] vcov.ddcm_ccp(): information matrix is singular; ",
-        "standard errors unavailable."
-      )
-      NULL
-    }
-  )
-  if (is.null(vc)) return(na_mat())
-
-  dimnames(vc) <- list(nms, nms)
-  vc
+  .compute_vcov(object$theta, pnll, nms)
 }
 
 
@@ -537,20 +508,7 @@ summary.ddcm_ccp <- function(object, ...) {
   nms   <- names(theta)
   if (is.null(nms)) nms <- paste0("theta[", seq_len(np), "]")
 
-  coef_tbl <- data.frame(
-    Estimate  = theta,
-    row.names = nms,
-    stringsAsFactors = FALSE
-  )
-
-  if (!is.null(vc) && !anyNA(diag(vc)) && all(diag(vc) >= 0)) {
-    se <- sqrt(diag(vc))
-    z  <- theta / se
-    p  <- 2 * stats::pnorm(-abs(z))
-    coef_tbl$`Std. Error` <- se
-    coef_tbl$`z value`    <- z
-    coef_tbl$`Pr(>|z|)`   <- p
-  }
+  coef_tbl <- .format_coef_table(theta, vc, nms)
 
   out <- structure(
     list(

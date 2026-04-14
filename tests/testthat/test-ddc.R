@@ -487,7 +487,6 @@ test_that("estimate_transitions returns a ddcm_transitions object", {
   P <- estimate_transitions(dt, action_var = "action",
                             id_var = "id", time_var = "t")
   expect_s3_class(P, "ddcm_transitions")
-  expect_s3_class(P, "ddcm_transition")
   expect_output(print(P), "ddcm_transitions")
 })
 
@@ -504,7 +503,6 @@ test_that("ddcm() P field inherits ddcm_transitions", {
     control    = list(eval.max = 200L, iter.max = 150L)
   )
   expect_s3_class(fit$P, "ddcm_transitions")
-  expect_s3_class(fit$P, "ddcm_transition")   # backward compat
 })
 
 # ── simulate() returns ddcm_sim ────────────────────────────────────────────────

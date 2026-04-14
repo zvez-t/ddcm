@@ -141,47 +141,37 @@ test_that("individual params take precedence over opts in bellman_operator()", {
 # ── ddcm stores opts on the fitted object ─────────────────────────────────────
 
 test_that("fitted ddcm object stores opts with correct values", {
-  skip_on_cran()
-
   set.seed(1L)
   n <- 60L
-  P_est <- structure(
-    list("0" = Matrix::sparseMatrix(i = c(1L, 2L), j = c(1L, 2L),
-                                     x = c(0.8, 0.3), dims = c(2L, 2L)),
-         "1" = Matrix::sparseMatrix(i = c(1L, 2L), j = c(2L, 1L),
-                                     x = c(0.2, 0.7), dims = c(2L, 2L))),
-    class = c("ddcm_transitions", "list"),
-    n_states = 2L, n_actions = 2L, action_levels = c("0", "1")
-  )
 
   dt <- data.frame(
-    id      = rep(1:10, each = n %/% 10),
-    period  = rep(1:(n %/% 10), times = 10),
+    id       = rep(1:10, each = n %/% 10),
+    period   = rep(1:(n %/% 10), times = 10),
     state_id = sample(1:2, n, replace = TRUE),
-    choice  = sample(c("0", "1"), n, replace = TRUE),
+    choice   = sample(c("0", "1"), n, replace = TRUE),
     stringsAsFactors = FALSE
   )
 
-  util_fn  <- function(theta, S, K) {
+  util_fn <- function(theta, S, K) {
     matrix(c(0, 0, theta[1], theta[1]), S, K)
   }
 
   fit <- tryCatch(
     ddcm(data         = dt,
-         formula      = choice ~ state_id,
+         formula      = choice ~ state_id | period,
          util_fn      = util_fn,
          theta_init   = c(cost = -1),
          beta         = 0.9,
+         id_var       = "id",
          bellman_tol  = 1e-8,
          bellman_iter = 2000L,
          engine       = "r"),
     error = function(e) NULL
   )
 
-  if (!is.null(fit)) {
-    expect_true(is_bellman_opts(fit$opts))
-    expect_equal(fit$opts$tol,      1e-8)
-    expect_equal(fit$opts$max_iter, 2000L)
-    expect_equal(fit$opts$engine,   "r")
-  }
+  expect_false(is.null(fit), info = "ddcm() failed unexpectedly")
+  expect_true(is_bellman_opts(fit$opts))
+  expect_equal(fit$opts$tol,      1e-8)
+  expect_equal(fit$opts$max_iter, 2000L)
+  expect_equal(fit$opts$engine,   "r")
 })

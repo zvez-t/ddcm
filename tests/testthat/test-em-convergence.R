@@ -22,7 +22,7 @@ library(data.table)
                                      x = rep(1.0, S), dims = c(S, S))
   structure(
     list(maintain = P_maintain, replace = P_replace),
-    class         = c("ddcm_transitions", "ddcm_transition", "list"),
+    class         = c("ddcm_transitions", "list"),
     n_states      = S,
     n_actions     = 2L,
     action_levels = c("maintain", "replace")
@@ -98,7 +98,7 @@ test_that("EM warns when a type weight collapses", {
   dgp1 <- solve_dgp(.make_bus_dgp(cost = -0.3, RC = -2.0))
   dt   <- simulate_dgp(dgp1, n_agents = 50L, n_periods = 20L, seed = 99L)
 
-  expect_warning(
+  suppressWarnings(expect_warning(
     ddcm_mixture(
       data       = dt,
       formula    = action ~ state_id | period,
@@ -114,7 +114,7 @@ test_that("EM warns when a type weight collapses", {
       em_control = list(max_iter = 15L, min_weight_warn = 0.45)
     ),
     regexp = "near-zero weight"
-  )
+  ))
 })
 
 

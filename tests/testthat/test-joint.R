@@ -249,7 +249,7 @@ test_that("build_P_from_gamma custom delegates to user function", {
       P_list <- lapply(seq_len(K), function(k) Matrix::Matrix(Pmat, sparse=TRUE))
       names(P_list) <- as.character(seq_len(K))
       structure(P_list,
-                class = c("ddcm_transitions","ddcm_transition","list"),
+                class = c("ddcm_transitions","list"),
                 n_states = S, n_actions = K, action_levels = as.character(seq_len(K)))
     }
   )
@@ -412,7 +412,7 @@ test_that("ddcm() with custom transition model runs to convergence", {
       )
       P_list <- list("1" = P_m, "2" = P_r)
       structure(P_list,
-                class         = c("ddcm_transitions","ddcm_transition","list"),
+                class         = c("ddcm_transitions","list"),
                 n_states      = S, n_actions = 2L, action_levels = c(1L, 2L))
     },
     gamma_names = paste0("cut_m_", seq_len(S - 1L))
