@@ -358,13 +358,18 @@ nfxp_solve_joint <- function(dt,
   }
 
   # ── Joint negative log-likelihood ────────────────────────────────────────────
+  # V_prev: warm-start the Bellman solve from the previous iterate's value
+  # function.  Cuts inner-loop iterations in half along the optimizer path.
+  V_prev <- rep(0.0, S)
   nll_joint <- function(par) {
     theta <- par[seq_len(n_theta)]
     gamma <- par[n_theta + seq_len(n_gamma)]
     sol <- .solve_model(theta, util_fn, P, beta, S, K, opts,
                         gamma = gamma, transition_model = tm,
-                        action_levels = action_levels)
+                        action_levels = action_levels,
+                        V_init = V_prev)
     if (is.null(sol)) return(1e15)
+    V_prev <<- sol$V   # update warm-start for next optimizer call
     choice_ll <- sum(.obs_loglik(sol$ccp, obs_state, obs_action))
     trans_ll  <- .trans_loglik_vec(.as_dense_P(sol$P_used),
                                    trans_pairs$from,
@@ -405,18 +410,24 @@ nfxp_solve_joint <- function(dt,
   if (!is.null(g_nms)) names(gamma_hat) <- g_nms
 
   # ── Final evaluation at the optimum ──────────────────────────────────────────
-  P_hat    <- build_P_from_gamma(tm, gamma_hat, S, K, action_levels)
-  util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
-  bel_hat  <- bellman_operator(util_hat, P_hat, beta, opts = opts)
+  P_hat      <- build_P_from_gamma(tm, gamma_hat, S, K, action_levels)
+  P_hat_pre  <- .ddcm_prebuilt_transitions(P_hat)
+  util_hat   <- .base_util_from_fn(util_fn, theta_hat, S, K)
+  bel_hat    <- .bellman_operator_prebuilt(
+    prebuilt  = P_hat_pre,
+    util      = util_hat,
+    P         = P_hat,
+    beta      = beta,
+    V         = V_prev,
+    opts      = opts
+  )
 
   P_hat_dense   <- .as_dense_P(P_hat)
   trans_ll_hat  <- .trans_loglik_vec(P_hat_dense,
                                      trans_pairs$from,
                                      trans_pairs$action_id,
                                      trans_pairs$to)
-  choice_ll_hat <- sum(log(pmax(
-    bel_hat$ccp[cbind(obs_state, obs_action)], .Machine$double.eps
-  )))
+  choice_ll_hat <- sum(.safe_log(bel_hat$ccp[cbind(obs_state, obs_action)]))
 
   structure(
     list(

@@ -732,6 +732,10 @@ nfxp_solve_hmm <- function(dt,
   # Pre-build Bellman transition cache
   P_prebuilt <- .ddcm_prebuilt_transitions(P)
 
+  # V_prev: warm-start the Bellman solve from the previous iterate's value
+  # function so inner-loop iterations decrease along the optimizer path.
+  V_prev <- rep(0.0, S)
+
   nll_hmm <- function(theta) {
     util <- tryCatch(
       .base_util_from_fn(util_fn, theta, S, K),
@@ -745,7 +749,7 @@ nfxp_solve_hmm <- function(dt,
       util          = util,
       P             = P,
       beta          = beta,
-      V             = rep(0.0, S),
+      V             = V_prev,
       opts          = opts,
       error_sep     = TRUE,
       n_sim_draws   = 500L,
@@ -753,6 +757,7 @@ nfxp_solve_hmm <- function(dt,
       util_fn       = util_fn,
       theta         = theta
     )
+    V_prev <<- bel$V   # update warm-start for next optimizer call
 
     ccp  <- bel$ccp
     # Initial distribution (recomputed at each theta if "ergodic")

@@ -1246,6 +1246,8 @@ bellman_sor_r <- function(util, P, beta,
   if (omega <= 0 || omega >= 2) omega <- 1.0
 
   # Pre-extract sparse matrices as dense base-R matrices for per-row indexing.
+  # The per-state inner loop needs row s of P_a as a plain vector; dense
+  # conversion is unavoidable here and is done once before the outer loop.
   P_raw <- .as_dense_P(P)
 
   while (iter < max_iter) {
@@ -1295,6 +1297,8 @@ bellman_randomized_r <- function(util, P, beta,
   conv     <- FALSE
   frac     <- max(0.01, min(1.0, frac))
   n_update <- max(1L, ceiling(frac * S))
+  # Pre-extract as dense matrices: randomised per-state updates require
+  # direct row indexing of P_a; sparse-matrix row extraction would be slower.
   P_raw    <- .as_dense_P(P)
 
   set.seed(seed)

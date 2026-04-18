@@ -17,7 +17,8 @@
   action_levels = NULL,
   error_sep = TRUE,
   n_sim_draws = 500L,
-  shock_process = NULL
+  shock_process = NULL,
+  V_init = NULL
 )
 }
 \arguments{
@@ -49,6 +50,9 @@ utility; \code{FALSE} activates the non-separable MSL path.}
 Ignored when \code{error_sep = TRUE}.}
 
 \item{shock_process}{Optional shock-process specification for the MSL path.}
+
+\item{V_init}{Optional numeric vector of length S used to warm-start the
+Bellman solver.  `NULL` (default) cold-starts from zero.}
 }
 \value{
 A named list with elements \code{ccp} (S × K CCP matrix),

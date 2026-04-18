@@ -66,12 +66,15 @@
 #'   gamma-based rebuild).  Returns \code{NULL} on any failure (bad
 #'   \code{util_fn}, Bellman non-convergence, or failed
 #'   [build_P_from_gamma()] call).
+#' @param V_init   Optional numeric vector of length S used to warm-start the
+#'   Bellman solver.  `NULL` (default) cold-starts from zero.
 #' @keywords internal
 .solve_model <- function(theta, util_fn, P, beta, S, K, opts,
                          gamma = NULL, transition_model = NULL,
                          action_levels = NULL,
                          error_sep = TRUE, n_sim_draws = 500L,
-                         shock_process = NULL) {
+                         shock_process = NULL,
+                         V_init = NULL) {
   # Optionally rebuild transitions from a parametric model
   P_used <- if (!is.null(transition_model) && !is.null(gamma)) {
     tryCatch(
@@ -90,15 +93,26 @@
   )
   if (is.null(util)) return(NULL)
 
+  # Build the C++ prebuilt transition cache once per call so the S4 slot
+  # parsing of the dgCMatrix happens exactly once per NLL evaluation rather
+  # than once per Bellman iteration per NLL evaluation.
+  P_prebuilt <- .ddcm_prebuilt_transitions(P_used)
+  V_start    <- if (!is.null(V_init)) V_init else rep(0.0, S)
+
   # Solve Bellman equation
   bel <- tryCatch(
-    bellman_operator(util, P_used, beta,
-                     opts          = opts,
-                     error_sep     = error_sep,
-                     n_sim_draws   = n_sim_draws,
-                     shock_process = shock_process,
-                     util_fn       = util_fn,
-                     theta         = theta),
+    .bellman_operator_prebuilt(
+      prebuilt      = P_prebuilt,
+      util          = util,
+      P             = P_used,
+      beta          = beta,
+      V             = V_start,
+      opts          = opts,
+      error_sep     = error_sep,
+      n_sim_draws   = n_sim_draws,
+      shock_process = shock_process,
+      util_fn       = util_fn,
+      theta         = theta),
     error = function(e) NULL
   )
   if (is.null(bel)) return(NULL)
