@@ -1,3 +1,69 @@
+# ddcm 0.13.0
+
+### Internal refactoring — R0a through R0j (all phases complete)
+
+This is a pure **housekeeping and hardening** release with no user-facing API
+changes.  All ten planned refactoring phases are now complete.
+Test suite: PASS 1316 | 0 errors | 0 warnings | 0 notes.
+
+#### R0a — `bellman_opts()` config object
+Introduced `bellman_opts()`, a validated S3 config object that bundles all
+12 Bellman tuning parameters.  Eliminates ~249 parameter-threading references
+across `ddcm.R`, `dispatch.R`, `solver_nfxp.R`, and mixture solvers.
+
+#### R0b — Shared model-likelihood core (`R/model_loglik.R`)
+Extracted `.solve_model()` and `.obs_loglik()` shared helpers used by all six
+NLL closure sites, replacing six independent "util → Bellman → CCP → log-lik"
+copy-paste chains.
+
+#### R0c — File decomposition
+Split three giant files into 11 focused modules (≤ 400 lines each):
+`mixture.R` (1,817 lines) → `mixture.R`, `mixture_em.R`, `mixture_helpers.R`,
+`mixture_dgp.R`, `mixture_select.R`; `methods.R` (1,264 lines) → `methods.R`,
+`methods_dgp.R`, `methods_mc.R`; `dgp.R` (1,003 lines) → `dgp.R`,
+`dgp_simulate.R`, `dgp_tools.R`.
+
+#### R0d — EM convergence hardening
+`em_mixture_loop()` now uses multi-criterion convergence (LL change +
+parameter-change Aitken diagnostic), emits weight-collapse warnings, and
+supports verbose iteration logging via `verbose =`.
+
+#### R0e — Shared test fixtures (`tests/testthat/helper-fixtures.R`)
+Consolidated 400+ lines of copy-pasted fixture code (`make_P2()`,
+`make_util2()`, `make_P20()`, `rust_model`, `make_disc()`, etc.) from 7+
+test files into a single shared helper.
+
+#### R0f — C++ shared header and file split
+Created `src/ddcm_internal.h` (shared `EULER_MASCHERONI`, `logsumexp_row()`,
+`dgCMatrix_to_sp_mat()`, compiler pragmas) and split `bellman.cpp` into
+`bellman_core.cpp` + `bellman_accel.cpp`, eliminating all six hard-coded
+constant duplications and 25-line prologue/epilogue copy-pastes.
+
+#### R0g — vcov dedup and ddcm_transition cleanup
+Extracted `.compute_vcov()`, `.na_vcov()`, and `.format_coef_table()` shared
+helpers, replacing four independent Hessian → inverse → dimension-name
+implementations.  Retired the stale `ddcm_transition` dual class name.
+
+#### R0h — Micro-pattern deduplication
+Added `.as_dense_P()`, `.softmax_rows()`, `.safe_log()`, and
+`.extract_nlminb_scale()` to `R/utils.R`, replacing 10+ scattered one-liners
+across 15 source files.
+
+#### R0i — Performance inconsistency fixes
+`nfxp_solve_joint()` now uses `.bellman_operator_prebuilt()` with a per-call
+prebuilt transition cache (previously unoptimised vs `nfxp_solve()`).
+`nfxp_solve_hmm()` and `nfxp_solve_joint()` warm-start `V` from the previous
+NLL iteration instead of cold-starting from zero every call.
+
+#### R0j — CRAN polish
+Added `URL:` and `BugReports:` to `DESCRIPTION`; standardised vignette YAML
+frontmatter across three articles; scaffolded `.github/workflows/` CI
+(5-platform R-CMD-check + every-push test run); removed stale
+`doc/finite-mixture.html` pre-built artifact; removed broken logo tag from
+`README.md`.
+
+---
+
 # ddcm 0.12.0
 
 ### New feature -- Finite-Mixture Estimation (Extension 6b)

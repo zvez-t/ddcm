@@ -5,8 +5,9 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
-As of `ddcm` 0.12.0, the first ten roadmap items are already implemented when
-Extensions `3b`, `4`, `4b`, `5b`, `6`, and `6b` are counted explicitly:
+As of `ddcm` 0.13.0, the first ten roadmap items and all ten refactoring
+phases (R0a–R0j) are complete.  Extensions `3b`, `4`, `4b`, `5b`, `6`, and
+`6b` are counted explicitly:
 
 - **Extension 1** — Rcpp acceleration, pure-R fallback, and the full 12-method
   Bellman inner-loop registry are shipped.
@@ -144,21 +145,21 @@ contributor list.
 | EMM / Indirect Inference | Contributor list |
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
 | Finite-mixture estimation (MLE + EM) | **Extension 6b** ✅ DONE (v0.12.0) |
-| Config-object refactor (`bellman_opts`) | **Refactoring R0a** — TOP PRIORITY |
-| Shared model-likelihood core (`model_loglik`) | **Refactoring R0b** — TOP PRIORITY |
-| File decomposition (split giant files) | **Refactoring R0c** — TOP PRIORITY |
-| EM convergence hardening & diagnostics | **Refactoring R0d** — TOP PRIORITY |
-| Shared test fixtures (`helper-fixtures.R`) | **Refactoring R0e** — PRIORITY |
-| C++ shared header & file split | **Refactoring R0f** — PRIORITY |
-| S3 method consistency & vcov dedup | **Refactoring R0g** — PRIORITY |
-| Dense-P / softmax / nlminb-scale dedup | **Refactoring R0h** — HOUSEKEEPING |
-| Performance inconsistency fixes | **Refactoring R0i** — HOUSEKEEPING |
-| Project polish & CRAN readiness | **Refactoring R0j** — HOUSEKEEPING |
+| Config-object refactor (`bellman_opts`) | **Refactoring R0a** ✅ DONE (v0.13.0) |
+| Shared model-likelihood core (`model_loglik`) | **Refactoring R0b** ✅ DONE (v0.13.0) |
+| File decomposition (split giant files) | **Refactoring R0c** ✅ DONE (v0.13.0) |
+| EM convergence hardening & diagnostics | **Refactoring R0d** ✅ DONE (v0.13.0) |
+| Shared test fixtures (`helper-fixtures.R`) | **Refactoring R0e** ✅ DONE (v0.13.0) |
+| C++ shared header & file split | **Refactoring R0f** ✅ DONE (v0.13.0) |
+| S3 method consistency & vcov dedup | **Refactoring R0g** ✅ DONE (v0.13.0) |
+| Dense-P / softmax / nlminb-scale dedup | **Refactoring R0h** ✅ DONE (v0.13.0) |
+| Performance inconsistency fixes | **Refactoring R0i** ✅ DONE (v0.13.0) |
+| Project polish & CRAN readiness | **Refactoring R0j** ✅ DONE (v0.13.0) |
 
 The roadmap now comprises **ten shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`, `4b`, `5`, `5b`, `6`, `6b`), **ten refactoring phases** (`R0a`–`R0j`),
-and **five forward-looking extensions** (`7`–`11`).  The refactoring phases
-are prerequisites for all future extensions and should be completed first.
+`4`, `4b`, `5`, `5b`, `6`, `6b`), **ten completed refactoring phases**
+(`R0a`–`R0j`, all done in v0.13.0), and **five forward-looking extensions**
+(`7`–`11`).  All refactoring prerequisites for future extensions are complete.
 
 ---
 
@@ -180,17 +181,17 @@ are prerequisites for all future extensions and should be completed first.
 6.  Jointly estimated transition parameters ← builds on 1, 2, 4  ✅ DONE (v0.11.0)
 6b. Finite-mixture estimation (MLE + EM)  ← builds on 4b, 5, 6; unlocks 11  ✅ DONE (v0.12.0)
 
---- REFACTORING PHASES (TOP PRIORITY — prerequisite for all future extensions) ---
-R0a. bellman_opts config object     ← eliminates parameter-threading explosion
-R0b. Shared model_loglik core       ← eliminates 6 copy-pasted NLL closures
-R0c. File decomposition              ← splits 1800-line files into focused modules
-R0d. EM convergence hardening        ← robust convergence + iteration diagnostics
-R0e. Shared test fixtures            ← eliminates ~400 lines of duplicated test setup
-R0f. C++ shared header & file split  ← deduplicates C++ primitives, splits 1363-line bellman.cpp
-R0g. vcov deduplication              ← unifies 4 copy-pasted vcov implementations
-R0h. Dense-P / softmax / scale dedup← extracts ~15 micro-patterns into shared helpers
-R0i. Performance inconsistency fixes ← prebuilt cache for joint, warm-start for HMM
-R0j. Project polish & CRAN readiness  ← vignette consistency, DESCRIPTION, undocumented S3 methods
+--- REFACTORING PHASES — ALL COMPLETE ✅ (v0.13.0) ---
+R0a. bellman_opts config object     ✅ DONE — eliminated parameter-threading explosion
+R0b. Shared model_loglik core       ✅ DONE — eliminated 6 copy-pasted NLL closures
+R0c. File decomposition              ✅ DONE — split 1800-line files into focused modules
+R0d. EM convergence hardening        ✅ DONE — robust convergence + iteration diagnostics
+R0e. Shared test fixtures            ✅ DONE — eliminated ~400 lines of duplicated test setup
+R0f. C++ shared header & file split  ✅ DONE — deduplicated C++ primitives, split bellman.cpp
+R0g. vcov deduplication              ✅ DONE — unified 4 copy-pasted vcov implementations
+R0h. Dense-P / softmax / scale dedup ✅ DONE — extracted ~15 micro-patterns into shared helpers
+R0i. Performance inconsistency fixes ✅ DONE — prebuilt cache for joint, warm-start for HMM
+R0j. Project polish & CRAN readiness ✅ DONE — vignette consistency, DESCRIPTION, CI, S3 docs
 --- END REFACTORING PHASES ---
 
 7.  Approximate value function (GAM / NN) ← builds on 1, 6, R0a; unlocks 10
@@ -1187,7 +1188,7 @@ reused internally.
 
 ---
 
-## Refactoring R0a — Config-Object Refactor (`bellman_opts`) ⚠️ TOP PRIORITY
+## Refactoring R0a — Config-Object Refactor (`bellman_opts`) ✅ DONE (v0.13.0)
 
 ### Motivation
 
@@ -1290,7 +1291,7 @@ None — this is a pure refactoring with no functional change.
 
 ---
 
-## Refactoring R0b — Shared Model-Likelihood Core ⚠️ TOP PRIORITY
+## Refactoring R0b — Shared Model-Likelihood Core ✅ DONE (v0.13.0)
 
 ### Motivation
 
@@ -1391,7 +1392,7 @@ than 12 individual Bellman parameters.
 
 ---
 
-## Refactoring R0c — File Decomposition ⚠️ TOP PRIORITY
+## Refactoring R0c — File Decomposition ✅ DONE (v0.13.0)
 
 ### Motivation
 
@@ -1475,7 +1476,7 @@ NLL-duplication code will have been removed), resulting in cleaner splits.
 
 ---
 
-## Refactoring R0d — EM Convergence Hardening & Diagnostics ⚠️ TOP PRIORITY
+## Refactoring R0d — EM Convergence Hardening & Diagnostics ✅ DONE (v0.13.0)
 
 ### Motivation
 
@@ -1610,7 +1611,7 @@ EM file), but the refactoring can also be applied to the monolithic
 
 ---
 
-## Refactoring R0e — Shared Test Fixtures ⚠️ PRIORITY
+## Refactoring R0e — Shared Test Fixtures ✅ DONE (v0.13.0)
 
 ### Problem
 
@@ -1665,7 +1666,7 @@ All existing tests must pass unchanged with `devtools::test()`.
 
 ---
 
-## Refactoring R0f — C++ Shared Header & File Split ⚠️ PRIORITY
+## Refactoring R0f — C++ Shared Header & File Split ✅ DONE (v0.13.0)
 
 ### Problem
 
@@ -1746,7 +1747,7 @@ The C++ layer has five `.cpp` files with significant code duplication:
 
 ---
 
-## Refactoring R0g — S3 Method Consistency & vcov Deduplication ⚠️ PRIORITY
+## Refactoring R0g — S3 Method Consistency & vcov Deduplication ✅ DONE (v0.13.0)
 
 ### Problem
 
@@ -1798,7 +1799,7 @@ The C++ layer has five `.cpp` files with significant code duplication:
 
 ---
 
-## Refactoring R0h — Dense-P Conversion & Softmax Deduplication ⚠️ HOUSEKEEPING
+## Refactoring R0h — Dense-P Conversion & Softmax Deduplication ✅ DONE (v0.13.0)
 
 ### Problem
 
@@ -1870,7 +1871,7 @@ Add to `R/utils.R` (or the new `R/model_loglik.R`):
 
 ---
 
-## Refactoring R0i — Performance Inconsistency Fixes ⚠️ HOUSEKEEPING
+## Refactoring R0i — Performance Inconsistency Fixes ✅ DONE (v0.13.0)
 
 ### Problem
 
@@ -1909,7 +1910,7 @@ Add to `R/utils.R` (or the new `R/model_loglik.R`):
 
 ---
 
-## Refactoring R0j — Project Polish & CRAN Readiness ⚠️ HOUSEKEEPING
+## Refactoring R0j — Project Polish & CRAN Readiness ✅ DONE (v0.13.0)
 
 ### Problem
 
@@ -2018,24 +2019,18 @@ blockers for a clean `R CMD check --as-cran` pass:
 
 ---
 
-## Updated Refactoring Dependency Order
+## Refactoring Dependency Order — ALL PHASES COMPLETE ✅ (v0.13.0)
 
 ```
-R0a (bellman_opts) → R0b (model_loglik) → R0c (file splits) → R0d (EM hardening)
-R0e (test fixtures)     — independent, can run in parallel with R0a
-R0f (C++ header split)  — independent, can run in parallel with R0a-R0d
-R0g (vcov dedup)        — depends on R0b (shared helpers live there)
-R0h (dense-P/softmax)   — depends on R0b (helpers may co-locate)
-R0i (perf fixes)        — depends on R0a (uses bellman_opts)
-R0j (CRAN polish)       — independent, can run in parallel with everything
-```
+R0a ✅ (bellman_opts) → R0b ✅ (model_loglik) → R0c ✅ (file splits) → R0d ✅ (EM hardening)
+R0e ✅ (test fixtures)     — ran in parallel with R0a
+R0f ✅ (C++ header split)  — ran in parallel with R0a-R0d
+R0g ✅ (vcov dedup)        — depended on R0b
+R0h ✅ (dense-P/softmax)   — depended on R0b
+R0i ✅ (perf fixes)        — depended on R0a
+R0j ✅ (CRAN polish)       — ran in parallel with everything
 
-Priority ordering for implementation:
-
-```
-Batch 1 (parallel): R0a, R0e, R0f, R0j    ← no dependencies between them
-Batch 2 (parallel): R0b, R0g, R0h         ← R0b first, then R0g/R0h use it
-Batch 3 (sequential): R0c, R0d, R0i       ← R0c after R0b; R0d after R0a+R0c; R0i after R0a
+All phases complete. PASS 1316 | 0 errors | 0 warnings | 0 notes.
 ```
 
 ---

@@ -33,8 +33,10 @@ sim_bus <- function(P, theta, beta, na, np, seed=1L) {
 S <- 50L; P <- make_bus(S); dt <- sim_bus(P, c(0.05,1.0), 0.9, 80L, 40L)
 args <- list(dt=dt, P=P, util_fn=util_fn, theta_init=c(0.10,0.50),
              beta=0.9, action_var="action", lower=c(1e-4,1e-4))
-ref <- suppressWarnings(do.call(nfxp_solve, c(args, list(engine="r", inner_algo="vfi"))))
+ref <- suppressWarnings(do.call(nfxp_solve, c(args,
+       list(opts=bellman_opts(engine="r", inner_algo="vfi")))))
 
+# Each config: list(tag, inner_algo, engine, extra opts args as named list)
 configs <- list(
   list("Aitken-R",      "aitken",          "r",   list()),
   list("Steffensen-R",  "steffensen",      "r",   list()),
@@ -52,8 +54,9 @@ cat(sprintf("  %-16s  %-8s  %-8s  %-10s  %-10s  %s\n",
 cat(strrep("-",72),"\n")
 for (cfg in configs) {
   tag  <- cfg[[1]]; algo <- cfg[[2]]; eng <- cfg[[3]]; ex <- cfg[[4]]
+  opts <- do.call(bellman_opts, c(list(engine=eng, inner_algo=algo), ex))
   f <- suppressWarnings(tryCatch(
-    do.call(nfxp_solve, c(args, list(engine=eng, inner_algo=algo), ex)),
+    do.call(nfxp_solve, c(args, list(opts=opts))),
     error = function(e) NULL
   ))
   if (is.null(f)) {
@@ -67,3 +70,4 @@ for (cfg in configs) {
                 if (ok) "OK" else "FAIL"))
   }
 }
+

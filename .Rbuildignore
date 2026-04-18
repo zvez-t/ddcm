@@ -13,5 +13,6 @@ Rcheck/
 ^src/.*\.dll$
 ^\.gitignore$
 ^\.git$
+^\.github$
 ^doc$
 ^Meta$

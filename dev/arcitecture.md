@@ -1,16 +1,16 @@
 # `ddcm` architecture map
 
-Developer-facing repository layout, updated for `ddcm` `0.12.0`.
+Developer-facing repository layout, updated for `ddcm` `0.13.0`.
 
 ---
 
-## Known Technical Debt & Planned Refactoring (v0.13.0)
+## Refactoring Phases R0a–R0j — **ALL RESOLVED ✅ (v0.13.0)**
 
-The following structural issues accumulated during Extensions 1–6b and are
-documented as **top-priority refactoring phases** in `dev/extensions.md`
-(sections R0a–R0d).  All four phases must be completed before Extension 7.
+All ten structural issues accumulated during Extensions 1–6b have been
+addressed in the v0.13.0 housekeeping release.  The refactoring phases
+R0a–R0j are **complete**; Extension 7 development may now begin.
 
-### Problem 1 — Parameter-threading explosion
+### Problem 1 — Parameter-threading explosion  **RESOLVED ✅ (R0a, v0.13.0)**
 
 Twelve Bellman tuning parameters (`bellman_tol`, `bellman_iter`, `inner_algo`,
 `engine`, `m`, `k_eval`, `omega`, `frac`, `seed`, `n_coarse`, `coarse_tol`,
@@ -22,7 +22,7 @@ Function signatures reach 45 formals (`ddcm()`).
 bundles all 12 parameters.  Internal functions accept a single `opts` argument.
 See `dev/extensions.md § Refactoring R0a`.
 
-### Problem 2 — Copy-pasted NLL closures
+### Problem 2 — Copy-pasted NLL closures  **RESOLVED ✅ (R0b, v0.13.0)**
 
 The pattern "util → Bellman → CCP → log-lik" is independently implemented in
 6 places: `nfxp_solve()`, `nfxp_solve_joint()`, `ddcm_solve_finite()`,
@@ -33,7 +33,7 @@ The pattern "util → Bellman → CCP → log-lik" is independently implemented 
 into `R/model_loglik.R`.  Every solver and vcov method calls these shared
 helpers.  See `dev/extensions.md § Refactoring R0b`.
 
-### Problem 3 — Giant files
+### Problem 3 — Giant files  **RESOLVED ✅ (R0c, v0.13.0)**
 
 | File | Lines | Concern count |
 |---|---:|---:|
@@ -44,7 +44,7 @@ helpers.  See `dev/extensions.md § Refactoring R0b`.
 **Fix (R0c):** Split into ~11 focused files (≤400 lines each), no code
 changes.  See `dev/extensions.md § Refactoring R0c`.
 
-### Problem 4 — Fragile EM convergence
+### Problem 4 — Fragile EM convergence  **RESOLVED ✅ (R0d, v0.13.0)**
 
 `em_mixture_loop()` checks only LL change for convergence.  No parameter-
 change monitoring, no Aitken diagnostic, no weight-collapse warning, no
@@ -57,13 +57,15 @@ See `dev/extensions.md § Refactoring R0d`.
 ### Refactoring dependency order
 
 ```
-R0a (bellman_opts) → R0b (model_loglik) → R0c (file splits) → R0d (EM hardening)
-R0e (test fixtures)     — independent, can run in parallel with R0a
-R0f (C++ header split)  — independent, can run in parallel with R0a-R0d
-R0g (vcov dedup)        — depends on R0b (shared helpers live there)
-R0h (dense-P/softmax)   — depends on R0b (helpers may co-locate)
-R0i (perf fixes)        — depends on R0a (uses bellman_opts)
-R0j (CRAN polish)       — independent, can run in parallel with everything
+R0a ✅ (bellman_opts) → R0b ✅ (model_loglik) → R0c ✅ (file splits) → R0d ✅ (EM hardening)
+R0e ✅ (test fixtures)     — independent, ran in parallel with R0a
+R0f ✅ (C++ header split)  — independent, ran in parallel with R0a-R0d
+R0g ✅ (vcov dedup)        — depended on R0b (shared helpers live there)
+R0h ✅ (dense-P/softmax)   — depended on R0b (helpers may co-locate)
+R0i ✅ (perf fixes)        — depended on R0a (uses bellman_opts)
+R0j ✅ (CRAN polish)       — independent, ran in parallel with everything
+
+All phases complete as of v0.13.0.  PASS 1316 | 0 errors | 0 warnings | 0 notes.
 ```
 
 R0a has no dependencies.  R0b depends on R0a (`.solve_model()` accepts `opts`).
@@ -73,7 +75,7 @@ R0e, R0f, R0j are fully independent (test-only, C++-only, docs-only respectively
 R0g, R0h depend on R0b for helper co-location.
 R0i depends on R0a for the `bellman_opts` object in joint/HMM solvers.
 
-### Problem 5 — Duplicated test fixtures (400+ lines)
+### Problem 5 — Duplicated test fixtures (400+ lines)  **RESOLVED ✅ (R0e, v0.13.0)**
 
 The same Rust-model test fixture (`make_P2()`, `make_util2()`, `make_P20()`,
 `rust_model` `local({...})` blocks) is copy-pasted across **7+ test files**.
@@ -82,7 +84,7 @@ Any change to the canonical model must be applied in all locations.
 **Fix (R0e):** Create `tests/testthat/helper-fixtures.R` with shared
 parameterised fixture factories.  See `dev/extensions.md § Refactoring R0e`.
 
-### Problem 6 — C++ code duplication & monolithic bellman.cpp
+### Problem 6 — C++ code duplication & monolithic bellman.cpp  **RESOLVED ✅ (R0f, v0.13.0)**
 
 `src/bellman.cpp` is **1,363 lines** containing 15 exported functions.  The
 Euler-Mascheroni constant is hard-coded in 6+ places.  `emax_ev1_cpp()` logic
@@ -94,7 +96,7 @@ epilogues.  Compiler pragmas are copy-pasted at the top of all 5 `.cpp` files.
 into `bellman_core.cpp` + `bellman_accel.cpp`; move pragmas to `Makevars`.
 See `dev/extensions.md § Refactoring R0f`.
 
-### Problem 7 — vcov() implemented 4 times
+### Problem 7 — vcov() implemented 4 times  **RESOLVED ✅ (R0g, v0.13.0)**
 
 The Hessian → inverse → dimension-name pattern is independently coded in
 `vcov.ddcm()`, `vcov.ddcm_ccp()`, `vcov.ddcm_mixture()`, and inlined in
@@ -105,7 +107,7 @@ classes.  `ddcm_transition` / `ddcm_transitions` dual class name persists.
 formatting; consolidate to single class name.
 See `dev/extensions.md § Refactoring R0g`.
 
-### Problem 8 — Micro-pattern duplication (softmax, dense-P, nlminb scale)
+### Problem 8 — Micro-pattern duplication (softmax, dense-P, nlminb scale)  **RESOLVED ✅ (R0h, v0.13.0)**
 
 `lapply(P, as.matrix)` appears 5+ times, row-wise softmax appears 8+ times,
 `nlminb_scale` extraction appears 4 times, safe-log guard appears 10+ times.
@@ -114,7 +116,7 @@ See `dev/extensions.md § Refactoring R0g`.
 `.extract_nlminb_scale()` into `R/utils.R`.
 See `dev/extensions.md § Refactoring R0h`.
 
-### Problem 9 — Performance inconsistencies
+### Problem 9 — Performance inconsistencies  **RESOLVED ✅ (R0i, v0.13.0)**
 
 `nfxp_solve_joint()` does not use the prebuilt transition cache (unlike
 `nfxp_solve()`).  `nfxp_solve_hmm()` cold-starts V from zero on every NLL
@@ -123,7 +125,7 @@ call instead of warm-starting from the previous solution.
 **Fix (R0i):** Add prebuilt cache to `nfxp_solve_joint()`; warm-start V in
 `nfxp_solve_hmm()`.  See `dev/extensions.md § Refactoring R0i`.
 
-### Problem 10 — Project polish & CRAN-readiness gaps
+### Problem 10 — Project polish & CRAN-readiness gaps  **RESOLVED ✅ (R0j, v0.13.0)**
 
 30 S3 methods are registered in NAMESPACE but lack full roxygen
 documentation (they only have `#' @export`).  `R CMD check --as-cran` will
