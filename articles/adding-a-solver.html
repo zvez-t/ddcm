@@ -301,14 +301,7 @@ assertions.</p>
 <span>                        <span class="va">action_var</span>,</span>
 <span>                        <span class="va">lower</span>        <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>,</span>
 <span>                        <span class="va">upper</span>        <span class="op">=</span>  <span class="cn">Inf</span>,</span>
-<span>                        <span class="va">bellman_tol</span>  <span class="op">=</span> <span class="fl">1e-10</span>,</span>
-<span>                        <span class="va">bellman_iter</span> <span class="op">=</span> <span class="fl">10000L</span>,</span>
-<span>                        <span class="va">inner_algo</span>   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"vfi"</span>, <span class="st">"howard"</span>,</span>
-<span>                                         <span class="st">"aitken"</span>, <span class="st">"steffensen"</span>, <span class="st">"squarem"</span>,</span>
-<span>                                         <span class="st">"anderson"</span>, <span class="st">"epsilon"</span>, <span class="st">"newton_mpi"</span>,</span>
-<span>                                         <span class="st">"sor"</span>, <span class="st">"randomized"</span>, <span class="st">"multigrid"</span>,</span>
-<span>                                         <span class="st">"concave_monotone"</span><span class="op">)</span>,</span>
-<span>                        <span class="va">engine</span>       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"cpp"</span>, <span class="st">"r"</span><span class="op">)</span>,</span>
+<span>                        <span class="va">opts</span>         <span class="op">=</span> <span class="fu"><a href="../reference/bellman_opts.html">bellman_opts</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>                        <span class="va">lbfgs_factr</span>  <span class="op">=</span> <span class="fl">1e7</span><span class="op">)</span> <span class="op">{</span></span>
 <span></span>
 <span>  <span class="co"># ── Input validation ────────────────────────────────────────────────────────</span></span>
@@ -325,8 +318,6 @@ assertions.</p>
 <span>  <span class="va">S</span>             <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">P</span>, <span class="st">"n_states"</span><span class="op">)</span></span>
 <span>  <span class="va">K</span>             <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">P</span>, <span class="st">"n_actions"</span><span class="op">)</span></span>
 <span>  <span class="va">action_levels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">P</span>, <span class="st">"action_levels"</span><span class="op">)</span></span>
-<span>  <span class="va">inner_algo</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.arg.html" class="external-link">match.arg</a></span><span class="op">(</span><span class="va">inner_algo</span><span class="op">)</span></span>
-<span>  <span class="va">engine</span>        <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.arg.html" class="external-link">match.arg</a></span><span class="op">(</span><span class="va">engine</span><span class="op">)</span></span>
 <span></span>
 <span>  <span class="co"># Map observed action labels to 1-based integer indices aligned with P</span></span>
 <span>  <span class="va">obs_action</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">dt</span><span class="op">[[</span><span class="va">action_var</span><span class="op">]</span><span class="op">]</span>, <span class="va">action_levels</span><span class="op">)</span></span>
@@ -356,17 +347,11 @@ assertions.</p>
 <span>      util       <span class="op">=</span> <span class="va">util</span>,</span>
 <span>      P          <span class="op">=</span> <span class="va">P</span>,</span>
 <span>      beta       <span class="op">=</span> <span class="va">beta</span>,</span>
-<span>      tol        <span class="op">=</span> <span class="va">bellman_tol</span>,</span>
-<span>      max_iter   <span class="op">=</span> <span class="va">bellman_iter</span>,</span>
-<span>      inner_algo <span class="op">=</span> <span class="va">inner_algo</span>,</span>
-<span>      engine     <span class="op">=</span> <span class="va">engine</span></span>
+<span>      opts       <span class="op">=</span> <span class="va">opts</span></span>
 <span>    <span class="op">)</span></span>
 <span></span>
 <span>    <span class="co"># bellman_operator() returns $ccp (S × K); index observed (state, action)</span></span>
-<span>    <span class="va">log_p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span></span>
-<span>      <span class="va">bel</span><span class="op">$</span><span class="va">ccp</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">obs_state</span>, <span class="va">obs_action</span><span class="op">)</span><span class="op">]</span>,</span>
-<span>      <span class="va">.Machine</span><span class="op">$</span><span class="va">double.eps</span></span>
-<span>    <span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="va">log_p</span> <span class="op">&lt;-</span> <span class="fu">.safe_log</span><span class="op">(</span><span class="va">bel</span><span class="op">$</span><span class="va">ccp</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">obs_state</span>, <span class="va">obs_action</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span>    <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">log_p</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span></span>
@@ -386,14 +371,10 @@ assertions.</p>
 <span>  <span class="co"># ── Recover V and CCP at the solution ──────────────────────────────────────</span></span>
 <span>  <span class="va">bel_hat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bellman_operator.html">bellman_operator</a></span><span class="op">(</span></span>
 <span>    <span class="fu">util_fn</span><span class="op">(</span><span class="va">theta_hat</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span>, <span class="va">P</span>,</span>
-<span>    beta <span class="op">=</span> <span class="va">beta</span>, tol <span class="op">=</span> <span class="va">bellman_tol</span>, max_iter <span class="op">=</span> <span class="va">bellman_iter</span>,</span>
-<span>    inner_algo <span class="op">=</span> <span class="va">inner_algo</span>, engine <span class="op">=</span> <span class="va">engine</span></span>
+<span>    beta <span class="op">=</span> <span class="va">beta</span>, opts <span class="op">=</span> <span class="va">opts</span></span>
 <span>  <span class="op">)</span></span>
 <span></span>
-<span>  <span class="va">ll_hat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span></span>
-<span>    <span class="va">bel_hat</span><span class="op">$</span><span class="va">ccp</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">obs_state</span>, <span class="va">obs_action</span><span class="op">)</span><span class="op">]</span>,</span>
-<span>    <span class="va">.Machine</span><span class="op">$</span><span class="va">double.eps</span></span>
-<span>  <span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">ll_hat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu">.safe_log</span><span class="op">(</span><span class="va">bel_hat</span><span class="op">$</span><span class="va">ccp</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">obs_state</span>, <span class="va">obs_action</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/structure.html" class="external-link">structure</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -497,9 +478,7 @@ signature, after the existing MPEC block:</p>
 <code class="sourceCode R"><span><span class="va">ddcm_solve_infinite</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">dt</span>, <span class="va">P</span>, <span class="va">util_fn</span>, <span class="va">theta_init</span>, <span class="va">beta</span>,</span>
 <span>                                <span class="va">algorithm</span>, <span class="va">state_var</span>, <span class="va">action_var</span>,</span>
 <span>                                <span class="va">npl_iter</span>, <span class="va">lower</span>, <span class="va">upper</span>, <span class="va">control</span>,</span>
-<span>                                <span class="va">bellman_tol</span>, <span class="va">bellman_iter</span>,</span>
-<span>                                <span class="va">inner_algo</span>     <span class="op">=</span> <span class="st">"vfi"</span>,</span>
-<span>                                <span class="va">engine</span>         <span class="op">=</span> <span class="st">"auto"</span>,</span>
+<span>                                <span class="va">opts</span>           <span class="op">=</span> <span class="fu"><a href="../reference/bellman_opts.html">bellman_opts</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>                                <span class="co"># ... (other existing params) ...</span></span>
 <span>                                <span class="va">mpec_tol</span>       <span class="op">=</span> <span class="fl">1e-6</span>,</span>
 <span>                                <span class="va">mpec_iter</span>      <span class="op">=</span> <span class="fl">2000L</span>,</span>
@@ -531,16 +510,13 @@ file:</p>
 <span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>      <span class="at">action_var   =</span> action_var,</span>
 <span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>      <span class="at">lower        =</span> lower,</span>
 <span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>      <span class="at">upper        =</span> upper,</span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>      <span class="at">bellman_tol  =</span> bellman_tol,</span>
-<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>      <span class="at">bellman_iter =</span> bellman_iter,</span>
-<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>      <span class="at">inner_algo   =</span> inner_algo,</span>
-<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>      <span class="at">engine       =</span> engine,</span>
-<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>      <span class="at">lbfgs_factr  =</span> lbfgs_factr</span>
-<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>    )</span>
-<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
-<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a>    <span class="co"># CCP branch — unchanged</span></span>
-<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a>    <span class="fu">ccp_solve</span>(...)</span>
-<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a>  }</span></code></pre></div>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>      <span class="at">opts         =</span> opts,</span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>      <span class="at">lbfgs_factr  =</span> lbfgs_factr</span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>    )</span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>    <span class="co"># CCP branch — unchanged</span></span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>    <span class="fu">ccp_solve</span>(...)</span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a>  }</span></code></pre></div>
 <blockquote>
 <p><strong>Ordering</strong>: always place new branches
 <strong>before</strong> the <code>else</code> / CCP catch-all so the
@@ -587,6 +563,7 @@ signature after the existing MPEC arguments:</p>
 <span>                 <span class="va">theta_init</span>,</span>
 <span>                 <span class="va">beta</span>,</span>
 <span>                 <span class="co"># ... (existing arguments) ...</span></span>
+<span>                 <span class="va">opts</span>          <span class="op">=</span> <span class="fu"><a href="../reference/bellman_opts.html">bellman_opts</a></span><span class="op">(</span><span class="op">)</span>,  <span class="co"># bundles all Bellman params</span></span>
 <span>                 <span class="va">grad_h</span>        <span class="op">=</span> <span class="fl">1e-6</span>,    <span class="co"># last existing MPEC arg</span></span>
 <span>                 <span class="va">lbfgs_factr</span>   <span class="op">=</span> <span class="fl">1e7</span><span class="op">)</span> <span class="op">{</span>   <span class="co"># NEW</span></span>
 <span>  <span class="va">...</span></span>
@@ -610,6 +587,7 @@ function call in <code>R/ddcm.R</code>):</p>
 <span>    state_var       <span class="op">=</span> <span class="st">"state_id"</span>,</span>
 <span>    action_var      <span class="op">=</span> <span class="va">choice_var</span>,</span>
 <span>    <span class="co"># ... (other existing arguments) ...</span></span>
+<span>    opts            <span class="op">=</span> <span class="va">opts</span>,</span>
 <span>    constraint_tol  <span class="op">=</span> <span class="va">constraint_tol</span>,</span>
 <span>    grad_h          <span class="op">=</span> <span class="va">grad_h</span>,</span>
 <span>    lbfgs_factr     <span class="op">=</span> <span class="va">lbfgs_factr</span>    <span class="co"># NEW</span></span>
@@ -1007,28 +985,25 @@ is installed without compilation (e.g., on a system without a C++
 compiler):</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Inside lbfgs_solve(), before building nll():</span></span>
-<span><span class="va">eng</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dot-resolve_engine.html">.resolve_engine</a></span><span class="op">(</span><span class="va">engine</span><span class="op">)</span></span>
-<span><span class="va">P_dense</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">eng</span> <span class="op">==</span> <span class="st">"cpp"</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">unclass</a></span><span class="op">(</span><span class="va">P</span><span class="op">)</span>, <span class="va">as.matrix</span><span class="op">)</span> <span class="kw">else</span> <span class="cn">NULL</span></span>
+<span><span class="va">eng</span>     <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dot-resolve_engine.html">.resolve_engine</a></span><span class="op">(</span><span class="va">opts</span><span class="op">$</span><span class="va">engine</span><span class="op">)</span></span>
+<span><span class="va">P_dense</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">eng</span> <span class="op">==</span> <span class="st">"cpp"</span><span class="op">)</span> <span class="fu"><a href="../reference/dot-as_dense_P.html">.as_dense_P</a></span><span class="op">(</span><span class="va">P</span><span class="op">)</span> <span class="kw">else</span> <span class="cn">NULL</span></span>
 <span></span>
 <span><span class="co"># Inside the nll() closure:</span></span>
 <span><span class="va">nll</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">util</span> <span class="op">&lt;-</span> <span class="fu">util_fn</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span></span>
 <span></span>
 <span>  <span class="va">bel</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">eng</span> <span class="op">==</span> <span class="st">"cpp"</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu">lbfgs_bellman_cpp</span><span class="op">(</span><span class="va">util</span>, <span class="va">P_dense</span>, <span class="va">beta</span>, <span class="va">bellman_tol</span>, <span class="va">bellman_iter</span><span class="op">)</span></span>
+<span>    <span class="fu">lbfgs_bellman_cpp</span><span class="op">(</span><span class="va">util</span>, <span class="va">P_dense</span>, <span class="va">beta</span>, <span class="va">opts</span><span class="op">$</span><span class="va">tol</span>, <span class="va">opts</span><span class="op">$</span><span class="va">max_iter</span><span class="op">)</span></span>
 <span>  <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="../reference/bellman_operator.html">bellman_operator</a></span><span class="op">(</span><span class="va">util</span>, <span class="va">P</span>, beta <span class="op">=</span> <span class="va">beta</span>,</span>
-<span>                     tol <span class="op">=</span> <span class="va">bellman_tol</span>, max_iter <span class="op">=</span> <span class="va">bellman_iter</span>,</span>
-<span>                     inner_algo <span class="op">=</span> <span class="va">inner_algo</span>, engine <span class="op">=</span> <span class="st">"r"</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="../reference/bellman_operator.html">bellman_operator</a></span><span class="op">(</span><span class="va">util</span>, <span class="va">P</span>, beta <span class="op">=</span> <span class="va">beta</span>, opts <span class="op">=</span> <span class="va">opts</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span></span>
-<span>  <span class="va">log_p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="va">bel</span><span class="op">$</span><span class="va">ccp</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">obs_state</span>, <span class="va">obs_action</span><span class="op">)</span><span class="op">]</span>, <span class="va">.Machine</span><span class="op">$</span><span class="va">double.eps</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">log_p</span><span class="op">)</span></span>
+<span>  <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu">.safe_log</span><span class="op">(</span><span class="va">bel</span><span class="op">$</span><span class="va">ccp</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">obs_state</span>, <span class="va">obs_action</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <blockquote>
 <p><strong>Why pre-convert outside the closure?</strong>
-<code>lapply(unclass(P), as.matrix)</code> converts the sparse
-<code>dgCMatrix</code> objects to dense matrices once per
+<code>.as_dense_P(P)</code> converts the sparse <code>dgCMatrix</code>
+objects to dense row-normalised matrices once per
 <code>lbfgs_solve()</code> call. This avoids repeated S4-slot parsing
 inside the hot path that executes once per optimiser function
 evaluation.</p>

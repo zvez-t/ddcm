@@ -1082,18 +1082,18 @@ runs compiled with AVX2/FMA vectorisation rather than interpreted R.</p>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">timing_tbl</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  engine inner_algo   sec speedup</span></span>
-<span><span class="co">#&gt;       r        vfi 0.651       —</span></span>
-<span><span class="co">#&gt;       r     howard 0.750    0.9x</span></span>
-<span><span class="co">#&gt;       r    squarem 0.206    3.2x</span></span>
-<span><span class="co">#&gt;       r   anderson 0.330      2x</span></span>
-<span><span class="co">#&gt;       r     aitken 0.554    1.2x</span></span>
-<span><span class="co">#&gt;       r newton_mpi 0.497    1.3x</span></span>
-<span><span class="co">#&gt;     cpp        vfi 0.031     21x</span></span>
-<span><span class="co">#&gt;     cpp     howard 0.030   21.7x</span></span>
-<span><span class="co">#&gt;     cpp    squarem 0.035   18.6x</span></span>
-<span><span class="co">#&gt;     cpp   anderson 0.040   16.3x</span></span>
-<span><span class="co">#&gt;     cpp     aitken 0.035   18.6x</span></span>
-<span><span class="co">#&gt;     cpp newton_mpi 0.035   18.6x</span></span></code></pre></div>
+<span><span class="co">#&gt;       r        vfi 0.657       —</span></span>
+<span><span class="co">#&gt;       r     howard 0.758    0.9x</span></span>
+<span><span class="co">#&gt;       r    squarem 0.205    3.2x</span></span>
+<span><span class="co">#&gt;       r   anderson 0.336      2x</span></span>
+<span><span class="co">#&gt;       r     aitken 0.562    1.2x</span></span>
+<span><span class="co">#&gt;       r newton_mpi 0.500    1.3x</span></span>
+<span><span class="co">#&gt;     cpp        vfi 0.032   20.5x</span></span>
+<span><span class="co">#&gt;     cpp     howard 0.031   21.2x</span></span>
+<span><span class="co">#&gt;     cpp    squarem 0.035   18.8x</span></span>
+<span><span class="co">#&gt;     cpp   anderson 0.041     16x</span></span>
+<span><span class="co">#&gt;     cpp     aitken 0.036   18.3x</span></span>
+<span><span class="co">#&gt;     cpp newton_mpi 0.036   18.3x</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="inner_algo-choosing-and-tuning-the-bellman-solver">
