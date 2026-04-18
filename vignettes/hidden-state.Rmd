@@ -195,9 +195,7 @@ fit_hmm <- ddcm_hmm(
   obs_model     = obs_model,
   id_var        = "id",
   hmm_init_dist = "uniform",
-  engine        = "auto",
-  bellman_tol   = 1e-8,
-  bellman_iter  = 3000L
+  opts          = bellman_opts(engine = "auto", tol = 1e-8, max_iter = 3000L)
 )
 ```
 
@@ -331,9 +329,7 @@ fit_hmm_id <- ddcm_hmm(
   obs_model     = obs_identity,
   id_var        = "id",
   hmm_init_dist = "uniform",
-  engine        = "auto",
-  bellman_tol   = 1e-8,
-  bellman_iter  = 3000L
+  opts          = bellman_opts(engine = "auto", tol = 1e-8, max_iter = 3000L)
 )
 
 # Also fit a plain NFXP on the same exact data
@@ -345,8 +341,7 @@ fit_nfxp <- ddcm(
   beta       = beta_val,
   id_var     = "id",
   algorithm  = "nfxp",
-  bellman_tol  = 1e-8,
-  bellman_iter = 3000L
+  opts       = bellman_opts(tol = 1e-8, max_iter = 3000L)
 )
 
 cat("Identity HMM log-lik :", fit_hmm_id$loglik, "\n")

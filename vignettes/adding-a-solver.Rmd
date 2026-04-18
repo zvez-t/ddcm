@@ -126,14 +126,7 @@ lbfgs_solve <- function(dt,
                         action_var,
                         lower        = -Inf,
                         upper        =  Inf,
-                        bellman_tol  = 1e-10,
-                        bellman_iter = 10000L,
-                        inner_algo   = c("auto", "vfi", "howard",
-                                         "aitken", "steffensen", "squarem",
-                                         "anderson", "epsilon", "newton_mpi",
-                                         "sor", "randomized", "multigrid",
-                                         "concave_monotone"),
-                        engine       = c("auto", "cpp", "r"),
+                        opts         = bellman_opts(),
                         lbfgs_factr  = 1e7) {
 
   # ── Input validation ────────────────────────────────────────────────────────
@@ -150,8 +143,6 @@ lbfgs_solve <- function(dt,
   S             <- attr(P, "n_states")
   K             <- attr(P, "n_actions")
   action_levels <- attr(P, "action_levels")
-  inner_algo    <- match.arg(inner_algo)
-  engine        <- match.arg(engine)
 
   # Map observed action labels to 1-based integer indices aligned with P
   obs_action <- match(dt[[action_var]], action_levels)
@@ -181,17 +172,11 @@ lbfgs_solve <- function(dt,
       util       = util,
       P          = P,
       beta       = beta,
-      tol        = bellman_tol,
-      max_iter   = bellman_iter,
-      inner_algo = inner_algo,
-      engine     = engine
+      opts       = opts
     )
 
     # bellman_operator() returns $ccp (S × K); index observed (state, action)
-    log_p <- log(pmax(
-      bel$ccp[cbind(obs_state, obs_action)],
-      .Machine$double.eps
-    ))
+    log_p <- .safe_log(bel$ccp[cbind(obs_state, obs_action)])
     -sum(log_p)
   }
 
@@ -211,14 +196,10 @@ lbfgs_solve <- function(dt,
   # ── Recover V and CCP at the solution ──────────────────────────────────────
   bel_hat <- bellman_operator(
     util_fn(theta_hat, S, K), P,
-    beta = beta, tol = bellman_tol, max_iter = bellman_iter,
-    inner_algo = inner_algo, engine = engine
+    beta = beta, opts = opts
   )
 
-  ll_hat <- sum(log(pmax(
-    bel_hat$ccp[cbind(obs_state, obs_action)],
-    .Machine$double.eps
-  )))
+  ll_hat <- sum(.safe_log(bel_hat$ccp[cbind(obs_state, obs_action)]))
 
   structure(
     list(
@@ -314,9 +295,7 @@ after the existing MPEC block:
 ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 algorithm, state_var, action_var,
                                 npl_iter, lower, upper, control,
-                                bellman_tol, bellman_iter,
-                                inner_algo     = "vfi",
-                                engine         = "auto",
+                                opts           = bellman_opts(),
                                 # ... (other existing params) ...
                                 mpec_tol       = 1e-6,
                                 mpec_iter      = 2000L,
@@ -352,10 +331,7 @@ clause:
       action_var   = action_var,
       lower        = lower,
       upper        = upper,
-      bellman_tol  = bellman_tol,
-      bellman_iter = bellman_iter,
-      inner_algo   = inner_algo,
-      engine       = engine,
+      opts         = opts,
       lbfgs_factr  = lbfgs_factr
     )
   } else {
@@ -408,6 +384,7 @@ ddcm <- function(formula,
                  theta_init,
                  beta,
                  # ... (existing arguments) ...
+                 opts          = bellman_opts(),  # bundles all Bellman params
                  grad_h        = 1e-6,    # last existing MPEC arg
                  lbfgs_factr   = 1e7) {   # NEW
   ...
@@ -430,6 +407,7 @@ site (search for that function call in `R/ddcm.R`):
     state_var       = "state_id",
     action_var      = choice_var,
     # ... (other existing arguments) ...
+    opts            = opts,
     constraint_tol  = constraint_tol,
     grad_h          = grad_h,
     lbfgs_factr     = lbfgs_factr    # NEW
@@ -786,28 +764,25 @@ without compilation (e.g., on a system without a C++ compiler):
 
 ```{r resolve-engine}
 # Inside lbfgs_solve(), before building nll():
-eng    <- .resolve_engine(engine)
-P_dense <- if (eng == "cpp") lapply(unclass(P), as.matrix) else NULL
+eng     <- .resolve_engine(opts$engine)
+P_dense <- if (eng == "cpp") .as_dense_P(P) else NULL
 
 # Inside the nll() closure:
 nll <- function(theta) {
   util <- util_fn(theta, S, K)
 
   bel <- if (eng == "cpp") {
-    lbfgs_bellman_cpp(util, P_dense, beta, bellman_tol, bellman_iter)
+    lbfgs_bellman_cpp(util, P_dense, beta, opts$tol, opts$max_iter)
   } else {
-    bellman_operator(util, P, beta = beta,
-                     tol = bellman_tol, max_iter = bellman_iter,
-                     inner_algo = inner_algo, engine = "r")
+    bellman_operator(util, P, beta = beta, opts = opts)
   }
 
-  log_p <- log(pmax(bel$ccp[cbind(obs_state, obs_action)], .Machine$double.eps))
-  -sum(log_p)
+  -sum(.safe_log(bel$ccp[cbind(obs_state, obs_action)]))
 }
 ```
 
-> **Why pre-convert outside the closure?**  `lapply(unclass(P), as.matrix)`
-> converts the sparse `dgCMatrix` objects to dense matrices once per
+> **Why pre-convert outside the closure?**  `.as_dense_P(P)` converts the
+> sparse `dgCMatrix` objects to dense row-normalised matrices once per
 > `lbfgs_solve()` call.  This avoids repeated S4-slot parsing inside the
 > hot path that executes once per optimiser function evaluation.
 

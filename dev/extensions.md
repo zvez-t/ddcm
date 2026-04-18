@@ -1,3 +1,7 @@
+---
+title: "ddcm Extension Roadmap"
+---
+
 # Extension Roadmap
 
 This document specifies the files, tests, vignette sections, and mathematical
@@ -2639,3 +2643,32 @@ reference.
   the exact likelihood is expensive.  PMMH uses a particle filter inside
   Metropolis-Hastings, giving exact-in-expectation inference.  Builds on
   Extensions 5b and 8.  Ref: Andrieu, Doucet & Holenstein (2010).
+---
+
+## CRAN Release Preparation
+
+Before submitting `ddcm` to CRAN, the following housekeeping tasks must be
+completed:
+
+- **Prune the repository** — remove stale dev scripts, unused data artefacts,
+  and any files that are not part of the installed package (e.g. large CSVs in
+  `dev/`, scratch benchmarks, and superseded design notes).  Ensure `.Rbuildignore`
+  excludes everything that should not be bundled in the tarball.
+
+- **Clean up and optimise vignettes** — audit all vignettes for correctness,
+  remove redundant or overlapping examples, reduce long-running code chunks by
+  caching (`cache = TRUE`) or replacing with pre-computed results, and ensure
+  every vignette knits cleanly from a cold start.  Add a concise "Getting
+  Started" vignette if one is not already present.
+
+- **Remove unnecessary algorithms** — audit the Bellman inner-loop registry
+  and any outer-loop estimators that exist only as proof-of-concept stubs or
+  are dominated by other methods in both speed and accuracy.  Unexported
+  helpers for removed algorithms should be deleted; exported functions that are
+  retired should go through a one-cycle deprecation first.
+
+- **Submit to CRAN** — run `R CMD check --as-cran` with zero ERRORs, WARNINGs,
+  and ideally zero NOTEs; update `DESCRIPTION` (version bump, `Date`, author
+  list, and `URL`/`BugReports` fields); prepare a `cran-comments.md` file
+  documenting the check environment and any remaining NOTEs; submit via
+  `devtools::submit_cran()` or the CRAN web-form.
