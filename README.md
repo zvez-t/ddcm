@@ -1,8 +1,9 @@
-# ddcm <img src="figure/logo.png" align="right" height="139" alt="" />
+# ddcm
 
 > Solvers for Dynamic Discrete Choice Models in R
 
 <!-- badges: start -->
+[![R-CMD-check](https://github.com/zvez-t/ddcm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/zvez-t/ddcm/actions/workflows/R-CMD-check.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 <!-- badges: end -->
 

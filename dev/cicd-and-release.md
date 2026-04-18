@@ -533,7 +533,7 @@ students, and have strong network effects within their field.
 | Competitor | Weakness | ddcm advantage |
 |---|---|---|
 | `RustFP` (MATLAB) | Requires MATLAB licence; no CRAN | Pure R, free, CRAN |
-| `ddc` / custom scripts | No unified interface; fragile | Formula API, 326 tests, S3 methods |
+| `ddc` / custom scripts | No unified interface; fragile | Formula API, 1,316 tests, S3 methods |
 | Nevo & Rosen code snippets | Not maintained; no package | Actively maintained |
 | Python `ddcm` ports | R ecosystem mismatch for most economists | Native R; `data.table` performance |
 

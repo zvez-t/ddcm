@@ -1,6 +1,12 @@
 ---
 title: "Generating Structural DGPs for Monte Carlo Evaluation"
-output: rmarkdown::html_vignette
+author: "ddcm package"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+    number_sections: true
 vignette: >
   %\VignetteIndexEntry{Generating Structural DGPs for Monte Carlo Evaluation}
   %\VignetteEngine{knitr::rmarkdown}

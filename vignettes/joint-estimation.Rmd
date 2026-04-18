@@ -1,8 +1,14 @@
 ---
-title: "Extension 6: Jointly Estimated Transition Parameters"
-output: rmarkdown::html_vignette
+title: "Jointly Estimated Transition Parameters"
+author: "ddcm package"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+    number_sections: true
 vignette: >
-  %\VignetteIndexEntry{Extension 6: Jointly Estimated Transition Parameters}
+  %\VignetteIndexEntry{Jointly Estimated Transition Parameters}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
