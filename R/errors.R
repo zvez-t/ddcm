@@ -119,11 +119,7 @@ check_error_dist <- function(error_dist) {
 # ── EV1 helpers ───────────────────────────────────────────────────────────────
 
 # Row-wise logit softmax (existing EV1 CCPs)
-.ccp_ev1 <- function(v) {
-  rm  <- apply(v, 1L, max)
-  ev  <- exp(v - rm)
-  ev / rowSums(ev)
-}
+.ccp_ev1 <- function(v) .softmax_rows(v)
 
 
 # ── Normal (probit) helpers ───────────────────────────────────────────────────

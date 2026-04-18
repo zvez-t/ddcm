@@ -742,14 +742,12 @@ bellman_operator <- function(util, P, beta,
     # ── Step 1: stochastic policy (CCP) from current V ──────────────────────
     EV  <- compute_ev(P, V)
     v   <- util + beta * EV
-    rm  <- apply(v, 1L, max)
-    ev  <- exp(v - rm)
-    ccp <- ev / rowSums(ev)          # S x K  (current policy)
+    ccp <- .softmax_rows(v)              # S x K  (current policy)
 
     # ── Step 2: policy evaluation — solve (I - beta P_pi) V = u_pi ──────────
     # Policy-weighted utility with logit entropy correction:
     #   u_pi(s) = Σ_a ccp(s,a) [u(s,a) - log ccp(s,a)] + γ
-    safe_log <- log(pmax(ccp, .Machine$double.eps))
+    safe_log <- .safe_log(ccp)
     u_pi <- rowSums(ccp * (util - safe_log)) + 0.5772156649015329
 
     # Policy-weighted transition: A[s,s'] = Σ_a ccp[s,a] P_a[s,s']
@@ -787,9 +785,7 @@ bellman_operator <- function(util, P, beta,
   # Final EV and CCP at the converged V
   EV  <- compute_ev(P, V)
   v   <- util + beta * EV
-  rm  <- apply(v, 1L, max)
-  ev  <- exp(v - rm)
-  ccp <- ev / rowSums(ev)
+  ccp <- .softmax_rows(v)
 
   list(V = V, EV = EV, ccp = ccp, iter = iter, tol_achieved = delta,
        converged = conv)
@@ -1195,12 +1191,10 @@ bellman_newton_mpi_r <- function(util, P, beta,
     # Policy improvement
     EV  <- compute_ev(P, V)
     v   <- util + beta * EV
-    rm  <- apply(v, 1L, max)
-    ev  <- exp(v - rm)
-    ccp <- ev / rowSums(ev)
+    ccp <- .softmax_rows(v)
 
     # Policy-weighted utility
-    safe_log <- log(pmax(ccp, .Machine$double.eps))
+    safe_log <- .safe_log(ccp)
     u_pi     <- rowSums(ccp * (util - safe_log)) + 0.5772156649015329
 
     # k_eval policy evaluation steps
@@ -1251,9 +1245,8 @@ bellman_sor_r <- function(util, P, beta,
   conv  <- FALSE
   if (omega <= 0 || omega >= 2) omega <- 1.0
 
-  # Pre-extract sparse matrices as base R matrices for per-row indexing
-  # (using crossprod at the state level inside the loop)
-  P_raw <- lapply(P, as.matrix)
+  # Pre-extract sparse matrices as dense base-R matrices for per-row indexing.
+  P_raw <- .as_dense_P(P)
 
   while (iter < max_iter) {
     iter  <- iter + 1L
@@ -1302,7 +1295,7 @@ bellman_randomized_r <- function(util, P, beta,
   conv     <- FALSE
   frac     <- max(0.01, min(1.0, frac))
   n_update <- max(1L, ceiling(frac * S))
-  P_raw    <- lapply(P, as.matrix)
+  P_raw    <- .as_dense_P(P)
 
   set.seed(seed)
   while (iter < max_iter) {
@@ -1365,7 +1358,7 @@ bellman_multigrid_r <- function(util, P, beta,
   }
 
   # Build coarse transitions (average rows within groups, average target groups)
-  P_raw <- lapply(P, as.matrix)
+  P_raw <- .as_dense_P(P)
   P_c <- lapply(P_raw, function(Pk) {
     Pc <- matrix(0.0, n_coarse, n_coarse)
     for (g in seq_len(n_coarse)) {

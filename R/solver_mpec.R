@@ -52,11 +52,7 @@
 }
 
 # Softmax (row-wise) of an S x K matrix.
-.mpec_softmax <- function(v) {
-  v_max <- apply(v, 1L, max)
-  e     <- exp(v - v_max)
-  e / rowSums(e)
-}
+.mpec_softmax <- function(v) .softmax_rows(v)
 
 # Log-likelihood given S x K choice-specific value matrix v.
 .mpec_loglik <- function(v, obs_state, obs_action, eng) {
@@ -302,7 +298,7 @@ mpec_solve <- function(dt,
     # A_pi[s, s'] = sum_a CCP(a|s) * P_a(s, s')
     # = sum_a diag(ccp[,a]) %*% P_a  (element-wise row-scaling then add)
     A_pi <- matrix(0.0, S, S)
-    for (k in seq_len(K)) A_pi <- A_pi + ccp[, k] * as.matrix(P[[k]])
+    for (k in seq_len(K)) A_pi <- A_pi + ccp[, k] * P_dense[[k]]
     J_V <- diag(S) - beta * A_pi   # S x S
 
     # ── Jacobian w.r.t. theta: forward finite differences ────────────────────

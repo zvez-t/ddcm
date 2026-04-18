@@ -66,7 +66,7 @@ em_iterate <- function(loglik_mat,
   post <- matrix(NA_real_, n_obs, n_types)
 
   for (iter in seq_len(max_iter)) {
-    log_joint <- sweep(loglik_mat, 2L, log(pmax(w, .Machine$double.eps)), "+")
+    log_joint <- sweep(loglik_mat, 2L, .safe_log(w), "+")
     row_max   <- apply(log_joint, 1L, max)
     post      <- exp(log_joint - row_max)
     post      <- post / rowSums(post)

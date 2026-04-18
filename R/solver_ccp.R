@@ -35,7 +35,7 @@
 #' @keywords internal
 ccp_emax_hm <- function(v_ref, p_ref) {
   # Euler-Mascheroni + Hotz-Miller inversion for logit
-  v_ref - log(pmax(p_ref, .Machine$double.eps)) + 0.5772156649015329
+  v_ref - .safe_log(p_ref) + 0.5772156649015329
 }
 
 
@@ -72,7 +72,7 @@ ccp_policy_value <- function(util, P, ccp, beta,
   K <- ncol(util)
 
   # Policy-weighted utility + entropy correction for logit shocks
-  safe_log_ccp <- log(pmax(ccp, .Machine$double.eps))
+  safe_log_ccp <- .safe_log(ccp)
   u_bar <- rowSums(ccp * (util - safe_log_ccp))   # length S
 
   # Policy-weighted transition: A[s,s'] = sum_a ccp[s,a] * P(a)[s,s']
@@ -280,17 +280,13 @@ ccp_solve <- function(dt,
         return(-ddcm_loglik_cpp(v, obs_state_idx, obs_action_idx))
       }
 
-      rm_v <- apply(v, 1L, max)
-      ev_v <- exp(v - rm_v)
-      ccp_new <- ev_v / rowSums(ev_v)    # S x K
+      ccp_new <- .softmax_rows(v)        # S x K
 
-      log_p <- log(pmax(ccp_new[cbind(obs_state_idx, obs_action_idx)],
-                         .Machine$double.eps))
+      log_p <- .safe_log(ccp_new[cbind(obs_state_idx, obs_action_idx)])
       -sum(log_p)
     }
 
-    nlminb_scale <- if (!is.null(user_scale)) user_scale else
-                      pmax(abs(theta_cur), 1e-4)
+    nlminb_scale <- .extract_nlminb_scale(theta_cur, list(scale = user_scale))$scale
 
     opt <- stats::nlminb(
       start     = theta_cur,
@@ -475,7 +471,7 @@ vcov.ddcm_ccp <- function(object, ...) {
     rm_v    <- apply(v, 1L, max)
     ev_v    <- exp(v - rm_v)
     ccp_new <- ev_v / rowSums(ev_v)
-    log_p   <- log(pmax(ccp_new[cbind(obs_s, obs_a)], .Machine$double.eps))
+    log_p   <- .safe_log(ccp_new[cbind(obs_s, obs_a)])
     -sum(log_p)
   }
 

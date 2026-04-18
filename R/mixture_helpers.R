@@ -68,7 +68,7 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
   }
 
   # Choice component
-  log_choice <- log(pmax(ccp[cbind(obs_s, obs_a)], .Machine$double.eps))
+  log_choice <- .safe_log(ccp[cbind(obs_s, obs_a)])
   choice_ll_indiv <- as.numeric(rowsum(log_choice, group, reorder = FALSE))
 
   # Transition component (optional)

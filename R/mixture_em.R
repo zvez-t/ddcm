@@ -59,7 +59,7 @@
   }
 
   # Observed-data LL: sum_i log(sum_k pi_k * exp(ell_ik))
-  log_pi     <- log(pmax(weights, .Machine$double.eps))
+  log_pi     <- .safe_log(weights)
   log_joint  <- sweep(loglik_mat, 2L, log_pi, "+")
   row_max    <- apply(log_joint, 1L, max)
   total_ll   <- sum(row_max + log(rowSums(exp(log_joint - row_max))))
@@ -389,7 +389,7 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
             Pkk   <- P_k_d[[kk]]
             probs <- Pkk[cbind(obs_info$trans_from[idx], obs_info$trans_to[idx])]
             q_trans <- q_trans - sum(
-              tau_tr[idx] * log(pmax(probs, .Machine$double.eps))
+              tau_tr[idx] * .safe_log(probs)
             )
           }
         }

@@ -252,7 +252,7 @@ simulate_dgp <- function(dgp,
       ap <- ccp[s, ]
       if (uh_sigma > 0) {
         # Add Gaussian shifts to log-values before normalising
-        log_ap         <- log(pmax(ap, .Machine$double.eps)) + agent_shift
+        log_ap         <- .safe_log(ap) + agent_shift
         log_ap         <- log_ap - max(log_ap)
         ap             <- exp(log_ap) / sum(exp(log_ap))
       }

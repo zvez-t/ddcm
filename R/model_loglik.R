@@ -179,5 +179,5 @@
 #'   \code{log(max(ccp[obs_s[i], obs_a[i]], .Machine$double.eps))}.
 #' @keywords internal
 .obs_loglik <- function(ccp, obs_s, obs_a) {
-  log(pmax(ccp[cbind(obs_s, obs_a)], .Machine$double.eps))
+  .safe_log(ccp[cbind(obs_s, obs_a)])
 }

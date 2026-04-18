@@ -167,9 +167,9 @@ nfxp_solve <- function(dt,
   # as a separate argument).  Fall back to abs(theta_init) so all parameters are
   # optimised on their natural scale — this prevents false-convergence code 8
   # when parameters span very different orders of magnitude.
-  nlminb_scale <- if (!is.null(control$scale)) control$scale else
-                    pmax(abs(theta_init), 1e-4)
-  control$scale <- NULL
+  sc           <- .extract_nlminb_scale(theta_init, control)
+  nlminb_scale <- sc$scale
+  control      <- sc$control
 
   opt <- stats::nlminb(
     start     = theta_init,
@@ -382,9 +382,9 @@ nfxp_solve_joint <- function(dt,
   upper_joint   <- c(upper_theta_, upper_gamma_)
 
   par_init      <- c(theta_init, gamma_init)
-  nlminb_scale  <- if (!is.null(control$scale)) control$scale else
-                     pmax(abs(par_init), 1e-4)
-  control$scale <- NULL
+  sc           <- .extract_nlminb_scale(par_init, control)
+  nlminb_scale <- sc$scale
+  control      <- sc$control
 
   opt <- stats::nlminb(
     start     = par_init,

@@ -118,8 +118,9 @@
 .gmm_ergodic_moments <- function(ccp, P, S, K) {
   # Aggregate transition matrix under the policy ccp:
   #   Q[s, s'] = sum_a CCP(a|s) * P_a(s, s')
+  P_raw <- .as_dense_P(P)
   Q <- matrix(0.0, S, S)
-  for (k in seq_len(K)) Q <- Q + ccp[, k] * as.matrix(P[[k]])
+  for (k in seq_len(K)) Q <- Q + ccp[, k] * P_raw[[k]]
 
   # Stationary distribution π satisfies π = Q' π, sum(π) = 1.
   # Solve (I - Q') π = 0 with normalization: replace last row of

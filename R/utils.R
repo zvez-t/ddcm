@@ -281,3 +281,45 @@ check_algorithm <- function(algorithm) {
 
   vc
 }
+
+# ── Micro-pattern helpers (R0h) ───────────────────────────────────────────────
+
+# Convert a ddcm_transitions list to a list of dense base-R matrices with
+# row-normalisation.  Used by Bellman accelerators that need per-row indexing
+# (SOR, randomised async, multigrid) and anywhere dense P is required.
+#
+# Rows that sum to zero (absorbing / padded states) are replaced with uniform
+# 1/K weights so that downstream code never divides by zero.
+.as_dense_P <- function(P) {
+  lapply(P, function(m) {
+    d  <- as.matrix(m)
+    rs <- rowSums(d)
+    d[rs == 0, ] <- 1.0 / ncol(d)
+    d / rowSums(d)
+  })
+}
+
+# Numerically stable row-wise softmax for an S x K value matrix v.
+# Returns an S x K matrix of non-negative rows that sum to 1.
+.softmax_rows <- function(v) {
+  rm <- apply(v, 1L, max)
+  ev <- exp(v - rm)
+  ev / rowSums(ev)
+}
+
+# Element-wise safe log: floors values at machine epsilon before taking log,
+# preventing -Inf from exact zeros in probability vectors / CCP matrices.
+.safe_log <- function(x) log(pmax(x, .Machine$double.eps))
+
+# Extract the nlminb 'scale' argument and strip it from the control list.
+# nlminb() takes 'scale' as a *separate* argument, not via 'control'.  Users
+# may supply it in control for convenience; this helper moves it out.
+# Falls back to pmax(abs(theta), 1e-4) when not supplied, so all parameters
+# are optimised on their natural scale (avoids false-convergence code 8 when
+# parameters span very different orders of magnitude).
+.extract_nlminb_scale <- function(theta, control) {
+  scale          <- control$scale
+  control$scale  <- NULL
+  if (is.null(scale)) scale <- pmax(abs(theta), 1e-4)
+  list(scale = scale, control = control)
+}

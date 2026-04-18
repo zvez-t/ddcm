@@ -589,9 +589,9 @@ hmm_viterbi <- function(obs_seq,
   act0 <- act_seq - 1L
   eng  <- .resolve_engine(engine)
 
-  log_ccp  <- log(pmax(ccp, .Machine$double.eps))
-  log_emit <- log(pmax(emit, .Machine$double.eps))
-  log_init <- log(pmax(init, .Machine$double.eps))
+  log_ccp  <- .safe_log(ccp)
+  log_emit <- .safe_log(emit)
+  log_init <- .safe_log(init)
 
   if (eng == "cpp" && .ddcm_rcpp_loaded() && obs_model$type != "custom") {
     res  <- hmm_viterbi_cpp(obs0, act0, log_ccp, P, log_emit, log_init)
@@ -763,9 +763,9 @@ nfxp_solve_hmm <- function(dt,
   }
 
   # Scale for nlminb
-  nlminb_scale  <- if (!is.null(control$scale)) control$scale else
-                     pmax(abs(theta_init), 1e-4)
-  control$scale <- NULL
+  sc           <- .extract_nlminb_scale(theta_init, control)
+  nlminb_scale <- sc$scale
+  control      <- sc$control
 
   opt <- stats::nlminb(
     start     = theta_init,

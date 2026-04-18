@@ -758,7 +758,7 @@ vcov.ddcm <- function(object, ...) {
       util  <- .base_util_from_fn(ufn, theta, S, K)
       bel   <- bellman_finite(util, P, beta, T_hor)
       log_p <- vapply(seq_along(s_ids), function(i) {
-        log(pmax(bel$ccp[[tids[i]]][s_ids[i], a_ids[i]], .Machine$double.eps))
+        .safe_log(bel$ccp[[tids[i]]][s_ids[i], a_ids[i]])
       }, numeric(1L))
       -sum(log_p)
     }

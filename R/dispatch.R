@@ -313,9 +313,9 @@ ddcm_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
     -sum(log_p)
   }
 
-  nlminb_scale  <- if (!is.null(control$scale)) control$scale else
-                     pmax(abs(theta_init), 1e-4)
-  control$scale <- NULL
+  sc           <- .extract_nlminb_scale(theta_init, control)
+  nlminb_scale <- sc$scale
+  control      <- sc$control
 
   opt <- stats::nlminb(
     start     = theta_init,

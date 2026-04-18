@@ -542,7 +542,7 @@ build_P_from_gamma <- function(tm, gamma, S, K,
     if (length(idx) == 0L) next
     Pk  <- P_dense[[k]]
     probs <- Pk[cbind(from[idx], to[idx])]
-    ll <- ll + sum(log(pmax(probs, .Machine$double.eps)))
+    ll <- ll + sum(.safe_log(probs))
   }
   ll
 }
