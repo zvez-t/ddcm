@@ -1,16 +1,20 @@
+# ddcm 0.14.2
+
+### CI / build fixes
+
+- `_pkgdown.yml` introduced with an explicit `articles:` section that omits
+  `approx-vf`.  pkgdown only builds articles listed there, so the vignette is
+  not rendered on CI.  Render locally with `pkgdown::build_article("approx-vf")`.
+
 # ddcm 0.14.1
 
 ### CI / build fixes
 
-- `vignettes/approx-vf.Rmd` is now excluded from the package build tarball via
-  `.Rbuildignore`, so R CMD CHECK no longer attempts to render it on platforms
-  without the optional `torch` / Lantern native libraries.
-- The vignette setup chunk now calls `knitr::opts_chunk$set(eval = FALSE)` when
-  the `CI` environment variable is `true` (set automatically by GitHub Actions),
-  preventing any code execution in the pkgdown and test-coverage jobs.
+- `vignettes/approx-vf.Rmd` is excluded from the package build tarball via
+  `.Rbuildignore`, so R CMD CHECK never attempts to render it.
 - `tests/testthat/test-approx-vf.R` gains a top-level `skip_on_ci()` so the
-  approximate VF test suite does not run on CI runners that lack optional
-  dependencies.
+  approximate VF test suite is skipped on CI runners that lack optional
+  dependencies (`torch`, `DiceKriging`).
 
 # ddcm 0.14.0
 
