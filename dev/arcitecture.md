@@ -92,8 +92,9 @@ is duplicated as inline `logsumexp_row()`.  `dgCMatrix_to_sp_mat()` S4 parsing
 is duplicated.  All 10 accelerators share identical ~25-line prologues and
 epilogues.  Compiler pragmas are copy-pasted at the top of all 5 `.cpp` files.
 
-**Fix (R0f):** Create `src/ddcm_internal.h` shared header; split `bellman.cpp`
-into `bellman_core.cpp` + `bellman_accel.cpp`; move pragmas to `Makevars`.
+**Fix (R0f):** Created `src/ddcm_internal.h` shared header and
+`src/ddcm_internal.cpp`; split `bellman.cpp` into core + `bellman_accel.cpp`;
+moved pragmas to `Makevars`.
 See `dev/extensions.md § Refactoring R0f`.
 
 ### Problem 7 — vcov() implemented 4 times  **RESOLVED ✅ (R0g, v0.13.0)**
@@ -153,22 +154,17 @@ ddcm/
 ├── src/
 │   ├── Makevars              # Compiler flags: -DARMA_USE_LAPACK/BLAS.
 │   │                         #   Overwritten by configure at install time.
-│   ├── bellman.cpp           # All 12 C++ inner-loop Bellman solvers:
-│   │                         #   vfi_iterate_cpp()              — standard contraction
-│   │                         #   howard_iterate_cpp()           — policy iteration
-│   │                         #   aitken_iterate_cpp()           — Aitken Δ² extrapolation
-│   │                         #   steffensen_iterate_cpp()       — Steffensen residual extrap.
-│   │                         #   squarem_iterate_cpp()          — SQUAREM (Varadhan & Roland 2008)
-│   │                         #   anderson_iterate_cpp()         — Anderson mixing (m-step window)
-│   │                         #   epsilon_iterate_cpp()          — Wynn ε / Shanks transform
-│   │                         #   newton_mpi_iterate_cpp()       — Modified Policy Iteration
-│   │                         #   sor_iterate_cpp()              — Successive over-relaxation
-│   │                         #   randomized_iterate_cpp()       — Randomised async partial sweeps
-│   │                         #   multigrid_iterate_cpp()        — Two-level coarse-to-fine
-│   │                         #   concave_monotone_iterate_cpp() — Monotone-policy argmax bounding
-│   │                         #   bellman_prebuilt_cpp()         — prebuilt SpMat cache VFI
-│   │                         #   howard_prebuilt_cpp()          — prebuilt SpMat cache Howard PI
-│   │                         #   pack_transitions_cpp()         — XPtr cache builder
+│   ├── ddcm_internal.h       # R0f — Shared C++ header: EULER_MASCHERONI constant,
+│   │                         #   logsumexp_row(), dgCMatrix_to_sp_mat(), compiler
+│   │                         #   pragmas. Included by all .cpp files.
+│   ├── ddcm_internal.cpp     # R0f — Compiled translation unit for the header.
+│   ├── bellman.cpp           # R0f — Bellman core: standard VFI, Howard PI, prebuilt
+│   │                         #   SpMat cache (bellman_prebuilt_cpp, howard_prebuilt_cpp,
+│   │                         #   pack_transitions_cpp). Reduced from 1,363 lines
+│   │                         #   by moving acceleration methods to bellman_accel.cpp.
+│   ├── bellman_accel.cpp     # R0f — 10 acceleration solvers: Aitken, Steffensen,
+│   │                         #   SQUAREM, Anderson, Epsilon, Newton-MPI, SOR,
+│   │                         #   Randomised, Multigrid, Concave-Monotone.
 │   ├── loglik.cpp            # C++ vectorised log-likelihood: row-wise LSE normaliser,
 │   │                         #   sums v(s,a) - LSE[s] across observations.
 │   │                         #   Exports: ddcm_loglik_cpp().
@@ -290,21 +286,11 @@ ddcm/
 │   │                         #   .trans_loglik_vec()       — fast transition log-likelihood.
 │   │                         #   print.ddcm_transition_model() — S3 print.
 │   ├── mixture.R             # Extension 6b — Finite-Mixture Estimation (v0.12.0):
-│   │                         #   ddcm_mixture()       — MLE-NFXP and EM-NFXP estimator for
-│   │                         #                          K heterogeneous agent types.
-│   │                         #   new_mixture_dgp()    — declare a mixture DGP over K component
-│   │                         #                          DGPs with mixing weights.
-│   │                         #   indiv_loglik()       — per-individual log-likelihood vector.
-│   │                         #   em_mixture_loop()    — low-level EM-NFXP outer loop.
-│   │                         #   select_n_types()     — BIC-based type-count selection;
-│   │                         #                          returns "ddcm_type_selection" object.
-│   │                         #   print.ddcm_type_selection() — S3 print for selection result.
-│   │                         #   .simulate_mixture_dgp()     — internal simulation dispatch.
-│   │                         #
-│   │                         #   ⚠  TECH DEBT (v0.12.0): 1,817 lines spanning 8 concerns.
-│   │                         #   Planned R0c split → mixture.R, mixture_em.R,
-│   │                         #   mixture_helpers.R, mixture_dgp.R, mixture_select.R.
-│   │                         #   See dev/extensions.md § Refactoring R0c.
+│   │                         #   ddcm_mixture() — MLE-NFXP and EM-NFXP estimator
+│   │                         #   for K heterogeneous agent types.
+│   │                         #   Concerns split into mixture_em.R,
+│   │                         #   mixture_helpers.R, mixture_dgp.R,
+│   │                         #   mixture_select.R (R0c complete).
 │   ├── methods_mixture.R     # Extension 6b — S3 methods for "ddcm_mixture" (v0.12.0):
 │   │                         #   print.ddcm_mixture()   — concise console overview.
 │   │                         #   summary.ddcm_mixture() — mixing weights + per-type coef tables
@@ -324,12 +310,7 @@ ddcm/
 │   ├── methods.R             # S3 methods for "ddcm": print, summary (with SEs/AIC/BIC), coef,
 │   │                         #   logLik, predict, simulate, vcov, nobs, residuals, plot, update.
 │   │                         # S3 methods for "ddcm_sim": print, summary, plot.
-│   │                         # Also includes ddcm_em_types, ddcm_dgp, ddcm_dgp_sim,
-│   │                         # and ddcm_mc_study print/summary/plot methods.
-│   │                         #
-│   │                         #   ⚠  TECH DEBT (v0.12.0): 1,264 lines mixing 5 S3 classes.
-│   │                         #   Planned R0c split → methods.R, methods_dgp.R, methods_mc.R.
-│   │                         #   See dev/extensions.md § Refactoring R0c.
+│   │                         # Concerns split into methods_dgp.R, methods_mc.R (R0c complete).
 │   ├── domain.R              # Domain generics: value_function(), policy_function(), update().
 │   ├── em_types.R            # Extension 5 — latent-type EM helper (v0.9.0):
 │   │                         #   em_iterate() — EM for finite-mixture type weights.
@@ -337,36 +318,21 @@ ddcm/
 │   │                         #   check_discount(), check_horizon(), check_positive_integer(),
 │   │                         #   check_algorithm() — valid set: "auto","nfxp","ccp","mpec",
 │   │                         #     "smm","gmm","msl"; check_util_fn().
-│   │                         #
-│   │                         # ── PLANNED NEW FILES (v0.13.0 refactoring) ──────────────────
-│   │                         #
-│   │                         # R/bellman_opts.R     (R0a) — bellman_opts() constructor,
-│   │                         #                             validator, print method.
-│   │                         # R/model_loglik.R     (R0b) — .solve_model(), .obs_loglik(),
-│   │                         #                             .as_dense_P() shared helpers.
-│   │                         # R/mixture_em.R       (R0c) — em_mixture_loop(),
-│   │                         #                             .compute_loglik_mat(), .make_mle_nll().
-│   │                         # R/mixture_helpers.R   (R0c) — packing/unpacking, obs indices,
-│   │                         #                             per-type Bellman, indiv_loglik().
-│   │                         # R/mixture_dgp.R      (R0c) — new_mixture_dgp(),
-│   │                         #                             .simulate_mixture_dgp().
-│   │                         # R/mixture_select.R   (R0c) — select_n_types().
-│   │                         # R/methods_dgp.R      (R0c) — DGP/sim print/summary/plot.
-│   │                         # R/methods_mc.R       (R0c) — mc_study print/summary/plot.
-│   │                         # R/dgp_simulate.R     (R0c) — simulate_dgp(), obs design.
-│   │                         # R/dgp_tools.R        (R0c) — perturb/monte_carlo/as_dgp.
-│   │                         #
-│   │                         # ── PLANNED NEW FILES (R0e-R0i) ──────────────────────────────
-│   │                         #
-│   │                         # tests/testthat/helper-fixtures.R  (R0e) — shared test fixtures:
-│   │                         #     make_P2(), make_util2(), make_P20(), rust_model(),
-│   │                         #     make_disc(), make_sim_model(), etc.
-│   │                         # src/ddcm_internal.h   (R0f) — C++ shared header:
-│   │                         #     EULER_MASCHERONI, logsumexp_row(), dgCMatrix_to_sp_mat(),
-│   │                         #     compiler pragmas (moved from per-file copy-paste).
-│   │                         # src/bellman_core.cpp  (R0f) — bellman_operator + howard PI.
-│   │                         # src/bellman_accel.cpp (R0f) — 10 acceleration methods.
-│   │                         #
+│   │                         #   Also houses: .as_dense_P(), .softmax_rows(),
+│   │                         #   .safe_log(), .extract_nlminb_scale() (R0h).
+│   ├── bellman_opts.R        # R0a — bellman_opts() constructor, validator, print method.
+│   │                         #   Bundles all 12 Bellman tuning parameters.
+│   ├── model_loglik.R        # R0b — .solve_model(), .obs_loglik() shared NLL helpers;
+│   │                         #   .as_dense_P() dense-P conversion.
+│   ├── mixture_em.R          # R0c — em_mixture_loop(), .compute_loglik_mat(), .make_mle_nll().
+│   ├── mixture_helpers.R     # R0c — packing/unpacking, obs indices, per-type Bellman,
+│   │                         #   indiv_loglik().
+│   ├── mixture_dgp.R         # R0c — new_mixture_dgp(), .simulate_mixture_dgp().
+│   ├── mixture_select.R      # R0c — select_n_types().
+│   ├── methods_dgp.R         # R0c — DGP/sim print/summary/plot.
+│   ├── methods_mc.R          # R0c — mc_study print/summary/plot.
+│   ├── dgp_simulate.R        # R0c — simulate_dgp(), obs design.
+│   ├── dgp_tools.R           # R0c — perturb/monte_carlo/as_dgp.
 │   ├── utility.R             # Utility specification module:
 │   │                         #   check_util_spec()       — classifies spec as "function",
 │   │                         #                             "formula", or "list".
@@ -403,12 +369,20 @@ ddcm/
 ├── tests/
 │   ├── testthat.R            # Test suite initialisation.
 │   └── testthat/
+│       ├── helper-fixtures.R   # R0e — Shared parameterised fixture factories:
+│       │                       #   make_P2(), make_util2(), make_P20(), rust_model(),
+│       │                       #   make_disc(), make_sim_model().
+│       │                       #   Replaces 400+ lines of copy-pasted setup.
 │       ├── test-ddc.R          # Integration tests for ddcm() — NFXP, CCP, finite/infinite
 │       │                       #   horizon, all S3 and domain methods.
 │       ├── test-bellman.R      # Unit tests for Bellman operator and VFI convergence.
+│       ├── test-bellman-opts.R # R0a — bellman_opts() constructor, defaults, validation.
 │       ├── test-bellman-accel.R# Unit tests for all 10 acceleration algorithms in pure-R:
 │       │                       #   convergence to the VFI fixed point (2-state and 20-state),
 │       │                       #   V_init agnosticism, max_iter warnings, engine=cpp parity.
+│       ├── test-model-loglik.R # R0b — .solve_model(), .obs_loglik(), .as_dense_P() helpers.
+│       ├── test-em-convergence.R# R0d — Multi-criterion EM convergence, Aitken diagnostic,
+│       │                       #   weight-collapse detection, verbose logging.
 │       ├── test-rcpp.R         # C++ acceleration tests: engine detection, numerical equivalence
 │       │                       #   (C++ vs pure-R, sup-norm < 1e-8), API parity, graceful
 │       │                       #   fallback, Howard PI correctness, NFXP/CCP engine integration.
@@ -506,6 +480,29 @@ ddcm/
 │   └── adding-a-solver.Rmd   # Developer vignette showing every integration point needed
 │                             #   to add a new solver, including dispatch, tests, docs,
 │                             #   and optional Rcpp hooks.
+├── .github/
+│   ├── dependabot.yml          # Monthly GitHub Actions version-update PRs.
+│   ├── PULL_REQUEST_TEMPLATE.md# Pre-fills PR description with devtools::check(),
+│   │                           #   test, docs, NEWS.md, and vignette checklist.
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── config.yml          # Disables blank issues; links pkgdown site.
+│   │   ├── bug_report.md       # Structured bug template: estimator, engine,
+│   │   │                       #   error_dist, inner_algo, reprex fields.
+│   │   ├── feature_request.md  # Feature/estimator proposal template.
+│   │   └── question.md         # Usage / model-setup question template.
+│   └── workflows/
+│       ├── R-CMD-check.yaml    # Full CRAN check: 5 OS/R-version combos;
+│       │                       #   triggers only on DESCRIPTION changes.
+│       ├── test-coverage.yaml  # Codecov coverage reporting via covr;
+│       │                       #   triggers only on DESCRIPTION changes.
+│       ├── pkgdown.yaml        # pkgdown site build + GitHub Pages deploy;
+│       │                       #   triggers on DESCRIPTION changes + releases.
+│       └── lint.yaml           # lintr::lint_package() on R/ and src/ changes.
+├── .lintr                      # lintr config (DCF): 100-char lines, snake_case;
+│                               #   excludes R/RcppExports.R and src/.
+├── CONTRIBUTING.md             # Developer guide: bug reporting, PRs, code style,
+│                               #   adding a solver, local dev setup.
+├── CODE_OF_CONDUCT.md          # Contributor Covenant v2.1.
 ├── dev/
 │   ├── arcitecture.md          # This file — package layout and layer descriptions.
 │   ├── extensions.md           # Extension roadmap

@@ -2109,6 +2109,22 @@ New vignette `vignettes/approx-vf.Rmd`: *"Approximate dynamic programming for
 large state spaces"* — GAM and NN approximations on a 3-dimensional state
 problem where exact solution is infeasible.
 
+### Optional dependencies
+
+`mgcv`, `torch`, and `DiceKriging` are listed under `Suggests:` in
+`DESCRIPTION`.  The base package installs and runs without them.  Every
+entry-point in `R/approx_vf.R` must open with a `requireNamespace()` guard:
+
+```r
+if (!requireNamespace("mgcv", quietly = TRUE))
+  stop_ddcm('Package "mgcv" is required for GAM approximation. ',
+            'Install it with: install.packages("mgcv")')
+```
+
+Tests for these paths must use `skip_if_not_installed("mgcv")` (or `"torch"` /
+`"DiceKriging"` as appropriate) so they are skipped on machines without the
+optional package.
+
 ### Dependencies
 
 Extension 1 (Rcpp) for fast Bellman operator evaluation at grid points;
@@ -2185,6 +2201,24 @@ New vignette `vignettes/bayesian.Rmd`: *"Bayesian DDC estimation with Stan"* —
 prior specification, convergence diagnostics, posterior predictive checks,
 comparison with NFXP point estimates.
 
+### Optional dependencies
+
+`cmdstanr` and `posterior` are listed under `Suggests:` in `DESCRIPTION`.
+The base package installs and runs without them.  `R/bayes.R` must guard both
+at the top of `ddcm_bayes()`:
+
+```r
+if (!requireNamespace("cmdstanr", quietly = TRUE))
+  stop_ddcm('Package "cmdstanr" is required for Bayesian estimation. ',
+            'Install it with: install.packages("cmdstanr")')
+if (!requireNamespace("posterior", quietly = TRUE))
+  stop_ddcm('Package "posterior" is required for Bayesian estimation. ',
+            'Install it with: install.packages("posterior")')
+```
+
+Tests must use `skip_if_not_installed("cmdstanr")` and
+`skip_if_not_installed("posterior")`.
+
 ### Dependencies
 
 Extension 4 (error distribution) provides the CCPs used in the likelihood;
@@ -2256,6 +2290,20 @@ New vignette `vignettes/sbi.Rmd`: *"Likelihood-free Bayesian DDC with neural
 posterior estimation"* — prior specification, simulation budget analysis,
 posterior vs MCMC comparison, amortised inference across multiple datasets.
 
+### Optional dependencies
+
+`torch` is listed under `Suggests:` in `DESCRIPTION` (first introduced in
+Extension 7; no duplicate entry needed).  Every entry-point in `R/sbi.R` must
+guard it:
+
+```r
+if (!requireNamespace("torch", quietly = TRUE))
+  stop_ddcm('Package "torch" is required for neural posterior estimation. ',
+            'Install it with: install.packages("torch")')
+```
+
+Tests must use `skip_if_not_installed("torch")`.
+
 ### Dependencies
 
 Extension 7 (torch infrastructure and approximate VF, which introduced the
@@ -2318,9 +2366,34 @@ R/methods_game.R     # print/summary/plot for "ddcm_game" objects
 | `R/state_space.R` | `build_joint_state_space()`: Cartesian product of per-agent spaces |
 | `R/transitions.R` | Joint transition estimation across agent states |
 | `R/dispatch.R` | Recognises game objects and routes to `ddcm_game()` |
-| `DESCRIPTION` | No new hard dependencies; `parallel` and `future` for BBL simulation |
+| `DESCRIPTION` | `Suggests: future, future.apply` |
 
-### Unit tests — `tests/testthat/test-game.R`
+### Optional dependencies
+
+`future` and `future.apply` are listed under `Suggests:` in `DESCRIPTION`.
+Parallel game solving is opt-in; the sequential fallback must always work
+without them.  Guard parallel paths in `R/game.R`:
+
+```r
+if (parallel) {
+  if (!requireNamespace("future", quietly = TRUE))
+    stop_ddcm('Package "future" is required for parallel game solving. ',
+              'Install it with: install.packages("future")')
+  if (!requireNamespace("future.apply", quietly = TRUE))
+    stop_ddcm('Package "future.apply" is required for parallel game solving. ',
+              'Install it with: install.packages("future.apply")')
+}
+```
+
+Tests that use `parallel = TRUE` must use `skip_if_not_installed("future")`.
+
+### Dependencies
+
+Extension 1 (Rcpp) — joint state spaces are large and inner loops must be fast;
+Extension 6 (joint transitions) — player-specific transition parameters may
+need joint estimation;
+Extension 7 (approximate VF) — essential for any game with more than two
+agents or high-dimensional per-agent states. — `tests/testthat/test-game.R`
 
 ```r
 test_that("single-agent game reduces to standard ddcm()", { ... })
@@ -2488,6 +2561,65 @@ Each extension adds its own `test-<name>.R` file.  Additionally:
 Hard dependencies go in `Imports:` in `DESCRIPTION`; soft dependencies go in
 `Suggests:` with `requireNamespace()` guards in the R code and a clear error
 message directing the user to install the optional package.
+
+**Extensions 7–10 are entirely `Suggests`-only.**  A user who never calls
+`approx_vf`, `ddcm_bayes()`, `ddcm_sbi()`, or `ddcm_game()` will never need
+`mgcv`, `torch`, `DiceKriging`, `cmdstanr`, `posterior`, `future`, or
+`future.apply` installed.  The base package must remain installable on any
+CRAN-compliant system without any of these packages present.
+
+#### Required guard pattern
+
+Every entry-point function that touches an optional dependency **must** open
+with a `requireNamespace()` check using `stop_ddcm()`:
+
+```r
+# Example: Extension 7 GAM approximation
+approx_vf_gam <- function(...) {
+  if (!requireNamespace("mgcv", quietly = TRUE))
+    stop_ddcm(
+      'Package "mgcv" is required for GAM value-function approximation. ',
+      'Install it with: install.packages("mgcv")'
+    )
+  # ... rest of function
+}
+
+# Example: Extension 8 Bayesian
+ddcm_bayes <- function(...) {
+  if (!requireNamespace("cmdstanr", quietly = TRUE))
+    stop_ddcm(
+      'Package "cmdstanr" is required for Bayesian estimation. ',
+      'Install it with: install.packages("cmdstanr")'
+    )
+  if (!requireNamespace("posterior", quietly = TRUE))
+    stop_ddcr(
+      'Package "posterior" is required for Bayesian estimation. ',
+      'Install it with: install.packages("posterior")'
+    )
+  # ... rest of function
+}
+
+# Example: Extension 10 parallel games
+ddcm_game <- function(..., parallel = FALSE) {
+  if (parallel && !requireNamespace("future", quietly = TRUE))
+    stop_ddcm(
+      'Package "future" is required for parallel game solving. ',
+      'Install it with: install.packages("future")'
+    )
+  # ... rest of function
+}
+```
+
+The guard must be at the **top of the function body**, before any other work,
+so the error fires immediately with a clear install instruction.  Tests for
+optional-dependency paths must be wrapped in `testthat::skip_if_not_installed()`:
+
+```r
+test_that("GAM approx VF runs", {
+  skip_if_not_installed("mgcv")
+  # ... test body
+})
+```
 
 ---
 
