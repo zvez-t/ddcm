@@ -1,0 +1,9 @@
+---
+name: config
+about: Disable the blank issue option so all issues use a template
+blank_issues_enabled: false
+contact_links:
+  - name: pkgdown reference site
+    url: https://zvez-t.github.io/ddcm
+    about: Full function reference and vignettes
+---
