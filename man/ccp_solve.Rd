@@ -19,7 +19,9 @@ ccp_solve(
   policy_iterative = NULL,
   engine = c("auto", "cpp", "r"),
   error_dist = "ev1",
-  opts = NULL
+  opts = NULL,
+  approx_vf = NULL,
+  state_features = NULL
 )
 }
 \arguments{
@@ -63,6 +65,15 @@ other than `"ev1"` triggers an informative error.}
 
 \item{opts}{An optional [bellman_opts()] object providing defaults for
 `engine` and `error_dist`.  Explicit arguments take precedence.}
+
+\item{approx_vf}{Optional named list enabling approximate value-function
+iteration inside the CCP pseudo-likelihood.  See [check_approx_vf()] for
+the specification.  Default `NULL` uses the standard CCP policy-value
+computation.}
+
+\item{state_features}{Data frame with one row per state giving the numeric
+features fed to the approximator when `approx_vf` is non-null.  Default
+`NULL`.}
 }
 \value{
 An S3 object of class `"ddcm_ccp"` with elements:

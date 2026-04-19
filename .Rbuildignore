@@ -11,8 +11,12 @@ Rcheck/
 ^src/.*\.so$
 ^src/.*\.a$
 ^src/.*\.dll$
+^\.lintr$
+^CONTRIBUTING\.md$
 ^\.gitignore$
 ^\.git$
 ^\.github$
 ^doc$
+^docs$
 ^Meta$
+^vignettes/approx-vf-cache$

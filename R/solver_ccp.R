@@ -150,6 +150,13 @@ ccp_policy_value <- function(util, P, ccp, beta,
 #'   other than `"ev1"` triggers an informative error.
 #' @param opts An optional [bellman_opts()] object providing defaults for
 #'   `engine` and `error_dist`.  Explicit arguments take precedence.
+#' @param approx_vf Optional named list enabling approximate value-function
+#'   iteration inside the CCP pseudo-likelihood.  See [check_approx_vf()] for
+#'   the specification.  Default `NULL` uses the standard CCP policy-value
+#'   computation.
+#' @param state_features Data frame with one row per state giving the numeric
+#'   features fed to the approximator when `approx_vf` is non-null.  Default
+#'   `NULL`.
 #'
 #' @return An S3 object of class `"ddcm_ccp"` with elements:
 #' \describe{
@@ -179,7 +186,9 @@ ccp_solve <- function(dt,
                        policy_iterative  = NULL,
                        engine            = c("auto", "cpp", "r"),
                        error_dist        = "ev1",
-                       opts              = NULL) {
+                       opts              = NULL,
+                       approx_vf         = NULL,
+                       state_features    = NULL) {
 
   # opts provides defaults; explicit engine / error_dist take precedence
   if (!is.null(opts)) {
@@ -271,8 +280,20 @@ ccp_solve <- function(dt,
         stop_ddcm("util_fn() must return an S x K matrix (", S, " x ", K, ").")
       }
 
-      V    <- ccp_policy_value(util, P, ccp_r, beta,
-                                iterative = policy_iterative)
+      V <- if (!is.null(approx_vf) && !is.null(state_features)) {
+        # Approximate path: fit at a subset of sample points
+        res <- approx_bellman_iterate(
+          util           = util,
+          P              = P,
+          beta           = beta,
+          approx_vf      = approx_vf,
+          state_features = state_features
+        )
+        res[["V"]]
+      } else {
+        ccp_policy_value(util, P, ccp_r, beta,
+                         iterative = policy_iterative)
+      }
       EV   <- compute_ev(P, V)           # S x K
       v    <- util + beta * EV           # choice-specific values
 

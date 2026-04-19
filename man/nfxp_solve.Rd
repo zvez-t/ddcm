@@ -18,7 +18,9 @@ nfxp_solve(
   opts = bellman_opts(),
   error_sep = TRUE,
   n_sim_draws = 500L,
-  shock_process = NULL
+  shock_process = NULL,
+  approx_vf = NULL,
+  state_features = NULL
 )
 }
 \arguments{
@@ -62,6 +64,14 @@ the non-separable Bellman / MSL path.}
 
 \item{shock_process}{Optional shock-process specification passed to
 [draw_shocks()] when `error_sep = FALSE`.}
+
+\item{approx_vf}{Optional named list enabling approximate value-function
+iteration.  See [check_approx_vf()] and [approx_bellman_iterate()] for
+the full specification.  Default `NULL` uses exact Bellman iteration.}
+
+\item{state_features}{Data frame with one row per state (length S) giving
+the numeric features fed to the function approximator when `approx_vf`
+is non-null.  Default `NULL`.}
 }
 \value{
 An S3 object of class `"ddcm_nfxp"` with elements:

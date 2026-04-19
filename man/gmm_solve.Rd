@@ -22,7 +22,9 @@ gmm_solve(
   opts = bellman_opts(),
   error_sep = TRUE,
   n_sim_draws = 500L,
-  shock_process = NULL
+  shock_process = NULL,
+  approx_vf = NULL,
+  state_features = NULL
 )
 }
 \arguments{
@@ -71,6 +73,17 @@ Bellman path.}
 non-separable Bellman path.}
 
 \item{shock_process}{Optional shock-process specification.}
+
+\item{approx_vf}{Optional list produced by [check_approx_vf()] (or a raw
+spec that will be validated internally).  When non-`NULL`, the inner
+Bellman fixed-point loop inside each objective evaluation is replaced by
+[approx_bellman_iterate()] using the supplied approximator settings.
+`state_features` must also be supplied.  Not compatible with
+`algorithm = "mpec"`.  Default `NULL` (exact VFI).}
+
+\item{state_features}{Data frame with one row per state giving the features
+used by the approximator.  Required when `approx_vf` is non-`NULL`.
+Default `NULL`.}
 }
 \value{
 A `"ddcm_gmm"` object with the same slots as [smm_solve()], plus:

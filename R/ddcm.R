@@ -194,6 +194,28 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #'   the utility parameters \eqn{\theta}.  Requires `gamma_init`.  Only
 #'   supported for infinite-horizon NFXP.  Default `NULL` uses the standard
 #'   non-parametric `estimate_transitions()` approach.
+#' @param approx_vf Optional named list enabling approximate value-function
+#'   iteration for large state spaces (Extension 7).  When non-null, the
+#'   exact Bellman fixed-point is replaced by a function approximator fitted
+#'   at `n_grid` sample points per iteration.  Supported elements:
+#'   \describe{
+#'     \item{`method`}{One of `"linear"` (multilinear / nearest-neighbour,
+#'       always available), `"gam"` (requires `mgcv`), `"gp"` (requires
+#'       `DiceKriging`), or `"nn"` (neural network, requires `torch`).}
+#'     \item{`n_grid`}{Integer.  Number of sample states at which the exact
+#'       Bellman operator is evaluated per iteration.  Default `1000L`.}
+#'     \item{`tol`}{Convergence tolerance on the approximate value function.
+#'       Default `1e-4`.}
+#'     \item{`max_iter`}{Maximum number of outer iterations.  Default
+#'       `200L`.}
+#'     \item{`formula`}{Optional `mgcv::gam()` formula for `method = "gam"`.
+#'       Default auto-generates smooth terms from state features.}
+#'     \item{`n_epochs`}{Epochs for `method = "nn"`.  Default `200L`.}
+#'     \item{`hidden`}{Integer vector of hidden-layer sizes for
+#'       `method = "nn"`.  Default `c(64L, 64L)`.}
+#'   }
+#'   Only supported for `algorithm = "nfxp"` or `"ccp"`.  Default `NULL`
+#'   uses exact Bellman iteration.
 #' @param gamma_init Numeric vector.  Starting values for the transition
 #'   parameters \eqn{\gamma}.  Required when `transition_model` is non-null.
 #' @param lower_gamma,upper_gamma Numeric scalar or vector.  Lower/upper
@@ -316,7 +338,8 @@ ddcm <- function(formula,
                 transition_model = NULL,
                 gamma_init    = NULL,
                 lower_gamma   = -Inf,
-                upper_gamma   =  Inf) {
+                upper_gamma   =  Inf,
+                approx_vf     = NULL) {
 
   cl <- match.call()
 
@@ -354,6 +377,15 @@ ddcm <- function(formula,
   if (!is.null(id_var)) {
     check_data(dt, required = id_var)
   }
+  if (!is.null(approx_vf)) {
+    approx_vf <- check_approx_vf(approx_vf)
+    if (!algorithm %in% c("auto", "nfxp", "ccp")) {
+      stop_ddcm(
+        '`approx_vf` is only supported for algorithm = "nfxp" or "ccp".'
+      )
+    }
+  }
+
   if (!isTRUE(error_sep) && identical(algorithm, "ccp")) {
     stop_ddcm(
       '`algorithm = "ccp"` is not available when `error_sep = FALSE`. ',
@@ -512,6 +544,14 @@ ddcm <- function(formula,
 
   # ── Solve ────────────────────────────────────────────────────────────────────
   if (identical(horizon_val, "infinite")) {
+    # Build state_features from state-space table for the approximator
+    state_feat_cols <- setdiff(names(ss$states), c("state_id", "n_obs"))
+    state_features  <- if (length(state_feat_cols) > 0L) {
+      as.data.frame(ss$states[, state_feat_cols, with = FALSE])
+    } else {
+      data.frame(state_id = seq_len(ss$n_states))
+    }
+
     fit <- do.call(ddcm_solve_infinite, list(
       dt             = dt,
       P              = P,
@@ -545,7 +585,9 @@ ddcm <- function(formula,
       transition_model = transition_model,
       gamma_init     = gamma_init,
       lower_gamma    = lower_gamma,
-      upper_gamma    = upper_gamma
+      upper_gamma    = upper_gamma,
+      approx_vf      = approx_vf,
+      state_features = state_features
     ))
   } else {
     # Finite horizon: backward induction inner loop

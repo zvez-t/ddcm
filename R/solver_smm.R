@@ -357,6 +357,15 @@ optimal_weight <- function(dt, P, state_var = "state_id", action_var,
 #' @param n_sim_draws Positive integer.  Simulation draws used by the
 #'   non-separable Bellman path.
 #' @param shock_process Optional shock-process specification.
+#' @param approx_vf Optional list produced by [check_approx_vf()] (or a raw
+#'   spec that will be validated internally).  When non-`NULL`, the inner
+#'   Bellman fixed-point loop inside each objective evaluation is replaced by
+#'   [approx_bellman_iterate()] using the supplied approximator settings.
+#'   `state_features` must also be supplied.  Not compatible with
+#'   `algorithm = "mpec"`.  Default `NULL` (exact VFI).
+#' @param state_features Data frame with one row per state giving the features
+#'   used by the approximator.  Required when `approx_vf` is non-`NULL`.
+#'   Default `NULL`.
 #'
 #' @return A `"ddcm_smm"` object — a list with elements:
 #' \describe{
@@ -397,7 +406,9 @@ smm_solve <- function(dt,
                        opts         = bellman_opts(),
                        error_sep    = TRUE,
                        n_sim_draws  = 500L,
-                       shock_process = NULL) {
+                       shock_process = NULL,
+                       approx_vf    = NULL,
+                       state_features = NULL) {
   # ── Validate inputs ──────────────────────────────────────────────────────────
   check_data(dt)
   check_discount(beta)
@@ -459,16 +470,26 @@ smm_solve <- function(dt,
   smm_obj <- function(theta) {
     # Solve Bellman at this theta
     util <- .base_util_from_fn(util_fn, theta, S, K)
-    bel  <- tryCatch(
-      bellman_operator(util, P, beta,
-                       opts          = opts,
-                       error_sep     = error_sep,
-                       n_sim_draws   = n_sim_draws,
-                       shock_process = shock_process,
-                       util_fn       = util_fn,
-                       theta         = theta),
-      error = function(e) NULL
-    )
+    bel  <- if (!is.null(approx_vf) && !is.null(state_features)) {
+      tryCatch(
+        approx_bellman_iterate(util, P, beta,
+                               approx_vf      = approx_vf,
+                               state_features = state_features,
+                               error_dist     = "ev1"),
+        error = function(e) NULL
+      )
+    } else {
+      tryCatch(
+        bellman_operator(util, P, beta,
+                         opts          = opts,
+                         error_sep     = error_sep,
+                         n_sim_draws   = n_sim_draws,
+                         shock_process = shock_process,
+                         util_fn       = util_fn,
+                         theta         = theta),
+        error = function(e) NULL
+      )
+    }
     if (is.null(bel)) return(.Machine$double.xmax / 2.0)
 
     # Simulate ergodic paths and compute model moments
@@ -516,13 +537,20 @@ smm_solve <- function(dt,
 
   # ── Final Bellman solve at theta_hat ─────────────────────────────────────────
   util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
-  bel_hat  <- bellman_operator(util_hat, P, beta,
-                                opts          = opts,
-                                error_sep     = error_sep,
-                                n_sim_draws   = n_sim_draws,
-                                shock_process = shock_process,
-                                util_fn       = util_fn,
-                                theta         = theta_hat)
+  bel_hat  <- if (!is.null(approx_vf) && !is.null(state_features)) {
+    approx_bellman_iterate(util_hat, P, beta,
+                           approx_vf      = approx_vf,
+                           state_features = state_features,
+                           error_dist     = "ev1")
+  } else {
+    bellman_operator(util_hat, P, beta,
+                     opts          = opts,
+                     error_sep     = error_sep,
+                     n_sim_draws   = n_sim_draws,
+                     shock_process = shock_process,
+                     util_fn       = util_fn,
+                     theta         = theta_hat)
+  }
   V_hat    <- bel_hat$V
   ccp_hat  <- bel_hat$ccp
 
@@ -609,7 +637,9 @@ gmm_solve <- function(dt,
                        opts         = bellman_opts(),
                        error_sep    = TRUE,
                        n_sim_draws  = 500L,
-                       shock_process = NULL) {
+                       shock_process = NULL,
+                       approx_vf    = NULL,
+                       state_features = NULL) {
   # ── Validate inputs ──────────────────────────────────────────────────────────
   check_data(dt)
   check_discount(beta)
@@ -656,16 +686,26 @@ gmm_solve <- function(dt,
   # ── Objective function ───────────────────────────────────────────────────────
   gmm_obj <- function(theta) {
     util <- .base_util_from_fn(util_fn, theta, S, K)
-    bel  <- tryCatch(
-      bellman_operator(util, P, beta,
-                       opts          = opts,
-                       error_sep     = error_sep,
-                       n_sim_draws   = n_sim_draws,
-                       shock_process = shock_process,
-                       util_fn       = util_fn,
-                       theta         = theta),
-      error = function(e) NULL
-    )
+    bel  <- if (!is.null(approx_vf) && !is.null(state_features)) {
+      tryCatch(
+        approx_bellman_iterate(util, P, beta,
+                               approx_vf      = approx_vf,
+                               state_features = state_features,
+                               error_dist     = "ev1"),
+        error = function(e) NULL
+      )
+    } else {
+      tryCatch(
+        bellman_operator(util, P, beta,
+                         opts          = opts,
+                         error_sep     = error_sep,
+                         n_sim_draws   = n_sim_draws,
+                         shock_process = shock_process,
+                         util_fn       = util_fn,
+                         theta         = theta),
+        error = function(e) NULL
+      )
+    }
     if (is.null(bel)) return(.Machine$double.xmax / 2.0)
 
     m_model <- .gmm_ergodic_moments(bel$ccp, P, S, K)
@@ -698,13 +738,20 @@ gmm_solve <- function(dt,
 
   # ── Final Bellman solve and ergodic moments at theta_hat ─────────────────────
   util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
-  bel_hat  <- bellman_operator(util_hat, P, beta,
-                                opts          = opts,
-                                error_sep     = error_sep,
-                                n_sim_draws   = n_sim_draws,
-                                shock_process = shock_process,
-                                util_fn       = util_fn,
-                                theta         = theta_hat)
+  bel_hat  <- if (!is.null(approx_vf) && !is.null(state_features)) {
+    approx_bellman_iterate(util_hat, P, beta,
+                           approx_vf      = approx_vf,
+                           state_features = state_features,
+                           error_dist     = "ev1")
+  } else {
+    bellman_operator(util_hat, P, beta,
+                     opts          = opts,
+                     error_sep     = error_sep,
+                     n_sim_draws   = n_sim_draws,
+                     shock_process = shock_process,
+                     util_fn       = util_fn,
+                     theta         = theta_hat)
+  }
   V_hat    <- bel_hat$V
   ccp_hat  <- bel_hat$ccp
 

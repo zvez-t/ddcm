@@ -50,7 +50,8 @@ ddcm(
   transition_model = NULL,
   gamma_init = NULL,
   lower_gamma = -Inf,
-  upper_gamma = Inf
+  upper_gamma = Inf,
+  approx_vf = NULL
 )
 }
 \arguments{
@@ -243,6 +244,29 @@ parameters \eqn{\gamma}.  Required when `transition_model` is non-null.}
 \item{lower_gamma, upper_gamma}{Numeric scalar or vector.  Lower/upper
 bounds on the transition parameters \eqn{\gamma} passed to
 [stats::nlminb()].  Default `±Inf` (unconstrained).}
+
+\item{approx_vf}{Optional named list enabling approximate value-function
+iteration for large state spaces (Extension 7).  When non-null, the
+exact Bellman fixed-point is replaced by a function approximator fitted
+at `n_grid` sample points per iteration.  Supported elements:
+\describe{
+  \item{`method`}{One of `"linear"` (multilinear / nearest-neighbour,
+    always available), `"gam"` (requires `mgcv`), `"gp"` (requires
+    `DiceKriging`), or `"nn"` (neural network, requires `torch`).}
+  \item{`n_grid`}{Integer.  Number of sample states at which the exact
+    Bellman operator is evaluated per iteration.  Default `1000L`.}
+  \item{`tol`}{Convergence tolerance on the approximate value function.
+    Default `1e-4`.}
+  \item{`max_iter`}{Maximum number of outer iterations.  Default
+    `200L`.}
+  \item{`formula`}{Optional `mgcv::gam()` formula for `method = "gam"`.
+    Default auto-generates smooth terms from state features.}
+  \item{`n_epochs`}{Epochs for `method = "nn"`.  Default `200L`.}
+  \item{`hidden`}{Integer vector of hidden-layer sizes for
+    `method = "nn"`.  Default `c(64L, 64L)`.}
+}
+Only supported for `algorithm = "nfxp"` or `"ccp"`.  Default `NULL`
+uses exact Bellman iteration.}
 }
 \value{
 A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],

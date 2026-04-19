@@ -58,6 +58,12 @@
 #'   the non-separable Bellman / MSL path.
 #' @param shock_process Optional shock-process specification passed to
 #'   [draw_shocks()] when `error_sep = FALSE`.
+#' @param approx_vf Optional named list enabling approximate value-function
+#'   iteration.  See [check_approx_vf()] and [approx_bellman_iterate()] for
+#'   the full specification.  Default `NULL` uses exact Bellman iteration.
+#' @param state_features Data frame with one row per state (length S) giving
+#'   the numeric features fed to the function approximator when `approx_vf`
+#'   is non-null.  Default `NULL`.
 #'
 #' @return An S3 object of class `"ddcm_nfxp"` with elements:
 #' \describe{
@@ -85,7 +91,9 @@ nfxp_solve <- function(dt,
                         opts         = bellman_opts(),
                         error_sep    = TRUE,
                         n_sim_draws  = 500L,
-                        shock_process = NULL) {
+                        shock_process = NULL,
+                        approx_vf    = NULL,
+                        state_features = NULL) {
 
   dt <- check_data(dt, required = c(state_var, action_var))
   check_discount(beta)
@@ -137,19 +145,30 @@ nfxp_solve <- function(dt,
       )
     }
 
-    bel <- .bellman_operator_prebuilt(
-      prebuilt      = P_prebuilt,
-      util          = util,
-      P             = P,
-      beta          = beta,
-      V             = rep(0.0, S),
-      opts          = opts,
-      error_sep     = error_sep,
-      n_sim_draws   = n_sim_draws,
-      shock_process = shock_process,
-      util_fn       = util_fn,
-      theta         = theta
-    )
+    bel <- if (!is.null(approx_vf)) {
+      approx_bellman_iterate(
+        util           = util,
+        P              = P,
+        beta           = beta,
+        approx_vf      = approx_vf,
+        state_features = state_features,
+        error_dist     = opts$error_dist
+      )
+    } else {
+      .bellman_operator_prebuilt(
+        prebuilt      = P_prebuilt,
+        util          = util,
+        P             = P,
+        beta          = beta,
+        V             = rep(0.0, S),
+        opts          = opts,
+        error_sep     = error_sep,
+        n_sim_draws   = n_sim_draws,
+        shock_process = shock_process,
+        util_fn       = util_fn,
+        theta         = theta
+      )
+    }
 
     if (isTRUE(error_sep) && eng == "cpp" && identical(.error_dist_type(opts$error_dist), "ev1")) {
       # C++ fast-path: ddcm_loglik_cpp() operates on choice-specific values
@@ -185,19 +204,30 @@ nfxp_solve <- function(dt,
 
   # Solve once more at the optimum to recover full Bellman output
   util_hat <- .base_util_from_fn(util_fn, theta_hat, S, K)
-  bel_hat  <- .bellman_operator_prebuilt(
-    prebuilt      = P_prebuilt,
-    util          = util_hat,
-    P             = P,
-    beta          = beta,
-    V             = rep(0.0, S),
-    opts          = opts,
-    error_sep     = error_sep,
-    n_sim_draws   = n_sim_draws,
-    shock_process = shock_process,
-    util_fn       = util_fn,
-    theta         = theta_hat
-  )
+  bel_hat  <- if (!is.null(approx_vf)) {
+    approx_bellman_iterate(
+      util           = util_hat,
+      P              = P,
+      beta           = beta,
+      approx_vf      = approx_vf,
+      state_features = state_features,
+      error_dist     = opts$error_dist
+    )
+  } else {
+    .bellman_operator_prebuilt(
+      prebuilt      = P_prebuilt,
+      util          = util_hat,
+      P             = P,
+      beta          = beta,
+      V             = rep(0.0, S),
+      opts          = opts,
+      error_sep     = error_sep,
+      n_sim_draws   = n_sim_draws,
+      shock_process = shock_process,
+      util_fn       = util_fn,
+      theta         = theta_hat
+    )
+  }
 
   structure(
     list(

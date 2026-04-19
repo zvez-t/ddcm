@@ -78,6 +78,14 @@ ddcm_dispatch <- function(n_states, n_actions, algorithm,
 #' @param n_sim_draws  Positive integer.  Simulation draws used by MSL.
 #' @param shock_process Optional shock-process specification used by the
 #'   non-separable path.
+#' @param approx_vf    Validated [check_approx_vf()] list or `NULL`.  When
+#'   non-null, the inner Bellman is replaced by the approximate VFI from
+#'   [approx_bellman_iterate()].  Supported for `"nfxp"`, `"ccp"`, `"smm"`,
+#'   and `"gmm"` algorithms.  Not supported for `"mpec"` (where the Bellman
+#'   residual is an explicit algebraic constraint).
+#' @param state_features Data frame with one row per state (length S) giving
+#'   the numeric features fed to the function approximator.  Computed
+#'   automatically from `ss$states` inside `ddcm()`.
 #'
 #' @return A `ddcm_nfxp`, `ddcm_ccp`, `ddcm_mpec`, `ddcm_smm`, or
 #'   `ddcm_gmm` object.
@@ -98,6 +106,8 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 error_sep       = TRUE,
                                 n_sim_draws     = 500L,
                                 shock_process   = NULL,
+                                approx_vf       = NULL,
+                                state_features  = NULL,
                                 obs_model       = NULL,
                                 hmm_init_dist   = "uniform",
                                 id_var          = NULL,
@@ -106,6 +116,19 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 gamma_init      = NULL,
                                 lower_gamma     = -Inf,
                                 upper_gamma     =  Inf) {
+  # Validate approx_vf compatibility
+  if (!is.null(approx_vf)) {
+    approx_vf <- check_approx_vf(approx_vf)
+    if (algorithm == "mpec") {
+      stop_ddcm(
+        '`approx_vf` is not supported for algorithm = "mpec". ',
+        'MPEC treats the Bellman residual as an algebraic equality constraint ',
+        'that cannot be replaced by a function approximator. ',
+        'Use "nfxp", "ccp", "smm", or "gmm" instead.'
+      )
+    }
+  }
+
   if (algorithm %in% c("nfxp", "msl")) {
     # Joint transition path: when transition_model is specified, jointly
     # estimate utility and transition parameters.
@@ -153,20 +176,22 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
       )))
     }
     do.call(nfxp_solve, list(
-      dt            = dt,
-      P             = P,
-      util_fn       = util_fn,
-      theta_init    = theta_init,
-      beta          = beta,
-      state_var     = state_var,
-      action_var    = action_var,
-      lower         = lower,
-      upper         = upper,
-      control       = control,
-      opts          = opts,
-      error_sep     = if (algorithm == "msl") FALSE else error_sep,
-      n_sim_draws   = n_sim_draws,
-      shock_process = shock_process
+      dt             = dt,
+      P              = P,
+      util_fn        = util_fn,
+      theta_init     = theta_init,
+      beta           = beta,
+      state_var      = state_var,
+      action_var     = action_var,
+      lower          = lower,
+      upper          = upper,
+      control        = control,
+      opts           = opts,
+      error_sep      = if (algorithm == "msl") FALSE else error_sep,
+      n_sim_draws    = n_sim_draws,
+      shock_process  = shock_process,
+      approx_vf      = approx_vf,
+      state_features = state_features
     ))
   } else if (algorithm == "mpec") {
     mpec_solve(
@@ -188,60 +213,66 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
     )
   } else if (algorithm == "smm") {
     do.call(smm_solve, list(
-      dt            = dt,
-      P             = P,
-      util_fn       = util_fn,
-      theta_init    = theta_init,
-      beta          = beta,
-      state_var     = state_var,
-      action_var    = action_var,
-      moments_fn    = moments_fn,
-      n_sim_smm     = n_sim_smm,
-      weight_matrix = weight_matrix,
-      smm_seed      = smm_seed,
-      lower         = lower,
-      upper         = upper,
-      control       = control,
-      opts          = opts,
-      error_sep     = error_sep,
-      n_sim_draws   = n_sim_draws,
-      shock_process = shock_process
+      dt             = dt,
+      P              = P,
+      util_fn        = util_fn,
+      theta_init     = theta_init,
+      beta           = beta,
+      state_var      = state_var,
+      action_var     = action_var,
+      moments_fn     = moments_fn,
+      n_sim_smm      = n_sim_smm,
+      weight_matrix  = weight_matrix,
+      smm_seed       = smm_seed,
+      lower          = lower,
+      upper          = upper,
+      control        = control,
+      opts           = opts,
+      error_sep      = error_sep,
+      n_sim_draws    = n_sim_draws,
+      shock_process  = shock_process,
+      approx_vf      = approx_vf,
+      state_features = state_features
     ))
   } else if (algorithm == "gmm") {
     do.call(gmm_solve, list(
-      dt            = dt,
-      P             = P,
-      util_fn       = util_fn,
-      theta_init    = theta_init,
-      beta          = beta,
-      state_var     = state_var,
-      action_var    = action_var,
-      moments_fn    = moments_fn,
-      n_sim_smm     = n_sim_smm,
-      weight_matrix = weight_matrix,
-      smm_seed      = smm_seed,
-      lower         = lower,
-      upper         = upper,
-      control       = control,
-      opts          = opts,
-      error_sep     = error_sep,
-      n_sim_draws   = n_sim_draws,
-      shock_process = shock_process
+      dt             = dt,
+      P              = P,
+      util_fn        = util_fn,
+      theta_init     = theta_init,
+      beta           = beta,
+      state_var      = state_var,
+      action_var     = action_var,
+      moments_fn     = moments_fn,
+      n_sim_smm      = n_sim_smm,
+      weight_matrix  = weight_matrix,
+      smm_seed       = smm_seed,
+      lower          = lower,
+      upper          = upper,
+      control        = control,
+      opts           = opts,
+      error_sep      = error_sep,
+      n_sim_draws    = n_sim_draws,
+      shock_process  = shock_process,
+      approx_vf      = approx_vf,
+      state_features = state_features
     ))
   } else {
     do.call(ccp_solve, list(
-      dt         = dt,
-      P          = P,
-      util_fn    = util_fn,
-      theta_init = theta_init,
-      beta       = beta,
-      state_var  = state_var,
-      action_var = action_var,
-      npl_iter   = npl_iter,
-      lower      = lower,
-      upper      = upper,
-      control    = control,
-      opts       = opts
+      dt             = dt,
+      P              = P,
+      util_fn        = util_fn,
+      theta_init     = theta_init,
+      beta           = beta,
+      state_var      = state_var,
+      action_var     = action_var,
+      npl_iter       = npl_iter,
+      lower          = lower,
+      upper          = upper,
+      control        = control,
+      opts           = opts,
+      approx_vf      = approx_vf,
+      state_features = state_features
     ))
   }
 }

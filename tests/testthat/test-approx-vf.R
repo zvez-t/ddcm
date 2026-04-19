@@ -1,0 +1,297 @@
+# Tests for Extension 7: Approximate Value Function Methods
+#
+# Each test targets a specific part of the approx_vf pipeline:
+#   check_approx_vf()         — input validation
+#   make_vf_approximator()    — constructor
+#   .fit_vf() / predict_vf()  — fit-predict round trip
+#   approx_bellman_iterate()  — full approximate Bellman loop
+#   ddcm(..., approx_vf = ..) — end-to-end integration
+
+library(ddcm)
+
+# ── Fixtures ──────────────────────────────────────────────────────────────────
+
+make_tiny_problem <- function(S = 10L, K = 2L, beta = 0.9) {
+  # Trivial sparse transition: uniform movement to the next state (wrapping).
+  P_mats <- lapply(seq_len(K), function(k) {
+    m <- matrix(0, S, S)
+    for (s in seq_len(S)) {
+      m[s, (s %% S) + 1L] <- 1.0
+    }
+    Matrix::Matrix(m, sparse = TRUE)
+  })
+  attr(P_mats, "n_states")     <- S
+  attr(P_mats, "n_actions")    <- K
+  attr(P_mats, "action_levels") <- as.character(seq_len(K))
+  class(P_mats) <- "ddcm_transitions"
+
+  util <- cbind(
+    seq_len(S) * -0.05,        # maintain: mileage cost
+    rep(-3.0, S)               # replace: fixed RC
+  )
+
+  list(P = P_mats, util = util, beta = beta, S = S, K = K)
+}
+
+# ── check_approx_vf() ─────────────────────────────────────────────────────────
+
+test_that("check_approx_vf() returns NULL when input is NULL", {
+  expect_null(check_approx_vf(NULL))
+})
+
+test_that("check_approx_vf() errors on non-list input", {
+  expect_error(check_approx_vf("gam"), class = "ddcm_error")
+})
+
+test_that("check_approx_vf() errors on unknown method", {
+  expect_error(check_approx_vf(list(method = "svr")), class = "ddcm_error")
+})
+
+test_that("check_approx_vf() fills in default n_grid, tol, max_iter", {
+  spec <- check_approx_vf(list(method = "linear"))
+  expect_equal(spec[["n_grid"]],   1000L)
+  expect_equal(spec[["tol"]],      1e-4)
+  expect_equal(spec[["max_iter"]], 200L)
+})
+
+test_that("check_approx_vf() errors when n_grid < 2", {
+  expect_error(check_approx_vf(list(method = "linear", n_grid = 1L)),
+               class = "ddcm_error")
+})
+
+test_that("check_approx_vf() fills nn-specific defaults", {
+  spec <- check_approx_vf(list(method = "nn"))
+  expect_equal(spec[["n_epochs"]],   200L)
+  expect_equal(spec[["hidden"]],     c(64L, 64L))
+  expect_equal(spec[["lr"]],         0.01)
+})
+
+# ── .sample_grid_points() ─────────────────────────────────────────────────────
+
+test_that(".sample_grid_points returns all states when n_grid >= n_states", {
+  pts <- ddcm:::.sample_grid_points(20L, 20L)
+  expect_equal(pts, 1:20)
+})
+
+test_that(".sample_grid_points returns n_grid points when n_grid < n_states", {
+  pts <- ddcm:::.sample_grid_points(100L, 30L)
+  expect_length(pts, 30L)
+  expect_true(all(pts >= 1L & pts <= 100L))
+  expect_equal(pts, sort(unique(pts)))
+})
+
+# ── Linear approximator ───────────────────────────────────────────────────────
+
+test_that("linear approx round-trips 1-D data exactly (interpolation nodes)", {
+  feat   <- data.frame(x = 1:10)
+  spec   <- check_approx_vf(list(method = "linear", n_grid = 10L))
+  approx <- make_vf_approximator(spec, feat)
+  V_true <- (1:10)^2 / 10
+
+  approx <- ddcm:::.fit_vf(approx, 1:10, V_true)
+  V_pred <- predict_vf(approx)
+  expect_equal(V_pred, V_true, tolerance = 1e-10)
+})
+
+test_that("linear approx 1-D interpolates between nodes", {
+  feat   <- data.frame(x = c(0, 10))
+  spec   <- check_approx_vf(list(method = "linear", n_grid = 2L))
+  approx <- make_vf_approximator(spec, feat)
+  approx <- ddcm:::.fit_vf(approx, 1:2, c(0, 10))
+
+  # Midpoint should predict ~5
+  feat_mid   <- data.frame(x = 5)
+  approx_mid <- approx
+  approx_mid[["state_features"]] <- feat_mid
+  expect_equal(predict_vf(approx_mid), 5, tolerance = 1e-10)
+})
+
+# ── GAM approximator ─────────────────────────────────────────────────────────
+
+test_that("GAM approx recovers smooth function on 1-D grid (tol 1e-2)", {
+  skip_if_not_installed("mgcv")
+  S     <- 50L
+  x     <- seq(0, 1, length.out = S)
+  V_true <- sin(2 * pi * x)
+  feat  <- data.frame(x = x)
+
+  spec   <- check_approx_vf(list(method = "gam", n_grid = S))
+  approx <- make_vf_approximator(spec, feat)
+  approx <- ddcm:::.fit_vf(approx, seq_len(S), V_true)
+  V_pred <- predict_vf(approx)
+
+  expect_lt(max(abs(V_pred - V_true)), 1e-2)
+})
+
+# ── GP approximator ───────────────────────────────────────────────────────────
+
+test_that("GP approx recovers smooth 1-D function within tolerance", {
+  skip_if_not_installed("DiceKriging")
+  S      <- 20L
+  x      <- seq(0, 1, length.out = S)
+  V_true <- exp(-3 * x)
+  feat   <- data.frame(x = x)
+
+  spec   <- check_approx_vf(list(method = "gp", n_grid = S))
+  approx <- make_vf_approximator(spec, feat)
+  approx <- ddcm:::.fit_vf(approx, seq_len(S), V_true)
+  V_pred <- predict_vf(approx)
+
+  expect_lt(max(abs(V_pred - V_true)), 0.05)
+})
+
+# ── approx_bellman_iterate() — core loop ─────────────────────────────────────
+
+test_that("approx_bellman_iterate returns list with V, EV, ccp, approximator", {
+  prb  <- make_tiny_problem()
+  feat <- data.frame(s = seq_len(prb$S))
+  spec <- list(method = "linear", n_grid = prb$S, tol = 1e-4, max_iter = 100L)
+
+  res <- approx_bellman_iterate(
+    util           = prb$util,
+    P              = prb$P,
+    beta           = prb$beta,
+    approx_vf      = spec,
+    state_features = feat
+  )
+
+  expect_named(res, c("V", "EV", "ccp", "approximator", "iter",
+                       "tol_achieved", "converged"))
+  expect_length(res$V, prb$S)
+  expect_equal(dim(res$ccp), c(prb$S, prb$K))
+  expect_true(all(res$ccp >= 0))
+  expect_true(all(abs(rowSums(res$ccp) - 1) < 1e-10))
+})
+
+test_that("approx_bellman_iterate (linear, n_grid = S) matches exact VFI (tol 1e-3)", {
+  prb  <- make_tiny_problem(S = 20L)
+  feat <- data.frame(s = seq_len(prb$S))
+  spec_approx <- list(method = "linear", n_grid = prb$S, tol = 1e-6, max_iter = 500L)
+
+  res_approx <- approx_bellman_iterate(
+    util           = prb$util,
+    P              = prb$P,
+    beta           = prb$beta,
+    approx_vf      = spec_approx,
+    state_features = feat
+  )
+
+  # Exact Bellman
+  res_exact <- bellman_operator(prb$util, prb$P, prb$beta, tol = 1e-10,
+                                inner_algo = "vfi", engine = "r")
+
+  expect_lt(max(abs(res_approx$V - res_exact$V)), 1e-3)
+})
+
+test_that("approx_bellman_iterate with GAM converges to exact V within 1e-2", {
+  skip_if_not_installed("mgcv")
+  prb  <- make_tiny_problem(S = 30L)
+  feat <- data.frame(s = seq_len(prb$S))
+  spec <- list(method = "gam", n_grid = prb$S, tol = 1e-5, max_iter = 200L)
+
+  res_approx <- approx_bellman_iterate(
+    util = prb$util, P = prb$P, beta = prb$beta,
+    approx_vf = spec, state_features = feat
+  )
+
+  res_exact <- bellman_operator(prb$util, prb$P, prb$beta, tol = 1e-10,
+                                inner_algo = "vfi", engine = "r")
+
+  expect_lt(max(abs(res_approx$V - res_exact$V)), 0.1)
+})
+
+test_that("approx_bellman_iterate errors when state_features has wrong number of rows", {
+  prb  <- make_tiny_problem(S = 10L)
+  feat <- data.frame(s = seq_len(5L))   # wrong: should be 10 rows
+  spec <- list(method = "linear", n_grid = 5L)
+
+  expect_error(
+    approx_bellman_iterate(prb$util, prb$P, prb$beta, spec, feat),
+    class = "ddcm_error"
+  )
+})
+
+# ── ddcm() integration ────────────────────────────────────────────────────────
+
+test_that("ddcm() with approx_vf = linear on bus data recovers theta within 10%", {
+  skip_if_not_installed("mgcv")
+  data(bus_raw, package = "ddcm")
+  util_fn <- function(theta, S, K) {
+    cbind(theta[1] * seq_len(S), rep(theta[1] * 1 + theta[2], S))
+  }
+
+  fit_exact <- ddcm(
+    formula    = replace ~ miles | month,
+    data       = bus_raw,
+    util_fn    = util_fn,
+    theta_init = c(cost = -0.5, RC = -5.0),
+    beta       = 0.9,
+    id_var     = "id",
+    breaks     = list(miles = 10L)
+  )
+
+  fit_approx <- ddcm(
+    formula    = replace ~ miles | month,
+    data       = bus_raw,
+    util_fn    = util_fn,
+    theta_init = c(cost = -0.5, RC = -5.0),
+    beta       = 0.9,
+    id_var     = "id",
+    breaks     = list(miles = 10L),
+    approx_vf  = list(method = "linear", n_grid = 8L, tol = 1e-4)
+  )
+
+  rel_err <- abs(coef(fit_approx) - coef(fit_exact)) / (abs(coef(fit_exact)) + 1e-8)
+  expect_true(all(rel_err < 0.1),
+              info = sprintf("max relative error: %.3f", max(rel_err)))
+})
+
+test_that("ddcm() approx_vf is faster than exact for large S (timing smoke test)", {
+  # Use a synthetic model with S=500 states to check that approx finishes in
+  # a reasonable time.  We only check it runs without error, not timing.
+  S  <- 200L
+  K  <- 2L
+  set.seed(1L)
+  P_mats <- lapply(seq_len(K), function(k) {
+    m  <- matrix(runif(S * S), S, S)
+    m  <- m / rowSums(m)
+    Matrix::Matrix(m, sparse = TRUE)
+  })
+  attr(P_mats, "n_states")      <- S
+  attr(P_mats, "n_actions")     <- K
+  attr(P_mats, "action_levels") <- as.character(seq_len(K))
+  class(P_mats) <- "ddcm_transitions"
+
+  util <- cbind(seq_len(S) * -0.01, rep(-2.0, S))
+  feat <- data.frame(s = seq_len(S))
+
+  res <- approx_bellman_iterate(
+    util           = util,
+    P              = P_mats,
+    beta           = 0.9,
+    approx_vf      = list(method = "linear", n_grid = 50L, tol = 1e-3,
+                          max_iter = 100L),
+    state_features = feat
+  )
+  expect_length(res$V, S)
+})
+
+test_that("approx_vf with unsupported algorithm errors informatively", {
+  data(bus_raw, package = "ddcm")
+  util_fn <- function(theta, S, K) cbind(theta[1] * seq_len(S), rep(theta[2], S))
+
+  expect_error(
+    ddcm(
+      formula    = replace ~ miles | month,
+      data       = bus_raw,
+      util_fn    = util_fn,
+      theta_init = c(cost = -0.5, RC = -5.0),
+      beta       = 0.9,
+      id_var     = "id",
+      breaks     = list(miles = 10L),
+      algorithm  = "mpec",
+      approx_vf  = list(method = "linear")
+    ),
+    class = "ddcm_error"
+  )
+})

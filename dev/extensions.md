@@ -2182,8 +2182,11 @@ R/methods_bayes.R       # print/summary/plot for "ddcm_bayes":
 | File | Change |
 |---|---|
 | `R/ddcm.R` | Document that `ddcm_bayes()` is the Bayesian counterpart |
+| `R/bayes.R` | `as.ddcm.ddcm_bayes()` should call `.solve_model()` (from `R/model_loglik.R`, R0b) to recover `V` and `ccp` at the posterior-mean `theta` rather than re-implementing the Bellman call |
 | `DESCRIPTION` | `Suggests: cmdstanr, posterior` |
 | `NAMESPACE` | Export `ddcm_bayes`, `as.ddcm.ddcm_bayes` |
+
+> **Note (R0a):** The `bellman.stan` functions block replicates Bellman iteration in Stan math for HMC leapfrog steps.  On the R side, `as.ddcm.ddcm_bayes()` recovers the final solution via `bellman_operator(..., opts = bellman_opts())` — not flat `tol`/`max_iter` params.
 
 ### Unit tests — `tests/testthat/test-bayes.R`
 
@@ -2271,7 +2274,8 @@ inst/torch/
 
 | File | Change |
 |---|---|
-| `R/methods.R` | `simulate.ddcm()` refactored to expose a clean forward-simulation API |
+| `R/methods.R` | `simulate.ddcm()` already provides a clean forward-simulation API (unchanged by R0c split); `sbi_simulate()` should call it rather than re-implementing panel simulation |
+| `R/dgp_simulate.R` | `simulate_dgp()` (R0c) is the canonical forward simulator — `sbi_simulate()` should wrap this directly for DGP-based simulation budgets |
 | `DESCRIPTION` | `Suggests: torch` (already added in Extension 7) |
 | `NAMESPACE` | Export `ddcm_sbi` |
 
@@ -2365,7 +2369,8 @@ R/methods_game.R     # print/summary/plot for "ddcm_game" objects
 |---|---|
 | `R/state_space.R` | `build_joint_state_space()`: Cartesian product of per-agent spaces |
 | `R/transitions.R` | Joint transition estimation across agent states |
-| `R/dispatch.R` | Recognises game objects and routes to `ddcm_game()` |
+| `R/utils.R` | Add `"game"` (or per-algorithm names like `"npl_game"`, `"bbl"`) to `check_algorithm()` valid set |
+| `R/dispatch.R` | Add game branch to `ddcm_solve_infinite()`; thread via `do.call(ddcm_solve_infinite, list(..., game = game_obj))` |
 | `DESCRIPTION` | `Suggests: future, future.apply` |
 
 ### Optional dependencies

@@ -30,6 +30,8 @@ ddcm_solve_infinite(
   error_sep = TRUE,
   n_sim_draws = 500L,
   shock_process = NULL,
+  approx_vf = NULL,
+  state_features = NULL,
   obs_model = NULL,
   hmm_init_dist = "uniform",
   id_var = NULL,
@@ -100,6 +102,16 @@ Bellman path.}
 
 \item{shock_process}{Optional shock-process specification used by the
 non-separable path.}
+
+\item{approx_vf}{Validated [check_approx_vf()] list or `NULL`.  When
+non-null, the inner Bellman is replaced by the approximate VFI from
+[approx_bellman_iterate()].  Supported for `"nfxp"`, `"ccp"`, `"smm"`,
+and `"gmm"` algorithms.  Not supported for `"mpec"` (where the Bellman
+residual is an explicit algebraic constraint).}
+
+\item{state_features}{Data frame with one row per state (length S) giving
+the numeric features fed to the function approximator.  Computed
+automatically from `ss$states` inside `ddcm()`.}
 }
 \value{
 A `ddcm_nfxp`, `ddcm_ccp`, `ddcm_mpec`, `ddcm_smm`, or

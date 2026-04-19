@@ -8,3 +8,6 @@ ddc.Rcheck/*
 ..Rcheck/
 src/*.o
 src/*.so
+vignettes/approx-vf-cache/
+/docs/
+
