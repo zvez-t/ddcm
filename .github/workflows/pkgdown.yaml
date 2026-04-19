@@ -1,17 +1,11 @@
+# pkgdown site build is temporarily disabled.
+# The approx-vf vignette requires torch/Lantern which is not available on CI.
+# Re-enable this workflow before making the repository public.
+# See dev/extensions.md for a full to-do list.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'DESCRIPTION'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'DESCRIPTION'
-  release:
-    types: [published]
-  workflow_dispatch:
+  workflow_dispatch:  # manual trigger only while disabled
 
-name: pkgdown
+name: pkgdown (disabled)
 
 permissions:
   contents: write

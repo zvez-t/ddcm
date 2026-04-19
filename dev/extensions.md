@@ -2834,6 +2834,17 @@ completed:
   helpers for removed algorithms should be deleted; exported functions that are
   retired should go through a one-cycle deprecation first.
 
+- **Re-enable the pkgdown workflow** (`.github/workflows/pkgdown.yaml`).  It
+  was disabled because the `approx-vf` vignette requires `torch`/Lantern, which
+  is not available on standard CI runners.  Resolve by one of:
+  (a) setting up a self-hosted runner or a CI cache that installs Lantern;
+  (b) pre-rendering the vignette and committing the output so pkgdown does not
+  need to execute it; or (c) keeping it as a local-only article built via
+  `pkgdown::build_article("approx-vf")` and deployed with a manual
+  `gh-pages` push.  Also verify `_pkgdown.yml` `articles:` section — it
+  currently omits `approx-vf`; decide whether to add it back once rendering
+  is resolved.
+
 - **Submit to CRAN** — run `R CMD check --as-cran` with zero ERRORs, WARNINGs,
   and ideally zero NOTEs; update `DESCRIPTION` (version bump, `Date`, author
   list, and `URL`/`BugReports` fields); prepare a `cran-comments.md` file
