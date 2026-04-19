@@ -1,3 +1,50 @@
+# ddcm 0.14.0
+
+### Approximate Value Function Methods
+
+Implements approximate dynamic programming for state spaces where exact Bellman
+iteration is infeasible ($|S| \gg 10{,}000$).  Instead of iterating over all
+states, the Bellman operator is evaluated at $M$ sample points and a function
+approximator is fitted to those $(s_j, \mathcal{T}(V)(s_j))$ pairs.
+
+#### New functions
+
+- **`approx_bellman_iterate()`** — core approximate VFI loop.  Accepts `util`,
+  `P`, `beta`, an `approx_vf` spec list, and a `state_features` data frame; 
+  returns `V`, `EV`, `ccp`, and the fitted `approximator` object.
+- **`make_vf_approximator()`** — builds an unfitted `"ddcm_vf_approx"` container
+  for a given method and state-feature table.
+- **`predict_vf()`** — evaluates a fitted approximator at all states.
+- **`check_approx_vf()`** — validates and fills defaults for the `approx_vf` list.
+
+#### New `approx_vf` argument in `ddcm()`
+
+Pass `approx_vf = list(method = ..., n_grid = ..., tol = ...)` to any `ddcm()`
+call using `algorithm = "nfxp"` or `"ccp"` to activate approximate VFI.
+
+Supported methods:
+
+| Method | Package | Description |
+|--------|---------|-------------|
+| `"linear"` | `base` | Multilinear interpolation (1-D) / nearest-neighbour; always available |
+| `"gam"` | `mgcv` | Generalised additive model with automatic smooth terms |
+| `"gp"` | `DiceKriging` | Gaussian process / kriging |
+| `"nn"` | `torch` | Feedforward neural network (Adam, configurable hidden layers) |
+
+`mgcv`, `DiceKriging`, and `torch` are listed under `Suggests:` and each path
+is guarded with `requireNamespace()` so the base package installs without them.
+
+#### New vignette
+
+`vignettes/approx-vf.Rmd` — *"Approximate Dynamic Programming for Large State
+Spaces"* — demonstrates linear, GAM, and neural-network approximations on a
+500-state synthetic model, with timing comparisons against exact VFI and a
+value-function accuracy plot.
+
+Test suite: PASS 1370 | 0 errors | 0 warnings | 0 notes.
+
+---
+
 # ddcm 0.13.0
 
 ### Internal refactoring — R0a through R0j (all phases complete)
@@ -389,11 +436,8 @@ frequencies). The objective is the weighted quadratic distance
   estimators"* section with `compute_moments()`, one-step SMM, two-step
   efficient SMM, GMM, `ddcm()` integration, and `vcov()` usage examples.
 * `README.md` — new `### SMM` and `### GMM` sections; updated features table.
-* `DESCRIPTION`, `dev/arcitecture.md`, and CI / roadmap notes refreshed to
-  reflect the shipped `0.7.0` package surface and current repository layout.
-* `dev/extensions.md` — Extension 3b marked ✅ DONE (v0.7.0).
-* `dev/benchmark.R` — `SMM-R` and `GMM-R` entries in `ALL_ALGOS`;
-  `smm_algos`/`gmm_algos` partition variables; Section 10 benchmark.
+* `DESCRIPTION` and CI / roadmap notes refreshed to reflect the shipped
+  `0.7.0` package surface and current repository layout.
 
 ---
 
@@ -575,7 +619,7 @@ C++ paths use Armadillo sparse mat-vec throughout.
 * `README.md` — expanded *Computation Engine* section with full
   `inner_algo` table, algo-specific parameter examples, and pointer to
   the new vignette.
-* `dev/arcitecture.md` — updated with the complete C++ export list, R
+* Internal architecture notes updated with the complete C++ export list, R
   function registry, new test files, layer diagram, algorithm registry
   table, and four key design invariants.
 

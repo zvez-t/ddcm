@@ -1,33 +1,19 @@
 Package: ddcm
 Type: Package
 Title: Solvers for Dynamic Discrete Choice Models
-Version: 0.13.0
+Version: 0.14.0
 Author: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Maintainer: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
-Description: Solves, simulates, and estimates single-agent dynamic discrete 
-    choice models using a formula-driven interface and unified dispatch layer. 
-    Supports likelihood-based estimators such as Nested Fixed Point (NFXP), 
-    Conditional Choice Probabilities (CCP), and Mathematical Programming with 
-    Equilibrium Constraints (MPEC), as well as likelihood-free Simulated and 
-    Generalised Method of Moments estimators. Features include finite and 
-    infinite horizon support, flexible utility specification via function 
-    closures, per-action formula lists, or a single design-matrix formula, 
-    'data.table' state-space construction, sparse transition matrices via 
-    'Matrix', and optional 'Rcpp' / 'RcppArmadillo' acceleration with 
-    automatic pure-R fallback. Provides finite-mixture estimation via 
-    Expectation-Maximisation (EM) to recover discrete unobserved agent 
-    heterogeneity, with support for type-specific utility parameters and 
-    post-estimation type classification. Includes a structural 
-    synthetic-data laboratory for Monte Carlo estimator comparisons, power 
-    studies, and assumption stress-tests via new_dgp(), solve_dgp(), 
-    simulate_dgp(), perturb_dgp(), and monte_carlo_study(). Supports 
-    latent-state models via exact Hidden Markov Model (HMM) filtering; 
-    when the structural state is only partially observed, the outer 
-    log-likelihood is computed by the scaled forward algorithm and filtered 
-    beliefs are stored on the fitted object for post-estimation analysis. 
-    Supports jointly estimated parametric transition models where the 
-    transition matrix P(s'|s,a;gamma) is parameterised and estimated 
-    together with utility parameters in a single NFXP likelihood.
+Description: Solves, simulates, and estimates single-agent dynamic discrete
+    choice models via a formula-driven interface. Supports NFXP, CCP, and
+    MPEC likelihood-based estimators alongside SMM and GMM likelihood-free
+    methods, with finite and infinite horizon support and optional
+    'Rcpp'/'RcppArmadillo' acceleration. Provides finite-mixture EM
+    estimation for unobserved heterogeneity, a synthetic-data laboratory for
+    Monte Carlo studies, Hidden Markov Model filtering for partially observed
+    states, jointly estimated parametric transition models, and approximate
+    value-function iteration (GAM, Gaussian Process, or neural network) for
+    large or continuous state spaces.
 URL: https://github.com/zvez-t/ddcm
 BugReports: https://github.com/zvez-t/ddcm/issues
 License: MIT + file LICENSE
@@ -48,7 +34,10 @@ Suggests:
     testthat (>= 3.0.0),
     knitr,
     nloptr,
-    rmarkdown
+    rmarkdown,
+    mgcv,
+    DiceKriging,
+    torch
 VignetteBuilder: knitr
 RoxygenNote: 7.3.3
 Config/testthat/edition: 3
