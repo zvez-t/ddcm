@@ -7,6 +7,11 @@
 #   approx_bellman_iterate()  — full approximate Bellman loop
 #   ddcm(..., approx_vf = ..) — end-to-end integration
 
+# Skip on CI: the approx-vf vignette is excluded from the package build to
+# avoid requiring optional NN dependencies (torch/Lantern) on CI runners.
+# Run these tests locally with devtools::test(filter = "approx-vf").
+skip_on_ci()
+
 library(ddcm)
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────

@@ -21,6 +21,11 @@ knitr::opts_chunk$set(
   cache     = TRUE,   # cache all chunks; delete vignettes/cache/ to force rebuild
   cache.path = "approx-vf-cache/"
 )
+# On CI (GitHub Actions sets CI=true) skip all code execution so optional
+# dependencies such as torch/Lantern are never required.
+if (isTRUE(as.logical(Sys.getenv("CI")))) {
+  knitr::opts_chunk$set(eval = FALSE)
+}
 ```
 
 ## Overview

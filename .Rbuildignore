@@ -20,3 +20,4 @@ Rcheck/
 ^docs$
 ^Meta$
 ^vignettes/approx-vf-cache$
+^vignettes/approx-vf\.Rmd$

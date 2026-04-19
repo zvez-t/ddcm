@@ -9,7 +9,7 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
-As of `ddcm` 0.13.0, the first ten roadmap items and all ten refactoring
+As of `ddcm` 0.14.0, the first eleven roadmap items and all ten refactoring
 phases (R0a–R0j) are complete.  Extensions `3b`, `4`, `4b`, `5b`, `6`, and
 `6b` are counted explicitly:
 
@@ -41,9 +41,9 @@ phases (R0a–R0j) are complete.  Extensions `3b`, `4`, `4b`, `5b`, `6`, and
 
 The roadmap below is therefore best read in two parts:
 
-- **Extensions 1–6b** are retained as historical design notes documenting the
+- **Extensions 1–7** are retained as historical design notes documenting the
   implementation intent and dependencies of features that now exist.
-- **Extension 7 onward** is the active forward-looking roadmap.
+- **Extension 8 onward** is the active forward-looking roadmap.
 
 The reference file `ddc_estimators_reference.txt` provides an exhaustive
 taxonomy of inner-loop and outer-loop methods in the DDC literature.  The
@@ -149,6 +149,7 @@ contributor list.
 | EMM / Indirect Inference | Contributor list |
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
 | Finite-mixture estimation (MLE + EM) | **Extension 6b** ✅ DONE (v0.12.0) |
+| Approximate VF (linear/GAM/GP/NN) + four sampling strategies + SMM/GMM support | **Extension 7** ✅ DONE (v0.14.0) |
 | Config-object refactor (`bellman_opts`) | **Refactoring R0a** ✅ DONE (v0.13.0) |
 | Shared model-likelihood core (`model_loglik`) | **Refactoring R0b** ✅ DONE (v0.13.0) |
 | File decomposition (split giant files) | **Refactoring R0c** ✅ DONE (v0.13.0) |
@@ -160,10 +161,10 @@ contributor list.
 | Performance inconsistency fixes | **Refactoring R0i** ✅ DONE (v0.13.0) |
 | Project polish & CRAN readiness | **Refactoring R0j** ✅ DONE (v0.13.0) |
 
-The roadmap now comprises **ten shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`, `4b`, `5`, `5b`, `6`, `6b`), **ten completed refactoring phases**
-(`R0a`–`R0j`, all done in v0.13.0), and **five forward-looking extensions**
-(`7`–`11`).  All refactoring prerequisites for future extensions are complete.
+The roadmap now comprises **eleven shipped extensions** (`1`, `2`, `3`, `3b`,
+`4`, `4b`, `5`, `5b`, `6`, `6b`, `7`), **ten completed refactoring phases**
+(`R0a`–`R0j`, all done in v0.13.0), and **four forward-looking extensions**
+(`8`–`11`).  All refactoring prerequisites for future extensions are complete.
 
 ---
 
@@ -198,7 +199,7 @@ R0i. Performance inconsistency fixes ✅ DONE — prebuilt cache for joint, warm
 R0j. Project polish & CRAN readiness ✅ DONE — vignette consistency, DESCRIPTION, CI, S3 docs
 --- END REFACTORING PHASES ---
 
-7.  Approximate value function (GAM / NN) ← builds on 1, 6, R0a; unlocks 10
+7.  Approximate value function (GAM / NN) ← builds on 1, 6, R0a; unlocks 10  ✅ DONE (v0.14.0)
 8.  Full Bayesian estimation (Stan) ← builds on 4, 6, R0b
 9.  Approximate Bayesian / SBI      ← builds on 7, 8
 10. Multi-agent / dynamic games     ← builds on 1, 6, 7, R0a
@@ -2039,7 +2040,36 @@ All phases complete. PASS 1316 | 0 errors | 0 warnings | 0 notes.
 
 ---
 
-## Extension 7 — Approximate Value Function Methods
+## Extension 7 — Approximate Value Function Methods ✅ DONE (v0.14.0)
+
+> Historical design note: the shipped implementation diverges from this spec
+> in several ways and also adds features not originally planned.
+>
+> **Divergences from spec:**
+> - `approx_bellman_iterate()` and all helpers live in a standalone
+>   `R/approx_vf.R` (not in `R/solver_bellman.R` as originally proposed).
+> - Fitting helpers are internal (`\.fit_vf_gam()`, `\.fit_vf_gp()`,
+>   `\.fit_vf_nn()`) rather than the exported `fit_vf_gam()` / `fit_vf_gp()`
+>   proposed here.
+> - No `inst/torch/` directory was created; the `torch` `nn_module` is defined
+>   inline in `R/approx_vf.R` under a `requireNamespace("torch", ...)` guard.
+>
+> **Additions not in this spec:**
+> - **Four sampling strategies** — `sampling = "uniform"` (default; random
+>   uniform draw), `"stratified"` (equal-width bins, one draw per bin),
+>   `"lhs"` (Latin Hypercube; one draw per slice with jitter), and
+>   `"adaptive"` (residual-weighted; concentrates points where
+>   `|V_new - V_old|` is largest from the previous iteration) — all validated
+>   in `check_approx_vf()` and dispatched in `.sample_grid_points()`.
+> - **SMM and GMM support** — `approx_vf` works with `algorithm = "smm"` and
+>   `"gmm"` (and `"msl"`) in addition to `"nfxp"` and `"ccp"`.  Only MPEC
+>   is explicitly blocked (Bellman is a hard constraint, incompatible with
+>   approximate VF).
+>
+> All functions are documented, the test file `tests/testthat/test-approx-vf.R`
+> exercises all four backends and all four sampling strategies, and
+> `vignettes/approx-vf.Rmd` provides a full walkthrough with a large-S
+> (S = 3 000) timing comparison against exact VFI.
 
 ### Motivation
 

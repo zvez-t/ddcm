@@ -1,6 +1,6 @@
 # `ddcm` architecture map
 
-Developer-facing repository layout, updated for `ddcm` `0.13.0`.
+Developer-facing repository layout, updated for `ddcm` `0.14.0`.
 
 ---
 
@@ -8,7 +8,7 @@ Developer-facing repository layout, updated for `ddcm` `0.13.0`.
 
 All ten structural issues accumulated during Extensions 1–6b have been
 addressed in the v0.13.0 housekeeping release.  The refactoring phases
-R0a–R0j are **complete**; Extension 7 development may now begin.
+R0a–R0j are **complete**.  Extension 7 (approximate VF) shipped in v0.14.0.
 
 ### Problem 1 — Parameter-threading explosion  **RESOLVED ✅ (R0a, v0.13.0)**
 
@@ -193,6 +193,8 @@ ddcm/
 │   ├── dispatch.R            # Algorithm selection: ddcm_dispatch(), ddcm_solve_infinite(),
 │   │                         #   ddcm_solve_finite() — threads engine and inner_algo through;
 │   │                         #   routes "msl" through the non-separable NFXP-style path;
+│   │                         #   routes to approx_bellman_iterate() when approx_vf non-null
+│   │                         #   (blocked for "mpec"; active for all other algorithms);
 │   │                         #   all 12 inner_algo values validated here.
 │   ├── solver_nfxp.R         # Nested Fixed Point: nlminb outer loop; uses bellman_operator()
 │   │                         #   and ddcm_loglik_cpp() / pure-R loglik depending on engine.
@@ -225,12 +227,48 @@ ddcm/
 │   │                         #                                  draws/cell; sets ndeps=0.01
 │   │                         #                                  to cross simulation step-function
 │   │                         #                                  discontinuities.
+│   │                         #                                  Accepts approx_vf + state_features
+│   │                         #                                  for approximate VFI inner loop.
 │   │                         #   gmm_solve()                  — GMM outer optimiser (L-BFGS-B);
 │   │                         #                                  support-restricted default W
 │   │                         #                                  (zero weight for unvisited cells).
+│   │                         #                                  Accepts approx_vf + state_features
+│   │                         #                                  for approximate VFI inner loop.
 │   │                         #   S3 classes "ddcm_smm" and "ddcm_gmm" with
 │   │                         #   print/coef/logLik (informative error) methods.
 │   │                         #   vcov() via delta-method sandwich in methods.R.
+│   ├── approx_vf.R           # Extension 7 — Approximate Value Function Methods (v0.14.0):
+│   │                         #
+│   │                         #   check_approx_vf()         — validates approx_vf list spec;
+│   │                         #                               fills defaults; validates
+│   │                         #                               method ∈ {"linear","gam","gp","nn"}
+│   │                         #                               and sampling ∈ {"uniform",
+│   │                         #                               "stratified","lhs","adaptive"}.
+│   │                         #   make_vf_approximator()    — builds unfitted "ddcm_vf_approx"
+│   │                         #                               container for a given method
+│   │                         #                               and feature table.
+│   │                         #   .fit_vf() / .fit_vf_gam() / .fit_vf_gp() / .fit_vf_nn()
+│   │                         #                             — internal backend dispatch and
+│   │                         #                               fitting functions.
+│   │                         #   .predict_vf_fitted()      — internal prediction at all states.
+│   │                         #   predict_vf()              — evaluates a fitted approximator.
+│   │                         #   .sample_grid_points()     — samples M evaluation points using
+│   │                         #                               one of four strategies: uniform
+│   │                         #                               random, stratified (equal strata),
+│   │                         #                               LHS (one per slice, jittered), or
+│   │                         #                               adaptive (weighted by |V_new-V_old|
+│   │                         #                               residuals from prior iteration).
+│   │                         #   approx_bellman_iterate()  — core approximate VFI loop:
+│   │                         #                               sample M points → exact Bellman
+│   │                         #                               at M points → fit approximator →
+│   │                         #                               predict at all S states; repeat
+│   │                         #                               until sup-norm convergence.
+│   │                         #                               Returns V, EV, ccp, approximator,
+│   │                         #                               iter, tol_achieved, converged.
+│   │                         #   Methods: "linear" (base, always available), "gam" (mgcv),
+│   │                         #     "gp" (DiceKriging), "nn" (torch).
+│   │                         #   Algorithms: nfxp, ccp, smm, gmm, msl supported;
+│   │                         #     mpec explicitly not supported.
 │   ├── solver_bellman.R      # Core Bellman utilities:
 │   │                         #
 │   │                         #   .ddcm_rcpp_loaded()           — probes native symbol at runtime.
@@ -434,6 +472,12 @@ ddcm/
 │       │                       #   predict() posteriors, coef/logLik/nobs/print/summary,
 │       │                       #   select_n_types() BIC selection, as_dgp() conversion,
 │       │                       #   and all validation error paths.
+│       ├── test-approx-vf.R    # Extension 7 tests (v0.14.0): all four backends
+│       │                       #   (linear / GAM / GP / NN), all four sampling strategies
+│       │                       #   (uniform / stratified / lhs / adaptive), approx VFI
+│       │                       #   convergence, theta recovery vs exact NFXP/CCP,
+│       │                       #   SMM/GMM integration; skip_if_not_installed() guards
+│       │                       #   for mgcv, DiceKriging, torch.
 │       └── test-utility.R      # Unit tests for all three utility specification styles:
 │                               #   check_util_spec() classification, make_util_fn()
 │                               #   numerical equivalence across all three styles,
@@ -477,6 +521,14 @@ ddcm/
 │   │                         #   Bellman fixed-point theory, per-algorithm derivations,
 │   │                         #   convergence proofs, paper citations, selection guide
 │   │                         #   (decision tree + summary table), and parameter reference.
+│   ├── approx-vf.Rmd         # Extension 7 vignette — Approximate Dynamic Programming
+│   │                         #   for Large State Spaces (v0.14.0):
+│   │                         #   motivation and API; four backends (linear/GAM/GP/NN);
+│   │                         #   four sampling strategies with guidance on when each
+│   │                         #   matters; algorithm compatibility table (NFXP/CCP/
+│   │                         #   SMM/GMM/MSL ✅, MPEC ❌ with rationale); timing vs
+│   │                         #   exact VFI on a large-S (S=3000) bus example;
+│   │                         #   backend selection guide.
 │   └── adding-a-solver.Rmd   # Developer vignette showing every integration point needed
 │                             #   to add a new solver, including dispatch, tests, docs,
 │                             #   and optional Rcpp hooks.
