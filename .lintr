@@ -1,10 +1,2 @@
-linters: linters_with_defaults(
-  line_length_linter(100),
-  object_name_linter("snake_case"),
-  commented_code_linter = NULL,
-  todo_comment_linter   = NULL
-)
-exclusions: list(
-  "R/RcppExports.R",
-  "src/"
-)
+linters: linters_with_defaults(line_length_linter(100L), object_name_linter("snake_case"), commented_code_linter = NULL, todo_comment_linter = NULL)
+exclusions: list("R/RcppExports.R", "src/")

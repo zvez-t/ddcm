@@ -261,7 +261,7 @@ Add the new algorithm name to the `valid` character vector inside
 ```{r utils-before}
 # Before
 check_algorithm <- function(algorithm) {
-  valid <- c("auto", "nfxp", "ccp", "mpec")
+  valid <- c("auto", "nfxp", "ccp", "mpec", "smm", "gmm", "msl")
   match.arg(tolower(algorithm), valid)
 }
 ```
@@ -269,7 +269,7 @@ check_algorithm <- function(algorithm) {
 ```{r utils-after}
 # After
 check_algorithm <- function(algorithm) {
-  valid <- c("auto", "nfxp", "ccp", "mpec", "lbfgs")
+  valid <- c("auto", "nfxp", "ccp", "mpec", "smm", "gmm", "msl", "lbfgs")
   match.arg(tolower(algorithm), valid)
 }
 ```
@@ -278,7 +278,7 @@ This single-line change:
 
 * allows `ddcm(..., algorithm = "lbfgs")` to pass validation;
 * produces an informative error for typos such as `algorithm = "lbgfs"`:
-  `'arg' should be one of "auto", "nfxp", "ccp", "mpec", "lbfgs"`.
+  `'arg' should be one of "auto", "nfxp", "ccp", "mpec", "smm", "gmm", "msl", "lbfgs"`.
 
 ---
 
@@ -295,14 +295,19 @@ after the existing MPEC block:
 ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 algorithm, state_var, action_var,
                                 npl_iter, lower, upper, control,
-                                opts           = bellman_opts(),
+                                opts            = bellman_opts(),
+                                V_init          = NULL,
+                                mpec_tol        = 1e-6,
+                                mpec_iter       = 2000L,
+                                constraint_tol  = 1e-6,
+                                grad_h          = 1e-6,
+                                moments_fn      = NULL,
+                                n_sim_smm       = 200L,
+                                weight_matrix   = NULL,
+                                smm_seed        = 42L,
                                 # ... (other existing params) ...
-                                mpec_tol       = 1e-6,
-                                mpec_iter      = 2000L,
-                                constraint_tol = 1e-6,
-                                grad_h         = 1e-6,
                                 # ---- NEW ----
-                                lbfgs_factr    = 1e7) {
+                                lbfgs_factr     = 1e7) {
   ...
 }
 ```
@@ -340,10 +345,10 @@ clause:
   }
 ```
 
-> **Ordering**: always place new branches **before** the `else` / CCP
-> catch-all so the catch-all is never reached for the new name.  The CCP
-> branch is intentionally the default "last resort" for `algorithm_used ==
-> "ccp"`.
+> **Ordering**: always place new branches **before** the final `else`
+> catch-all.  `ddcm_solve_infinite()` has branches for `nfxp`/`msl`,
+> `mpec`, `smm`/`gmm`, and `ccp` — add the new branch before the last
+> `else` regardless of which existing branch it logically resembles.
 
 ---
 
@@ -358,8 +363,8 @@ of accepted values:
 
 ```{r ddcm-doc-algo}
 #' @param algorithm Character.  Estimation algorithm.  One of `"auto"`,
-#'   `"nfxp"`, `"ccp"`, `"mpec"`, or `"lbfgs"`.  `"auto"` selects
-#'   between NFXP and CCP based on the state-space size.
+#'   `"nfxp"`, `"ccp"`, `"mpec"`, `"smm"`, `"gmm"`, `"msl"`, or `"lbfgs"`.
+#'   `"auto"` selects between NFXP and CCP based on the state-space size.
 ```
 
 ## 4b — Document the new parameter
@@ -383,21 +388,27 @@ ddcm <- function(formula,
                  util_fn,
                  theta_init,
                  beta,
-                 # ... (existing arguments) ...
-                 opts          = bellman_opts(),  # bundles all Bellman params
+                 # ... (existing arguments including bellman_tol,
+                 #      bellman_iter, inner_algo, engine, etc.) ...
                  grad_h        = 1e-6,    # last existing MPEC arg
                  lbfgs_factr   = 1e7) {   # NEW
   ...
 }
 ```
 
+> **Note**: `ddcm()` accepts flat Bellman parameters (`bellman_tol`,
+> `bellman_iter`, `inner_algo`, `engine`) and coalesces them into a
+> `bellman_opts()` object internally before forwarding to
+> `ddcm_solve_infinite()`.  Do **not** add an `opts` parameter to
+> `ddcm()` itself.
+
 ## 4d — Thread the argument through `ddcm_solve_infinite()`
 
-Add the new argument to the call at the `ddcm_solve_infinite()` invocation
-site (search for that function call in `R/ddcm.R`):
+The `ddcm_solve_infinite()` invocation in `R/ddcm.R` uses `do.call()` with a
+named list.  Add the new argument to that list:
 
 ```{r ddcm-thread}
-  fit <- ddcm_solve_infinite(
+  fit <- do.call(ddcm_solve_infinite, list(
     dt              = dt,
     P               = P,
     util_fn         = util_fn,
@@ -411,7 +422,7 @@ site (search for that function call in `R/ddcm.R`):
     constraint_tol  = constraint_tol,
     grad_h          = grad_h,
     lbfgs_factr     = lbfgs_factr    # NEW
-  )
+  ))
 ```
 
 ## 4e — Optional: finite-horizon guard
