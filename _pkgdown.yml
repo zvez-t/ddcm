@@ -1,0 +1,25 @@
+url: https://zvez-t.github.io/ddcm/
+
+template:
+  bootstrap: 5
+
+articles:
+  - title: "Getting started"
+    contents:
+      - bus-replacement
+  - title: "Solvers and algorithms"
+    contents:
+      - bellman-solvers
+      - adding-a-solver
+  - title: "Error distributions and shocks"
+    contents:
+      - error-distributions
+      - synthetic-data-lab
+      - hidden-state
+  - title: "Estimation methods"
+    contents:
+      - joint-estimation
+      - finite-mixture
+  # approx-vf is intentionally omitted: it requires optional torch/Lantern
+  # native libraries not available on CI runners.  Render locally with:
+  #   pkgdown::build_article("approx-vf")
