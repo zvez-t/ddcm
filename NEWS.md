@@ -1,3 +1,17 @@
+# ddcm 0.14.1
+
+### CI / build fixes
+
+- `vignettes/approx-vf.Rmd` is now excluded from the package build tarball via
+  `.Rbuildignore`, so R CMD CHECK no longer attempts to render it on platforms
+  without the optional `torch` / Lantern native libraries.
+- The vignette setup chunk now calls `knitr::opts_chunk$set(eval = FALSE)` when
+  the `CI` environment variable is `true` (set automatically by GitHub Actions),
+  preventing any code execution in the pkgdown and test-coverage jobs.
+- `tests/testthat/test-approx-vf.R` gains a top-level `skip_on_ci()` so the
+  approximate VF test suite does not run on CI runners that lack optional
+  dependencies.
+
 # ddcm 0.14.0
 
 ### Approximate Value Function Methods
