@@ -1,3 +1,50 @@
+# ddcm 0.15.0
+
+### Full Bayesian Estimation
+
+Implements full posterior inference over structural parameters via two samplers:
+
+- **IJC sampler** (`method = "ijc"`) — Imai–Jain–Ching (2009) Metropolis-within-Gibbs
+  chain that interleaves Bellman solves with parameter draws.  Works with any
+  callable `util_fn`.
+- **HMC sampler** (`method = "hmc"`) — Hamiltonian Monte Carlo via Stan
+  (`cmdstanr`).  Requires a formula-based `util_fn`; the Bellman fixed-point is
+  solved inside each Stan leapfrog step.
+
+#### New functions
+
+- **`ddcm_bayes()`** — main entry point.  Returns a `"ddcm_bayes"` object
+  containing posterior draws, MLE warm-start reference, and chain diagnostics.
+- **`make_prior()`** — constructs a `"ddcm_prior"` hyperparameter spec
+  (Normal, Student-t, Cauchy, or Uniform).
+- **`as.ddcm.ddcm_bayes()`** — converts posterior-mean `theta` to a standard
+  `"ddcm"` object for downstream methods (`coef`, `vcov`, `predict`, etc.).
+- **`print.ddcm_bayes()`**, **`summary.ddcm_bayes()`**, **`plot.ddcm_bayes()`** —
+  S3 methods; `plot()` produces trace + density panels via `bayesplot` when
+  available, falling back to base graphics.
+
+#### New files
+
+- `inst/stan/ddcm_infinite.stan` — Stan model for infinite-horizon DDC (EV1 errors).
+- `inst/stan/ddcm_finite.stan` — Stan model for finite-horizon DDC.
+- `inst/stan/functions/bellman.stan` — Stan functions block: Bellman iteration
+  implemented in Stan math for HMC differentiation.
+- `vignettes/bayesian.Rmd` — *"Bayesian DDC Estimation"* vignette.
+
+#### Optional dependencies
+
+`cmdstanr`, `posterior`, and `bayesplot` are listed under `Suggests:`.  The
+base package installs and runs without them; HMC requires `cmdstanr` +
+`posterior`, and enhanced trace/density plots require `bayesplot`.
+
+### Build fixes
+
+- Compiled Stan binaries (`inst/stan/ddcm_infinite`, `inst/stan/ddcm_finite`)
+  added to `.Rbuildignore` and `.gitignore`.  They are build artifacts written
+  by `cmdstanr` at runtime and must not be included in the source tarball.
+- `data.table` 1.18.x breaking change: `by = c(NULL_var)` now errors; fixed in
+  `estimate_transitions()` by pre-evaluating the grouping variable.
+
 # ddcm 0.14.2
 
 ### CI / build fixes
