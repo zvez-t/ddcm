@@ -1,0 +1,284 @@
+# tests/testthat/test-bayes.R
+#
+# Unit tests for Extension 8 — Full Bayesian Estimation.
+# IJC tests run without any optional packages.
+# HMC tests are skipped unless cmdstanr + posterior are installed.
+# Run these tests locally with devtools::test(filter = "bayes").
+skip_on_ci()
+library(Matrix)
+
+# ── Local fixtures ─────────────────────────────────────────────────────────────
+
+# A tiny 2-state / 2-action transition object suitable for fast MCMC tests.
+make_P2_bayes <- function() {
+  P0 <- Matrix::sparseMatrix(
+    i = c(1L, 2L), j = c(1L, 2L), x = c(1.0, 1.0), dims = c(2L, 2L)
+  )
+  P1 <- Matrix::sparseMatrix(
+    i = c(1L, 2L), j = c(2L, 1L), x = c(1.0, 1.0), dims = c(2L, 2L)
+  )
+  structure(
+    list("1" = P0, "2" = P1),
+    class         = c("ddcm_transitions", "list"),
+    n_states      = 2L,
+    n_actions     = 2L,
+    action_levels = c(1L, 2L)
+  )
+}
+
+# Small synthetic dataset: 100 observations, state_id ∈ {1, 2}, action ∈ {1, 2}.
+make_dt_bayes <- function(seed = 42L) {
+  set.seed(seed)
+  n  <- 100L
+  s  <- sample(1L:2L, n, replace = TRUE)
+  # Utility: action 1 gives theta[1] * s, action 2 gives 0.
+  # With theta = c(-0.5), action 1 less preferred in state 2.
+  p  <- plogis(0.5 * s)  # higher state → more likely to take action 2
+  a  <- ifelse(stats::runif(n) < p, 2L, 1L)
+  data.table::data.table(state_id = s, decision = a)
+}
+
+util_fn_bayes <- function(theta, S, K) {
+  u <- matrix(0.0, nrow = S, ncol = K)
+  u[, 1L] <- theta[1L] * seq_len(S)
+  u
+}
+
+P2   <- make_P2_bayes()
+dt2  <- make_dt_bayes()
+
+# ── make_prior ─────────────────────────────────────────────────────────────────
+
+test_that("make_prior() returns a ddcm_prior for all valid distributions", {
+  pr_n  <- make_prior("cost",  "normal",    mean = 0, sd = 5)
+  pr_t  <- make_prior("cost",  "student_t", df = 3, location = 0, scale = 2)
+  pr_c  <- make_prior("cost",  "cauchy",    location = 0, scale = 1)
+  pr_u  <- make_prior("cost",  "uniform",   lower = -5, upper = 5)
+
+  expect_s3_class(pr_n, "ddcm_prior")
+  expect_s3_class(pr_t, "ddcm_prior")
+  expect_s3_class(pr_c, "ddcm_prior")
+  expect_s3_class(pr_u, "ddcm_prior")
+})
+
+test_that("make_prior() fills default hyperparameters", {
+  pr <- make_prior("cost")
+  expect_equal(pr$hyper$mean, 0)
+  expect_equal(pr$hyper$sd, 10)
+})
+
+test_that("make_prior() errors on invalid dist", {
+  expect_error(make_prior("cost", "lognormal"), class = "ddcm_error")
+})
+
+test_that("make_prior() errors on non-positive sd", {
+  expect_error(make_prior("cost", "normal", mean = 0, sd = -1), class = "ddcm_error")
+})
+
+test_that("make_prior() errors on uniform with lower >= upper", {
+  expect_error(make_prior("cost", "uniform", lower = 5, upper = 2), class = "ddcm_error")
+})
+
+test_that("print.ddcm_prior() is silent and returns invisibly", {
+  pr  <- make_prior("RC", "normal", mean = -9, sd = 3)
+  out <- capture.output(res <- print(pr))
+  expect_true(grepl("ddcm_prior", out[1L]))
+  expect_identical(res, pr)
+})
+
+# ── ddcm_bayes() — input validation ───────────────────────────────────────────
+
+test_that("ddcm_bayes() errors without theta_init", {
+  expect_error(
+    ddcm_bayes(dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+               action_var = "decision"),
+    class = "ddcm_error"
+  )
+})
+
+test_that("ddcm_bayes() errors with invalid P class", {
+  fake_P <- list(x = 1)
+  expect_error(
+    ddcm_bayes(dt = dt2, P = fake_P, util_fn = util_fn_bayes, beta = 0.9,
+               theta_init = c(cost = -0.5), action_var = "decision"),
+    class = "ddcm_error"
+  )
+})
+
+test_that("ddcm_bayes() errors with invalid method", {
+  expect_error(
+    ddcm_bayes(dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+               theta_init = c(cost = -0.5), action_var = "decision",
+               method = "gibbs"),
+    class = "ddcm_error"
+  )
+})
+
+# ── ddcm_bayes() — IJC sampler ─────────────────────────────────────────────────
+
+test_that("ddcm_bayes(method='ijc') runs and returns a ddcm_bayes object", {
+  fit <- ddcm_bayes(
+    dt         = dt2,
+    P          = P2,
+    util_fn    = util_fn_bayes,
+    beta       = 0.9,
+    method     = "ijc",
+    theta_init = c(cost = -0.5),
+    action_var = "decision",
+    n_iter     = 200L,
+    n_warmup   = 100L,
+    n_chains   = 2L,
+    seed       = 1L
+  )
+  expect_s3_class(fit, "ddcm_bayes")
+  expect_equal(fit$method, "ijc")
+  expect_equal(ncol(fit$draws_theta), 1L)
+  expect_equal(nrow(fit$draws_theta), 400L)  # 2 chains × 200 draws
+  expect_equal(fit$n_obs, nrow(dt2))
+})
+
+test_that("ddcm_bayes(method='ijc') stores accept_rates for each chain", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 100L, n_warmup = 50L, n_chains = 2L, seed = 2L
+  )
+  expect_length(fit$accept_rates, 2L)
+  expect_true(all(fit$accept_rates >= 0 & fit$accept_rates <= 1))
+})
+
+test_that("ddcm_bayes() with custom prior runs without error", {
+  pr <- list(make_prior("cost", "normal", mean = -0.5, sd = 1))
+  fit <- ddcm_bayes(
+    dt         = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    prior      = pr,
+    n_iter     = 100L, n_warmup = 50L, n_chains = 1L, seed = 3L
+  )
+  expect_s3_class(fit, "ddcm_bayes")
+  expect_identical(fit$prior, pr)
+})
+
+test_that("ddcm_bayes() stores MLE warm-start reference", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 100L, n_warmup = 50L, n_chains = 1L, seed = 4L
+  )
+  # theta_mle should be set (warm-start NFXP ran or fell back to theta_init)
+  expect_named(fit$theta_mle, "cost")
+  # loglik_mle is numeric (possibly NA if warm-start failed)
+  expect_true(is.numeric(fit$loglik_mle))
+})
+
+# ── S3 methods ─────────────────────────────────────────────────────────────────
+
+test_that("print.ddcm_bayes() runs silently and returns x invisibly", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 100L, n_warmup = 50L, n_chains = 1L, seed = 5L
+  )
+  out <- capture.output(res <- print(fit))
+  expect_match(out[1L], "ddcm_bayes")
+  expect_identical(res, fit)
+})
+
+test_that("summary.ddcm_bayes() returns a summary with correct dimensions", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 200L, n_warmup = 100L, n_chains = 2L, seed = 6L
+  )
+  s <- suppressMessages(summary(fit))
+  expect_s3_class(s, "summary.ddcm_bayes")
+  expect_true(is.data.frame(s$tbl))
+  expect_equal(nrow(s$tbl), 1L)     # 1 parameter
+})
+
+test_that("coef.ddcm_bayes() returns a named numeric vector", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 200L, n_warmup = 100L, n_chains = 1L, seed = 7L
+  )
+  co <- coef(fit)
+  expect_named(co, "cost")
+  expect_true(is.numeric(co))
+})
+
+test_that("vcov.ddcm_bayes() returns a numeric matrix", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 200L, n_warmup = 100L, n_chains = 1L, seed = 8L
+  )
+  vc <- vcov(fit)
+  expect_true(is.matrix(vc))
+  expect_equal(dim(vc), c(1L, 1L))
+  expect_true(vc[1, 1] > 0)
+})
+
+test_that("as.ddcm() converts a ddcm_bayes object to a ddcm object", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 200L, n_warmup = 100L, n_chains = 1L, seed = 9L
+  )
+  obj <- as.ddcm(fit)
+  expect_s3_class(obj, "ddcm")
+  expect_named(obj$theta, "cost")
+  expect_true(is.numeric(obj$V))
+  expect_equal(length(obj$V), 2L)
+})
+
+
+test_that("ddcm_bayes(method='hmc') requires a formula-based util_fn", {
+  skip_if_not_installed("cmdstanr")
+  skip_if_not_installed("posterior")
+  expect_error(
+    ddcm_bayes(
+      dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+      method = "hmc", theta_init = c(cost = -0.5), action_var = "decision",
+      n_iter = 10L, n_warmup = 5L, n_chains = 1L
+    ),
+    class = "ddcm_error"
+  )
+})
+
+test_that("ddcm_bayes(method='hmc') runs and produces draws when Stan is available", {
+  skip_if_not_installed("cmdstanr")
+  skip_if_not_installed("posterior")
+  # cmdstan_path() is the authoritative check: it throws when CmdStan is not
+  # installed, whereas cmdstan_version() also throws (not returns FALSE), which
+  # would make skip_if() record a test failure rather than a skip.
+  skip_if(
+    inherits(try(cmdstanr::cmdstan_path(), silent = TRUE), "try-error"),
+    "CmdStan is not installed (see ?cmdstanr::install_cmdstan)"
+  )
+  skip_if(
+    numeric_version(cmdstanr::cmdstan_version()) < numeric_version("2.31"),
+    "CmdStan >= 2.31 required for algebra_solver"
+  )
+
+  # Formula-based util_fn: term names must match names(theta_init).
+  # Use a list spec: action "1" utility = state_id * theta["state_id"];
+  # action "2" utility = intercept (constant replacement cost).
+  fit <- ddcm_bayes(
+    dt         = dt2,
+    P          = P2,
+    util_fn    = list("1" = ~ state_id, "2" = ~ 1),
+    beta       = 0.9,
+    method     = "hmc",
+    theta_init = c(state_id = -0.5, intercept = -2.0),
+    action_var = "decision",
+    n_iter     = 100L,
+    n_warmup   = 150L,
+    n_chains   = 1L,
+    seed       = 10L
+  )
+  expect_s3_class(fit, "ddcm_bayes")
+  expect_equal(fit$method, "hmc")
+  expect_equal(nrow(fit$draws_theta), 100L)
+  expect_equal(ncol(fit$draws_theta), 2L)
+})

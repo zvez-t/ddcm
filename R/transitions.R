@@ -90,9 +90,11 @@ estimate_transitions <- function(dt,
 
   # ── Lead (next-period) state ─────────────────────────────────────────────────
   # Group by id_var so the lead does not bleed across panel units.
-  # When id_var is NULL, c(NULL) evaluates to NULL ⇒ no grouping.
+  # Pre-evaluate to NULL when id_var is NULL: data.table 1.18+ rejects
+  # by = c(NULL) (a c()-call evaluating to NULL) but accepts by = NULL directly.
+  grp_var <- id_var   # NULL when id_var is NULL, character scalar otherwise
   dt[, to_state   := data.table::shift(get(state_var), n = 1L, type = "lead"),
-     by = c(id_var)]
+     by = grp_var]
   dt[, from_state := get(state_var)]
 
   # ── Guard against non-adjacent observations ──────────────────────────────────
@@ -101,7 +103,7 @@ estimate_transitions <- function(dt,
   if (!is.null(time_var)) {
     dt[, time_diff := data.table::shift(get(time_var), n = 1L, type = "lead") -
                       get(time_var),
-       by = c(id_var)]
+       by = grp_var]
     dt <- dt[time_diff == 1L]
     dt[, time_diff := NULL]
   }

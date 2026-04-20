@@ -161,10 +161,10 @@ contributor list.
 | Performance inconsistency fixes | **Refactoring R0i** ✅ DONE (v0.13.0) |
 | Project polish & CRAN readiness | **Refactoring R0j** ✅ DONE (v0.13.0) |
 
-The roadmap now comprises **eleven shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`, `4b`, `5`, `5b`, `6`, `6b`, `7`), **ten completed refactoring phases**
-(`R0a`–`R0j`, all done in v0.13.0), and **four forward-looking extensions**
-(`8`–`11`).  All refactoring prerequisites for future extensions are complete.
+The roadmap now comprises **twelve shipped extensions** (`1`, `2`, `3`, `3b`,
+`4`, `4b`, `5`, `5b`, `6`, `6b`, `7`, `8`), **ten completed refactoring phases**
+(`R0a`–`R0j`, all done in v0.13.0), and **three forward-looking extensions**
+(`9`–`11`).  All refactoring prerequisites for future extensions are complete.
 
 ---
 
@@ -200,7 +200,7 @@ R0j. Project polish & CRAN readiness ✅ DONE — vignette consistency, DESCRIPT
 --- END REFACTORING PHASES ---
 
 7.  Approximate value function (GAM / NN) ← builds on 1, 6, R0a; unlocks 10  ✅ DONE (v0.14.0)
-8.  Full Bayesian estimation (Stan) ← builds on 4, 6, R0b
+8.  Full Bayesian estimation (Stan) ← builds on 4, 6, R0b  ✅ DONE (v0.14.2)
 9.  Approximate Bayesian / SBI      ← builds on 7, 8
 10. Multi-agent / dynamic games     ← builds on 1, 6, 7, R0a
 11. Cross-domain economics / finance showcase ← builds on 4b, 6b, R0c, and the core estimators
@@ -2163,7 +2163,7 @@ anywhere in state space (not just observed states).
 
 ---
 
-## Extension 8 — Full Bayesian Estimation
+## Extension 8 — Full Bayesian Estimation ✅ DONE (v0.14.2)
 
 ### Motivation
 

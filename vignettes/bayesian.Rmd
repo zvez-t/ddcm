@@ -1,0 +1,337 @@
+---
+title: "Bayesian Estimation of Dynamic Discrete Choice Models"
+author: "ddcm package"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+vignette: >
+  %\VignetteIndexEntry{Bayesian Estimation of Dynamic Discrete Choice Models}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  out.width = "100%"
+)
+library(ddcm)
+```
+
+# Introduction
+
+The `ddcm` package provides Bayesian estimation of dynamic discrete choice (DDC)
+models via the `ddcm_bayes()` function (Extension 8). Two algorithms are
+available behind a single entry point:
+
+| Method | Algorithm | Dependencies |
+|--------|-----------|--------------|
+| `"ijc"` (default) | Imai, Jain & Ching (2009) Gibbs/MH | none |
+| `"hmc"` | Hamiltonian Monte Carlo via Stan | `cmdstanr`, `posterior` |
+
+## Installing cmdstanr for HMC
+
+`method = "hmc"` requires the `cmdstanr` package and a working CmdStan
+installation. **`cmdstanr` is not on CRAN** and must be installed from the
+Stan universe repository:
+
+```r
+install.packages(
+  "cmdstanr",
+  repos = c("https://stan-dev.r-universe.dev", getOption("repos"))
+)
+```
+
+After installing the R package, install CmdStan itself. First verify that your
+C++ toolchain is configured correctly:
+
+```r
+cmdstanr::check_cmdstan_toolchain()
+```
+
+If the toolchain check passes, install CmdStan (this downloads and compiles
+Stan's C++ library — it may take a few minutes):
+
+```r
+cmdstanr::install_cmdstan(cores = 2)
+```
+
+CmdStanR will automatically find the installation on future sessions. If it
+does not, set the path manually:
+
+```r
+cmdstanr::set_cmdstan_path("/path/to/cmdstan")
+```
+
+You can confirm the installation at any time with:
+
+```r
+cmdstanr::cmdstan_path()
+cmdstanr::cmdstan_version()
+```
+
+The `posterior` package (also required for HMC draws extraction) is on CRAN:
+
+```r
+install.packages("posterior")
+```
+
+For full setup details see the
+[Getting started with CmdStanR](https://mc-stan.org/cmdstanr/articles/cmdstanr.html)
+vignette.
+
+---
+
+The **IJC method** updates the value function $V$ by one Bellman step per
+iteration and draws $\theta$ via random-walk Metropolis-Hastings. The joint
+chain $(\theta^{(m)}, V^{(m)})$ is ergodic with invariant distribution
+$p(\theta, V \mid \text{data})$. It works with any `util_fn` specification
+and requires no optional packages.
+
+The **HMC method** embeds the Bellman fixed point via Stan's `algebra_solver()`,
+allowing exact gradient propagation through HMC leapfrog steps. It requires
+a formula-based `util_fn` and the `cmdstanr` and `posterior` packages.
+
+# The Bus Engine Replacement Problem
+
+We use the canonical Rust (1987) bus engine replacement problem to illustrate
+Bayesian estimation. A bus manager observes the accumulated mileage of each
+engine and decides whether to replace it.
+
+The per-period utility is:
+
+$$u(s, a; \theta) = \begin{cases}
+-\theta_1 \cdot s & \text{if } a = 0 \text{ (maintain)} \\
+-\theta_2         & \text{if } a = 1 \text{ (replace)}
+\end{cases}$$
+
+where $\theta_1 > 0$ is the maintenance cost per mileage unit and
+$\theta_2 > 0$ is the replacement cost.
+
+## Preparing the data
+
+```{r data-prep}
+# Simulate a small bus panel for illustration
+set.seed(42)
+n_bus <- 100L; n_t <- 40L; S <- 8L
+
+state_sim <- decision_sim <- integer(n_bus * n_t)
+s <- sample.int(S, n_bus, replace = TRUE)
+for (tt in seq_len(n_t)) {
+  idx              <- (tt - 1L) * n_bus + seq_len(n_bus)
+  state_sim[idx]  <- s
+  p_rep            <- pmin(s / S, 0.90)
+  ch               <- ifelse(runif(n_bus) < p_rep, 2L, 1L)
+  decision_sim[idx] <- ch
+  s                <- ifelse(ch == 2L, 1L, pmin(s + 1L, S))
+}
+
+bus_dt <- data.table::data.table(
+  bus_id   = rep(seq_len(n_bus), each = n_t),
+  t        = rep(seq_len(n_t), times = n_bus),
+  state_id = state_sim,
+  decision = decision_sim
+)
+head(bus_dt)
+```
+
+## Estimating transitions
+
+```{r transitions}
+P_est <- estimate_transitions(
+  dt         = bus_dt,
+  state_var  = "state_id",
+  action_var = "decision",
+  n_states   = S
+)
+```
+
+## Utility function
+
+```{r util-fn}
+util_bus <- function(theta, S, K) {
+  u <- matrix(0.0, nrow = S, ncol = K)
+  u[, 1L] <- -theta[1L] * seq_len(S)      # maintenance cost
+  u[, 2L] <- -theta[2L]                    # replacement cost
+  u
+}
+```
+
+# Specifying priors with `make_prior()`
+
+`make_prior()` constructs a prior distribution for a single named parameter.
+Supported distributions are `"normal"`, `"student_t"`, `"cauchy"`, and
+`"uniform"`.
+
+```{r priors}
+prior_cost <- make_prior("cost", "normal", mean = 0, sd = 5)
+prior_RC   <- make_prior("RC",   "normal", mean = -9, sd = 3)
+
+print(prior_cost)
+print(prior_RC)
+```
+
+Parameters without an explicit prior receive a weakly-informative
+$\mathcal{N}(0, 10)$ default.
+
+# Bayesian estimation via IJC
+
+`ddcm_bayes()` first runs a warm-start NFXP solve to initialise the sampler,
+then draws from the posterior.
+
+```{r ijc-run}
+fit_bayes <- ddcm_bayes(
+  dt         = bus_dt,
+  P          = P_est,
+  util_fn    = util_bus,
+  beta       = 0.9,
+  method     = "ijc",
+  prior      = list(prior_cost, prior_RC),
+  theta_init = c(cost = 0.05, RC = 5),
+  action_var = "decision",
+  n_iter     = 2000L,
+  n_warmup   = 500L,
+  n_chains   = 2L,
+  seed       = 42L
+)
+```
+
+## Examining the posterior
+
+```{r ijc-print}
+print(fit_bayes)
+```
+
+```{r ijc-summary}
+summary(fit_bayes)
+```
+
+`summary()` reports the posterior mean, standard deviation, requested
+quantiles, an R̂-like convergence diagnostic (for `method = "ijc"`), and the
+MLE reference value from the warm-start solve.
+
+## Trace plots
+
+```{r ijc-trace, fig.cap="Trace plots for all parameters (IJC)"}
+plot(fit_bayes, type = "trace")
+```
+
+## Posterior density plots
+
+```{r ijc-density, fig.cap="Posterior densities with MLE reference lines"}
+plot(fit_bayes, type = "density")
+```
+
+## Extracting posterior summaries
+
+```{r coef-vcov}
+# Posterior mean
+coef(fit_bayes)
+
+# Posterior covariance
+vcov(fit_bayes)
+```
+
+# Comparing to the MLE
+
+`as.ddcm()` converts the Bayesian fit to a standard `"ddcm"` object by
+solving the Bellman equation at the posterior mean. All downstream methods
+(`predict()`, `simulate()`, `coef()`, etc.) then work unchanged.
+
+```{r as-ddcm}
+fit_point <- as.ddcm(fit_bayes)
+fit_point
+```
+
+The posterior mean is a regularised point estimate: it will differ from the
+MLE when priors are informative or the sample is small.
+
+# Using informative priors
+
+Informative priors encode economic restrictions. For instance, a $t_3(0, 2)$
+prior on the replacement cost allows substantial uncertainty while down-weighting
+extreme values.
+
+```{r informative-prior}
+prior_list <- list(
+  make_prior("cost", "student_t", df = 3, location = 0,   scale = 2),
+  make_prior("RC",   "student_t", df = 3, location = -9,  scale = 3)
+)
+
+fit_inf <- ddcm_bayes(
+  dt         = bus_dt,
+  P          = P_est,
+  util_fn    = util_bus,
+  beta       = 0.9,
+  prior      = prior_list,
+  theta_init = c(cost = 0.05, RC = 5),
+  action_var = "decision",
+  n_iter     = 2000L,
+  n_warmup   = 500L,
+  n_chains   = 2L,
+  seed       = 100L
+)
+summary(fit_inf)
+```
+
+# HMC estimation (optional, requires cmdstanr)
+
+`method = "hmc"` uses Hamiltonian Monte Carlo via Stan. It requires:
+
+1. The `cmdstanr` and `posterior` packages.
+2. A formula-based `util_fn` (closures cannot be compiled to Stan).
+
+In formula mode, design-matrix **column names** must match `names(theta_init)`.
+The two available predictors are always `state_id` (integer state index, `1:S`)
+and `intercept` (the constant term from `model.matrix`).  Here we write each
+action's utility as a linear combination of those predictors:
+
+- Action 1 (maintain): $u(s,1) = \theta_{\text{state\_id}} \cdot s + \theta_{\text{intercept}}$
+- Action 2 (replace):  $u(s,2) = \theta_{\text{intercept}}$
+
+Only the *difference* enters the CCPs, so `state_id` captures the net
+maintenance cost slope ($\theta_{\text{state\_id}} < 0$) and `intercept`
+represents the replacement baseline (not separately identified from CCPs).
+
+```{r hmc-run, eval=requireNamespace("cmdstanr", quietly=TRUE) && requireNamespace("posterior", quietly=TRUE)}
+# Formula terms must be column names produced by model.matrix, matching
+# names(theta_init).  'state_id' = integer state index; 'intercept' = constant.
+util_formula <- list(
+  "1" = ~ state_id,   # action 1: maintenance; X[s,1] * theta = slope * s + const
+  "2" = ~ 1           # action 2: replacement; X[s,2] * theta = const only
+)
+
+fit_hmc <- ddcm_bayes(
+  dt         = bus_dt,
+  P          = P_est,
+  util_fn    = util_formula,
+  beta       = 0.9,
+  method     = "hmc",
+  prior      = list(make_prior("state_id",  "normal", mean = 0,  sd = 1),
+                    make_prior("intercept", "normal", mean = -5, sd = 5)),
+  theta_init = c(state_id = 0, intercept = 0),
+  action_var = "decision",
+  n_iter     = 5000L,
+  n_warmup   = 1000L,
+  n_chains   = 2L,
+  seed       = 42L
+)
+print(fit_hmc)
+```
+
+HMC typically achieves much higher effective sample size per draw than IJC
+because the gradient information allows larger, better-directed proposals.
+The trade-off is that each leapfrog step requires a full Stan Bellman solve,
+making it slower for large state spaces.
+
+# Session info
+
+```{r session-info, echo=FALSE}
+sessionInfo()
+```
