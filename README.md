@@ -16,9 +16,11 @@ estimation, Bellman-equation solution, maximum-likelihood or moment-based
 parameter recovery, non-separable / correlated-shock estimation via MSL,
 latent-state filtering via exact discrete HMM methods, jointly estimated
 parametric transition models, finite-mixture estimation for unobserved agent
-heterogeneity, and structural synthetic-data generation — with smart algorithm
-dispatch, optional MPEC estimation, likelihood-free SMM/GMM estimation, a
-first-class DGP laboratory, and built-in post-estimation methods.
+heterogeneity, approximate dynamic programming for large state spaces,
+full Bayesian posterior inference via IJC and HMC (Stan), and structural
+synthetic-data generation — with smart algorithm dispatch, optional MPEC
+estimation, likelihood-free SMM/GMM estimation, a first-class DGP laboratory,
+and built-in post-estimation methods.
 
 ---
 
@@ -48,9 +50,11 @@ first-class DGP laboratory, and built-in post-estimation methods.
 | **Latent-state HMM filtering** | `ddcm_hmm()` + `new_hmm_obs()` for partially observed states: exact HMM forward algorithm likelihood, `hmm_filter()` / `hmm_smoother()` / `hmm_viterbi()` for post-estimation belief analysis, belief-weighted `predict()` |
 | **Jointly estimated transition parameters** | `new_transition_model()` + `ddcm(..., transition_model, gamma_init)` for parametric P(s′\|s,a;γ); built-in `"ordered_logit"` and `"mnl"` types; custom closures via `"custom"`; joint NFXP over (θ,γ); `coef(which="gamma")`, joint `vcov()`, and `logLik()` df accounting for γ |
 | **Finite-mixture estimation** | `ddcm_mixture()` + `new_mixture_dgp()` for K-type agent heterogeneity; MLE-NFXP and EM-NFXP algorithms; per-individual log-likelihood via `indiv_loglik()`; posterior type assignments from `predict()`; BIC type-count selection via `select_n_types()`; convert fitted models to solved DGPs with `as_dgp()` |
+| **Approximate value function iteration** | `approx_bellman_iterate()` + `make_vf_approximator()` for large state spaces ($|S|\gg 10{,}000$); four approximators: `"linear"` (base), `"gam"` (`mgcv`), `"gp"` (`DiceKriging`), `"nn"` (`torch`); activatable via `ddcm(..., approx_vf = list(...))` |
+| **Full Bayesian estimation** | `ddcm_bayes()` + `make_prior()` for full posterior inference; IJC (Metropolis-within-Gibbs, any `util_fn`) and HMC (Stan via `cmdstanr`, formula `util_fn`); warm-start NFXP initialisation; `print`, `summary`, `plot` S3 methods; `as.ddcm()` converter; requires `cmdstanr` + `posterior` (HMC) |
 | **Structural synthetic-data lab** | `new_dgp()`, `solve_dgp()`, `simulate_dgp()`, `perturb_dgp()`, `monte_carlo_study()`, and `as_dgp()` for Monte Carlo studies, power analysis, and misspecification experiments |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, finite-mixture (MLE-NFXP, EM-NFXP, type selection), and the full synthetic-data / DGP workflow |
+| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, finite-mixture (MLE-NFXP, EM-NFXP, type selection), approximate VF (all four approximators), Bayesian IJC and HMC samplers, and the full synthetic-data / DGP workflow |
 
 ---
 
@@ -517,6 +521,130 @@ See `vignette("finite-mixture")` for a complete worked example.
 
 ---
 
+### Approximate value function iteration
+
+For state spaces where exact Bellman iteration is infeasible ($|S| \gg 10{,}000$),
+`ddcm` supports approximate dynamic programming.  The Bellman operator is
+evaluated at $M$ sample points and a function approximator is fitted to the
+resulting $(s_j, \mathcal{T}(V)(s_j))$ pairs; all other states are covered by
+interpolation or extrapolation.
+
+Supported approximators:
+
+| Method | Package | Description |
+|--------|---------|-------------|
+| `"linear"` | `base` | Multilinear interpolation (1-D) / nearest-neighbour; always available |
+| `"gam"` | `mgcv` | Generalised additive model with automatic smooth terms |
+| `"gp"` | `DiceKriging` | Gaussian process / kriging |
+| `"nn"` | `torch` | Feedforward neural network (Adam, configurable hidden layers) |
+
+```r
+# Declare a function approximator (here: GAM with 500 sample states)
+approx <- make_vf_approximator(
+  method         = "gam",
+  state_features = state_features_df,
+  n_grid         = 500L
+)
+
+# Run approximate VFI
+result <- approx_bellman_iterate(
+  util           = util_fn,
+  P              = P,
+  beta           = 0.9,
+  approx_vf      = approx,
+  state_features = state_features_df,
+  theta          = c(cost = -0.08, RC = -9.0)
+)
+result$V          # fitted value function over all states
+result$ccp        # conditional choice probabilities
+result$approximator  # fitted approximator object for out-of-sample prediction
+
+# Or activate via the main ddcm() interface
+fit_approx <- ddcm(
+  ...,
+  algorithm  = "nfxp",
+  approx_vf  = list(method = "gam", n_grid = 500L, tol = 1e-4)
+)
+```
+
+`mgcv`, `DiceKriging`, and `torch` are listed under `Suggests:` and each path
+is guarded with `requireNamespace()` so the base package installs without them.
+
+See `vignette("approx-vf")` for timing comparisons and accuracy plots.
+
+---
+
+### Full Bayesian estimation
+
+`ddcm_bayes()` provides full posterior inference over structural parameters
+via two samplers:
+
+- **IJC** (`method = "ijc"`) — Imai–Jain–Ching (2009) Metropolis-within-Gibbs
+  chain that interleaves Bellman solves with Metropolis–Hastings draws.
+  Works with any callable `util_fn`.
+- **HMC** (`method = "hmc"`) — Hamiltonian Monte Carlo via Stan (`cmdstanr`).
+  Requires a formula-based `util_fn`; the Bellman fixed point is solved inside
+  each Stan leapfrog step.
+
+Both methods run a **warm-start NFXP** before sampling to initialise the chain
+at the MLE, then report posterior credible intervals and MCMC diagnostics.
+
+```r
+# IJC sampler — works with any callable util_fn
+fit_ijc <- ddcm_bayes(
+  dt         = bus_dt,
+  P          = P_est,
+  util_fn    = util_bus,             # ordinary function(theta, S, K)
+  beta       = 0.9,
+  method     = "ijc",
+  prior      = list(make_prior("cost", "normal", mean = 0,  sd = 1),
+                    make_prior("RC",   "normal", mean = -9, sd = 3)),
+  theta_init = c(cost = -0.05, RC = -9.0),
+  action_var = "decision",
+  n_iter     = 500L,
+  n_warmup   = 200L,
+  n_chains   = 2L,
+  seed       = 42L
+)
+summary(fit_ijc)      # posterior mean, SD, credible intervals, Rhat
+plot(fit_ijc)         # trace + density panels (via bayesplot when available)
+
+# HMC sampler — requires formula-based util_fn + cmdstanr + posterior
+util_formula <- list(
+  "1" = ~ state_id,   # action 1: maintenance — slope on state index
+  "2" = ~ 1           # action 2: replacement — constant only
+)
+fit_hmc <- ddcm_bayes(
+  dt         = bus_dt,
+  P          = P_est,
+  util_fn    = util_formula,
+  beta       = 0.9,
+  method     = "hmc",
+  prior      = list(make_prior("state_id",  "normal", mean = 0,  sd = 1),
+                    make_prior("intercept", "normal", mean = -5, sd = 5)),
+  theta_init = c(state_id = -0.5, intercept = -5.0),
+  action_var = "decision",
+  n_iter     = 500L,
+  n_warmup   = 250L,
+  n_chains   = 2L,
+  seed       = 42L
+)
+print(fit_hmc)
+
+# Convert posterior mean to a standard ddcm object for downstream methods
+fit_mean <- as.ddcm(fit_hmc)
+predict(fit_mean)
+```
+
+Prior families: `"normal"`, `"student_t"`, `"cauchy"`, `"uniform"` via
+`make_prior(param, dist, ...)`.  The base package installs without `cmdstanr`
+or `posterior`; HMC requires both.
+
+See `vignette("bayesian")` for prior specification, convergence diagnostics,
+and posterior predictive checks.
+
+---
+
 ## Computation Engine
 
 All solvers expose two additional arguments that control the underlying
@@ -767,6 +895,20 @@ dgp <- new_dgp(util_fn, theta_init, P, beta = 0.9, error_dist = ed)
 dgp <- solve_dgp(dgp)
 syn <- simulate_dgp(dgp, n_agents = 200L, n_periods = 60L)
 mc  <- monte_carlo_study(dgp, estimators = list(nfxp = list(algorithm = "nfxp")))
+
+# approximate VF helpers
+approx <- make_vf_approximator(method = "gam", state_features = sf_df, n_grid = 500L)
+res    <- approx_bellman_iterate(util = util_fn, P = P, beta = 0.9,
+                                  approx_vf = approx, state_features = sf_df,
+                                  theta = theta_init)
+pred_v <- predict_vf(res$approximator, newdata = sf_df)
+
+# Bayesian helpers
+fit_bayes <- ddcm_bayes(dt = dt, P = P, util_fn = util_fn, beta = 0.9,
+                         method = "ijc", theta_init = c(cost = -0.1, RC = -2),
+                         action_var = "choice", n_iter = 500L, n_chains = 2L)
+prior_spec <- make_prior("cost", "normal", mean = 0, sd = 1)
+fit_mean   <- as.ddcm(fit_bayes)   # posterior-mean ddcm object
 ```
 
 ---
@@ -809,6 +951,14 @@ R/
 ├── methods_mixture.R   # S3 methods for "ddcm_mixture": print, summary, coef (which=, type=),
 │                   # logLik, vcov, predict (posterior/prob), nobs, as_dgp,
 │                   # print.ddcm_type_selection
+├── approx_vf.R     # approx_bellman_iterate(), make_vf_approximator(), predict_vf(),
+│                   # check_approx_vf(); four backends: linear, GAM (mgcv),
+│                   # GP (DiceKriging), neural-network (torch)
+├── bayes.R         # ddcm_bayes(): IJC and HMC samplers; make_prior(); as.ddcm.ddcm_bayes();
+│                   # warm-start NFXP initialisation; .build_stan_data(); .build_X_arr();
+│                   # .hmc_sampler() via cmdstanr
+├── methods_bayes.R # S3 methods for "ddcm_bayes": print, summary, plot
+│                   # (trace + density via bayesplot, base-R fallback)
 ├── state_space.R   # build_state_space(), discretize(), impute_panel()
 ├── transitions.R   # estimate_transitions() → sparse dgCMatrix list
 ├── methods.R       # S3: print, summary, coef, logLik, predict, simulate,
@@ -826,6 +976,12 @@ R/
 ├── globals.R       # utils::globalVariables() for data.table CMD check
 ├── RcppExports.R   # Auto-generated R wrappers for C++ functions (do not edit)
 └── zzz.R           # Engine detection (.ddcm_rcpp_loaded()) and .onAttach()
+inst/stan/
+├── ddcm_infinite.stan  # Stan model: infinite-horizon DDC with EV1 errors
+├── ddcm_finite.stan    # Stan model: finite-horizon DDC
+└── functions/
+    └── bellman.stan    # Stan functions block: Bellman iteration in Stan math
+                        # (solved inside each HMC leapfrog step)
 ```
 
 ---
@@ -896,6 +1052,26 @@ and converting a fitted mixture back to a solved DGP with `as_dgp()`.
 vignette("finite-mixture", package = "ddcm")
 ```
 
+**Approximate value function iteration** — approximate dynamic programming for
+large state spaces via `approx_bellman_iterate()` and `make_vf_approximator()`;
+linear interpolation, GAM, Gaussian process, and neural-network backends;
+sampling strategies; timing comparisons against exact VFI; value-function
+accuracy diagnostics.
+
+```r
+vignette("approx-vf", package = "ddcm")
+```
+
+**Bayesian DDC estimation** — full posterior inference via `ddcm_bayes()`:
+prior specification with `make_prior()`, IJC Metropolis-within-Gibbs sampler,
+HMC via Stan (formula `util_fn` design), warm-start NFXP initialisation,
+Rhat / ESS convergence diagnostics, posterior predictive checks, and
+comparison with NFXP point estimates.
+
+```r
+vignette("bayesian", package = "ddcm")
+```
+
 **Adding a solver** — developer guide showing how to integrate a new solver
 into `ddcm()`, the dispatch layer, tests, documentation, and optional C++
 hot-path.
@@ -912,6 +1088,9 @@ vignette("adding-a-solver", package = "ddcm")
 - Rust, J. (1987). Optimal replacement of GMC bus engines: An empirical model of Harold Zurcher. *Econometrica*, 55(5), 999–1033.
 - Hotz, V. J., & Miller, R. A. (1993). Conditional choice probabilities and the estimation of dynamic models. *Review of Economic Studies*, 60(3), 497–529.
 - Aguirregabiria, V., & Mira, P. (2002). Swapping the nested fixed point algorithm: A class of estimators for discrete Markov decision models. *Econometrica*, 70(4), 1519–1543.
+- Imai, S., Jain, N., & Ching, A. (2009). Bayesian estimation of dynamic discrete choice models. *Econometrica*, 77(6), 1865–1899.
+- Stan Development Team. (2023). *Stan Modeling Language Users Guide and Reference Manual*. https://mc-stan.org
+- Carpenter, B., et al. (2017). Stan: A probabilistic programming language. *Journal of Statistical Software*, 76(1), 1–32.
 
 **Inner-loop solvers**
 - Anderson, D. G. (1965). Iterative procedures for nonlinear integral equations. *Journal of the ACM*, 12(4), 547–560.
