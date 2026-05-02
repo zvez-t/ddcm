@@ -211,7 +211,8 @@ plot.ddcm_bayes <- function(x, pars = NULL, type = "both", ...) {
       print(p1)
     }
     if (type %in% c("both", "density")) {
-      p2 <- bayesplot::mcmc_dens_overlay(arr, pars = pars)
+      p2 <- if (nc > 1L) bayesplot::mcmc_dens_overlay(arr, pars = pars)
+             else         bayesplot::mcmc_dens(arr, pars = pars)
       print(p2)
     }
   } else {
