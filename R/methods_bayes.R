@@ -1,7 +1,7 @@
 # S3 methods for "ddcm_bayes" objects (Extension 8).
 #
 # Provides: print, summary, coef, vcov, plot for Bayesian DDC fits.
-# All methods work for both method = "ijc" and method = "hmc".
+# All methods work for method = "ijc".
 
 
 # ── print ─────────────────────────────────────────────────────────────────────

@@ -27,64 +27,12 @@ library(ddcm)
 # Introduction
 
 The `ddcm` package provides Bayesian estimation of dynamic discrete choice (DDC)
-models via the `ddcm_bayes()` function (Extension 8). Two algorithms are
-available behind a single entry point:
+models via the `ddcm_bayes()` function (Extension 8). The IJC algorithm is
+available:
 
 | Method | Algorithm | Dependencies |
-|--------|-----------|--------------|
+|--------|-----------|--------------| 
 | `"ijc"` (default) | Imai, Jain & Ching (2009) Gibbs/MH | none |
-| `"hmc"` | Hamiltonian Monte Carlo via Stan | `cmdstanr`, `posterior` |
-
-## Installing cmdstanr for HMC
-
-`method = "hmc"` requires the `cmdstanr` package and a working CmdStan
-installation. **`cmdstanr` is not on CRAN** and must be installed from the
-Stan universe repository:
-
-```r
-install.packages(
-  "cmdstanr",
-  repos = c("https://stan-dev.r-universe.dev", getOption("repos"))
-)
-```
-
-After installing the R package, install CmdStan itself. First verify that your
-C++ toolchain is configured correctly:
-
-```r
-cmdstanr::check_cmdstan_toolchain()
-```
-
-If the toolchain check passes, install CmdStan (this downloads and compiles
-Stan's C++ library — it may take a few minutes):
-
-```r
-cmdstanr::install_cmdstan(cores = 2)
-```
-
-CmdStanR will automatically find the installation on future sessions. If it
-does not, set the path manually:
-
-```r
-cmdstanr::set_cmdstan_path("/path/to/cmdstan")
-```
-
-You can confirm the installation at any time with:
-
-```r
-cmdstanr::cmdstan_path()
-cmdstanr::cmdstan_version()
-```
-
-The `posterior` package (also required for HMC draws extraction) is on CRAN:
-
-```r
-install.packages("posterior")
-```
-
-For full setup details see the
-[Getting started with CmdStanR](https://mc-stan.org/cmdstanr/articles/cmdstanr.html)
-vignette.
 
 ---
 
@@ -93,10 +41,6 @@ iteration and draws $\theta$ via random-walk Metropolis-Hastings. The joint
 chain $(\theta^{(m)}, V^{(m)})$ is ergodic with invariant distribution
 $p(\theta, V \mid \text{data})$. It works with any `util_fn` specification
 and requires no optional packages.
-
-The **HMC method** embeds the Bellman fixed point via Stan's `algebra_solver()`,
-allowing exact gradient propagation through HMC leapfrog steps. It requires
-a formula-based `util_fn` and the `cmdstanr` and `posterior` packages.
 
 # The Bus Engine Replacement Problem
 
@@ -279,56 +223,6 @@ fit_inf <- ddcm_bayes(
 )
 summary(fit_inf)
 ```
-
-# HMC estimation (optional, requires cmdstanr)
-
-`method = "hmc"` uses Hamiltonian Monte Carlo via Stan. It requires:
-
-1. The `cmdstanr` and `posterior` packages.
-2. A formula-based `util_fn` (closures cannot be compiled to Stan).
-
-In formula mode, design-matrix **column names** must match `names(theta_init)`.
-The two available predictors are always `state_id` (integer state index, `1:S`)
-and `intercept` (the constant term from `model.matrix`).  Here we write each
-action's utility as a linear combination of those predictors:
-
-- Action 1 (maintain): $u(s,1) = \theta_{\text{state\_id}} \cdot s + \theta_{\text{intercept}}$
-- Action 2 (replace):  $u(s,2) = \theta_{\text{intercept}}$
-
-Only the *difference* enters the CCPs, so `state_id` captures the net
-maintenance cost slope ($\theta_{\text{state\_id}} < 0$) and `intercept`
-represents the replacement baseline (not separately identified from CCPs).
-
-```{r hmc-run, eval=requireNamespace("cmdstanr", quietly=TRUE) && requireNamespace("posterior", quietly=TRUE)}
-# Formula terms must be column names produced by model.matrix, matching
-# names(theta_init).  'state_id' = integer state index; 'intercept' = constant.
-util_formula <- list(
-  "1" = ~ state_id,   # action 1: maintenance; X[s,1] * theta = slope * s + const
-  "2" = ~ 1           # action 2: replacement; X[s,2] * theta = const only
-)
-
-fit_hmc <- ddcm_bayes(
-  dt         = bus_dt,
-  P          = P_est,
-  util_fn    = util_formula,
-  beta       = 0.9,
-  method     = "hmc",
-  prior      = list(make_prior("state_id",  "normal", mean = 0,  sd = 1),
-                    make_prior("intercept", "normal", mean = -5, sd = 5)),
-  theta_init = c(state_id = 0, intercept = 0),
-  action_var = "decision",
-  n_iter     = 5000L,
-  n_warmup   = 1000L,
-  n_chains   = 2L,
-  seed       = 42L
-)
-print(fit_hmc)
-```
-
-HMC typically achieves much higher effective sample size per draw than IJC
-because the gradient information allows larger, better-directed proposals.
-The trade-off is that each leapfrog step requires a full Stan Bellman solve,
-making it slower for large state spaces.
 
 # Session info
 

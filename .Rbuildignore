@@ -21,6 +21,4 @@ Rcheck/
 ^Meta$
 ^vignettes/approx-vf-cache$
 ^vignettes/approx-vf\.Rmd$
-^inst/stan/ddcm_infinite$
-^inst/stan/ddcm_finite$
 ^_pkgdown\.yml$

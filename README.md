@@ -51,10 +51,10 @@ and built-in post-estimation methods.
 | **Jointly estimated transition parameters** | `new_transition_model()` + `ddcm(..., transition_model, gamma_init)` for parametric P(s′\|s,a;γ); built-in `"ordered_logit"` and `"mnl"` types; custom closures via `"custom"`; joint NFXP over (θ,γ); `coef(which="gamma")`, joint `vcov()`, and `logLik()` df accounting for γ |
 | **Finite-mixture estimation** | `ddcm_mixture()` + `new_mixture_dgp()` for K-type agent heterogeneity; MLE-NFXP and EM-NFXP algorithms; per-individual log-likelihood via `indiv_loglik()`; posterior type assignments from `predict()`; BIC type-count selection via `select_n_types()`; convert fitted models to solved DGPs with `as_dgp()` |
 | **Approximate value function iteration** | `approx_bellman_iterate()` + `make_vf_approximator()` for large state spaces ($|S|\gg 10{,}000$); four approximators: `"linear"` (base), `"gam"` (`mgcv`), `"gp"` (`DiceKriging`), `"nn"` (`torch`); activatable via `ddcm(..., approx_vf = list(...))` |
-| **Full Bayesian estimation** | `ddcm_bayes()` + `make_prior()` for full posterior inference; IJC (Metropolis-within-Gibbs, any `util_fn`) and HMC (Stan via `cmdstanr`, formula `util_fn`); warm-start NFXP initialisation; `print`, `summary`, `plot` S3 methods; `as.ddcm()` converter; requires `cmdstanr` + `posterior` (HMC) |
+| **Full Bayesian estimation** | `ddcm_bayes()` + `make_prior()` for full posterior inference; IJC (Metropolis-within-Gibbs, any `util_fn`); warm-start NFXP initialisation; `print`, `summary`, `plot` S3 methods; `as.ddcm()` converter |
 | **Structural synthetic-data lab** | `new_dgp()`, `solve_dgp()`, `simulate_dgp()`, `perturb_dgp()`, `monte_carlo_study()`, and `as_dgp()` for Monte Carlo studies, power analysis, and misspecification experiments |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, finite-mixture (MLE-NFXP, EM-NFXP, type selection), approximate VF (all four approximators), Bayesian IJC and HMC samplers, and the full synthetic-data / DGP workflow |
+| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, finite-mixture (MLE-NFXP, EM-NFXP, type selection), approximate VF (all four approximators), Bayesian IJC sampler, and the full synthetic-data / DGP workflow |
 
 ---
 
@@ -577,17 +577,14 @@ See `vignette("approx-vf")` for timing comparisons and accuracy plots.
 ### Full Bayesian estimation
 
 `ddcm_bayes()` provides full posterior inference over structural parameters
-via two samplers:
+via the IJC sampler:
 
 - **IJC** (`method = "ijc"`) — Imai–Jain–Ching (2009) Metropolis-within-Gibbs
   chain that interleaves Bellman solves with Metropolis–Hastings draws.
   Works with any callable `util_fn`.
-- **HMC** (`method = "hmc"`) — Hamiltonian Monte Carlo via Stan (`cmdstanr`).
-  Requires a formula-based `util_fn`; the Bellman fixed point is solved inside
-  each Stan leapfrog step.
 
-Both methods run a **warm-start NFXP** before sampling to initialise the chain
-at the MLE, then report posterior credible intervals and MCMC diagnostics.
+The sampler runs a **warm-start NFXP** before sampling to initialise the chain
+at the MLE, then reports posterior credible intervals and MCMC diagnostics.
 
 ```r
 # IJC sampler — works with any callable util_fn
@@ -609,36 +606,14 @@ fit_ijc <- ddcm_bayes(
 summary(fit_ijc)      # posterior mean, SD, credible intervals, Rhat
 plot(fit_ijc)         # trace + density panels (via bayesplot when available)
 
-# HMC sampler — requires formula-based util_fn + cmdstanr + posterior
-util_formula <- list(
-  "1" = ~ state_id,   # action 1: maintenance — slope on state index
-  "2" = ~ 1           # action 2: replacement — constant only
-)
-fit_hmc <- ddcm_bayes(
-  dt         = bus_dt,
-  P          = P_est,
-  util_fn    = util_formula,
-  beta       = 0.9,
-  method     = "hmc",
-  prior      = list(make_prior("state_id",  "normal", mean = 0,  sd = 1),
-                    make_prior("intercept", "normal", mean = -5, sd = 5)),
-  theta_init = c(state_id = -0.5, intercept = -5.0),
-  action_var = "decision",
-  n_iter     = 500L,
-  n_warmup   = 250L,
-  n_chains   = 2L,
-  seed       = 42L
-)
-print(fit_hmc)
-
 # Convert posterior mean to a standard ddcm object for downstream methods
-fit_mean <- as.ddcm(fit_hmc)
+fit_mean <- as.ddcm(fit_ijc)
 predict(fit_mean)
 ```
 
 Prior families: `"normal"`, `"student_t"`, `"cauchy"`, `"uniform"` via
-`make_prior(param, dist, ...)`.  The base package installs without `cmdstanr`
-or `posterior`; HMC requires both.
+`make_prior(param, dist, ...)`.  The base package installs without any
+MCMC-specific optional dependencies.
 
 See `vignette("bayesian")` for prior specification, convergence diagnostics,
 and posterior predictive checks.
@@ -954,9 +929,8 @@ R/
 ├── approx_vf.R     # approx_bellman_iterate(), make_vf_approximator(), predict_vf(),
 │                   # check_approx_vf(); four backends: linear, GAM (mgcv),
 │                   # GP (DiceKriging), neural-network (torch)
-├── bayes.R         # ddcm_bayes(): IJC and HMC samplers; make_prior(); as.ddcm.ddcm_bayes();
-│                   # warm-start NFXP initialisation; .build_stan_data(); .build_X_arr();
-│                   # .hmc_sampler() via cmdstanr
+├── bayes.R         # ddcm_bayes(): IJC sampler; make_prior(); as.ddcm.ddcm_bayes();
+│                   # warm-start NFXP initialisation
 ├── methods_bayes.R # S3 methods for "ddcm_bayes": print, summary, plot
 │                   # (trace + density via bayesplot, base-R fallback)
 ├── state_space.R   # build_state_space(), discretize(), impute_panel()
@@ -976,12 +950,6 @@ R/
 ├── globals.R       # utils::globalVariables() for data.table CMD check
 ├── RcppExports.R   # Auto-generated R wrappers for C++ functions (do not edit)
 └── zzz.R           # Engine detection (.ddcm_rcpp_loaded()) and .onAttach()
-inst/stan/
-├── ddcm_infinite.stan  # Stan model: infinite-horizon DDC with EV1 errors
-├── ddcm_finite.stan    # Stan model: finite-horizon DDC
-└── functions/
-    └── bellman.stan    # Stan functions block: Bellman iteration in Stan math
-                        # (solved inside each HMC leapfrog step)
 ```
 
 ---

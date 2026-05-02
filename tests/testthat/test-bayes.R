@@ -1,8 +1,6 @@
 # tests/testthat/test-bayes.R
 #
-# Unit tests for Extension 8 — Full Bayesian Estimation.
-# IJC tests run without any optional packages.
-# HMC tests are skipped unless cmdstanr + posterior are installed.
+# Unit tests for Extension 8 — Full Bayesian Estimation (IJC sampler).
 # Run these tests locally with devtools::test(filter = "bayes").
 skip_on_ci()
 library(Matrix)
@@ -230,55 +228,4 @@ test_that("as.ddcm() converts a ddcm_bayes object to a ddcm object", {
   expect_named(obj$theta, "cost")
   expect_true(is.numeric(obj$V))
   expect_equal(length(obj$V), 2L)
-})
-
-
-test_that("ddcm_bayes(method='hmc') requires a formula-based util_fn", {
-  skip_if_not_installed("cmdstanr")
-  skip_if_not_installed("posterior")
-  expect_error(
-    ddcm_bayes(
-      dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
-      method = "hmc", theta_init = c(cost = -0.5), action_var = "decision",
-      n_iter = 10L, n_warmup = 5L, n_chains = 1L
-    ),
-    class = "ddcm_error"
-  )
-})
-
-test_that("ddcm_bayes(method='hmc') runs and produces draws when Stan is available", {
-  skip_if_not_installed("cmdstanr")
-  skip_if_not_installed("posterior")
-  # cmdstan_path() is the authoritative check: it throws when CmdStan is not
-  # installed, whereas cmdstan_version() also throws (not returns FALSE), which
-  # would make skip_if() record a test failure rather than a skip.
-  skip_if(
-    inherits(try(cmdstanr::cmdstan_path(), silent = TRUE), "try-error"),
-    "CmdStan is not installed (see ?cmdstanr::install_cmdstan)"
-  )
-  skip_if(
-    numeric_version(cmdstanr::cmdstan_version()) < numeric_version("2.31"),
-    "CmdStan >= 2.31 required for algebra_solver"
-  )
-
-  # Formula-based util_fn: term names must match names(theta_init).
-  # Use a list spec: action "1" utility = state_id * theta["state_id"];
-  # action "2" utility = intercept (constant replacement cost).
-  fit <- ddcm_bayes(
-    dt         = dt2,
-    P          = P2,
-    util_fn    = list("1" = ~ state_id, "2" = ~ 1),
-    beta       = 0.9,
-    method     = "hmc",
-    theta_init = c(state_id = -0.5, intercept = -2.0),
-    action_var = "decision",
-    n_iter     = 100L,
-    n_warmup   = 150L,
-    n_chains   = 1L,
-    seed       = 10L
-  )
-  expect_s3_class(fit, "ddcm_bayes")
-  expect_equal(fit$method, "hmc")
-  expect_equal(nrow(fit$draws_theta), 100L)
-  expect_equal(ncol(fit$draws_theta), 2L)
 })

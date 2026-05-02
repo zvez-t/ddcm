@@ -22,8 +22,7 @@ ddcm_bayes(
   horizon = Inf,
   opts = bellman_opts(),
   proposal_sd = 0.1,
-  seed = 42L,
-  stan_control = list()
+  seed = 42L
 )
 }
 \arguments{
@@ -33,14 +32,11 @@ columns.}
 \item{P}{A `"ddcm_transitions"` object from
 [estimate_transitions()].}
 
-\item{util_fn}{Utility function `(theta, S, K) -> matrix(S, K)`, or a
-formula / list-of-formulas accepted by [make_util_fn()].  For
-`method = "hmc"` a formula or list is required; a raw function closure is
-not supported by Stan.}
+\item{util_fn}{Utility function `(theta, S, K) -> matrix(S, K)`.}
 
 \item{beta}{Numeric scalar in \eqn{[0,1)}.  Discount factor.}
 
-\item{method}{Character.  `"ijc"` (default) or `"hmc"`.}
+\item{method}{Character.  Currently only `"ijc"` (default) is supported.}
 
 \item{prior}{A list of [make_prior()] objects.  Parameters not listed
 receive a weakly-informative `Normal(0, 10)` prior.  `NULL` uses the
@@ -76,23 +72,18 @@ distribution, and algorithm for the IJC Bellman step.}
 `method = "ijc"`.  Adapted during warmup.  Default `0.1`.}
 
 \item{seed}{Integer random seed.  Default `42L`.}
-
-\item{stan_control}{Named list forwarded to `cmdstanr::CmdStanModel$sample()`
-for `method = "hmc"`.  Default `list()`.}
 }
 \value{
 An S3 object of class `"ddcm_bayes"` with elements:
 \describe{
   \item{`draws_theta`}{Matrix of posterior draws, rows = draws, cols = params.}
   \item{`prior`}{The resolved list of [make_prior()] objects.}
-  \item{`method`}{`"ijc"` or `"hmc"`.}
+  \item{`method`}{`"ijc"`.}
   \item{`theta_mle`}{MLE estimate from the warm-start NFXP solve.}
   \item{`loglik_mle`}{Log-likelihood at the MLE.}
-  \item{`accept_rates`}{Per-chain MH acceptance rates (IJC) or
-    Stan accept statistics (HMC).}
+  \item{`accept_rates`}{Per-chain MH acceptance rates.}
   \item{`n_chains`, `n_iter`, `n_warmup`}{Sampling configuration.}
   \item{`util_fn`, `P`, `beta`, `opts`}{Inputs for [as.ddcm.ddcm_bayes()].}
-  \item{`fit_stan`}{Raw `cmdstanr` fit object (HMC only).}
 }
 }
 \description{
@@ -109,12 +100,6 @@ using one of two methods:
     fixed.  The joint chain \eqn{(\theta^{(m)}, V^{(m)})} is ergodic with
     invariant distribution \eqn{p(\theta, V \mid \text{data})}.  Requires no
     optional dependencies and works with any `util_fn` specification.
-  }
-  \item{`"hmc"`}{
-    Hamiltonian Monte Carlo via Stan (`cmdstanr`).  The Bellman fixed point
-    is embedded via `algebra_solver()` for exact gradient propagation through
-    HMC leapfrog steps.  Better mixing than IJC but more expensive per step.
-    Requires a formula-based `util_fn` and \pkg{cmdstanr} + \pkg{posterior}.
   }
 }
 }
