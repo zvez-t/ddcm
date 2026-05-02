@@ -1,8 +1,6 @@
 # tests/testthat/test-bayes.R
 #
 # Unit tests for Extension 8 — Full Bayesian Estimation (IJC sampler).
-# Run these tests locally with devtools::test(filter = "bayes").
-skip_on_ci()
 library(Matrix)
 
 # ── Local fixtures ─────────────────────────────────────────────────────────────
@@ -228,4 +226,51 @@ test_that("as.ddcm() converts a ddcm_bayes object to a ddcm object", {
   expect_named(obj$theta, "cost")
   expect_true(is.numeric(obj$V))
   expect_equal(length(obj$V), 2L)
+})
+
+# ── HMC sampler (rstan) ────────────────────────────────────────────────────────
+
+test_that("ddcm_bayes(method='hmc') errors on non-formula util_fn", {
+  skip_if_not_installed("rstan")
+  expect_error(
+    ddcm_bayes(
+      dt         = dt2,
+      P          = P2,
+      util_fn    = util_fn_bayes,   # closure, not formula
+      beta       = 0.9,
+      method     = "hmc",
+      theta_init = c(cost = -0.5),
+      action_var = "decision",
+      n_iter     = 50L,
+      n_warmup   = 50L,
+      n_chains   = 1L,
+      seed       = 10L
+    ),
+    class = "ddcm_error"
+  )
+})
+
+test_that("ddcm_bayes(method='hmc') produces draws matrix via rstan", {
+  skip_if_not_installed("rstan")
+  # list-of-formulas util_fn: action "1" gets intercept, action "2" gets intercept only
+  util_hmc <- list("1" = ~ state_id, "2" = ~ 1)
+  fit <- ddcm_bayes(
+    dt           = dt2,
+    P            = P2,
+    util_fn      = util_hmc,
+    beta         = 0.9,
+    method       = "hmc",
+    theta_init   = c(state_id = -0.5, intercept = -1.0),
+    action_var   = "decision",
+    n_iter       = 50L,
+    n_warmup     = 50L,
+    n_chains     = 1L,
+    seed         = 10L,
+    stan_control = list(refresh = 0L)
+  )
+  expect_s3_class(fit, "ddcm_bayes")
+  expect_equal(fit$method, "hmc")
+  expect_equal(nrow(fit$draws_theta), 50L)
+  expect_equal(ncol(fit$draws_theta), 2L)
+  expect_true(!is.null(fit$fit_stan))
 })

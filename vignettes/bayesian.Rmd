@@ -27,12 +27,12 @@ library(ddcm)
 # Introduction
 
 The `ddcm` package provides Bayesian estimation of dynamic discrete choice (DDC)
-models via the `ddcm_bayes()` function (Extension 8). The IJC algorithm is
-available:
+models via the `ddcm_bayes()` function (Extension 8). Two methods are available:
 
 | Method | Algorithm | Dependencies |
 |--------|-----------|--------------| 
 | `"ijc"` (default) | Imai, Jain & Ching (2009) Gibbs/MH | none |
+| `"hmc"` | Hamiltonian Monte Carlo via Stan | `rstan` |
 
 ---
 
@@ -41,6 +41,11 @@ iteration and draws $\theta$ via random-walk Metropolis-Hastings. The joint
 chain $(\theta^{(m)}, V^{(m)})$ is ergodic with invariant distribution
 $p(\theta, V \mid \text{data})$. It works with any `util_fn` specification
 and requires no optional packages.
+
+The **HMC method** embeds the Bellman fixed point inside each Stan leapfrog
+step via 500 Bellman iterations in Stan's `transformed parameters` block.
+It produces better-mixing chains at higher per-step cost and requires a
+formula-based `util_fn` and the `rstan` package.
 
 # The Bus Engine Replacement Problem
 
@@ -63,7 +68,7 @@ $\theta_2 > 0$ is the replacement cost.
 ```{r data-prep}
 # Simulate a small bus panel for illustration
 set.seed(42)
-n_bus <- 100L; n_t <- 40L; S <- 8L
+n_bus <- 20L; n_t <- 15L; S <- 4L
 
 state_sim <- decision_sim <- integer(n_bus * n_t)
 s <- sample.int(S, n_bus, replace = TRUE)
@@ -139,9 +144,9 @@ fit_bayes <- ddcm_bayes(
   prior      = list(prior_cost, prior_RC),
   theta_init = c(cost = 0.05, RC = 5),
   action_var = "decision",
-  n_iter     = 2000L,
-  n_warmup   = 500L,
-  n_chains   = 2L,
+  n_iter     = 300L,
+  n_warmup   = 100L,
+  n_chains   = 1L,
   seed       = 42L
 )
 ```
@@ -216,13 +221,56 @@ fit_inf <- ddcm_bayes(
   prior      = prior_list,
   theta_init = c(cost = 0.05, RC = 5),
   action_var = "decision",
-  n_iter     = 2000L,
-  n_warmup   = 500L,
-  n_chains   = 2L,
+  n_iter     = 300L,
+  n_warmup   = 100L,
+  n_chains   = 1L,
   seed       = 100L
 )
 summary(fit_inf)
 ```
+
+# HMC via Stan (`method = "hmc"`)
+
+The HMC method requires the `rstan` package (available on CRAN) and a
+formula-based utility specification. Unlike IJC, the value function is
+*exactly converged* at every leapfrog step, giving better-mixing chains.
+
+The utility must be expressed as a **named list of per-action formulas** —
+one formula per action level, evaluated against the state features. The
+predictor available here is `state_id` (the discretised mileage bin); an
+intercept term (`~ 1`) produces a column named `intercept` after cleaning:
+
+```{r hmc-run, eval=requireNamespace("rstan", quietly = TRUE), cache=TRUE}
+# Per-action formulas: action "1" (maintain) is linear in state_id,
+# action "2" (replace) has a constant utility.
+util_formula <- list("1" = ~ state_id, "2" = ~ 1)
+
+fit_hmc <- ddcm_bayes(
+  dt           = bus_dt,
+  P            = P_est,
+  util_fn      = util_formula,
+  beta         = 0.9,
+  method       = "hmc",
+  prior        = list(
+    make_prior("state_id",  "normal", mean = 0,  sd = 5),
+    make_prior("intercept", "normal", mean = -9, sd = 3)
+  ),
+  theta_init   = c(state_id = -0.05, intercept = -5),
+  action_var   = "decision",
+  n_iter       = 100L,
+  n_warmup     = 100L,
+  n_chains     = 1L,
+  seed         = 42L,
+  stan_control = list(adapt_delta = 0.9, refresh = 0L)
+)
+```
+
+```{r hmc-summary, eval=requireNamespace("rstan", quietly = TRUE)}
+summary(fit_hmc)
+```
+
+The raw `rstan` fit is available via `fit_hmc$fit_stan` for convergence
+diagnostics (e.g. `rstan::traceplot(fit_hmc$fit_stan, pars = "theta")`).
 
 # Session info
 

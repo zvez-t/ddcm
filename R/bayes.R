@@ -1,6 +1,6 @@
 # Extension 8 — Full Bayesian Estimation
 #
-# One method is provided behind a single `ddcm_bayes()` entry point:
+# Two methods are provided behind a single `ddcm_bayes()` entry point:
 #
 #   method = "ijc"  (default)
 #     Imai, Jain & Ching (2009, Econometrica) Gibbs/MH sampler.
@@ -8,6 +8,12 @@
 #     operator (not iterated to convergence); theta is drawn via
 #     Metropolis-Hastings treating the current V as fixed.
 #     Works with any util_fn closure.  No optional dependencies.
+#
+#   method = "hmc"
+#     Hamiltonian Monte Carlo via Stan (rstan).
+#     Bellman fixed point embedded inside each Stan leapfrog step via
+#     500 Bellman iterations in the transformed parameters block.
+#     Requires formula-style util_fn and Suggests: rstan.
 #
 # Shared infrastructure:
 #   make_prior()           -- prior specification constructor
@@ -301,6 +307,223 @@ print.ddcm_prior <- function(x, ...) {
 }
 
 
+# ── HMC sampler (Stan via rstan) ──────────────────────────────────────────────
+
+# Build the design array X[s, k, j] from a formula or named list of formulas.
+# Returns an array(dim = c(S, K, p)) where
+#   X[s, k, j] = the j-th feature value for state s under action k.
+.build_X_arr <- function(util_fn, P, S, K, par_names) {
+  action_levels <- attr(P, "action_levels")
+  p             <- length(par_names)
+  state_df      <- data.frame(state_id = seq_len(S))
+  X_arr         <- array(0.0, dim = c(S, K, p))
+
+  if (inherits(util_fn, "formula")) {
+    sa_list <- lapply(seq_along(action_levels), function(k) {
+      d <- state_df
+      for (ak in as.character(action_levels)) d[[as.character(ak)]] <- 0L
+      d[[as.character(action_levels[k])]] <- 1L
+      d
+    })
+    sa_df  <- do.call(rbind, sa_list)
+    X_full <- tryCatch(
+      .clean_model_colnames(stats::model.matrix(util_fn, data = sa_df)),
+      error = function(e) stop_ddcm(
+        "Could not evaluate `util_fn` formula in model.matrix: ",
+        conditionMessage(e),
+        ".\nAvailable predictors: state_id (1:", S, ") and action indicators ",
+        paste(as.character(action_levels), collapse = ", "), "."
+      )
+    )
+    unknown <- setdiff(colnames(X_full), par_names)
+    if (length(unknown) > 0L) {
+      stop_ddcm(
+        "Formula produces design-matrix column(s) not found in ",
+        "`names(theta_init)`: ", paste(unknown, collapse = ", "),
+        ".\nRename the corresponding element(s) in `theta_init` to match."
+      )
+    }
+    for (k in seq_len(K)) {
+      row_idx <- ((k - 1L) * S + 1L):(k * S)
+      for (j in seq_len(p)) {
+        nm <- par_names[j]
+        if (nm %in% colnames(X_full)) X_arr[, k, j] <- X_full[row_idx, nm]
+      }
+    }
+  } else {
+    # Named list of per-action formulas.
+    ak_chars   <- as.character(action_levels)
+    missing_ak <- setdiff(ak_chars, names(util_fn))
+    if (length(missing_ak) > 0L) {
+      stop_ddcm(
+        "List `util_fn` must have one entry per action level. ",
+        "Missing: ", paste(missing_ak, collapse = ", "), "."
+      )
+    }
+    for (k in seq_along(action_levels)) {
+      ak  <- ak_chars[k]
+      fml <- util_fn[[ak]]
+      X_k <- tryCatch(
+        .clean_model_colnames(stats::model.matrix(fml, data = state_df)),
+        error = function(e) stop_ddcm(
+          "Could not evaluate formula for action '", ak, "': ",
+          conditionMessage(e)
+        )
+      )
+      for (j in seq_len(p)) {
+        nm <- par_names[j]
+        if (nm %in% colnames(X_k)) X_arr[, k, j] <- X_k[, nm]
+      }
+    }
+  }
+  X_arr
+}
+
+# Build Stan data list for the HMC path.
+.build_stan_data <- function(dt, P, util_fn, beta, S, K,
+                              obs_s, obs_a, theta_init, V_init,
+                              prior_list, par_names) {
+  if (!inherits(util_fn, c("formula", "list"))) {
+    stop_ddcm(
+      "`util_fn` must be a formula (e.g. ~ cost * miles + RC * replace) when ",
+      '`method = "hmc"`. Arbitrary R function closures cannot be translated to ',
+      'Stan. Use `method = "ijc"` for closure-based utility specifications.'
+    )
+  }
+
+  X_arr  <- .build_X_arr(util_fn, P, S, K, par_names)
+  p      <- length(par_names)
+
+  # Flatten transitions into a 3-D array [from-state, action, to-state]
+  P_dense <- .as_dense_P(P)
+  P_flat  <- array(0.0, dim = c(S, K, S))
+  for (a in seq_len(K)) P_flat[, a, ] <- P_dense[[a]]
+
+  # Prior hyperparameters (one entry per theta component)
+  prior_mean  <- numeric(p)
+  prior_sd    <- numeric(p)
+  prior_type  <- integer(p)   # 1=normal, 2=student_t, 3=cauchy, 4=uniform
+  prior_df    <- rep(3.0, p)
+  prior_lower <- rep(-Inf, p)
+  prior_upper <- rep(Inf,  p)
+
+  for (j in seq_len(p)) {
+    nm <- par_names[[j]]
+    pr <- NULL
+    for (pp in prior_list) if (identical(pp$param, nm)) { pr <- pp; break }
+    if (is.null(pr)) {
+      prior_type[[j]] <- 1L; prior_mean[[j]] <- 0; prior_sd[[j]] <- 10
+    } else {
+      h <- pr$hyper
+      prior_type[[j]] <- switch(pr$dist,
+        normal = 1L, student_t = 2L, cauchy = 3L, uniform = 4L)
+      prior_mean[[j]]  <- h$mean    %||% h$location %||% 0
+      prior_sd[[j]]    <- h$sd      %||% h$scale    %||% 10
+      prior_df[[j]]    <- h$df      %||% 3
+      prior_lower[[j]] <- h$lower   %||% -Inf
+      prior_upper[[j]] <- h$upper   %||%  Inf
+    }
+  }
+
+  list(
+    S           = S,
+    K           = K,
+    p           = p,
+    N           = length(obs_s),
+    beta        = beta,
+    X           = X_arr,
+    P_flat      = P_flat,
+    obs_s       = obs_s,
+    obs_a       = obs_a,
+    V_init      = V_init,
+    prior_type  = prior_type,
+    prior_mean  = prior_mean,
+    prior_sd    = prior_sd,
+    prior_df    = prior_df,
+    prior_lower = prior_lower,
+    prior_upper = prior_upper
+  )
+}
+
+# Run HMC via rstan.
+.hmc_sampler <- function(stan_data, theta_init, n_iter, n_warmup,
+                          n_chains, seed, stan_control) {
+  if (!requireNamespace("rstan", quietly = TRUE)) {
+    stop_ddcm(
+      'Package "rstan" is required for `method = "hmc"`. ',
+      'Install it with: install.packages("rstan").'
+    )
+  }
+
+  stan_file <- system.file("stan", "ddcm_infinite.stan", package = "ddcm")
+  if (!nzchar(stan_file)) {
+    stop_ddcm(
+      'Stan model file not found. ',
+      'Please reinstall the ddcm package from source.'
+    )
+  }
+
+  # Suppress RStan's per-chain output unless the user explicitly sets refresh.
+  refresh <- if (!is.null(stan_control$refresh)) stan_control$refresh else 0L
+
+  # rstan::sampling accepts adapt_delta, max_treedepth etc. via its `control`
+  # argument, not as top-level arguments.
+  ctrl_keys <- c("adapt_delta", "max_treedepth", "stepsize", "stepsize_jitter",
+                 "adapt_engaged", "adapt_init_buffer", "adapt_term_buffer",
+                 "adapt_window")
+  ctrl_vals <- stan_control[intersect(names(stan_control), ctrl_keys)]
+  extra     <- stan_control[setdiff(names(stan_control), c("refresh", ctrl_keys))]
+
+  # Compile model (cached by rstan after first call).
+  model <- rstan::stan_model(stan_file)
+
+  init_fn <- lapply(seq_len(n_chains), function(ch) list(theta = theta_init))
+
+  fit_args <- c(
+    list(
+      object  = model,
+      data    = stan_data,
+      chains  = n_chains,
+      iter    = n_warmup + n_iter,
+      warmup  = n_warmup,
+      seed    = seed,
+      init    = init_fn,
+      refresh = refresh
+    ),
+    extra
+  )
+  if (length(ctrl_vals) > 0L) fit_args$control <- ctrl_vals
+
+  fit <- do.call(rstan::sampling, fit_args)
+
+  # Extract post-warmup draws: array [n_iter, n_chains, p] -> matrix [n_iter*n_chains, p]
+  draws_arr   <- rstan::extract(fit, pars = "theta", permuted = FALSE,
+                                 inc_warmup = FALSE)
+  draws_theta <- matrix(draws_arr,
+                        nrow = dim(draws_arr)[1L] * dim(draws_arr)[2L],
+                        ncol = dim(draws_arr)[3L])
+  colnames(draws_theta) <- names(theta_init)
+
+  # Per-chain acceptance rates from NUTS sampler diagnostics.
+  sp_list      <- rstan::get_sampler_params(fit, inc_warmup = FALSE)
+  accept_rates <- vapply(sp_list,
+                         function(sp) mean(sp[, "accept_stat__"]),
+                         numeric(1L))
+
+  list(
+    draws_theta  = draws_theta,
+    draws_V      = NULL,
+    ll_path      = NULL,
+    accept_rates = accept_rates,
+    proposal_sds = NULL,
+    n_chains     = n_chains,
+    n_iter       = n_iter,
+    n_warmup     = n_warmup,
+    fit_stan     = fit
+  )
+}
+
+
 # ── ddcm_bayes ────────────────────────────────────────────────────────────────
 
 #' Bayesian estimation of a dynamic discrete choice model
@@ -320,15 +543,22 @@ print.ddcm_prior <- function(x, ...) {
 #'     invariant distribution \eqn{p(\theta, V \mid \text{data})}.  Requires no
 #'     optional dependencies and works with any `util_fn` specification.
 #'   }
+#'   \item{`"hmc"`}{
+#'     Hamiltonian Monte Carlo via Stan (\pkg{rstan}).  The Bellman fixed point
+#'     is embedded inside each Stan leapfrog step via 500 Bellman iterations in
+#'     the `transformed parameters` block.  Better mixing than IJC but more
+#'     expensive per step.  Requires a formula-based `util_fn` and \pkg{rstan}.
+#'   }
 #' }
 #'
 #' @param dt         A `data.frame` or `data.table` with state and action
 #'   columns.
 #' @param P          A `"ddcm_transitions"` object from
 #'   [estimate_transitions()].
-#' @param util_fn    Utility function `(theta, S, K) -> matrix(S, K)`.
+#' @param util_fn    Utility function `(theta, S, K) -> matrix(S, K)`, or a
+#'   formula / list-of-formulas (required for `method = "hmc"`).
 #' @param beta       Numeric scalar in \eqn{[0,1)}.  Discount factor.
-#' @param method     Character.  Currently only `"ijc"` (default) is supported.
+#' @param method     Character.  `"ijc"` (default) or `"hmc"`.
 #' @param prior      A list of [make_prior()] objects.  Parameters not listed
 #'   receive a weakly-informative `Normal(0, 10)` prior.  `NULL` uses the
 #'   default prior for all parameters.
@@ -339,30 +569,34 @@ print.ddcm_prior <- function(x, ...) {
 #' @param n_warmup   Number of warmup draws per chain (discarded).  Default
 #'   `1000L`.
 #' @param n_chains   Number of independent chains.  Default `4L`.
-#' @param lower,upper Numeric bounds for \eqn{\theta}; only used by the MH
-#'   proposal (IJC) or passed to Stan via the `transformed parameters` block
-#'   (HMC).
+#' @param lower,upper Numeric bounds for \eqn{\theta}; used by the MH
+#'   proposal (IJC only).
 #' @param state_var  Character scalar.  State index column.  Default
 #'   `"state_id"`.
 #' @param action_var Character scalar.  Observed choice column.
 #' @param horizon    `Inf` (default) for infinite-horizon models; a positive
-#'   integer for finite-horizon.
+#'   integer for finite-horizon (IJC only).
 #' @param opts       A [bellman_opts()] object.  Controls engine, error
 #'   distribution, and algorithm for the IJC Bellman step.
 #' @param proposal_sd Starting random-walk proposal standard deviation for
 #'   `method = "ijc"`.  Adapted during warmup.  Default `0.1`.
 #' @param seed       Integer random seed.  Default `42L`.
+#' @param stan_control Named list forwarded to `rstan::sampling()` for
+#'   `method = "hmc"`.  Common keys: `adapt_delta` (default 0.8),
+#'   `max_treedepth` (default 10), `refresh` (default 0).
 #'
 #' @return An S3 object of class `"ddcm_bayes"` with elements:
 #' \describe{
 #'   \item{`draws_theta`}{Matrix of posterior draws, rows = draws, cols = params.}
 #'   \item{`prior`}{The resolved list of [make_prior()] objects.}
-#'   \item{`method`}{`"ijc"`.}
+#'   \item{`method`}{`"ijc"` or `"hmc"`.}
 #'   \item{`theta_mle`}{MLE estimate from the warm-start NFXP solve.}
 #'   \item{`loglik_mle`}{Log-likelihood at the MLE.}
-#'   \item{`accept_rates`}{Per-chain MH acceptance rates.}
+#'   \item{`accept_rates`}{Per-chain MH acceptance rates (IJC) or
+#'     NUTS acceptance statistics (HMC).}
 #'   \item{`n_chains`, `n_iter`, `n_warmup`}{Sampling configuration.}
 #'   \item{`util_fn`, `P`, `beta`, `opts`}{Inputs for [as.ddcm.ddcm_bayes()].}
+#'   \item{`fit_stan`}{Raw `rstan` fit object (HMC only).}
 #' }
 #'
 #' @references
@@ -406,15 +640,16 @@ ddcm_bayes <- function(dt,
                         horizon      = Inf,
                         opts         = bellman_opts(),
                         proposal_sd  = 0.1,
-                        seed         = 42L) {
+                        seed         = 42L,
+                        stan_control = list()) {
 
   # ── Input validation ─────────────────────────────────────────────────────────
   dt <- check_data(dt, required = c(state_var, action_var))
   check_discount(beta)
 
   method <- tryCatch(
-    match.arg(method, "ijc"),
-    error = function(e) stop_ddcm('`method` must be "ijc".')
+    match.arg(method, c("ijc", "hmc")),
+    error = function(e) stop_ddcm('`method` must be "ijc" or "hmc".')
   )
   if (!inherits(P, "ddcm_transitions")) {
     stop_ddcm("`P` must be a ddcm_transitions object from estimate_transitions().")
@@ -431,11 +666,35 @@ ddcm_bayes <- function(dt,
   S <- attr(P, "n_states")
   K <- attr(P, "n_actions")
 
-  # Resolve util_fn: requires a callable closure (theta, S, K) -> matrix(S, K).
+  # Resolve util_fn.
+  # - IJC path requires a callable closure (theta, S, K) -> matrix(S, K).
+  # - HMC path accepts a formula/list (compiled to Stan);
+  #   for warm-start NFXP we build a closure over the design array.
   util_fn_resolved <- if (is.function(util_fn)) {
     util_fn
+  } else if (inherits(util_fn, c("formula", "list"))) {
+    if (method == "ijc") {
+      stop_ddcm(
+        "Formula-based `util_fn` is not supported for `method = \"ijc\"`. ",
+        "Supply a closure `function(theta, S, K)` instead."
+      )
+    }
+    # HMC: build design array now so the warm-start NFXP can use a closure.
+    local({
+      par_names_ws <- if (!is.null(names(theta_init))) names(theta_init)
+                      else paste0("theta[", seq_along(theta_init), "]")
+      X_arr_ws <- .build_X_arr(util_fn, P, S, K, par_names_ws)
+      function(theta, S_arg, K_arg) {
+        mat <- matrix(0.0, nrow = S_arg, ncol = K_arg)
+        for (k in seq_len(K_arg)) {
+          Xk <- matrix(X_arr_ws[, k, ], nrow = S_arg)
+          mat[, k] <- drop(Xk %*% theta)
+        }
+        mat
+      }
+    })
   } else {
-    stop_ddcm("`util_fn` must be a function closure `function(theta, S, K)`.")
+    stop_ddcm("`util_fn` must be a function, formula, or named list of formulas.")
   }
 
   # ── Prior list normalisation ──────────────────────────────────────────────────
@@ -500,30 +759,68 @@ ddcm_bayes <- function(dt,
   obs_a <- idx$obs_a
 
   # ── Dispatch to sampler ───────────────────────────────────────────────────────
-  message(sprintf(
-    "[ddcm_bayes] Running IJC sampler: %d chains x %d warmup + %d draws ...",
-    n_chains, n_warmup, n_iter
-  ))
-  result <- .ijc_sampler(
-    theta_init  = theta_start,
-    V_init      = V_init,
-    util_fn     = util_fn_resolved,
-    P           = P,
-    beta        = beta,
-    S           = S,
-    K           = K,
-    obs_s       = obs_s,
-    obs_a       = obs_a,
-    prior_list  = prior_list,
-    opts        = opts,
-    lower       = lower,
-    upper       = upper,
-    n_iter      = n_iter,
-    n_warmup    = n_warmup,
-    n_chains    = n_chains,
-    proposal_sd = proposal_sd,
-    seed        = seed
-  )
+  if (method == "ijc") {
+    message(sprintf(
+      "[ddcm_bayes] Running IJC sampler: %d chains x %d warmup + %d draws ...",
+      n_chains, n_warmup, n_iter
+    ))
+    result <- .ijc_sampler(
+      theta_init  = theta_start,
+      V_init      = V_init,
+      util_fn     = util_fn_resolved,
+      P           = P,
+      beta        = beta,
+      S           = S,
+      K           = K,
+      obs_s       = obs_s,
+      obs_a       = obs_a,
+      prior_list  = prior_list,
+      opts        = opts,
+      lower       = lower,
+      upper       = upper,
+      n_iter      = n_iter,
+      n_warmup    = n_warmup,
+      n_chains    = n_chains,
+      proposal_sd = proposal_sd,
+      seed        = seed
+    )
+  } else {
+    if (!is.finite(horizon)) {
+      # HMC uses the infinite-horizon Stan model only.
+      message(sprintf(
+        "[ddcm_bayes] Running HMC sampler (rstan): %d chains x %d warmup + %d draws ...",
+        n_chains, n_warmup, n_iter
+      ))
+      stan_data <- .build_stan_data(
+        dt         = dt,
+        P          = P,
+        util_fn    = util_fn,
+        beta       = beta,
+        S          = S,
+        K          = K,
+        obs_s      = obs_s,
+        obs_a      = obs_a,
+        theta_init = theta_start,
+        V_init     = V_init,
+        prior_list = prior_list,
+        par_names  = names(theta_start)
+      )
+      result <- .hmc_sampler(
+        stan_data    = stan_data,
+        theta_init   = theta_start,
+        n_iter       = n_iter,
+        n_warmup     = n_warmup,
+        n_chains     = n_chains,
+        seed         = seed,
+        stan_control = stan_control
+      )
+    } else {
+      stop_ddcm(
+        '`method = "hmc"` is only supported for infinite-horizon models. ',
+        'Use `method = "ijc"` for finite-horizon estimation.'
+      )
+    }
+  }
 
   # ── Build return object ───────────────────────────────────────────────────────
   structure(
@@ -549,7 +846,8 @@ ddcm_bayes <- function(dt,
       horizon      = horizon,
       lower        = lower,
       upper        = upper,
-      n_obs        = nrow(dt)
+      n_obs        = nrow(dt),
+      fit_stan     = result$fit_stan
     ),
     class = "ddcm_bayes"
   )

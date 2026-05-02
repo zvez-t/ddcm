@@ -22,7 +22,8 @@ ddcm_bayes(
   horizon = Inf,
   opts = bellman_opts(),
   proposal_sd = 0.1,
-  seed = 42L
+  seed = 42L,
+  stan_control = list()
 )
 }
 \arguments{
@@ -32,11 +33,12 @@ columns.}
 \item{P}{A `"ddcm_transitions"` object from
 [estimate_transitions()].}
 
-\item{util_fn}{Utility function `(theta, S, K) -> matrix(S, K)`.}
+\item{util_fn}{Utility function `(theta, S, K) -> matrix(S, K)`, or a
+formula / list-of-formulas (required for `method = "hmc"`).}
 
 \item{beta}{Numeric scalar in \eqn{[0,1)}.  Discount factor.}
 
-\item{method}{Character.  Currently only `"ijc"` (default) is supported.}
+\item{method}{Character.  `"ijc"` (default) or `"hmc"`.}
 
 \item{prior}{A list of [make_prior()] objects.  Parameters not listed
 receive a weakly-informative `Normal(0, 10)` prior.  `NULL` uses the
@@ -53,9 +55,8 @@ default prior for all parameters.}
 
 \item{n_chains}{Number of independent chains.  Default `4L`.}
 
-\item{lower, upper}{Numeric bounds for \eqn{\theta}; only used by the MH
-proposal (IJC) or passed to Stan via the `transformed parameters` block
-(HMC).}
+\item{lower, upper}{Numeric bounds for \eqn{\theta}; used by the MH
+proposal (IJC only).}
 
 \item{state_var}{Character scalar.  State index column.  Default
 `"state_id"`.}
@@ -63,7 +64,7 @@ proposal (IJC) or passed to Stan via the `transformed parameters` block
 \item{action_var}{Character scalar.  Observed choice column.}
 
 \item{horizon}{`Inf` (default) for infinite-horizon models; a positive
-integer for finite-horizon.}
+integer for finite-horizon (IJC only).}
 
 \item{opts}{A [bellman_opts()] object.  Controls engine, error
 distribution, and algorithm for the IJC Bellman step.}
@@ -72,18 +73,24 @@ distribution, and algorithm for the IJC Bellman step.}
 `method = "ijc"`.  Adapted during warmup.  Default `0.1`.}
 
 \item{seed}{Integer random seed.  Default `42L`.}
+
+\item{stan_control}{Named list forwarded to `rstan::sampling()` for
+`method = "hmc"`.  Common keys: `adapt_delta` (default 0.8),
+`max_treedepth` (default 10), `refresh` (default 0).}
 }
 \value{
 An S3 object of class `"ddcm_bayes"` with elements:
 \describe{
   \item{`draws_theta`}{Matrix of posterior draws, rows = draws, cols = params.}
   \item{`prior`}{The resolved list of [make_prior()] objects.}
-  \item{`method`}{`"ijc"`.}
+  \item{`method`}{`"ijc"` or `"hmc"`.}
   \item{`theta_mle`}{MLE estimate from the warm-start NFXP solve.}
   \item{`loglik_mle`}{Log-likelihood at the MLE.}
-  \item{`accept_rates`}{Per-chain MH acceptance rates.}
+  \item{`accept_rates`}{Per-chain MH acceptance rates (IJC) or
+    NUTS acceptance statistics (HMC).}
   \item{`n_chains`, `n_iter`, `n_warmup`}{Sampling configuration.}
   \item{`util_fn`, `P`, `beta`, `opts`}{Inputs for [as.ddcm.ddcm_bayes()].}
+  \item{`fit_stan`}{Raw `rstan` fit object (HMC only).}
 }
 }
 \description{
@@ -100,6 +107,12 @@ using one of two methods:
     fixed.  The joint chain \eqn{(\theta^{(m)}, V^{(m)})} is ergodic with
     invariant distribution \eqn{p(\theta, V \mid \text{data})}.  Requires no
     optional dependencies and works with any `util_fn` specification.
+  }
+  \item{`"hmc"`}{
+    Hamiltonian Monte Carlo via Stan (\pkg{rstan}).  The Bellman fixed point
+    is embedded inside each Stan leapfrog step via 500 Bellman iterations in
+    the `transformed parameters` block.  Better mixing than IJC but more
+    expensive per step.  Requires a formula-based `util_fn` and \pkg{rstan}.
   }
 }
 }

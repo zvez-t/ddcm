@@ -7,11 +7,6 @@
 #   approx_bellman_iterate()  — full approximate Bellman loop
 #   ddcm(..., approx_vf = ..) — end-to-end integration
 
-# Skip on CI: the approx-vf vignette is excluded from the package build to
-# avoid requiring optional NN dependencies (torch/Lantern) on CI runners.
-# Run these tests locally with devtools::test(filter = "approx-vf").
-skip_on_ci()
-
 library(ddcm)
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -219,6 +214,7 @@ test_that("approx_bellman_iterate errors when state_features has wrong number of
 # ── ddcm() integration ────────────────────────────────────────────────────────
 
 test_that("ddcm() with approx_vf = linear on bus data recovers theta within 10%", {
+  skip_on_ci()
   skip_if_not_installed("mgcv")
   data(bus_raw, package = "ddcm")
   util_fn <- function(theta, S, K) {
@@ -252,6 +248,7 @@ test_that("ddcm() with approx_vf = linear on bus data recovers theta within 10%"
 })
 
 test_that("ddcm() approx_vf is faster than exact for large S (timing smoke test)", {
+  skip_on_ci()
   # Use a synthetic model with S=500 states to check that approx finishes in
   # a reasonable time.  We only check it runs without error, not timing.
   S  <- 200L
