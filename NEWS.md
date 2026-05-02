@@ -1,3 +1,21 @@
+# ddcm 0.15.5
+
+### HMC Bayesian Estimation via rstan
+
+Re-adds Hamiltonian Monte Carlo support to `ddcm_bayes()` using `rstan`
+(available on CRAN — no external CmdStan installation required):
+
+- **HMC sampler** (`method = "hmc"`) — Stan-based NUTS sampler. The Bellman
+  fixed point is embedded inside each leapfrog step via 500 Bellman iterations
+  in Stan's `transformed parameters` block, guaranteeing convergence for any
+  $\beta < 1$. Requires a formula or list-of-formulas `util_fn` and `rstan`.
+- **`stan_control`** argument — named list forwarded to `rstan::sampling()`
+  (e.g. `list(adapt_delta = 0.9, max_treedepth = 12)`).
+- **`fit_stan`** field — raw `rstan` `stanfit` object returned in the
+  `"ddcm_bayes"` result when `method = "hmc"`.
+- Added `rstan` to `Suggests:` in `DESCRIPTION`.
+- Added `inst/stan/ddcm_infinite.stan` — Stan model for infinite-horizon DDC.
+
 # ddcm 0.15.0
 
 ### Full Bayesian Estimation
