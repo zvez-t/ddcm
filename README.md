@@ -17,7 +17,8 @@ parameter recovery, non-separable / correlated-shock estimation via MSL,
 latent-state filtering via exact discrete HMM methods, jointly estimated
 parametric transition models, finite-mixture estimation for unobserved agent
 heterogeneity, approximate dynamic programming for large state spaces,
-full Bayesian posterior inference via IJC and HMC (Stan), and structural
+full Bayesian posterior inference via IJC and HMC (Stan), simulation-based
+inference via neural posterior estimation (SBI/NPE), and structural
 synthetic-data generation — with smart algorithm dispatch, optional MPEC
 estimation, likelihood-free SMM/GMM estimation, a first-class DGP laboratory,
 and built-in post-estimation methods.
@@ -52,9 +53,10 @@ and built-in post-estimation methods.
 | **Finite-mixture estimation** | `ddcm_mixture()` + `new_mixture_dgp()` for K-type agent heterogeneity; MLE-NFXP and EM-NFXP algorithms; per-individual log-likelihood via `indiv_loglik()`; posterior type assignments from `predict()`; BIC type-count selection via `select_n_types()`; convert fitted models to solved DGPs with `as_dgp()` |
 | **Approximate value function iteration** | `approx_bellman_iterate()` + `make_vf_approximator()` for large state spaces ($|S|\gg 10{,}000$); four approximators: `"linear"` (base), `"gam"` (`mgcv`), `"gp"` (`DiceKriging`), `"nn"` (`torch`); activatable via `ddcm(..., approx_vf = list(...))` |
 | **Full Bayesian estimation** | `ddcm_bayes()` + `make_prior()` for full posterior inference; IJC (Metropolis-within-Gibbs, any `util_fn`); warm-start NFXP initialisation; `print`, `summary`, `plot` S3 methods; `as.ddcm()` converter |
+| **Simulation-based inference (SBI / NPE)** | `ddcm_sbi()` + `sbi_simulate()` + `sbi_predict()` for amortised neural posterior estimation; `compute_summary_stats()` feature extraction; conditional diagonal-Gaussian and RealNVP affine-coupling flow architectures (`flow_spec$type = "gaussian"` \| `"coupling"`); requires `torch`; near-zero inference cost after offline training |
 | **Structural synthetic-data lab** | `new_dgp()`, `solve_dgp()`, `simulate_dgp()`, `perturb_dgp()`, `monte_carlo_study()`, and `as_dgp()` for Monte Carlo studies, power analysis, and misspecification experiments |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, finite-mixture (MLE-NFXP, EM-NFXP, type selection), approximate VF (all four approximators), Bayesian IJC sampler, and the full synthetic-data / DGP workflow |
+| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, finite-mixture (MLE-NFXP, EM-NFXP, type selection), approximate VF (all four approximators), Bayesian IJC sampler, simulation-based inference (SBI), and the full synthetic-data / DGP workflow |
 
 ---
 
@@ -620,6 +622,60 @@ and posterior predictive checks.
 
 ---
 
+### SBI — Simulation-Based Inference / Neural Posterior Estimation
+
+SBI (Cranmer, Brehmer & Louppe 2020) replaces MCMC with a **neural posterior
+approximation** trained offline.  A network $q_\phi(\theta \mid T(\mathbf{x}))$
+is fitted to simulated $(\theta, T(\mathbf{x}))$ pairs; at inference time the
+posterior is evaluated with a single forward pass — milliseconds per dataset.
+
+```r
+# Define a prior over structural parameters
+prior <- list(
+  make_prior("cost", "normal", mean = 0,  sd = 1),
+  make_prior("RC",   "normal", mean = -9, sd = 3)
+)
+
+# (Optional) inspect the default summary statistics
+T_obs <- compute_summary_stats(obs_data, n_states = 10L)
+
+# Train the neural posterior estimator (requires torch)
+fit_sbi <- ddcm_sbi(
+  dgp           = dgp,          # solved ddcm_dgp object
+  prior         = prior,
+  n_simulations = 500L,         # forward simulations for training
+  n_agents      = 200L,
+  n_periods     = 60L,
+  burn_in       = 30L,
+  flow_spec     = list(
+    type     = "gaussian",  # or "coupling" for more expressive posteriors
+    h_dim    = 64L,
+    n_hidden = 2L,
+    n_epochs = 100L
+  ),
+  seed = 42L
+)
+
+# Amortised inference: posterior draws for any new dataset in < 1 ms
+draws <- sbi_predict(fit_sbi, obs_data, n_samples = 2000L, seed = 99L)
+print(draws)           # posterior mean, SD, and 5/50/95 percentiles
+plot(fit_sbi, obs_data, true_theta = dgp$theta)  # density panels
+```
+
+Two network architectures are available via `flow_spec$type`:
+
+| Type | Architecture | Best for |
+|------|-------------|----------|
+| `"gaussian"` | Conditional diagonal-Gaussian MLP | Fast; unimodal posteriors |
+| `"coupling"` | RealNVP affine coupling flow | Multimodal or skewed posteriors |
+
+`ddcm_sbi()` requires `torch` (`install.packages("torch"); torch::install_torch()`).
+
+See `vignette("sbi")` for a full walkthrough including amortised multi-dataset
+inference and a comparison with the MCMC-based `ddcm_bayes()`.
+
+---
+
 ## Computation Engine
 
 All solvers expose two additional arguments that control the underlying
@@ -884,6 +940,15 @@ fit_bayes <- ddcm_bayes(dt = dt, P = P, util_fn = util_fn, beta = 0.9,
                          action_var = "choice", n_iter = 500L, n_chains = 2L)
 prior_spec <- make_prior("cost", "normal", mean = 0, sd = 1)
 fit_mean   <- as.ddcm(fit_bayes)   # posterior-mean ddcm object
+
+# SBI helpers (requires torch)
+T_obs    <- compute_summary_stats(dt, n_states = 10L)
+fit_sbi  <- ddcm_sbi(dgp = dgp, prior = list(make_prior("cost", "normal", mean = 0, sd = 1),
+                                               make_prior("RC",   "normal", mean = -9, sd = 3)),
+                       n_simulations = 500L, n_agents = 200L, n_periods = 60L,
+                       burn_in = 30L, seed = 42L)
+draws    <- sbi_predict(fit_sbi, dt, n_samples = 2000L, seed = 99L)
+sim_data <- sbi_simulate(dgp = dgp, prior = list(...), n_simulations = 200L, seed = 1L)
 ```
 
 ---
@@ -933,6 +998,14 @@ R/
 │                   # warm-start NFXP initialisation
 ├── methods_bayes.R # S3 methods for "ddcm_bayes": print, summary, plot
 │                   # (trace + density via bayesplot, base-R fallback)
+├── sbi.R           # Simulation-based inference: ddcm_sbi() (train), sbi_simulate()
+│                   # (generate training pairs), sbi_predict() (posterior draws);
+│                   # two flow architectures: conditional Gaussian and RealNVP
+│                   # affine-coupling; requires torch
+├── summary_stats.R # compute_summary_stats(): action frequencies, state occupancies,
+│                   # transition moments — fixed-length feature vector for SBI
+├── methods_sbi.R   # S3 methods for "ddcm_sbi": print, summary, coef, vcov, plot;
+│                   # print for "ddcm_sbi_simdata" and "ddcm_sbi_samples"
 ├── state_space.R   # build_state_space(), discretize(), impute_panel()
 ├── transitions.R   # estimate_transitions() → sparse dgCMatrix list
 ├── methods.R       # S3: print, summary, coef, logLik, predict, simulate,
@@ -1040,6 +1113,17 @@ comparison with NFXP point estimates.
 vignette("bayesian", package = "ddcm")
 ```
 
+**Simulation-based inference / neural posterior estimation** — amortised
+Bayesian DDC via `ddcm_sbi()`: prior specification with `make_prior()`,
+summary statistic extraction with `compute_summary_stats()`, offline training
+with a conditional Gaussian or RealNVP affine-coupling flow, posterior draws
+via `sbi_predict()`, comparison of SBI vs MCMC, and multi-dataset amortised
+inference.
+
+```r
+vignette("sbi", package = "ddcm")
+```
+
 **Adding a solver** — developer guide showing how to integrate a new solver
 into `ddcm()`, the dispatch layer, tests, documentation, and optional C++
 hot-path.
@@ -1057,6 +1141,8 @@ vignette("adding-a-solver", package = "ddcm")
 - Hotz, V. J., & Miller, R. A. (1993). Conditional choice probabilities and the estimation of dynamic models. *Review of Economic Studies*, 60(3), 497–529.
 - Aguirregabiria, V., & Mira, P. (2002). Swapping the nested fixed point algorithm: A class of estimators for discrete Markov decision models. *Econometrica*, 70(4), 1519–1543.
 - Imai, S., Jain, N., & Ching, A. (2009). Bayesian estimation of dynamic discrete choice models. *Econometrica*, 77(6), 1865–1899.
+- Cranmer, K., Brehmer, J., & Louppe, G. (2020). The frontier of simulation-based inference. *Proceedings of the National Academy of Sciences*, 117(48), 30055–30062.
+- Dinh, L., Sohl-Dickstein, J., & Bengio, S. (2017). Density estimation using Real-valued Non-Volume Preserving (Real NVP) transformations. *ICLR 2017*.
 - Stan Development Team. (2023). *Stan Modeling Language Users Guide and Reference Manual*. https://mc-stan.org
 - Carpenter, B., et al. (2017). Stan: A probabilistic programming language. *Journal of Statistical Software*, 76(1), 1–32.
 
@@ -1070,6 +1156,21 @@ vignette("adding-a-solver", package = "ddcm")
 - Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods for accelerating the convergence of any EM algorithm. *Scandinavian Journal of Statistics*, 35(2), 335–353.
 - Walker, H. F., & Ni, P. (2011). Anderson acceleration for fixed-point iterations. *SIAM Journal on Numerical Analysis*, 49(4), 1715–1735.
 - Wynn, P. (1956). On a device for computing the eₘ(Sₙ) transformation. *Mathematical Tables and Other Aids to Computation*, 10(54), 91–96.
+
+---
+
+## Roadmap
+
+Extensions 1–9 and all refactoring phases are shipped as of v0.16.0.  The
+two remaining forward-looking extensions are:
+
+- **Extension 10 — Multi-agent / dynamic games** — Markov Perfect Equilibrium
+  estimation via NPL-for-games (Aguirregabiria & Mira 2007) and BBL
+  (Bajari, Benkard & Levin 2007); joint state-space construction; builds on
+  Extensions 1, 6, and 7.
+- **Extension 11 — Cross-domain economics / finance showcase** — curated
+  vignettes mapping the DDC toolkit to labour, IO, household finance, banking,
+  trading, and public-economics decision problems.
 
 ---
 
