@@ -230,8 +230,13 @@ test_that("as.ddcm() converts a ddcm_bayes object to a ddcm object", {
 
 # ── HMC sampler (rstan) ────────────────────────────────────────────────────────
 
+skip_if_no_hmc_runtime <- function() {
+  testthat::skip_if_not_installed("rstan")
+  testthat::skip_if_not_installed("RcppEigen")
+}
+
 test_that("ddcm_bayes(method='hmc') errors on non-formula util_fn", {
-  skip_if_not_installed("rstan")
+  skip_if_no_hmc_runtime()
   expect_error(
     ddcm_bayes(
       dt         = dt2,
@@ -251,7 +256,7 @@ test_that("ddcm_bayes(method='hmc') errors on non-formula util_fn", {
 })
 
 test_that("ddcm_bayes(method='hmc') produces draws matrix via rstan", {
-  skip_if_not_installed("rstan")
+  skip_if_no_hmc_runtime()
   # list-of-formulas util_fn: action "1" gets intercept, action "2" gets intercept only
   util_hmc <- list("1" = ~ state_id, "2" = ~ 1)
   fit <- ddcm_bayes(

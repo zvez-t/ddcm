@@ -2,10 +2,23 @@
 #
 # Unit tests for Extension 9 — Simulation-Based Inference (SBI /  SNPE).
 #
-# All tests that touch torch are guarded with skip_if_not_installed("torch").
+# All tests that touch torch are guarded on a usable Lantern runtime.
 # compute_summary_stats() is pure R and always runs.
 
 library(ddcm)
+
+skip_if_no_torch_runtime <- function() {
+  testthat::skip_if_not_installed("torch")
+
+  ok <- isTRUE(tryCatch({
+    torch::torch_tensor(1)
+    TRUE
+  }, error = function(e) FALSE))
+
+  if (!ok) {
+    testthat::skip("torch installed but Lantern runtime unavailable")
+  }
+}
 
 # ── Shared fixtures ───────────────────────────────────────────────────────────
 
@@ -125,7 +138,7 @@ test_that("compute_summary_stats() matches manual calculation for mean_state", {
 # ── sbi_simulate() ────────────────────────────────────────────────────────────
 
 test_that("sbi_simulate() returns a ddcm_sbi_simdata with correct dimensions", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   dgp    <- make_bus_dgp(S = 5L)
   prior  <- make_bus_prior()
   simdat <- sbi_simulate(
@@ -145,7 +158,7 @@ test_that("sbi_simulate() returns a ddcm_sbi_simdata with correct dimensions", {
 })
 
 test_that("sbi_simulate() column names of stats match compute_summary_stats()", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   dgp    <- make_bus_dgp(S = 5L)
   prior  <- make_bus_prior()
   simdat <- sbi_simulate(
@@ -173,7 +186,7 @@ test_that("sbi_simulate() errors on empty prior", {
 })
 
 test_that("sbi_simulate() produces different theta rows (prior sampling works)", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   dgp    <- make_bus_dgp(S = 5L)
   prior  <- make_bus_prior()
   simdat <- sbi_simulate(
@@ -193,7 +206,7 @@ test_that("sbi_simulate() produces different theta rows (prior sampling works)",
 # ── ddcm_sbi() – gaussian type ────────────────────────────────────────────────
 
 test_that("ddcm_sbi() returns a ddcm_sbi object (gaussian flow)", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   dgp   <- make_bus_dgp(S = 5L)
   prior <- make_bus_prior()
 
@@ -215,7 +228,7 @@ test_that("ddcm_sbi() returns a ddcm_sbi object (gaussian flow)", {
 })
 
 test_that("ddcm_sbi() records flow type correctly", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   dgp   <- make_bus_dgp(S = 5L)
   prior <- make_bus_prior()
   fit   <- ddcm_sbi(dgp, prior,
@@ -231,7 +244,7 @@ test_that("ddcm_sbi() records flow type correctly", {
 # ── ddcm_sbi() – coupling type ────────────────────────────────────────────────
 
 test_that("ddcm_sbi() works with coupling flow (p_theta = 2)", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   dgp   <- make_bus_dgp(S = 5L)
   prior <- make_bus_prior()
   fit   <- ddcm_sbi(
@@ -250,7 +263,7 @@ test_that("ddcm_sbi() works with coupling flow (p_theta = 2)", {
 })
 
 test_that("ddcm_sbi() works with single-parameter prior (p_theta = 1)", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   S <- 4L
   P_m <- Matrix::sparseMatrix(
     i    = c(seq_len(S - 1L), seq_len(S - 1L), S),
@@ -293,7 +306,7 @@ test_that("ddcm_sbi() works with single-parameter prior (p_theta = 1)", {
 # ── sbi_predict() ─────────────────────────────────────────────────────────────
 
 test_that("sbi_predict() returns a ddcm_sbi_samples matrix", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   dgp   <- make_bus_dgp(S = 5L)
   prior <- make_bus_prior()
 
@@ -319,7 +332,7 @@ test_that("sbi_predict() returns a ddcm_sbi_samples matrix", {
 })
 
 test_that("sbi_predict() posterior mean is in a reasonable range", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   # Train on bus DGP; posterior mean should be in the support of the prior
   dgp   <- make_bus_dgp(S = 5L)
   prior <- make_bus_prior()
@@ -347,7 +360,7 @@ test_that("sbi_predict() posterior mean is in a reasonable range", {
 })
 
 test_that("sbi_predict() inference is fast (< 2s after training)", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   dgp   <- make_bus_dgp(S = 5L)
   prior <- make_bus_prior()
 
@@ -421,7 +434,7 @@ test_that(".sbi_check_flow_spec() errors on non-positive batch size", {
 # ── S3 methods ────────────────────────────────────────────────────────────────
 
 test_that("print.ddcm_sbi() does not error", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   dgp  <- make_bus_dgp(S = 5L)
   fit  <- ddcm_sbi(dgp, make_bus_prior(),
                    n_simulations = 15L, n_agents = 20L, n_periods = 10L,
@@ -432,7 +445,7 @@ test_that("print.ddcm_sbi() does not error", {
 })
 
 test_that("print.ddcm_sbi_simdata() does not error", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   dgp    <- make_bus_dgp(S = 5L)
   simdat <- sbi_simulate(dgp, make_bus_prior(),
                          n_simulations = 8L, n_agents = 20L, n_periods = 10L,
@@ -441,7 +454,7 @@ test_that("print.ddcm_sbi_simdata() does not error", {
 })
 
 test_that("print.ddcm_sbi_samples() does not error", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   dgp  <- make_bus_dgp(S = 5L)
   fit  <- ddcm_sbi(dgp, make_bus_prior(),
                    n_simulations = 15L, n_agents = 20L, n_periods = 10L,
@@ -455,7 +468,7 @@ test_that("print.ddcm_sbi_samples() does not error", {
 })
 
 test_that("coef.ddcm_sbi() errors when dt is missing", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch_runtime()
   dgp <- make_bus_dgp(S = 5L)
   fit <- ddcm_sbi(dgp, make_bus_prior(),
                   n_simulations = 15L, n_agents = 20L, n_periods = 10L,

@@ -21,16 +21,35 @@
 #
 # Optional dependency: torch (Suggests).
 # Every entry point guards with .sbi_require_torch().
-# Tests must use skip_if_not_installed("torch").
+# Tests and examples must verify that Lantern is usable, not only that the
+# torch namespace is installed.
 
 
 # ── Torch guard ───────────────────────────────────────────────────────────────
+
+.sbi_has_torch_runtime <- function() {
+  if (!requireNamespace("torch", quietly = TRUE)) {
+    return(FALSE)
+  }
+
+  isTRUE(tryCatch({
+    torch::torch_tensor(1)
+    TRUE
+  }, error = function(e) FALSE))
+}
 
 .sbi_require_torch <- function() {
   if (!requireNamespace("torch", quietly = TRUE)) {
     stop_ddcm(
       'Package "torch" is required for neural posterior estimation. ',
       'Install it with: install.packages("torch")'
+    )
+  }
+
+  if (!.sbi_has_torch_runtime()) {
+    stop_ddcm(
+      'Package "torch" is installed, but its Lantern runtime is not available. ',
+      'Run torch::install_torch() to install the additional dependencies.'
     )
   }
 }
@@ -645,12 +664,15 @@ sbi_simulate <- function(dgp,
 #'   posterior mean; [summary.ddcm_sbi()] for a credible-interval table.
 #'
 #' @section Dependencies:
-#'   Requires the `torch` package (listed under `Suggests`).  Install with
-#'   `install.packages("torch")`.
+#'   Requires the `torch` package (listed under `Suggests`) and a usable
+#'   Lantern runtime. Install the package with `install.packages("torch")`,
+#'   then run `torch::install_torch()` to install the additional runtime
+#'   dependencies.
 #'
 #' @examples
 #' \donttest{
-#' if (requireNamespace("torch", quietly = TRUE)) {
+#' if (requireNamespace("torch", quietly = TRUE) &&
+#'     isTRUE(tryCatch({ torch::torch_tensor(1); TRUE }, error = function(e) FALSE))) {
 #'   library(ddcm)
 #'
 #'   # 1. Define a bus-replacement DGP
@@ -803,7 +825,8 @@ ddcm_sbi <- function(dgp,
 #'
 #' @examples
 #' \dontrun{
-#' if (requireNamespace("torch", quietly = TRUE)) {
+#' if (requireNamespace("torch", quietly = TRUE) &&
+#'     isTRUE(tryCatch({ torch::torch_tensor(1); TRUE }, error = function(e) FALSE))) {
 #'   # (after training fit via ddcm_sbi())
 #'   draws <- sbi_predict(fit, obs_data, n_samples = 1000L)
 #'   round(colMeans(draws), 3)

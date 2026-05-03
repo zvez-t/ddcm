@@ -128,11 +128,29 @@ check_approx_vf <- function(spec) {
   }
 }
 
+.has_torch_runtime <- function() {
+  if (!requireNamespace("torch", quietly = TRUE)) {
+    return(FALSE)
+  }
+
+  isTRUE(tryCatch({
+    torch::torch_tensor(1)
+    TRUE
+  }, error = function(e) FALSE))
+}
+
 .require_torch <- function() {
   if (!requireNamespace("torch", quietly = TRUE)) {
     stop_ddcm(
       'Package "torch" is required for neural-network value-function approximation. ',
       'Install it with: install.packages("torch")'
+    )
+  }
+
+  if (!.has_torch_runtime()) {
+    stop_ddcm(
+      'Package "torch" is installed, but its Lantern runtime is not available. ',
+      'Run torch::install_torch() to install the additional dependencies.'
     )
   }
 }

@@ -14,6 +14,17 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
+has_torch_runtime <- function() {
+  if (!requireNamespace("torch", quietly = TRUE)) {
+    return(FALSE)
+  }
+
+  isTRUE(tryCatch({
+    torch::torch_tensor(1)
+    TRUE
+  }, error = function(e) FALSE))
+}
+
 knitr::opts_chunk$set(
   collapse  = TRUE,
   comment   = "#>",
@@ -335,7 +346,7 @@ prediction cost is $\mathcal{O}(M \cdot d_{\text{hidden}})$ per iteration
 rather than $\mathcal{O}(M^3)$.  The trade-off is that training requires more
 sample points and epochs to converge.
 
-```{r approx-nn-large, eval = requireNamespace("torch", quietly = TRUE)}
+```{r approx-nn-large, eval = has_torch_runtime()}
 res_nn <- approx_bellman_iterate(
   util           = util_large,
   P              = P_large,
@@ -361,7 +372,7 @@ data.frame(
 )
 ```
 
-```{r nn-plot, eval = requireNamespace("torch", quietly = TRUE), fig.cap = "Four solvers on S = 500."}
+```{r nn-plot, eval = has_torch_runtime(), fig.cap = "Four solvers on S = 500."}
 plot(res_exact$V, type = "l", lwd = 2, col = "steelblue",
      xlab = "State index", ylab = "V(s)",
      main = "Exact vs Approximate Value Functions (S = 500)")
@@ -375,8 +386,8 @@ legend("topright",
        lty    = 1:4, lwd = 1.5, bty = "n")
 ```
 
-```{r nn-large-skipped, eval = !requireNamespace("torch", quietly = TRUE), echo = FALSE}
-message('Skipping NN section: install.packages("torch") to enable.')
+```{r nn-large-skipped, eval = !has_torch_runtime(), echo = FALSE}
+message('Skipping NN section: install.packages("torch") and run torch::install_torch() to enable.')
 ```
 
 **Practical limits of the NN backend.**  Neural networks need enough sample
@@ -453,7 +464,7 @@ cat(sprintf("GAM     (M=150, S=3k): %.1f s  converged=%s\n",
             t_xl_gam["elapsed"], res_xl_gam$converged))
 ```
 
-```{r xlarge-nn, eval = requireNamespace("torch", quietly = TRUE)}
+```{r xlarge-nn, eval = has_torch_runtime()}
 t_xl_nn <- system.time({
   res_xl_nn <- approx_bellman_iterate(
     util           = util_xl,
@@ -475,7 +486,7 @@ plot(res_xl_lin$V, type = "l", lwd = 2, col = "tomato",
      main = "Approximate VFI — S = 3,000")
 if (requireNamespace("mgcv", quietly = TRUE) && exists("res_xl_gam"))
   lines(res_xl_gam$V, lwd = 1.5, col = "steelblue",   lty = 2)
-if (requireNamespace("torch", quietly = TRUE) && exists("res_xl_nn"))
+if (has_torch_runtime() && exists("res_xl_nn"))
   lines(res_xl_nn$V,  lwd = 1.5, col = "darkorchid", lty = 3)
 legend("topright",
        legend = c("Linear (M=150)", "GAM (M=150)", "NN (M=150)"),

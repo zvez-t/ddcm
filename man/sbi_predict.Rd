@@ -43,7 +43,8 @@ the amortised posterior \eqn{q_\phi(\theta \mid T(\mathbf{x}_\text{obs}))}.
 }
 \examples{
 \dontrun{
-if (requireNamespace("torch", quietly = TRUE)) {
+if (requireNamespace("torch", quietly = TRUE) &&
+    isTRUE(tryCatch({ torch::torch_tensor(1); TRUE }, error = function(e) FALSE))) {
   # (after training fit via ddcm_sbi())
   draws <- sbi_predict(fit, obs_data, n_samples = 1000L)
   round(colMeans(draws), 3)

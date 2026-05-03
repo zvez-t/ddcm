@@ -75,13 +75,16 @@ observed dataset can be obtained in milliseconds via [sbi_predict()].
 }
 \section{Dependencies}{
 
-  Requires the `torch` package (listed under `Suggests`).  Install with
-  `install.packages("torch")`.
+  Requires the `torch` package (listed under `Suggests`) and a usable
+  Lantern runtime. Install the package with `install.packages("torch")`,
+  then run `torch::install_torch()` to install the additional runtime
+  dependencies.
 }
 
 \examples{
 \donttest{
-if (requireNamespace("torch", quietly = TRUE)) {
+if (requireNamespace("torch", quietly = TRUE) &&
+    isTRUE(tryCatch({ torch::torch_tensor(1); TRUE }, error = function(e) FALSE))) {
   library(ddcm)
 
   # 1. Define a bus-replacement DGP
