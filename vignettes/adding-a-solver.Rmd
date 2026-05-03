@@ -638,7 +638,7 @@ state spaces.  This step is optional and follows a fixed pattern.
 
 ## 7a — Create `src/lbfgs.cpp`
 
-```{cpp lbfgs-cpp}
+```cpp
 // ============================================================
 // src/lbfgs.cpp
 // Bellman inner-loop for lbfgs_solve() — Rcpp/Armadillo hot path

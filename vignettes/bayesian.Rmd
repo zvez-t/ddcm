@@ -14,6 +14,11 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
+has_hmc_runtime <- function() {
+  requireNamespace("rstan", quietly = TRUE) &&
+    requireNamespace("BH", quietly = TRUE)
+}
+
 knitr::opts_chunk$set(
   collapse  = TRUE,
   comment   = "#>",
@@ -240,7 +245,7 @@ one formula per action level, evaluated against the state features. The
 predictor available here is `state_id` (the discretised mileage bin); an
 intercept term (`~ 1`) produces a column named `intercept` after cleaning:
 
-```{r hmc-run, eval=requireNamespace("rstan", quietly = TRUE), cache=TRUE}
+```{r hmc-run, eval=has_hmc_runtime(), cache=TRUE}
 # Per-action formulas: action "1" (maintain) is linear in state_id,
 # action "2" (replace) has a constant utility.
 util_formula <- list("1" = ~ state_id, "2" = ~ 1)
@@ -265,7 +270,7 @@ fit_hmc <- ddcm_bayes(
 )
 ```
 
-```{r hmc-summary, eval=requireNamespace("rstan", quietly = TRUE)}
+```{r hmc-summary, eval=has_hmc_runtime()}
 summary(fit_hmc)
 ```
 

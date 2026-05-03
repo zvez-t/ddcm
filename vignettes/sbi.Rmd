@@ -13,10 +13,21 @@ vignette: >
 ---
 
 ```{r knitr-setup, include = FALSE}
+has_torch_runtime <- function() {
+  if (!requireNamespace("torch", quietly = TRUE)) {
+    return(FALSE)
+  }
+
+  isTRUE(tryCatch({
+    torch::torch_tensor(1)
+    TRUE
+  }, error = function(e) FALSE))
+}
+
 knitr::opts_chunk$set(
   collapse  = TRUE,
   comment   = "#>",
-  eval      = requireNamespace("torch", quietly = TRUE)
+  eval      = has_torch_runtime()
 )
 ```
 

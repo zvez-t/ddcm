@@ -2800,6 +2800,69 @@ reference.
   exponential state-space blowup.  Particularly useful combined with Extension 7
   (approximate VF).  Ref: mean-field game literature.
 
+- **K-stage / iterated estimators for dynamic games** — expose finite-step
+  policy-iteration estimators for games, not just full fixed-point NPL/PML.
+  Useful for trading off speed and statistical efficiency, and for unifying
+  pseudo-likelihood and minimum-distance style updates under one interface.
+  Ref: Aguirregabiria & Mira (2002); Bugni & Bunting (2021).
+
+- **Multiple-equilibria handling** — provide tooling for equilibrium
+  enumeration, equilibrium-selection rules, and likelihoods that integrate over
+  candidate equilibria when selection is unobserved.  Important for empirical
+  IO applications where MPE is not unique.
+
+- **MPEC / constrained optimization estimation** — estimate dynamic games by
+  treating equilibrium conditions as constraints in a single nonlinear program
+  rather than relying exclusively on nested fixed-point or NPL routines.
+  Valuable when fixed-point updates are unstable or slow.  Ref: Su & Judd
+  (2012).
+
+- **Homotopy / continuation equilibrium solvers** — add a continuation-based
+  backend for tracing equilibria as parameters change.  Particularly useful for
+  finding multiple equilibria and for robust initialization of game estimators.
+
+- **Oblivious equilibrium** — for many-player industry dynamics, let each firm
+  condition on its own state and long-run aggregate state rather than the full
+  vector of competitors' states.  More structured than generic mean-field and a
+  natural fit for large IO games.  Ref: Weintraub, Benkard & Van Roy (2008).
+
+- **Nonstationary oblivious equilibrium / aggregate shocks** — extend oblivious
+  equilibrium to transitional dynamics and common aggregate shocks so that the
+  approximation remains useful outside stationary environments.
+
+- **Persistent unobservables in dynamic games** — allow serially correlated
+  payoff shocks, latent market states, or persistent common shocks in
+  multi-agent models.  Important for realistic counterfactuals in pricing,
+  regulation, and investment games.
+
+- **Private learning / latent-state games** — agents learn over time about
+  hidden common states, rival quality, or demand conditions.  Closely linked to
+  Extension 5b and hidden-state filtering, but in a strategic rather than
+  single-agent setting.
+
+- **Continuous-time / asynchronous-move games** — support games where agents
+  move at staggered times or via hazard processes rather than in synchronous
+  discrete periods.  Relevant for entry, exit, investment, and timing games.
+
+- **Innovation / learning-by-doing games** — dynamic oligopoly where states
+  evolve through R&D, experience accumulation, and organizational forgetting.
+  Useful for industry-dynamics applications beyond plain capacity or participation
+  states.
+
+- **Experience-based / bounded-rationality equilibrium** — allow agents to act
+  using adaptive or misspecified beliefs instead of exact MPE beliefs.  This is
+  a useful bridge between structural dynamic games and learning-based behaviour.
+
+- **Set identification / partial identification in games** — when equilibrium
+  selection or information structure is weakly specified, return identified sets
+  or bounds instead of forcing point identification.  Natural extension of the
+  package's broader interest in robust structural inference.
+
+- **Game-specific counterfactual modules** — build helper workflows for common
+  multi-agent counterfactuals such as merger simulation, entry regulation,
+  innovation subsidies, and platform policy.  This makes Extension 10 more
+  useful for applied empirical IO work.
+
 ### Bayesian extensions (after Extensions 8–9)
 
 - **Hierarchical Bayes** — multi-level prior $\theta_i \sim N(\mu, \Sigma)$
