@@ -1,3 +1,43 @@
+# ddcm 0.16.0
+
+### Simulation-Based Inference (Extension 9)
+
+Introduces amortised neural posterior estimation for DDC models via
+Simulation-Based Inference (SBI / SNPE).  The network is trained offline on
+synthetic (θ, T(x)) pairs from the prior and the structural forward model;
+near-instant posterior draws for any observed dataset are available at
+inference time.
+
+#### New functions
+- **`sbi_simulate()`** — draw (θ, summary-statistic) training pairs from
+  the prior and the DDC forward model.
+- **`ddcm_sbi()`** — full train pipeline (simulate → standardise → train
+  neural flow → return `"ddcm_sbi"` object).  Requires `torch` (`Suggests`).
+- **`sbi_predict()`** — draw posterior samples from a trained `"ddcm_sbi"`
+  object in O(milliseconds).
+- **`compute_summary_stats()`** — default summary-statistics extractor
+  (action frequencies, state occupancies, action-given-state means/variances,
+  aggregate state mean/variance).
+
+#### Neural architectures (controlled via `flow_spec`)
+- `type = "gaussian"` (default) — amortised diagonal-Gaussian MLP encoder.
+- `type = "coupling"` — RealNVP-style affine coupling flow; more expressive
+  for multimodal or skewed posteriors.
+
+#### S3 methods for `"ddcm_sbi"` objects
+`print`, `summary`, `coef` (posterior mean), `vcov` (posterior
+covariance), `plot` (density / pair-plot of draws).
+
+#### Documentation
+- New vignette: `vignette("sbi")` — walks through the full SBI workflow on
+  the Rust bus-replacement example.
+
+#### Notes
+- `torch` is required for all SBI functions and is listed under `Suggests`.
+  Pure-R helpers (`compute_summary_stats`, `sbi_simulate`) only trigger the
+  torch requirement inside `ddcm_sbi()` and `sbi_predict()`.
+- All tests are guarded with `skip_if_not_installed("torch")`.
+
 # ddcm 0.15.5
 
 ### HMC Bayesian Estimation via rstan

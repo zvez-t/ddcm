@@ -1,7 +1,7 @@
 Package: ddcm
 Type: Package
 Title: Solvers for Dynamic Discrete Choice Models
-Version: 0.15.4
+Version: 0.16.0
 Author: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Maintainer: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Description: Solves, simulates, and estimates single-agent dynamic discrete
@@ -11,9 +11,11 @@ Description: Solves, simulates, and estimates single-agent dynamic discrete
     'Rcpp'/'RcppArmadillo' acceleration. Provides finite-mixture EM
     estimation for unobserved heterogeneity, a synthetic-data laboratory for
     Monte Carlo studies, Hidden Markov Model filtering for partially observed
-    states, jointly estimated parametric transition models, and approximate
+    states, jointly estimated parametric transition models, approximate
     value-function iteration (GAM, Gaussian Process, or neural network) for
-    large or continuous state spaces.
+    large or continuous state spaces, and simulation-based neural posterior
+    estimation (SBI / SNPE) via optional 'torch' for likelihood-free
+    amortised Bayesian inference.
 URL: https://github.com/zvez-t/ddcm
 BugReports: https://github.com/zvez-t/ddcm/issues
 License: MIT + file LICENSE
