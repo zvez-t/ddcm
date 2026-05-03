@@ -66,6 +66,21 @@ test_that("check_approx_vf() fills nn-specific defaults", {
   expect_equal(spec[["lr"]],         0.01)
 })
 
+test_that("torch guard helpers error informatively when torch is missing or unusable", {
+  expect_type(ddcm:::.has_torch_runtime(), "logical")
+  expect_length(ddcm:::.has_torch_runtime(), 1L)
+
+  if (requireNamespace("torch", quietly = TRUE)) {
+    testthat::with_mocked_bindings({
+      expect_error(ddcm:::.require_torch(), "Lantern runtime is not available")
+    },
+    .has_torch_runtime = function() FALSE,
+    .package = "ddcm")
+  } else {
+    expect_error(ddcm:::.require_torch(), "Package \"torch\" is required")
+  }
+})
+
 # ── .sample_grid_points() ─────────────────────────────────────────────────────
 
 test_that(".sample_grid_points returns all states when n_grid >= n_states", {

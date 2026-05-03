@@ -59,6 +59,23 @@ make_bus_prior <- function() {
   )
 }
 
+make_small_sbi_fit <- function(seed = 1L) {
+  dgp <- make_bus_dgp(S = 5L)
+  fit <- ddcm_sbi(
+    dgp           = dgp,
+    prior         = make_bus_prior(),
+    n_simulations = 12L,
+    n_agents      = 15L,
+    n_periods     = 8L,
+    burn_in       = 3L,
+    flow_spec     = list(n_epochs = 3L, h_dim = 8L, n_hidden = 1L),
+    seed          = seed
+  )
+  obs <- simulate_dgp(dgp, n_agents = 20L, n_periods = 10L,
+                      burn_in = 3L, seed = seed + 1L)
+  list(fit = fit, obs = obs)
+}
+
 
 # ── compute_summary_stats() ───────────────────────────────────────────────────
 
@@ -132,6 +149,20 @@ test_that("compute_summary_stats() matches manual calculation for mean_state", {
   dt <- data.frame(state_id = c(1L, 3L, 5L), action = c("1", "1", "2"))
   ss <- compute_summary_stats(dt, n_states = 5L)
   expect_equal(unname(ss["mean_state"]), mean(c(1L, 3L, 5L)), tolerance = 1e-10)
+})
+
+test_that("compute_summary_stats() handles singleton and absent action levels", {
+  dt <- data.frame(state_id = 4L, action = "keep")
+  ss <- compute_summary_stats(dt, n_states = 5L,
+                              action_levels = c("keep", "replace"))
+
+  expect_equal(unname(ss["af_keep"]), 1)
+  expect_equal(unname(ss["af_replace"]), 0)
+  expect_equal(unname(ss["ams_keep"]), 4)
+  expect_equal(unname(ss["ams_replace"]), 3)
+  expect_equal(unname(ss["avs_keep"]), 0)
+  expect_equal(unname(ss["avs_replace"]), 0)
+  expect_equal(unname(ss["var_state"]), 0)
 })
 
 
@@ -388,6 +419,21 @@ test_that("sbi_predict() errors on non-ddcm_sbi input", {
   expect_error(sbi_predict(list(), data.frame()), class = "ddcm_error")
 })
 
+test_that("torch runtime guards handle missing or unusable torch", {
+  expect_type(ddcm:::.sbi_has_torch_runtime(), "logical")
+  expect_length(ddcm:::.sbi_has_torch_runtime(), 1L)
+
+  if (requireNamespace("torch", quietly = TRUE)) {
+    testthat::with_mocked_bindings({
+      expect_error(ddcm:::.sbi_require_torch(), "Lantern runtime is not available")
+    },
+    .sbi_has_torch_runtime = function() FALSE,
+    .package = "ddcm")
+  } else {
+    expect_error(ddcm:::.sbi_require_torch(), "Package \"torch\" is required")
+  }
+})
+
 
 # ── flow_spec validation ──────────────────────────────────────────────────────
 
@@ -476,4 +522,37 @@ test_that("coef.ddcm_sbi() errors when dt is missing", {
                   flow_spec = list(n_epochs = 5L, h_dim = 8L, n_hidden = 1L),
                   seed = 100L)
   expect_error(coef(fit), class = "ddcm_error")
+})
+
+test_that("summary.ddcm_sbi() without dt returns metadata list", {
+  skip_if_no_torch_runtime()
+  fit_obj <- make_small_sbi_fit(seed = 110L)$fit
+  out <- capture.output(res <- summary(fit_obj))
+  expect_match(paste(out, collapse = "\n"), "Supply `dt`")
+})
+
+test_that("summary, coef, vcov, and plot.ddcm_sbi() work with dt", {
+  skip_if_no_torch_runtime()
+  obj <- make_small_sbi_fit(seed = 120L)
+
+  summ <- suppressWarnings(summary(obj$fit, dt = obj$obs, n_samples = 50L))
+  expect_true(is.data.frame(summ$tbl))
+  expect_equal(nrow(summ$tbl), 2L)
+
+  cf <- coef(obj$fit, dt = obj$obs, n_samples = 50L)
+  expect_named(cf, c("cost", "RC"))
+
+  vc <- vcov(obj$fit, dt = obj$obs, n_samples = 50L)
+  expect_equal(dim(vc), c(2L, 2L))
+
+  draws <- suppressWarnings(plot(obj$fit, dt = obj$obs, n_samples = 50L,
+                                 true_theta = c(cost = -0.08, RC = -9.0)))
+  expect_s3_class(draws, "ddcm_sbi_samples")
+})
+
+test_that("plot.ddcm_sbi() and vcov.ddcm_sbi() error when dt is missing", {
+  skip_if_no_torch_runtime()
+  fit_obj <- make_small_sbi_fit(seed = 130L)$fit
+  expect_error(vcov(fit_obj), class = "ddcm_error")
+  expect_error(plot(fit_obj), class = "ddcm_error")
 })

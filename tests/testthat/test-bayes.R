@@ -215,6 +215,25 @@ test_that("vcov.ddcm_bayes() returns a numeric matrix", {
   expect_true(vc[1, 1] > 0)
 })
 
+test_that("plot.ddcm_bayes() returns x invisibly", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 100L, n_warmup = 50L, n_chains = 1L, seed = 8L
+  )
+
+  expect_identical(plot(fit, type = "trace"), fit)
+})
+
+test_that("plot.ddcm_bayes() errors when pars does not match", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 100L, n_warmup = 50L, n_chains = 1L, seed = 9L
+  )
+  expect_error(plot(fit, pars = "does_not_exist"), class = "ddcm_error")
+})
+
 test_that("as.ddcm() converts a ddcm_bayes object to a ddcm object", {
   fit <- ddcm_bayes(
     dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
