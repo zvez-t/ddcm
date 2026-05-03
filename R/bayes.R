@@ -455,6 +455,13 @@ print.ddcm_prior <- function(x, ...) {
     )
   }
 
+  if (!requireNamespace("RcppEigen", quietly = TRUE)) {
+    stop_ddcm(
+      'Package "RcppEigen" is required for `method = "hmc"`. ',
+      'Install it with: install.packages("RcppEigen").'
+    )
+  }
+
   stan_file <- system.file("stan", "ddcm_infinite.stan", package = "ddcm")
   if (!nzchar(stan_file)) {
     stop_ddcm(

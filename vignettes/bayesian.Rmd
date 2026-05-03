@@ -16,7 +16,8 @@ vignette: >
 ```{r setup, include=FALSE}
 has_hmc_runtime <- function() {
   requireNamespace("rstan", quietly = TRUE) &&
-    requireNamespace("BH", quietly = TRUE)
+    requireNamespace("BH", quietly = TRUE) &&
+    requireNamespace("RcppEigen", quietly = TRUE)
 }
 
 knitr::opts_chunk$set(
@@ -37,7 +38,7 @@ models via the `ddcm_bayes()` function (Extension 8). Two methods are available:
 | Method | Algorithm | Dependencies |
 |--------|-----------|--------------| 
 | `"ijc"` (default) | Imai, Jain & Ching (2009) Gibbs/MH | none |
-| `"hmc"` | Hamiltonian Monte Carlo via Stan | `rstan` |
+| `"hmc"` | Hamiltonian Monte Carlo via Stan | `rstan`, `RcppEigen` |
 
 ---
 
@@ -236,8 +237,8 @@ summary(fit_inf)
 
 # HMC via Stan (`method = "hmc"`)
 
-The HMC method requires the `rstan` package (available on CRAN) and a
-formula-based utility specification. Unlike IJC, the value function is
+The HMC method requires the `rstan` and `RcppEigen` packages (available on
+CRAN) and a formula-based utility specification. Unlike IJC, the value function is
 *exactly converged* at every leapfrog step, giving better-mixing chains.
 
 The utility must be expressed as a **named list of per-action formulas** —
