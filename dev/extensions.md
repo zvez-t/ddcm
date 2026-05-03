@@ -9,7 +9,7 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
-As of `ddcm` 0.14.0, the first eleven roadmap items and all ten refactoring
+As of `ddcm` 0.16.0, the first thirteen roadmap items and all ten refactoring
 phases (R0a–R0j) are complete.  Extensions `3b`, `4`, `4b`, `5b`, `6`, and
 `6b` are counted explicitly:
 
@@ -38,12 +38,22 @@ phases (R0a–R0j) are complete.  Extensions `3b`, `4`, `4b`, `5b`, `6`, and
 - **Extension 6b** — finite-mixture estimation
   (`ddcm_mixture()`, `new_mixture_dgp()`, `select_n_types()`,
   `indiv_loglik()`, `em_mixture_loop()`, `as_dgp.ddcm_mixture()`) is shipped.
+- **Extension 7** — approximate value-function methods
+  (`approx_bellman_iterate()`, linear/GAM/GP/NN approximators, and active-state,
+  random-state, on-policy, and prioritized-replay sampling strategies) is
+  shipped.
+- **Extension 8** — full Bayesian estimation
+  (`ddcm_bayes()`, `make_prior()`, `prior_density()`, Stan-backed MCMC, and
+  posterior summaries/prediction helpers) is shipped.
+- **Extension 9** — simulation-based inference / neural posterior estimation
+  (`compute_summary_stats()`, `sbi_simulate()`, `ddcm_sbi()`, `sbi_predict()`,
+  and `ddcm_sbi` S3 methods) is shipped.
 
 The roadmap below is therefore best read in two parts:
 
-- **Extensions 1–7** are retained as historical design notes documenting the
+- **Extensions 1–9** are retained as historical design notes documenting the
   implementation intent and dependencies of features that now exist.
-- **Extension 8 onward** is the active forward-looking roadmap.
+- **Extension 10 onward** is the active forward-looking roadmap.
 
 The reference file `ddc_estimators_reference.txt` provides an exhaustive
 taxonomy of inner-loop and outer-loop methods in the DDC literature.  The
@@ -161,10 +171,10 @@ contributor list.
 | Performance inconsistency fixes | **Refactoring R0i** ✅ DONE (v0.13.0) |
 | Project polish & CRAN readiness | **Refactoring R0j** ✅ DONE (v0.13.0) |
 
-The roadmap now comprises **twelve shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`, `4b`, `5`, `5b`, `6`, `6b`, `7`, `8`), **ten completed refactoring phases**
-(`R0a`–`R0j`, all done in v0.13.0), and **three forward-looking extensions**
-(`9`–`11`).  All refactoring prerequisites for future extensions are complete.
+The roadmap now comprises **thirteen shipped extensions** (`1`, `2`, `3`, `3b`,
+`4`, `4b`, `5`, `5b`, `6`, `6b`, `7`, `8`, `9`), **ten completed refactoring phases**
+(`R0a`–`R0j`, all done in v0.13.0), and **two forward-looking extensions**
+(`10`–`11`).  All refactoring prerequisites for future extensions are complete.
 
 ---
 
@@ -201,7 +211,7 @@ R0j. Project polish & CRAN readiness ✅ DONE — vignette consistency, DESCRIPT
 
 7.  Approximate value function (GAM / NN) ← builds on 1, 6, R0a; unlocks 10  ✅ DONE (v0.14.0)
 8.  Full Bayesian estimation (Stan) ← builds on 4, 6, R0b  ✅ DONE (v0.14.2)
-9.  Approximate Bayesian / SBI      ← builds on 7, 8
+9.  Approximate Bayesian / SBI      ← builds on 7, 8  ✅ DONE (v0.16.0)
 10. Multi-agent / dynamic games     ← builds on 1, 6, 7, R0a
 11. Cross-domain economics / finance showcase ← builds on 4b, 6b, R0c, and the core estimators
 ```
@@ -2260,7 +2270,7 @@ Extension 1 (Rcpp) so Bellman can be called inside HMC leapfrog steps.
 
 ---
 
-## Extension 9 — Approximate Bayesian Inference via Neural Networks
+## Extension 9 — Approximate Bayesian Inference via Neural Networks ✅ COMPLETE (v0.16.0)
 
 ### Motivation
 

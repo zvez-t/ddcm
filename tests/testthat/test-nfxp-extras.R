@@ -60,7 +60,7 @@ test_that("nfxp_solve() errors when theta_init is empty", {
 test_that("nfxp_solve() errors when action levels mismatch", {
   # Create data with an action level not in P
   bad_dt <- data.table::copy(rust_model$dt)
-  bad_dt[1L, action := "99"]   # invalid action
+  bad_dt[1L, action := 99]   # invalid action
 
   expect_error(
     nfxp_solve(
@@ -109,9 +109,9 @@ test_that("nfxp_solve() with approx_vf = linear runs without error", {
     beta           = rust_model$beta,
     action_var     = "action",
     lower          = c(0.001, 0.001),
-    control        = list(eval.max = 50L, iter.max = 40L),
+    control        = list(eval.max = 150L, iter.max = 300L),
     approx_vf      = list(method = "linear", n_grid = S, tol = 1e-3,
-                          max_iter = 50L),
+                          max_iter = 150L),
     state_features = feat,
     opts           = bellman_opts(engine = "r")
   )

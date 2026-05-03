@@ -20,6 +20,7 @@ articles:
     contents:
       - joint-estimation
       - finite-mixture
-  # approx-vf is intentionally omitted: it requires optional torch/Lantern
-  # native libraries not available on CI runners.  Render locally with:
+  # approx-vf and sbi require optional torch/Lantern native libraries not
+  # available on CI runners.  Render locally with:
   #   pkgdown::build_article("approx-vf")
+  #   pkgdown::build_article("sbi")

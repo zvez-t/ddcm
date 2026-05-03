@@ -68,5 +68,8 @@ utils::globalVariables(c(
   ".group__",        # contiguous individual index column
   ".to_state__",     # lead state column in .extract_obs_indices()
   ".tdiff__",        # time-diff column in .extract_obs_indices()
-  "type"             # latent type label column in simulate_mixture_dgp output
+  "type",            # latent type label column in simulate_mixture_dgp output
+
+  # ── sbi.R — torch nn_module initialize bodies use `self` (R6-style) ────────
+  "self"             # provided by torch::nn_module at runtime
 ))

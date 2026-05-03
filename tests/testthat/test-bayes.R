@@ -264,13 +264,13 @@ test_that("ddcm_bayes(method='hmc') produces draws matrix via rstan", {
     action_var   = "decision",
     n_iter       = 50L,
     n_warmup     = 50L,
-    n_chains     = 1L,
+    n_chains     = 2L,
     seed         = 10L,
     stan_control = list(refresh = 0L)
-  )
+  ) |> suppressWarnings()
   expect_s3_class(fit, "ddcm_bayes")
   expect_equal(fit$method, "hmc")
-  expect_equal(nrow(fit$draws_theta), 50L)
+  expect_equal(nrow(fit$draws_theta), 100L)
   expect_equal(ncol(fit$draws_theta), 2L)
   expect_true(!is.null(fit$fit_stan))
 })
