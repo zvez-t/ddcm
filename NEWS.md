@@ -1,3 +1,58 @@
+# ddcm 0.17.0
+
+### Multi-Agent / Dynamic Games (Extension 10)
+
+Introduces a multi-agent framework for finite-action dynamic games with
+Markov Perfect Equilibrium estimation.  The new game workflow lives alongside
+the single-agent `ddcm()` interface and is centered on a separate top-level
+entry point, `ddcm_game()`.
+
+#### New functions
+- **`new_game()`** — construct a validated dynamic-game specification with
+  agent names, action sets, payoff closures, discount factor, and
+  observability mode.
+- **`check_game()`** — validate a `"ddcm_game_spec"` object before fitting.
+- **`ddcm_game()`** — top-level estimator for dynamic games.
+- **`compute_mpe()`** — fixed-point iteration for equilibrium CCPs under a
+  given parameter vector.
+- **`npl_game()`** — Aguirregabiria–Mira style nested pseudo-likelihood
+  estimator for dynamic games.
+- **`bbl_estimate()`** — Bajari–Benkard–Levin forward-simulation estimator.
+- **`check_equilibrium()`** — verify best-response conditions at a fitted
+  solution.
+- **`equilibrium_ccps()`** — extract per-agent CCP matrices from a fitted
+  `"ddcm_game"` object.
+- **`build_joint_state_space()`** — construct the Cartesian-product state
+  space for multi-agent problems.
+
+#### New classes and S3 methods
+- **`"ddcm_game_spec"`** — game-specification object returned by `new_game()`.
+- **`"ddcm_game"`** — fitted dynamic-game object returned by `ddcm_game()`.
+- New S3 methods for `"ddcm_game"`: `print`, `summary`, `coef`, `logLik`,
+  and `plot`.
+
+#### Algorithms
+- **`algorithm = "npl_game"`** — two-step nested pseudo-likelihood for
+  dynamic games.
+- **`algorithm = "bbl"`** — BBL linear-regression / forward-simulation
+  estimator.
+
+#### Optional dependencies
+- Added `future` and `future.apply` to `Suggests:` for optional parallel
+  agent updates in `ddcm_game(..., parallel = TRUE)`.
+
+#### Documentation
+- New vignette: `vignette("dynamic-game")` — dynamic duopoly example using
+  `new_game()`, `ddcm_game()`, `equilibrium_ccps()`, `check_equilibrium()`,
+  and `compute_mpe()`.
+- README, architecture notes, extension roadmap, and pkgdown article index
+  updated to reflect Extension 10 as shipped.
+
+#### Testing
+- Added `tests/testthat/test-game.R` covering game specification,
+  joint-state-space construction, NPL-game, BBL, equilibrium checks,
+  S3 methods, and optional parallel guards.
+
 # ddcm 0.16.0
 
 ### Simulation-Based Inference (Extension 9)
