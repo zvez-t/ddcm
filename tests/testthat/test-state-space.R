@@ -224,3 +224,44 @@ test_that("impute_panel() errors on missing required columns", {
     class = "ddcm_error"
   )
 })
+
+
+# ── build_joint_state_space() (Extension 10) ─────────────────────────────────
+
+test_that("joint state space is Cartesian product of per-agent spaces", {
+  dt1 <- data.table(x_bin = 1:3)
+  dt2 <- data.table(y_bin = 1:4)
+  ss1 <- build_state_space(dt1, state_vars = "x_bin")
+  ss2 <- build_state_space(dt2, state_vars = "y_bin")
+
+  jss <- build_joint_state_space(list(a1 = ss1, a2 = ss2))
+
+  expect_equal(jss$n_states, ss1$n_states * ss2$n_states)
+  expect_s3_class(jss, "ddcm_space")
+  expect_true(all(c("a1_state_id", "a2_state_id", "state_id") %in%
+                    names(jss$states)))
+})
+
+test_that("joint state space with N=1 has same count as single-agent space", {
+  dt <- data.table(x_bin = 1:6)
+  ss <- build_state_space(dt, state_vars = "x_bin")
+  jss <- build_joint_state_space(list(solo = ss))
+  expect_equal(jss$n_states, ss$n_states)
+})
+
+test_that("joint state space with three agents has product dimensions", {
+  dt  <- data.table(b = 1:2)
+  ss2 <- build_state_space(dt, state_vars = "b")
+  jss <- build_joint_state_space(list(a = ss2, b = ss2, c = ss2))
+  expect_equal(jss$n_states, 2L * 2L * 2L)
+})
+
+test_that("build_joint_state_space errors on empty list", {
+  expect_error(build_joint_state_space(list()), class = "ddcm_error")
+})
+
+test_that("build_joint_state_space errors on unnamed list", {
+  dt <- data.table(x = 1:3)
+  ss <- build_state_space(dt, state_vars = "x")
+  expect_error(build_joint_state_space(list(ss, ss)), class = "ddcm_error")
+})

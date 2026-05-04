@@ -209,7 +209,8 @@ check_util_fn <- function(util_fn) {
 #' @return Invisibly returns the lower-cased `algorithm` string.
 #' @keywords internal
 check_algorithm <- function(algorithm) {
-  valid <- c("auto", "nfxp", "ccp", "mpec", "smm", "gmm", "msl")
+  valid <- c("auto", "nfxp", "ccp", "mpec", "smm", "gmm", "msl",
+             "npl_game", "bbl")
   algorithm <- tryCatch(
     match.arg(tolower(algorithm), valid),
     error = function(e) {

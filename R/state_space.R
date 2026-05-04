@@ -309,3 +309,77 @@ impute_panel <- function(dt, id_var, time_var, method = "linear") {
 
   dt_full[]
 }
+
+
+# ── 4. Joint State Space (Extension 10) ────────────────────────────────────────
+
+#' Build a Cartesian-product joint state space for N agents
+#'
+#' @description
+#' Takes a named list of per-agent `ddcm_space` objects (typically produced by
+#' [build_state_space()]) and returns the Cartesian product of all per-agent
+#' state spaces as a single `ddcm_space`.  The resulting `state_id` column
+#' indexes the joint states in row-by-row order (agent 1 varies fastest).
+#'
+#' @param agent_spaces A named list of `ddcm_space` objects, one per agent.
+#'   Names are used to prefix per-agent `state_id` columns in the output (e.g.
+#'   for two agents named `"firm1"` and `"firm2"`, the joint state table
+#'   contains columns `"firm1_state_id"` and `"firm2_state_id"`).
+#'
+#' @return A `ddcm_space` object whose `$states` table has one row per joint
+#'   state, one column per agent named `<agent>_state_id`, a `state_id` column
+#'   (joint integer index), and an `n_obs` column set to `NA` (not computable
+#'   without data).  `$n_states` equals the product of per-agent state counts.
+#'   `$data` is `NULL` (no panel data is aggregated here).
+#'
+#' @examples
+#' \dontrun{
+#' library(data.table)
+#' dt1 <- data.table(x_bin = 1:3)
+#' dt2 <- data.table(y_bin = 1:2)
+#' ss1 <- build_state_space(dt1, state_vars = "x_bin")
+#' ss2 <- build_state_space(dt2, state_vars = "y_bin")
+#' jss <- build_joint_state_space(list(firm1 = ss1, firm2 = ss2))
+#' jss$n_states  # 6
+#' }
+#'
+#' @export
+build_joint_state_space <- function(agent_spaces) {
+  if (!is.list(agent_spaces) || length(agent_spaces) < 1L) {
+    stop_ddcm("`agent_spaces` must be a non-empty list of ddcm_space objects.")
+  }
+  if (is.null(names(agent_spaces)) || any(nchar(names(agent_spaces)) == 0L)) {
+    stop_ddcm("`agent_spaces` must be a *named* list (one name per agent).")
+  }
+  for (nm in names(agent_spaces)) {
+    if (!inherits(agent_spaces[[nm]], "ddcm_space")) {
+      stop_ddcm(
+        "Every element of `agent_spaces` must be a `ddcm_space` object. ",
+        "Element '", nm, "' is not."
+      )
+    }
+  }
+
+  agent_names <- names(agent_spaces)
+  n_agents    <- length(agent_names)
+
+  # Build a list of per-agent integer state_id vectors for CJ
+  id_lists <- lapply(seq_len(n_agents), function(i) {
+    seq_len(agent_spaces[[agent_names[i]]]$n_states)
+  })
+  names(id_lists) <- paste0(agent_names, "_state_id")
+
+  # Cartesian product: agent 1 varies slowest (CJ is column-major by default)
+  joint <- do.call(data.table::CJ, id_lists)
+  joint[, state_id := .I]
+  joint[, n_obs    := NA_integer_]
+
+  structure(
+    list(
+      states   = joint,
+      data     = NULL,
+      n_states = nrow(joint)
+    ),
+    class = "ddcm_space"
+  )
+}

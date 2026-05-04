@@ -278,6 +278,29 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
 }
 
 
+# ── Game algorithm selection heuristic ───────────────────────────────────────
+
+#' Route a game algorithm string through check_algorithm
+#'
+#' Helper called by ddcm_game() to validate the `algorithm` argument.
+#' Returns the validated string or throws a ddcm_error.
+#'
+#' @param algorithm Character scalar: `"npl_game"` or `"bbl"`.
+#' @keywords internal
+ddcm_dispatch_game <- function(algorithm) {
+  algorithm <- tryCatch(
+    match.arg(tolower(algorithm), c("npl_game", "bbl")),
+    error = function(e) {
+      stop_ddcm(
+        '`algorithm` for ddcm_game() must be "npl_game" or "bbl". ',
+        'Got: "', algorithm, '".'
+      )
+    }
+  )
+  invisible(algorithm)
+}
+
+
 # ── Finite-horizon solver ──────────────────────────────────────────────────────
 
 #' Finite-horizon DDC estimator via backward induction + MLE
