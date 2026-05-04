@@ -22,7 +22,11 @@ articles:
       - finite-mixture
       - dynamic-game
       - bayesian
-  # approx-vf and sbi require optional torch/Lantern native libraries not
-  # available on CI runners.  Render locally with:
-  #   pkgdown::build_article("approx-vf")
-  #   pkgdown::build_article("sbi")
+  - title: "Deep learning and simulation-based inference"
+    # approx-vf and sbi require optional torch/Lantern native libraries not
+    # available on CI runners.  Render locally with:
+    #   pkgdown::build_article("approx-vf")
+    #   pkgdown::build_article("sbi")
+    contents:
+      - approx-vf
+      - sbi

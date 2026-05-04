@@ -156,7 +156,8 @@ contributor list.
 | Structural synthetic-data lab | **Extension 4b** ✅ DONE (v0.9.0) |
 | Non-separable / correlated errors + MSL | **Extension 5** ✅ DONE (v0.9.0) |
 | Jointly estimated transition parameters | **Extension 6** ✅ DONE (v0.11.0) |
-| Cross-domain economics / finance showcase | **New Extension 11** |
+| Parallelism layer (RcppParallel + plain R) | **New Extension 11** |
+| Cross-domain economics / finance showcase | **New Extension 12** |
 | K-stage NPL | Already supported via `npl_iter`; document only |
 | Semiparametric / nonparametric | Contributor list |
 | Set estimators | Contributor list |
@@ -178,8 +179,8 @@ contributor list.
 
 The roadmap now comprises **fourteen shipped extensions** (`1`, `2`, `3`, `3b`,
 `4`, `4b`, `5`, `5b`, `6`, `6b`, `7`, `8`, `9`, `10`), **ten completed refactoring phases**
-(`R0a`–`R0j`, all done in v0.13.0), and **one forward-looking extension**
-(`11`).  All refactoring prerequisites for future extensions are complete.
+(`R0a`–`R0j`, all done in v0.13.0), and **two forward-looking extensions**
+(`11` and `12`).  All refactoring prerequisites for future extensions are complete.
 
 ---
 
@@ -218,7 +219,8 @@ R0j. Project polish & CRAN readiness ✅ DONE — vignette consistency, DESCRIPT
 8.  Full Bayesian estimation (Stan) ← builds on 4, 6, R0b  ✅ DONE (v0.14.2)
 9.  Approximate Bayesian / SBI      ← builds on 7, 8  ✅ DONE (v0.16.0)
 10. Multi-agent / dynamic games     ← builds on 1, 6, 7, R0a  ✅ DONE (v0.16.3)
-11. Cross-domain economics / finance showcase ← builds on 4b, 6b, R0c, and the core estimators
+11. Parallelism layer               ← builds on 1, 5b, 6b; transparent speedup across all paths
+12. Cross-domain economics / finance showcase ← builds on 4b, 6b, R0c, and the core estimators
 ```
 
 The key structural dependency chain is:
@@ -2472,7 +2474,208 @@ estimation, though both remain natural follow-ons for larger games.
 
 ---
 
-## Extension 11 — Cross-Domain Economics / Finance Showcase
+## Extension 11 — Parallelism Layer (RcppParallel + Plain R)
+
+### Motivation
+
+The package offloads all inner-loop algebra to single-threaded C++/Armadillo
+(Extension 1) and already uses the prebuilt transition cache and warm-start
+heuristics (R0i) to avoid redundant work.  The remaining bottlenecks are
+**embarrassingly parallel**: independent Bellman solves across mixture types,
+independent agent sequences in the HMM panel log-likelihood, independent
+simulation replications in DGP studies and SBI, and independent row/column
+operations inside the core Bellman inner loop.  This extension adds optional
+multi-core execution at two levels — plain R via `parallel`/`future.apply`
+and C++ via `RcppParallel` — with no change to any numerical algorithm or
+public API.
+
+### Opportunity inventory
+
+#### Plain R — R-level `mclapply` / `future_lapply`
+
+| Site | File | Loop structure | Expected gain |
+|---|---|---|---|
+| `.compute_loglik_mat()` | `R/mixture_em.R` | `for (k in seq_len(n_types))` — K independent Bellman solves per EM iteration | ≤ K× per EM iter |
+| `select_n_types()` | `R/mixture_select.R` | `for (k in seq_len(max_types))` — independent `ddcm_mixture()` fits | ≤ `max_types`× |
+| `monte_carlo_study()` | `R/dgp_tools.R` | `for (rep in seq_len(n_reps))` — independent generate-and-estimate cycles | ≤ `n_workers`× |
+| `sbi_simulate()` | `R/sbi.R` | `for (r in seq_len(n_simulations))` — independent forward-simulation calls | ≤ `n_workers`× |
+| `npl_game()` / `compute_mpe()` | `R/equilibrium.R` | Per-agent best-response Bellman solves given fixed opponents | ≤ N agents× |
+
+#### C++ — `RcppParallel::parallelFor` / `parallelReduce`
+
+| Site | File | Parallelism structure | Expected gain (8 cores) |
+|---|---|---|---|
+| `hmm_panel_loglik_cpp()` | `src/hmm_filter.cpp` | `parallelReduce` over N independent `forward_single()` calls | **4–8×** per call |
+| `emax_ev1_inplace()` | `src/ddcm_internal.cpp` | `parallelFor` over S independent row log-sum-exp computations | 3–5× per VFI step |
+| `softmax_rows_inplace()` | `src/ddcm_internal.cpp` | `parallelFor` over S independent row softmax computations | 3–5× per VFI step |
+| `compute_ev_cols()` | `src/ddcm_internal.cpp` | `parallelFor` over K independent sparse matrix-vector products | ≤ K× (K ≥ 4) |
+| `emax_mc_cpp()` | `src/emax.cpp` | `parallelFor` over S independent MC rows (draw matrix pre-generated) | 4–7× |
+| `emax_normal_cpp()` | `src/emax.cpp` | `parallelFor` over S rows after pre-generating antithetic draws on main thread | 4–7× |
+
+### Thread-safety requirements
+
+Several patterns in the current code are not thread-safe and must be
+addressed before activating parallel execution:
+
+1. **R's global RNG** — `Rcpp::rnorm()`, `Rcpp::runif()`, and `set.seed()`
+   must not be called from worker threads.  Fix: generate all random draws
+   on the main thread before entering the parallel region and pass a raw
+   `const double*` pointer into workers.  `emax_mc_cpp()` already does this;
+   `emax_normal_cpp()` and `ccp_normal_cpp()` need refactoring to match.
+
+2. **`Rcpp::warning()` in convergence guards** — replace with an
+   `std::atomic<bool> warn_flag` set by workers; emit the warning on the
+   main thread after the `parallelFor` / `parallelReduce` body returns.
+
+3. **Armadillo reference counting** — arma objects use lazy copy-on-write
+   semantics that are not safe across threads.  Inside `parallelFor` /
+   `parallelReduce` bodies, use `RcppParallel::RVector<double>` /
+   `RMatrix<double>` (for R-owned memory) and plain `double*` pointer
+   arithmetic (for arma-owned intermediate storage) rather than arma views.
+
+4. **Shared read-only arma objects** — `const arma::mat&` and
+   `const arma::sp_mat&` arguments are read-only and safe to share across
+   threads without copies as long as no arma assignment or iterator
+   invalidation occurs inside workers.
+
+### Mathematics
+
+No algorithmic change.  The Bellman contraction fixed-point,
+HMM forward algorithm, MC Emax integrals, and EM type posteriors
+are all mathematically unchanged.  Parallelism is purely an execution
+strategy: the same floating-point operations are performed; only the
+scheduling and summing-reduction order may differ (associativity of
+floating-point addition means results may differ in the last one or two
+ULPs from the serial path, which is acceptable).
+
+### New files
+
+```
+src/bellman_parallel.cpp    # parallelFor versions of emax_ev1_inplace,
+                            # softmax_rows_inplace, compute_ev_cols
+                            # Guarded by DDCM_USE_PARALLEL compile flag
+src/hmm_parallel.cpp        # hmm_panel_loglik_parallel_cpp() via parallelReduce
+                            # Replaces the serial loop in hmm_panel_loglik_cpp
+                            # when numThreads > 1
+R/parallel_opts.R           # ddcm_parallel_plan(workers = N): sets both
+                            #   RcppParallel::setThreadOptions(numThreads = N)
+                            #   and options("ddcm.workers" = N)
+                            # Exported helper for users who want a single call
+                            # to configure both levels.
+tests/testthat/test-parallel-rcpp.R
+tests/testthat/test-parallel-r.R
+```
+
+### Modified files
+
+| File | Change |
+|---|---|
+| `src/ddcm_internal.cpp` | `emax_ev1_inplace`, `softmax_rows_inplace`, `compute_ev_cols` dispatch to parallel implementation when `RcppParallel::numThreads() > 1` |
+| `src/hmm_filter.cpp` | `hmm_panel_loglik_cpp` dispatches to `hmm_parallel.cpp` implementation when threads > 1 |
+| `src/emax.cpp` | `emax_normal_cpp` and `ccp_normal_cpp` refactored to pre-generate draws before the S-loop; `emax_mc_cpp` gains parallel implementation |
+| `src/Makevars` | Add `$(SHLIB_OPENMP_CXXFLAGS)` and TBB link flags when available; `PKG_CXXFLAGS` gains `-DRCPP_PARALLEL_USE_TBB` |
+| `R/mixture_em.R` | `.compute_loglik_mat()` switches the `for (k in seq_len(n_types))` type loop to `parallel::mclapply()` when `getOption("ddcm.workers", 1L) > 1L` and `n_types > 1L` |
+| `R/mixture_select.R` | `select_n_types()` parallelises the per-K fitting loop the same way |
+| `R/dgp_tools.R` | `monte_carlo_study()` parallelises the `n_reps` replication loop |
+| `R/sbi.R` | `sbi_simulate()` parallelises the simulation budget loop |
+| `R/equilibrium.R` | `npl_game()` and `compute_mpe()` parallelise per-agent Bellman solve loops |
+| `DESCRIPTION` | Add `RcppParallel` to `LinkingTo` and `Imports`; `future.apply` stays in `Suggests` (already there from Extension 10) |
+| `NAMESPACE` | Export `ddcm_parallel_plan` |
+| `man/ddcm_parallel_plan.Rd` | New man page for the parallel-plan helper |
+
+### User-facing API
+
+No new arguments in `ddcm()`, `ddcm_mixture()`, or any solver.  Users
+configure parallelism in one of two ways:
+
+**C++-level** (controls `emax_ev1`, `softmax_rows`, `compute_ev_cols`, HMM
+panel loglik):
+```r
+RcppParallel::setThreadOptions(numThreads = 8L)
+```
+
+**R-level** (controls mixture EM type loop, MC study, SBI simulation,
+transition-type loop in games):
+```r
+options("ddcm.workers" = 8L)
+```
+
+**Both at once** (convenience helper):
+```r
+ddcm_parallel_plan(workers = 8L)   # sets both
+ddcm_parallel_plan(workers = 1L)   # restore single-threaded (CRAN-safe default)
+```
+
+The default everywhere is single-threaded (`workers = 1L`), preserving full
+CRAN compatibility and reproducibility on machines without TBB.
+
+### Expected speedups (reference: 8-core machine)
+
+| Workload | Path | Expected wall-clock factor |
+|---|---|---|
+| HMM NFXP, N = 500 agents, 1 000 opt iters | `hmm_panel_loglik_cpp` parallelReduce | **4–8×** across the full optimisation |
+| Bellman VFI, S = 5 000, per step | `emax_ev1` + `softmax_rows` parallelFor | **3–5×** per iteration |
+| Finite-mixture EM, K = 3 types | `.compute_loglik_mat()` mclapply | **≤ 3×** per EM iteration |
+| MC study, n\_reps = 200 | `monte_carlo_study()` mclapply | **≤ 8×** (core-bound) |
+| MC Normal Emax, S = 2 000, R = 500 | `emax_mc_cpp` parallelFor | **4–7×** |
+| `select_n_types()`, max\_types = 5 | per-K `ddcm_mixture()` mclapply | **≤ 5×** |
+
+### Unit tests
+
+#### `tests/testthat/test-parallel-rcpp.R`
+
+```r
+test_that("parallel hmm_panel_loglik matches serial result (tol 1e-8)", { ... })
+test_that("parallel emax_ev1_inplace matches serial result (tol 1e-12)", { ... })
+test_that("parallel softmax_rows_inplace matches serial result (tol 1e-12)", { ... })
+test_that("parallel emax_mc_cpp matches serial result (same draws, tol 1e-10)", { ... })
+test_that("convergence warning still fires after parallel refactor", { ... })
+```
+
+#### `tests/testthat/test-parallel-r.R`
+
+```r
+test_that("parallel .compute_loglik_mat matches serial (K = 2, tol 1e-10)", { ... })
+test_that("parallel select_n_types picks same K as serial (same seed)", { ... })
+test_that("parallel monte_carlo_study mean theta matches serial (tol 5%)", { ... })
+test_that("parallel sbi_simulate matches serial moment vector (same seed)", { ... })
+test_that("ddcm_parallel_plan restores single-thread default cleanly", { ... })
+```
+
+All tests that exercise multi-threaded paths use
+`skip_on_cran()` and verify that the single-threaded path (default) still
+passes on every platform without any parallel infrastructure.
+
+### Vignette addition
+
+New section in `vignettes/bellman-solvers.Rmd`: *"Multi-core execution"* —
+benchmark table showing wall-clock times for VFI (S = 1 000 / 5 000 / 20 000)
+and HMM panel loglik (N = 100 / 500 / 2 000) across 1, 2, 4, and 8 threads;
+instructions for `ddcm_parallel_plan()`; CRAN reproducibility note.
+
+### Dependency policy update
+
+| Addition | Type |
+|---|---|
+| `RcppParallel` | `LinkingTo` + `Imports` (hard dependency; always installed with Rcpp) |
+| `future.apply` | `Suggests` (already listed; R-level parallel paths guard with `requireNamespace`) |
+
+`RcppParallel` is a safe hard dependency — it is already a transitive
+dependency of many CRAN packages and is always available when Rcpp is.
+The TBB backend is auto-detected at compile time; if TBB is absent the
+package falls back to the `tinythread` backend bundled with `RcppParallel`.
+
+### Dependencies
+
+Extension 1 (Rcpp/Armadillo infrastructure — all C++ parallel workers
+build on top of the existing shared-header primitives); Extension 5b (the
+HMM panel log-likelihood is the single highest-ROI `RcppParallel` target
+and its architecture is defined there); Extension 6b (the finite-mixture
+EM type loop is the highest-ROI R-level target).
+
+---
+
+## Extension 12 — Cross-Domain Economics / Finance Showcase
 
 ### Motivation
 
