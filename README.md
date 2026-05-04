@@ -10,16 +10,21 @@
 <!-- badges: end -->
 
 `ddcm` is an R package that provides a unified, formula-driven interface for
-estimating **single-agent dynamic discrete choice (DDC)** models. It covers
-the full structural workflow — state-space construction, empirical transition
-estimation, Bellman-equation solution, maximum-likelihood or moment-based
-parameter recovery, non-separable / correlated-shock estimation via MSL,
-latent-state filtering via exact discrete HMM methods, jointly estimated
-parametric transition models, finite-mixture estimation for unobserved agent
-heterogeneity, approximate dynamic programming for large state spaces,
-full Bayesian posterior inference via IJC and HMC (Stan), simulation-based
-inference via neural posterior estimation (SBI/NPE), and structural
-synthetic-data generation — with smart algorithm dispatch, optional MPEC
+estimating **dynamic discrete choice (DDC)** models. For single-agent models,
+the main entry point is `ddcm()`; for multi-agent dynamic games, the package
+now also provides `ddcm_game()` plus equilibrium helpers such as
+`new_game()`, `compute_mpe()`, and `equilibrium_ccps()`.
+
+The package covers the full structural workflow — state-space construction,
+empirical transition estimation, Bellman-equation solution, maximum-likelihood
+or moment-based parameter recovery, non-separable / correlated-shock
+estimation via MSL, latent-state filtering via exact discrete HMM methods,
+jointly estimated parametric transition models, finite-mixture estimation for
+unobserved agent heterogeneity, approximate dynamic programming for large
+state spaces, full Bayesian posterior inference via IJC and HMC (Stan),
+simulation-based inference via neural posterior estimation (SBI/NPE),
+structural synthetic-data generation, and multi-agent Markov Perfect
+Equilibrium estimation — with smart algorithm dispatch, optional MPEC
 estimation, likelihood-free SMM/GMM estimation, a first-class DGP laboratory,
 and built-in post-estimation methods.
 
@@ -33,6 +38,7 @@ and built-in post-estimation methods.
 | **Automatic algorithm selection** | Switches between NFXP and CCP based on state-space cardinality |
 | **NFXP** | Rust (1987) Nested Fixed Point — exact solution, best for small/medium state spaces |
 | **CCP / NPL** | Hotz & Miller (1993) / Aguirregabiria & Mira (2002) — avoids inner loop, scales to large state spaces |
+| **Multi-agent / dynamic games** | `new_game()`, `ddcm_game()`, `compute_mpe()`, `check_equilibrium()`, and `equilibrium_ccps()` for Markov Perfect Equilibrium estimation via NPL-for-games and BBL |
 | **Finite horizon** | Backward induction over a user-specified number of periods |
 | **Infinite horizon** | Contraction-mapping value function iteration |
 | **On-the-fly discretisation** | Continuous state variables binned via quantile or explicit cutpoints |
@@ -56,7 +62,7 @@ and built-in post-estimation methods.
 | **Simulation-based inference (SBI / NPE)** | `ddcm_sbi()` + `sbi_simulate()` + `sbi_predict()` for amortised neural posterior estimation; `compute_summary_stats()` feature extraction; conditional diagonal-Gaussian and RealNVP affine-coupling flow architectures (`flow_spec$type = "gaussian"` \| `"coupling"`); requires `torch`; near-zero inference cost after offline training |
 | **Structural synthetic-data lab** | `new_dgp()`, `solve_dgp()`, `simulate_dgp()`, `perturb_dgp()`, `monte_carlo_study()`, and `as_dgp()` for Monte Carlo studies, power analysis, and misspecification experiments |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
-| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, finite-mixture (MLE-NFXP, EM-NFXP, type selection), approximate VF (all four approximators), Bayesian IJC sampler, simulation-based inference (SBI), and the full synthetic-data / DGP workflow |
+| **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, finite-mixture (MLE-NFXP, EM-NFXP, type selection), approximate VF (all four approximators), Bayesian IJC sampler, simulation-based inference (SBI), dynamic-game estimation (`npl_game` / `bbl`), and the full synthetic-data / DGP workflow |
 
 ---
 
@@ -98,6 +104,9 @@ R CMD INSTALL --configure-args="--without-rcpp" /path/to/ddcm
 ```r
 install.packages("nloptr")
 ```
+
+Parallel game solving via `ddcm_game(..., parallel = TRUE)` additionally
+requires the optional `future` and `future.apply` packages.
 
 ---
 
@@ -1093,6 +1102,15 @@ and converting a fitted mixture back to a solved DGP with `as_dgp()`.
 vignette("finite-mixture", package = "ddcm")
 ```
 
+**Dynamic games / Markov Perfect Equilibrium** — two-firm dynamic duopoly
+example using `new_game()`, `ddcm_game(..., algorithm = "npl_game")`,
+`ddcm_game(..., algorithm = "bbl")`, `equilibrium_ccps()`,
+`check_equilibrium()`, and `compute_mpe()` for counterfactuals.
+
+```r
+vignette("dynamic-game", package = "ddcm")
+```
+
 **Approximate value function iteration** — approximate dynamic programming for
 large state spaces via `approx_bellman_iterate()` and `make_vf_approximator()`;
 linear interpolation, GAM, Gaussian process, and neural-network backends;
@@ -1140,6 +1158,8 @@ vignette("adding-a-solver", package = "ddcm")
 - Rust, J. (1987). Optimal replacement of GMC bus engines: An empirical model of Harold Zurcher. *Econometrica*, 55(5), 999–1033.
 - Hotz, V. J., & Miller, R. A. (1993). Conditional choice probabilities and the estimation of dynamic models. *Review of Economic Studies*, 60(3), 497–529.
 - Aguirregabiria, V., & Mira, P. (2002). Swapping the nested fixed point algorithm: A class of estimators for discrete Markov decision models. *Econometrica*, 70(4), 1519–1543.
+- Aguirregabiria, V., & Mira, P. (2007). Sequential estimation of dynamic discrete games. *Econometrica*, 75(1), 1–53.
+- Bajari, P., Benkard, C. L., & Levin, J. (2007). Estimating dynamic models of imperfect competition. *Econometrica*, 75(5), 1331–1370.
 - Imai, S., Jain, N., & Ching, A. (2009). Bayesian estimation of dynamic discrete choice models. *Econometrica*, 77(6), 1865–1899.
 - Cranmer, K., Brehmer, J., & Louppe, G. (2020). The frontier of simulation-based inference. *Proceedings of the National Academy of Sciences*, 117(48), 30055–30062.
 - Dinh, L., Sohl-Dickstein, J., & Bengio, S. (2017). Density estimation using Real-valued Non-Volume Preserving (Real NVP) transformations. *ICLR 2017*.
@@ -1161,13 +1181,9 @@ vignette("adding-a-solver", package = "ddcm")
 
 ## Roadmap
 
-Extensions 1–9 and all refactoring phases are shipped as of v0.16.0.  The
-two remaining forward-looking extensions are:
+Extensions 1–10 and all refactoring phases are now shipped on `main`.
+The remaining forward-looking roadmap item is:
 
-- **Extension 10 — Multi-agent / dynamic games** — Markov Perfect Equilibrium
-  estimation via NPL-for-games (Aguirregabiria & Mira 2007) and BBL
-  (Bajari, Benkard & Levin 2007); joint state-space construction; builds on
-  Extensions 1, 6, and 7.
 - **Extension 11 — Cross-domain economics / finance showcase** — curated
   vignettes mapping the DDC toolkit to labour, IO, household finance, banking,
   trading, and public-economics decision problems.

@@ -1,6 +1,6 @@
 # `ddcm` architecture map
 
-Developer-facing repository layout, updated for `ddcm` `0.14.0`.
+Developer-facing repository layout, updated for `ddcm` `0.16.3`.
 
 ---
 
@@ -8,7 +8,8 @@ Developer-facing repository layout, updated for `ddcm` `0.14.0`.
 
 All ten structural issues accumulated during Extensions 1–6b have been
 addressed in the v0.13.0 housekeeping release.  The refactoring phases
-R0a–R0j are **complete**.  Extension 7 (approximate VF) shipped in v0.14.0.
+R0a–R0j are **complete**.  Extensions 7–10 (approximate VF, Bayes, SBI,
+and dynamic games) are now shipped on `main`.
 
 ### Problem 1 — Parameter-threading explosion  **RESOLVED ✅ (R0a, v0.13.0)**
 
@@ -195,7 +196,8 @@ ddcm/
 │   │                         #   routes "msl" through the non-separable NFXP-style path;
 │   │                         #   routes to approx_bellman_iterate() when approx_vf non-null
 │   │                         #   (blocked for "mpec"; active for all other algorithms);
-│   │                         #   all 12 inner_algo values validated here.
+│   │                         #   all 12 inner_algo values validated here; also houses
+│   │                         #   ddcm_dispatch_game() for game-specific algorithm validation.
 │   ├── solver_nfxp.R         # Nested Fixed Point: nlminb outer loop; uses bellman_operator()
 │   │                         #   and ddcm_loglik_cpp() / pure-R loglik depending on engine.
 │   │                         #   Also houses the non-separable / MSL likelihood path.
@@ -269,6 +271,24 @@ ddcm/
 │   │                         #     "gp" (DiceKriging), "nn" (torch).
 │   │                         #   Algorithms: nfxp, ccp, smm, gmm, msl supported;
 │   │                         #     mpec explicitly not supported.
+│   ├── bayes.R               # Extension 8 — Bayesian estimation (IJC + HMC/Stan):
+│   │                         #   make_prior(), prior_density(), ddcm_bayes(),
+│   │                         #   posterior simulation helpers, and as.ddcm.ddcm_bayes().
+│   ├── methods_bayes.R       # Extension 8 — S3 methods for "ddcm_bayes":
+│   │                         #   print, summary, coef, vcov, and plot.
+│   ├── summary_stats.R       # Extension 9 — SBI summary-statistic builders:
+│   │                         #   compute_summary_stats() and supporting feature extractors.
+│   ├── sbi.R                 # Extension 9 — simulation-based inference:
+│   │                         #   sbi_simulate(), ddcm_sbi(), sbi_predict(), flow builders,
+│   │                         #   and training / posterior helpers.
+│   ├── methods_sbi.R         # Extension 9 — S3 methods for "ddcm_sbi".
+│   ├── game.R                # Extension 10 — game specification + top-level estimator:
+│   │                         #   new_game(), check_game(), print.ddcm_game_spec(), ddcm_game().
+│   ├── equilibrium.R         # Extension 10 — dynamic-game solvers:
+│   │                         #   compute_mpe(), npl_game(), bbl_estimate(),
+│   │                         #   check_equilibrium(), equilibrium_ccps().
+│   ├── methods_game.R        # Extension 10 — S3 methods for "ddcm_game":
+│   │                         #   print, summary, coef, logLik, plot.
 │   ├── solver_bellman.R      # Core Bellman utilities:
 │   │                         #
 │   │                         #   .ddcm_rcpp_loaded()           — probes native symbol at runtime.
@@ -343,7 +363,8 @@ ddcm/
 │   │                         #   nobs.ddcm_mixture()    — total observation count.
 │   │                         #   as_dgp.ddcm_mixture()  — convert fitted mixture to a solved
 │   │                         #                            "ddcm_mixture_dgp" for simulation.
-│   ├── state_space.R         # build_state_space() → "ddcm_space"; discretize(); impute_panel().
+│   ├── state_space.R         # build_state_space() → "ddcm_space"; discretize(); impute_panel();
+│   │                         #   build_joint_state_space() for Extension 10 Cartesian products.
 │   ├── transitions.R         # estimate_transitions() → sparse dgCMatrix list ("ddcm_transitions").
 │   ├── methods.R             # S3 methods for "ddcm": print, summary (with SEs/AIC/BIC), coef,
 │   │                         #   logLik, predict, simulate, vcov, nobs, residuals, plot, update.
@@ -355,7 +376,7 @@ ddcm/
 │   ├── utils.R               # Input validation: stop_ddcm(), check_formula(), check_data(),
 │   │                         #   check_discount(), check_horizon(), check_positive_integer(),
 │   │                         #   check_algorithm() — valid set: "auto","nfxp","ccp","mpec",
-│   │                         #     "smm","gmm","msl"; check_util_fn().
+│   │                         #     "smm","gmm","msl","npl_game","bbl"; check_util_fn().
 │   │                         #   Also houses: .as_dense_P(), .softmax_rows(),
 │   │                         #   .safe_log(), .extract_nlminb_scale() (R0h).
 │   ├── bellman_opts.R        # R0a — bellman_opts() constructor, validator, print method.
@@ -478,11 +499,21 @@ ddcm/
 │       │                       #   convergence, theta recovery vs exact NFXP/CCP,
 │       │                       #   SMM/GMM integration; skip_if_not_installed() guards
 │       │                       #   for mgcv, DiceKriging, torch.
+│       ├── test-bayes.R        # Extension 8 tests: prior handling, IJC sampler,
+│       │                       #   HMC guards, posterior helpers, and S3 methods.
+│       ├── test-sbi.R          # Extension 9 tests: summary stats, simulation,
+│       │                       #   flow setup, training guards, prediction, and S3 methods.
+│       ├── test-game.R         # Extension 10 tests: joint state-space construction,
+│       │                       #   new_game()/ddcm_game(), NPL-game and BBL estimators,
+│       │                       #   equilibrium_ccps(), check_equilibrium(),
+│       │                       #   S3 methods, and optional parallel guards.
 │       └── test-utility.R      # Unit tests for all three utility specification styles:
 │                               #   check_util_spec() classification, make_util_fn()
 │                               #   numerical equivalence across all three styles,
 │                               #   error cases, gradient correctness, end-to-end ddcm().
-│                               # Test suite spans 18 testthat files across all layers.
+│                               # Additional regression files (e.g. test-ccp-extras.R,
+│                               # test-nfxp-extras.R, test-ddcm-extras.R) cover API edge cases.
+│                               # Test suite spans 29 testthat files across all layers.
 ├── vignettes/
 │   ├── bus-replacement.Rmd   # Full Rust (1987) replication: data prep, utility specification
 │   │                         #   (all three styles: function, formula list, single formula),
@@ -529,6 +560,15 @@ ddcm/
 │   │                         #   SMM/GMM/MSL ✅, MPEC ❌ with rationale); timing vs
 │   │                         #   exact VFI on a large-S (S=3000) bus example;
 │   │                         #   backend selection guide.
+│   ├── bayesian.Rmd          # Extension 8 vignette — Bayesian DDC estimation:
+│   │                         #   priors, IJC and HMC workflows, diagnostics,
+│   │                         #   and posterior interpretation.
+│   ├── sbi.Rmd               # Extension 9 vignette — simulation-based inference:
+│   │                         #   summary statistics, offline training, amortised posterior
+│   │                         #   prediction, and SBI vs MCMC comparison.
+│   ├── dynamic-game.Rmd      # Extension 10 vignette — Dynamic duopoly:
+│   │                         #   new_game(), ddcm_game() via NPL-game and BBL,
+│   │                         #   equilibrium CCP comparison, and counterfactual MPE.
 │   └── adding-a-solver.Rmd   # Developer vignette showing every integration point needed
 │                             #   to add a new solver, including dispatch, tests, docs,
 │                             #   and optional Rcpp hooks.

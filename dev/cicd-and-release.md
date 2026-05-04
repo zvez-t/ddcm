@@ -669,8 +669,9 @@ And expand the `Description:` field to include the key econometric terms
 that researchers search for:
 
 ```dcf
-Description: Solves and simulates single-agent dynamic discrete choice (DDC)
-    models using a formula interface and automatic algorithm dispatch.
+Description: Solves and simulates dynamic discrete choice (DDC)
+  models using a formula interface, automatic algorithm dispatch,
+  and a companion multi-agent dynamic-game framework.
     Implements the Nested Fixed Point (NFXP) algorithm (Rust 1987
     <doi:10.2307/1911259>), Conditional Choice Probability (CCP) estimator
     (Hotz and Miller 1993 <doi:10.2307/2298122>), and Nested Pseudo-Likelihood

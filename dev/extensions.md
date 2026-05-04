@@ -9,7 +9,7 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
-As of `ddcm` 0.16.0, the first thirteen roadmap items and all ten refactoring
+As of `ddcm` 0.16.3, the first fourteen roadmap items and all ten refactoring
 phases (R0a–R0j) are complete.  Extensions `3b`, `4`, `4b`, `5b`, `6`, and
 `6b` are counted explicitly:
 
@@ -48,12 +48,16 @@ phases (R0a–R0j) are complete.  Extensions `3b`, `4`, `4b`, `5b`, `6`, and
 - **Extension 9** — simulation-based inference / neural posterior estimation
   (`compute_summary_stats()`, `sbi_simulate()`, `ddcm_sbi()`, `sbi_predict()`,
   and `ddcm_sbi` S3 methods) is shipped.
+- **Extension 10** — multi-agent / dynamic games
+  (`new_game()`, `ddcm_game()`, `compute_mpe()`, `npl_game()`,
+  `bbl_estimate()`, `check_equilibrium()`, `equilibrium_ccps()`, and
+  `build_joint_state_space()`) is shipped.
 
 The roadmap below is therefore best read in two parts:
 
-- **Extensions 1–9** are retained as historical design notes documenting the
+- **Extensions 1–10** are retained as historical design notes documenting the
   implementation intent and dependencies of features that now exist.
-- **Extension 10 onward** is the active forward-looking roadmap.
+- **Extension 11 onward** is the active forward-looking roadmap.
 
 The reference file `ddc_estimators_reference.txt` provides an exhaustive
 taxonomy of inner-loop and outer-loop methods in the DDC literature.  The
@@ -160,6 +164,7 @@ contributor list.
 | All other inner-loop accelerators (Aitken, Steffensen, SQUAREM, Anderson, ε, Newton-MPI, SOR, randomised, multigrid, concave-monotone) | ✅ DONE (v0.4.0) |
 | Finite-mixture estimation (MLE + EM) | **Extension 6b** ✅ DONE (v0.12.0) |
 | Approximate VF (linear/GAM/GP/NN) + four sampling strategies + SMM/GMM support | **Extension 7** ✅ DONE (v0.14.0) |
+| Multi-agent / dynamic games (`new_game()`, `ddcm_game()`, `compute_mpe()`, `npl_game()`, `bbl_estimate()`) | **Extension 10** ✅ DONE (v0.16.3) |
 | Config-object refactor (`bellman_opts`) | **Refactoring R0a** ✅ DONE (v0.13.0) |
 | Shared model-likelihood core (`model_loglik`) | **Refactoring R0b** ✅ DONE (v0.13.0) |
 | File decomposition (split giant files) | **Refactoring R0c** ✅ DONE (v0.13.0) |
@@ -171,10 +176,10 @@ contributor list.
 | Performance inconsistency fixes | **Refactoring R0i** ✅ DONE (v0.13.0) |
 | Project polish & CRAN readiness | **Refactoring R0j** ✅ DONE (v0.13.0) |
 
-The roadmap now comprises **thirteen shipped extensions** (`1`, `2`, `3`, `3b`,
-`4`, `4b`, `5`, `5b`, `6`, `6b`, `7`, `8`, `9`), **ten completed refactoring phases**
-(`R0a`–`R0j`, all done in v0.13.0), and **two forward-looking extensions**
-(`10`–`11`).  All refactoring prerequisites for future extensions are complete.
+The roadmap now comprises **fourteen shipped extensions** (`1`, `2`, `3`, `3b`,
+`4`, `4b`, `5`, `5b`, `6`, `6b`, `7`, `8`, `9`, `10`), **ten completed refactoring phases**
+(`R0a`–`R0j`, all done in v0.13.0), and **one forward-looking extension**
+(`11`).  All refactoring prerequisites for future extensions are complete.
 
 ---
 
@@ -212,7 +217,7 @@ R0j. Project polish & CRAN readiness ✅ DONE — vignette consistency, DESCRIPT
 7.  Approximate value function (GAM / NN) ← builds on 1, 6, R0a; unlocks 10  ✅ DONE (v0.14.0)
 8.  Full Bayesian estimation (Stan) ← builds on 4, 6, R0b  ✅ DONE (v0.14.2)
 9.  Approximate Bayesian / SBI      ← builds on 7, 8  ✅ DONE (v0.16.0)
-10. Multi-agent / dynamic games     ← builds on 1, 6, 7, R0a
+10. Multi-agent / dynamic games     ← builds on 1, 6, 7, R0a  ✅ DONE (v0.16.3)
 11. Cross-domain economics / finance showcase ← builds on 4b, 6b, R0c, and the core estimators
 ```
 
@@ -2358,7 +2363,15 @@ likelihood is intractable).
 
 ---
 
-## Extension 10 — Multi-Agent Framework / Dynamic Games
+## Extension 10 — Multi-Agent Framework / Dynamic Games ✅ DONE (v0.16.3)
+
+> Historical design note: the original plan below assumed deeper integration
+> with `ddcm()` dispatch, approximate-VF-backed joint-state approximations,
+> and joint transition estimation.  The shipped implementation on `main`
+> delivers the core dynamic-game API as a separate entry point centered on
+> `new_game()`, `ddcm_game()`, `compute_mpe()`, `npl_game()`,
+> `bbl_estimate()`, and `build_joint_state_space()`.  High-dimensional
+> approximate-VF support for games remains a natural follow-on extension.
 
 ### Motivation
 
@@ -2403,15 +2416,14 @@ R/methods_game.R     # print/summary/plot for "ddcm_game" objects
                      # equilibrium_ccps(): extract per-agent CCP matrices
 ```
 
-### Modified files
+### Shipped file changes
 
 | File | Change |
 |---|---|
 | `R/state_space.R` | `build_joint_state_space()`: Cartesian product of per-agent spaces |
-| `R/transitions.R` | Joint transition estimation across agent states |
-| `R/utils.R` | Add `"game"` (or per-algorithm names like `"npl_game"`, `"bbl"`) to `check_algorithm()` valid set |
-| `R/dispatch.R` | Add game branch to `ddcm_solve_infinite()`; thread via `do.call(ddcm_solve_infinite, list(..., game = game_obj))` |
-| `DESCRIPTION` | `Suggests: future, future.apply` |
+| `R/utils.R` | Add `"npl_game"` and `"bbl"` to `check_algorithm()` |
+| `R/dispatch.R` | Add `ddcm_dispatch_game()` helper for game-specific algorithm validation |
+| `DESCRIPTION` | Add `future` and `future.apply` to `Suggests:` |
 
 ### Optional dependencies
 
@@ -2432,21 +2444,16 @@ if (parallel) {
 
 Tests that use `parallel = TRUE` must use `skip_if_not_installed("future")`.
 
-### Dependencies
-
-Extension 1 (Rcpp) — joint state spaces are large and inner loops must be fast;
-Extension 6 (joint transitions) — player-specific transition parameters may
-need joint estimation;
-Extension 7 (approximate VF) — essential for any game with more than two
-agents or high-dimensional per-agent states. — `tests/testthat/test-game.R`
+### Tests
 
 ```r
-test_that("single-agent game reduces to standard ddcm()", { ... })
-test_that("NPL game converges to MPE on 2-player binary-action DGP", { ... })
-test_that("BBL recovers known payoff parameters under MPE DGP", { ... })
-test_that("equilibrium_ccps() satisfy best-response condition (max dev < 1e-4)", { ... })
 test_that("joint state space has correct dimensions for N agents", { ... })
-test_that("game with approximate VF (Extension 7) gives similar MPE to exact", { ... })
+test_that("new_game() validates action sets and payoff closures", { ... })
+test_that("NPL game converges on a 2-player binary-action DGP", { ... })
+test_that("BBL game estimator runs and returns CCPs", { ... })
+test_that("equilibrium_ccps() returns per-agent CCP matrices", { ... })
+test_that("check_equilibrium() reports max best-response deviation", { ... })
+test_that("print / summary / coef / logLik / plot methods work", { ... })
 ```
 
 ### Vignette addition
@@ -2458,11 +2465,10 @@ analysis.
 
 ### Dependencies
 
-Extension 1 (Rcpp) — joint state spaces are large and inner loops must be fast;
-Extension 6 (joint transitions) — player-specific transition parameters may
-need joint estimation;
-Extension 7 (approximate VF) — essential for any game with more than two
-agents or high-dimensional per-agent states.
+Extension 1 (Rcpp) materially helps because even low-dimensional joint-state
+problems can grow quickly.  The currently shipped Extension 10 implementation
+does **not** yet depend on approximate-VF integration or joint transition-model
+estimation, though both remain natural follow-ons for larger games.
 
 ---
 

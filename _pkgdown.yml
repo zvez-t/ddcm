@@ -20,6 +20,8 @@ articles:
     contents:
       - joint-estimation
       - finite-mixture
+      - dynamic-game
+      - bayesian
   # approx-vf and sbi require optional torch/Lantern native libraries not
   # available on CI runners.  Render locally with:
   #   pkgdown::build_article("approx-vf")
