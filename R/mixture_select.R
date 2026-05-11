@@ -89,24 +89,41 @@ select_n_types <- function(data,
   }
 
   set.seed(seed)
-  fits      <- vector("list", max_types)
-  names(fits) <- paste0("K", seq_len(max_types))
 
-  for (k in seq_len(max_types)) {
+  n_workers <- getOption("ddcm.workers", 1L)
+  use_par   <- n_workers > 1L && max_types >= 3L &&
+               requireNamespace("future.apply", quietly = TRUE)
+
+  # Pre-generate all perturbation noise on the main thread so results are
+  # reproducible regardless of the parallel/sequential execution path.
+  noise_list <- lapply(seq_len(max_types), function(k) {
+    lapply(seq_len(k), function(kk) {
+      if (kk == 1L) rep(0.0, length(theta_init_1type))
+      else stats::rnorm(length(theta_init_1type), sd = perturb_sd)
+    })
+  })
+  if (!is.null(gamma_init_1type)) {
+    gamma_noise_list <- lapply(seq_len(max_types), function(k) {
+      lapply(seq_len(k), function(kk) {
+        if (kk == 1L) rep(0.0, length(gamma_init_1type))
+        else stats::rnorm(length(gamma_init_1type), sd = perturb_sd)
+      })
+    })
+  } else {
+    gamma_noise_list <- vector("list", max_types)
+  }
+
+  .fit_one_k <- function(k) {
     if (verbose) message(sprintf("[ddcm] select_n_types: fitting K = %d", k))
 
     theta_init_k <- lapply(seq_len(k), function(kk) {
-      noise <- if (kk == 1L) rep(0.0, length(theta_init_1type)) else
-        stats::rnorm(length(theta_init_1type), sd = perturb_sd)
-      th <- theta_init_1type + noise
+      th <- theta_init_1type + noise_list[[k]][[kk]]
       names(th) <- names(theta_init_1type)
       th
     })
     gamma_init_k <- if (!is.null(gamma_init_1type)) {
       lapply(seq_len(k), function(kk) {
-        noise <- if (kk == 1L) rep(0.0, length(gamma_init_1type)) else
-          stats::rnorm(length(gamma_init_1type), sd = perturb_sd)
-        g <- gamma_init_1type + noise
+        g <- gamma_init_1type + gamma_noise_list[[k]][[kk]]
         names(g) <- names(gamma_init_1type)
         g
       })
@@ -116,7 +133,7 @@ select_n_types <- function(data,
     names(theta_init_k) <- paste0("type", seq_len(k))
     if (!is.null(gamma_init_k)) names(gamma_init_k) <- paste0("type", seq_len(k))
 
-    fits[[k]] <- tryCatch(
+    tryCatch(
       ddcm_mixture(
         data             = data,
         formula          = formula,
@@ -151,10 +168,20 @@ select_n_types <- function(data,
     )
   }
 
-  bic_vals <- vapply(fits, function(f) if (is.null(f)) NA_real_ else f$bic, numeric(1L))
-  aic_vals <- vapply(fits, function(f) if (is.null(f)) NA_real_ else f$aic, numeric(1L))
-  ll_vals  <- vapply(fits, function(f) if (is.null(f)) NA_real_ else f$loglik, numeric(1L))
-  np_vals  <- vapply(fits, function(f) if (is.null(f)) NA_integer_ else f$n_par, integer(1L))
+  if (use_par) {
+    fits_list <- future.apply::future_lapply(
+      seq_len(max_types), .fit_one_k,
+      future.seed = TRUE
+    )
+  } else {
+    fits_list <- lapply(seq_len(max_types), .fit_one_k)
+  }
+  names(fits_list) <- paste0("K", seq_len(max_types))
+
+  bic_vals <- vapply(fits_list, function(f) if (is.null(f)) NA_real_ else f$bic, numeric(1L))
+  aic_vals <- vapply(fits_list, function(f) if (is.null(f)) NA_real_ else f$aic, numeric(1L))
+  ll_vals  <- vapply(fits_list, function(f) if (is.null(f)) NA_real_ else f$loglik, numeric(1L))
+  np_vals  <- vapply(fits_list, function(f) if (is.null(f)) NA_integer_ else f$n_par, integer(1L))
 
   bic_tbl <- data.frame(
     n_types = seq_len(max_types),
@@ -172,11 +199,11 @@ select_n_types <- function(data,
   } else {
     unname(which.min(bic_vals))
   }
-  best_fit <- if (is.na(best_k)) NULL else fits[[best_k]]
+  best_fit <- if (is.na(best_k)) NULL else fits_list[[best_k]]
 
   structure(
     list(
-      fits         = fits,
+      fits         = fits_list,
       bic_table    = bic_tbl,
       best_n_types = best_k,
       best_fit     = best_fit

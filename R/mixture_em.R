@@ -11,10 +11,13 @@
                                 obs_info, opts) {
   n_types    <- length(theta_list)
   n_indiv    <- obs_info$n_indiv
-  loglik_mat <- matrix(NA_real_, n_indiv, n_types)
   has_trans  <- length(obs_info$trans_from) > 0L
 
-  for (k in seq_len(n_types)) {
+  n_workers <- getOption("ddcm.workers", 1L)
+  use_par   <- n_workers > 1L && n_types > 1L && S >= 50L &&
+               requireNamespace("future.apply", quietly = TRUE)
+
+  .solve_one_type <- function(k) {
     sol_k <- .solve_model(
       theta          = theta_list[[k]],
       util_fn        = util_fn,
@@ -27,12 +30,8 @@
       transition_model = transition_model,
       action_levels  = action_levels
     )
-    if (is.null(sol_k)) {
-      loglik_mat[, k] <- -1e15
-      next
-    }
+    if (is.null(sol_k)) return(rep(-1e15, n_indiv))
 
-    # P_dense for transition component (only when gamma_k was used)
     P_k_dense <- if (!is.null(transition_model) && !is.null(gamma_list[[k]])) {
       .as_dense_P(sol_k$P_used)
     } else if (has_trans) {
@@ -41,7 +40,7 @@
       NULL
     }
 
-    loglik_mat[, k] <- indiv_loglik(
+    col_k <- indiv_loglik(
       ccp         = sol_k$ccp,
       P_dense     = P_k_dense,
       obs_s       = obs_info$obs_s,
@@ -53,10 +52,20 @@
       trans_to    = if (has_trans) obs_info$trans_to    else NULL,
       trans_group = if (has_trans) obs_info$trans_group else NULL
     )
-    # Guard: replace any non-finite values with a large penalty
-    bad <- !is.finite(loglik_mat[, k])
-    if (any(bad)) loglik_mat[bad, k] <- -1e15
+    bad <- !is.finite(col_k)
+    if (any(bad)) col_k[bad] <- -1e15
+    col_k
   }
+
+  if (use_par) {
+    cols <- future.apply::future_lapply(
+      seq_len(n_types), .solve_one_type,
+      future.seed = TRUE
+    )
+  } else {
+    cols <- lapply(seq_len(n_types), .solve_one_type)
+  }
+  loglik_mat <- do.call(cbind, cols)
 
   # Observed-data LL: sum_i log(sum_k pi_k * exp(ell_ik))
   log_pi     <- .safe_log(weights)
@@ -354,78 +363,93 @@ em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
 
     } else {
       # -- Per-type M-step (no shared parameters) ---------------------------
-    for (k in seq_len(n_types)) {
-      tau_k <- tau[, k]   # length n_indiv
+      n_workers_ms <- getOption("ddcm.workers", 1L)
+      use_par_ms   <- n_workers_ms > 1L && n_types > 1L && S >= 50L &&
+                      requireNamespace("future.apply", quietly = TRUE)
 
-      # Weighted choice log-likelihood (expand from per-individual to per-obs)
-      # tau_k[group[i]] is the weight for observation i under type k
-      tau_obs  <- tau_k[obs_info$group]
-      has_tr   <- length(obs_info$trans_from) > 0L
-      tau_tr   <- if (has_tr) tau_k[obs_info$trans_group] else NULL
+      .mstep_one_type <- function(k) {
+        tau_k <- tau[, k]   # length n_indiv
+        tau_obs  <- tau_k[obs_info$group]
+        has_tr   <- length(obs_info$trans_from) > 0L
+        tau_tr   <- if (has_tr) tau_k[obs_info$trans_group] else NULL
 
-      # Build weighted NLL closure for type k
-      nll_k <- function(par_k) {
-        p_theta <- length(theta_init_list[[k]])
-        theta_k <- par_k[seq_len(p_theta)]
-        gamma_k <- if (has_gamma && length(par_k) > p_theta)
-          par_k[p_theta + seq_along(gamma_init_list[[k]])] else NULL
+        nll_k <- function(par_k) {
+          p_theta <- length(theta_init_list[[k]])
+          theta_k <- par_k[seq_len(p_theta)]
+          gamma_k <- if (has_gamma && length(par_k) > p_theta)
+            par_k[p_theta + seq_along(gamma_init_list[[k]])] else NULL
 
-        sol_k <- .solve_model(theta_k, util_fn, P, beta, S, K, opts,
-                              gamma = gamma_k,
-                              transition_model = transition_model,
-                              action_levels = action_levels)
-        if (is.null(sol_k)) return(1e15)
+          sol_k <- .solve_model(theta_k, util_fn, P, beta, S, K, opts,
+                                gamma = gamma_k,
+                                transition_model = transition_model,
+                                action_levels = action_levels)
+          if (is.null(sol_k)) return(1e15)
 
-        log_choice <- .obs_loglik(sol_k$ccp, obs_info$obs_s, obs_info$obs_a)
-        q_choice   <- -sum(tau_obs * log_choice)
+          log_choice <- .obs_loglik(sol_k$ccp, obs_info$obs_s, obs_info$obs_a)
+          q_choice   <- -sum(tau_obs * log_choice)
 
-        q_trans <- 0.0
-        if (has_tr) {
-          P_k_d <- .as_dense_P(sol_k$P_used)
-          K2    <- length(P_k_d)
-          for (kk in seq_len(K2)) {
-            idx <- which(obs_info$trans_act == kk)
-            if (length(idx) == 0L) next
-            Pkk   <- P_k_d[[kk]]
-            probs <- Pkk[cbind(obs_info$trans_from[idx], obs_info$trans_to[idx])]
-            q_trans <- q_trans - sum(
-              tau_tr[idx] * .safe_log(probs)
-            )
+          q_trans <- 0.0
+          if (has_tr) {
+            P_k_d <- .as_dense_P(sol_k$P_used)
+            K2    <- length(P_k_d)
+            for (kk in seq_len(K2)) {
+              idx <- which(obs_info$trans_act == kk)
+              if (length(idx) == 0L) next
+              Pkk   <- P_k_d[[kk]]
+              probs <- Pkk[cbind(obs_info$trans_from[idx], obs_info$trans_to[idx])]
+              q_trans <- q_trans - sum(
+                tau_tr[idx] * .safe_log(probs)
+              )
+            }
+          }
+
+          q_choice + q_trans
+        }
+
+        par0_k <- theta_list[[k]]
+        lo_k   <- lower_list[[k]] %||% rep(-Inf, length(par0_k))
+        hi_k   <- upper_list[[k]] %||% rep(Inf,  length(par0_k))
+
+        if (has_gamma && !is.null(gamma_list[[k]])) {
+          par0_k <- c(par0_k, gamma_list[[k]])
+          lo_k   <- c(lo_k,   lower_gamma_list[[k]] %||% rep(-Inf, length(gamma_list[[k]])))
+          hi_k   <- c(hi_k,   upper_gamma_list[[k]] %||% rep(Inf,  length(gamma_list[[k]])))
+        }
+
+        sc_k  <- pmax(abs(par0_k), 1e-4)
+        ctrl_k <- ms_ctrl
+        ctrl_k$scale <- NULL
+
+        opt_k <- tryCatch(
+          stats::nlminb(par0_k, nll_k,
+                        scale = sc_k, lower = lo_k, upper = hi_k,
+                        control = ctrl_k),
+          error = function(e) NULL
+        )
+        list(opt = opt_k, k = k)
+      }
+
+      if (use_par_ms) {
+        mstep_results <- future.apply::future_lapply(
+          seq_len(n_types), .mstep_one_type,
+          future.seed = TRUE
+        )
+      } else {
+        mstep_results <- lapply(seq_len(n_types), .mstep_one_type)
+      }
+
+      for (res_k in mstep_results) {
+        k     <- res_k$k
+        opt_k <- res_k$opt
+        if (!is.null(opt_k)) {
+          p_th  <- length(theta_init_list[[k]])
+          theta_list[[k]] <- opt_k$par[seq_len(p_th)]
+          if (has_gamma && length(opt_k$par) > p_th) {
+            gamma_list[[k]] <- opt_k$par[p_th + seq_along(gamma_init_list[[k]])]
           }
         }
-
-        q_choice + q_trans
       }
 
-      par0_k <- theta_list[[k]]
-      lo_k   <- lower_list[[k]] %||% rep(-Inf, length(par0_k))
-      hi_k   <- upper_list[[k]] %||% rep(Inf,  length(par0_k))
-
-      if (has_gamma && !is.null(gamma_list[[k]])) {
-        par0_k <- c(par0_k, gamma_list[[k]])
-        lo_k   <- c(lo_k,   lower_gamma_list[[k]] %||% rep(-Inf, length(gamma_list[[k]])))
-        hi_k   <- c(hi_k,   upper_gamma_list[[k]] %||% rep(Inf,  length(gamma_list[[k]])))
-      }
-
-      sc_k  <- pmax(abs(par0_k), 1e-4)
-      ctrl_k <- ms_ctrl
-      ctrl_k$scale <- NULL
-
-      opt_k <- tryCatch(
-        stats::nlminb(par0_k, nll_k,
-                      scale = sc_k, lower = lo_k, upper = hi_k,
-                      control = ctrl_k),
-        error = function(e) NULL
-      )
-
-      if (!is.null(opt_k)) {
-        p_th  <- length(theta_init_list[[k]])
-        theta_list[[k]] <- opt_k$par[seq_len(p_th)]
-        if (has_gamma && length(opt_k$par) > p_th) {
-          gamma_list[[k]] <- opt_k$par[p_th + seq_along(gamma_init_list[[k]])]
-        }
-      }
-    }  # end per-type M-step
     }  # end has_shared_params else
 
     # Theta change (M-step: compare current theta to start of this iteration)

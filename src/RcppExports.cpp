@@ -439,6 +439,27 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// omp_set_threads
+int omp_set_threads(int n);
+RcppExport SEXP _ddcm_omp_set_threads(SEXP nSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    rcpp_result_gen = Rcpp::wrap(omp_set_threads(n));
+    return rcpp_result_gen;
+END_RCPP
+}
+// omp_get_threads
+int omp_get_threads();
+RcppExport SEXP _ddcm_omp_get_threads() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    rcpp_result_gen = Rcpp::wrap(omp_get_threads());
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_ddcm_bellman_iterate_cpp", (DL_FUNC) &_ddcm_bellman_iterate_cpp, 7},
@@ -468,6 +489,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ddcm_ddcm_loglik_cpp", (DL_FUNC) &_ddcm_ddcm_loglik_cpp, 3},
     {"_ddcm_mpec_bellman_residual_cpp", (DL_FUNC) &_ddcm_mpec_bellman_residual_cpp, 4},
     {"_ddcm_mpec_loglik_grad_V_cpp", (DL_FUNC) &_ddcm_mpec_loglik_grad_V_cpp, 5},
+    {"_ddcm_omp_set_threads", (DL_FUNC) &_ddcm_omp_set_threads, 1},
+    {"_ddcm_omp_get_threads", (DL_FUNC) &_ddcm_omp_get_threads, 0},
     {NULL, NULL, 0}
 };
 

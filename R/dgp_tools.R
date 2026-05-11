@@ -163,66 +163,56 @@ monte_carlo_study <- function(dgp,
     ...
   )
 
-  # -- Result accumulators ----------------------------------------------------
-  all_results <- vector("list", n_reps * length(estimators))
-  res_idx     <- 1L
+  n_workers <- getOption("ddcm.workers", 1L)
+  use_par   <- n_workers > 1L && n_reps > 1L &&
+               requireNamespace("future.apply", quietly = TRUE)
 
-  for (rep in seq_len(n_reps)) {
+  # -- Worker function: one Monte Carlo replication --------------------------
+  .one_rep <- function(rep) {
     if (verbose && (rep %% max(1L, n_reps %/% 10L) == 0L || rep == 1L)) {
       message(sprintf("[ddcm] monte_carlo_study: rep %d / %d", rep, n_reps))
     }
 
-    # Fresh synthetic dataset for this replication
     syn <- simulate_dgp(dgp,
                         n_agents  = n_agents,
                         n_periods = n_periods,
                         burn_in   = burn_in,
                         seed      = seed + rep)
 
-    # Determine which columns to use (obs_* if present, raw otherwise)
     use_obs_state <- !is.null(syn$obs_state_id) &&
                      !identical(syn$obs_state_id, syn$state_id)
     use_obs_action <- !is.null(syn$obs_action) &&
                       !identical(syn$obs_action, syn$action)
-
     state_col  <- if (use_obs_state)  "obs_state_id" else "state_id"
     action_col <- if (use_obs_action) "obs_action"   else "action"
-
-    # Build formula: action_col ~ state_col | period
     mc_formula <- stats::as.formula(
       paste0(action_col, " ~ ", state_col, " | period"),
       env = baseenv()
     )
 
+    rep_rows <- list()
     for (est_name in names(estimators)) {
-      est_args <- estimators[[est_name]]
-
-      # Build final argument list: common_args + est_args (est_args wins)
+      est_args  <- estimators[[est_name]]
       call_args <- modifyList(common_args, est_args)
       call_args$formula    <- mc_formula
       call_args$data       <- syn
       call_args$theta_init <- theta_init
 
-      # Run estimator
       fit <- tryCatch(
         do.call(ddcm, call_args),
         error = function(e) {
-          if (verbose) {
-            message(sprintf(
-              "[ddcm] monte_carlo_study: rep %d, %s FAILED: %s",
-              rep, est_name, conditionMessage(e)
-            ))
-          }
+          if (verbose) message(sprintf(
+            "[ddcm] monte_carlo_study: rep %d, %s FAILED: %s",
+            rep, est_name, conditionMessage(e)))
           NULL
         }
       )
 
-      # Store results
       if (!is.null(fit)) {
         est_theta <- stats::setNames(as.numeric(fit$theta), theta_names)
         for (p_idx in seq_along(theta_names)) {
           pname <- theta_names[p_idx]
-          all_results[[res_idx]] <- list(
+          rep_rows[[length(rep_rows) + 1L]] <- list(
             rep        = rep,
             estimator  = est_name,
             param      = pname,
@@ -232,13 +222,11 @@ monte_carlo_study <- function(dgp,
             loglik     = fit$loglik,
             converged  = fit$converged
           )
-          res_idx <- res_idx + 1L
         }
       } else {
-        # Failed rep: store NA
         for (p_idx in seq_along(theta_names)) {
           pname <- theta_names[p_idx]
-          all_results[[res_idx]] <- list(
+          rep_rows[[length(rep_rows) + 1L]] <- list(
             rep        = rep,
             estimator  = est_name,
             param      = pname,
@@ -248,14 +236,22 @@ monte_carlo_study <- function(dgp,
             loglik     = NA_real_,
             converged  = FALSE
           )
-          res_idx <- res_idx + 1L
         }
       }
-    } # end estimator loop
-  }   # end replication loop
+    }
+    rep_rows
+  }
 
-  # Drop unused slots
-  all_results <- all_results[seq_len(res_idx - 1L)]
+  # -- Run replications (parallel or sequential) -----------------------------
+  if (use_par) {
+    rep_results <- future.apply::future_lapply(
+      seq_len(n_reps), .one_rep,
+      future.seed = TRUE
+    )
+  } else {
+    rep_results <- lapply(seq_len(n_reps), .one_rep)
+  }
+  all_results <- unlist(rep_results, recursive = FALSE)
 
   results_dt <- data.table::rbindlist(all_results)
 

@@ -6,6 +6,9 @@
 // All function declarations are in ddcm_internal.h.
 // [[Rcpp::depends(RcppArmadillo)]]
 #include "ddcm_internal.h"
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 
 using namespace arma;
 using namespace Rcpp;
@@ -74,6 +77,9 @@ void emax_ev1_inplace(const arma::mat& v, arma::vec& out) {
   const uword S = v.n_rows;
   const uword K = v.n_cols;
   out.set_size(S);
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static)
+#endif
   for (uword s = 0; s < S; ++s) {
     double rm = v(s, 0);
     for (uword k = 1; k < K; ++k)
@@ -94,6 +100,9 @@ void softmax_rows_inplace(const arma::mat& v, arma::mat& out) {
   const uword S = v.n_rows;
   const uword K = v.n_cols;
   out.set_size(S, K);
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static)
+#endif
   for (uword s = 0; s < S; ++s) {
     double rm = v(s, 0);
     for (uword k = 1; k < K; ++k)
@@ -140,6 +149,9 @@ void policy_utility(const arma::mat& U,
   const uword S = U.n_rows;
   const uword K = U.n_cols;
   u_pi.set_size(S);
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static)
+#endif
   for (uword s = 0; s < S; ++s) {
     double acc = EULER_MASCHERONI;
     for (uword k = 0; k < K; ++k) {
@@ -167,6 +179,9 @@ void policy_eval_step(const std::vector<arma::sp_mat>& P,
   const uword S = ccp.n_rows;
   const uword K = ccp.n_cols;
   V_new.set_size(S);
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static)
+#endif
   for (uword s = 0; s < S; ++s) {
     double cont = 0.0;
     for (uword k = 0; k < K; ++k) cont += ccp(s, k) * EV(s, k);

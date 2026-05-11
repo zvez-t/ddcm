@@ -62,6 +62,7 @@ and built-in post-estimation methods.
 | **Simulation-based inference (SBI / NPE)** | `ddcm_sbi()` + `sbi_simulate()` + `sbi_predict()` for amortised neural posterior estimation; `compute_summary_stats()` feature extraction; conditional diagonal-Gaussian and RealNVP affine-coupling flow architectures (`flow_spec$type = "gaussian"` \| `"coupling"`); requires `torch`; near-zero inference cost after offline training |
 | **Structural synthetic-data lab** | `new_dgp()`, `solve_dgp()`, `simulate_dgp()`, `perturb_dgp()`, `monte_carlo_study()`, and `as_dgp()` for Monte Carlo studies, power analysis, and misspecification experiments |
 | **High-performance internals** | `data.table` throughout; sparse transitions via `Matrix`; BLAS/LAPACK linear algebra |
+| **Multi-core parallelism** | `ddcm_parallel_plan(workers)` configures OpenMP C++ threads and `future_lapply` R workers in one call; default `workers = 1L` is CRAN-safe |
 | **Comprehensive test suite** | `testthat` coverage across state-space construction, transitions, C++ equivalence, all 12 inner-loop algorithms, NFXP/CCP/MPEC/SMM/GMM/MSL integration, utility specification, generalised and non-separable error distributions, finite-mixture (MLE-NFXP, EM-NFXP, type selection), approximate VF (all four approximators), Bayesian IJC sampler, simulation-based inference (SBI), dynamic-game estimation (`npl_game` / `bbl`), and the full synthetic-data / DGP workflow |
 
 ---
@@ -107,6 +108,37 @@ install.packages("nloptr")
 
 Parallel game solving via `ddcm_game(..., parallel = TRUE)` additionally
 requires the optional `future` and `future.apply` packages.
+
+---
+
+## Parallel execution
+
+`ddcm` supports multi-core execution at two levels with a single helper:
+
+```r
+ddcm_parallel_plan(workers = 4L)   # use 4 cores for C++ and R loops
+```
+
+**C++ / OpenMP** — row-parallel Bellman operators, Monte Carlo Emax functions,
+and the HMM panel log-likelihood are parallelised via `#pragma omp parallel for`.
+
+**R / future.apply** — type loops in `ddcm_mixture()`, Monte Carlo replications
+in `monte_carlo_study()`, simulation budget in `sbi_simulate()`, and agent
+best-response evaluation in `npl_game()` dispatch to `future_lapply()`.
+
+The default is `workers = 1L` (single-threaded, CRAN-compatible).  Restore it
+with `ddcm_parallel_plan(1L)`.
+
+```r
+# 4 cores for both layers
+ddcm_parallel_plan(workers = 4L)
+
+# Manage the future plan yourself (e.g. already using a cluster)
+ddcm_parallel_plan(workers = 4L, r_plan = FALSE)
+
+# Query the active OpenMP thread count
+omp_get_threads()
+```
 
 ---
 

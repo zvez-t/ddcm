@@ -334,8 +334,14 @@ npl_game <- function(data,
       )
     }
 
-    # Sequential or parallel agent updates
-    if (isTRUE(parallel)) {
+    # Sequential or parallel agent updates.
+    # Parallelism is active when either the `parallel` argument is TRUE or
+    # the global ddcm.workers option is > 1 (set via ddcm_parallel_plan()).
+    use_par_npl <- isTRUE(parallel) ||
+                   (getOption("ddcm.workers", 1L) > 1L &&
+                    requireNamespace("future.apply", quietly = TRUE))
+
+    if (use_par_npl) {
       agent_results <- future.apply::future_lapply(agent_names, update_agent)
     } else {
       agent_results <- lapply(agent_names, update_agent)

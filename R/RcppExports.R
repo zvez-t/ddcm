@@ -477,3 +477,29 @@ mpec_loglik_grad_V_cpp <- function(v_r, P_list, obs_state, obs_action, beta) {
     .Call(`_ddcm_mpec_loglik_grad_V_cpp`, v_r, P_list, obs_state, obs_action, beta)
 }
 
+#' Set the number of OpenMP threads used by ddcm C++ parallel regions
+#'
+#' Calls `omp_set_num_threads(n)` when the package was compiled with OpenMP
+#' support.  On platforms without OpenMP (e.g. some macOS CRAN builders) the
+#' call is a no-op and the function returns `1L` invisibly.
+#'
+#' Users should call [ddcm_parallel_plan()] rather than this function directly.
+#'
+#' @param n Positive integer.  Number of threads.
+#' @return Invisibly returns the number of threads that will be used
+#'   (`n` when OpenMP is available, `1L` otherwise).
+#' @keywords internal
+omp_set_threads <- function(n) {
+    .Call(`_ddcm_omp_set_threads`, n)
+}
+
+#' Query the current maximum OpenMP thread count
+#'
+#' Returns `omp_get_max_threads()` when compiled with OpenMP, otherwise `1L`.
+#'
+#' @return Integer scalar.
+#' @keywords internal
+omp_get_threads <- function() {
+    .Call(`_ddcm_omp_get_threads`)
+}
+

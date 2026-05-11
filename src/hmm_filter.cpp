@@ -47,6 +47,9 @@
 
 // [[Rcpp::depends(RcppArmadillo)]]
 #include "ddcm_internal.h"
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 
 using namespace Rcpp;
 using namespace arma;
@@ -196,15 +199,28 @@ double hmm_panel_loglik_cpp(
   const mat Ccp(ccp.begin(), S, ccp.ncol(), false);
   const vec Init(init.begin(), S, false);
 
-  double total_ll = 0.0;
   const int N = obs_list.size();
-  mat alpha_dummy;
 
+  // Pre-extract all sequences on the main thread before the OMP region.
+  // Rcpp List::operator[] touches the R protect stack and must not be called
+  // from OMP worker threads.
+  std::vector<IntegerVector> obs_vecs(N), act_vecs(N);
   for (int i = 0; i < N; ++i) {
-    IntegerVector obs_i = obs_list[i];
-    IntegerVector act_i = act_list[i];
-    if (obs_i.size() == 0) continue;
-    total_ll += forward_single(obs_i, act_i, P_dense, Emit, Ccp, Init, alpha_dummy);
+    obs_vecs[i] = obs_list[i];
+    act_vecs[i] = act_list[i];
+  }
+
+  double total_ll = 0.0;
+
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) reduction(+:total_ll)
+#endif
+  for (int i = 0; i < N; ++i) {
+    if (obs_vecs[i].size() == 0) continue;
+    // alpha_dummy is declared inside the loop so each OMP thread gets its own
+    // private allocation — required for thread safety.
+    mat alpha_dummy;
+    total_ll += forward_single(obs_vecs[i], act_vecs[i], P_dense, Emit, Ccp, Init, alpha_dummy);
   }
 
   return total_ll;

@@ -7,6 +7,9 @@
 
 // [[Rcpp::depends(RcppArmadillo)]]
 #include "ddcm_internal.h"
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 
 using namespace Rcpp;
 using namespace arma;
@@ -78,7 +81,12 @@ NumericVector emax_normal_cpp(NumericMatrix v,
   arma::mat eps_base(rv.begin(), R_half, K);
   arma::mat eps = arma::join_cols(eps_base, -eps_base);
 
+  // RNG is pre-generated on the main thread above; the state loop has
+  // no RNG calls and is safe for OpenMP parallelism.
   arma::vec out(S);
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static)
+#endif
   for (int s = 0; s < S; ++s) {
     arma::rowvec vs = V.row(s);   // 1 × K  (values for state s)
     double acc = 0.0;
@@ -113,7 +121,11 @@ NumericVector emax_mc_cpp(NumericMatrix v, NumericMatrix draws) {
   arma::mat V(v.begin(), S, K, false);
   arma::mat D(draws.begin(), R, K, false);
 
+  // Draw matrix pre-supplied by caller — no RNG inside loop; OMP-safe.
   arma::vec out(S);
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static)
+#endif
   for (int s = 0; s < S; ++s) {
     arma::rowvec vs = V.row(s);
     double acc = 0.0;
@@ -157,7 +169,11 @@ NumericMatrix ccp_normal_cpp(NumericMatrix v,
   arma::mat eps_base(rv.begin(), R_half, K);
   arma::mat eps = arma::join_cols(eps_base, -eps_base);
 
+  // eps pre-generated on main thread; state loop has no RNG calls — OMP-safe.
   arma::mat out(S, K, arma::fill::zeros);
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static)
+#endif
   for (int s = 0; s < S; ++s) {
     arma::rowvec vs = V.row(s);
     for (int r = 0; r < R_use; ++r) {

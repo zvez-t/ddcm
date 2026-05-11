@@ -501,7 +501,7 @@ sbi_simulate <- function(dgp,
 
   if (!is.null(seed)) set.seed(seed)
 
-  # Sample all theta draws up-front
+  # Sample all theta draws up-front on the main thread (reproducible RNG)
   theta_mat <- .sbi_sample_prior(prior, n_simulations)
 
   # Pre-allocate result matrices
@@ -512,24 +512,22 @@ sbi_simulate <- function(dgp,
   all_stats  <- matrix(NA_real_, nrow = n_simulations, ncol = d_stats)
   colnames(all_thetas) <- param_names
 
-  n_failed <- 0L
+  n_workers <- getOption("ddcm.workers", 1L)
+  use_par   <- n_workers > 1L && n_simulations > 1L &&
+               requireNamespace("future.apply", quietly = TRUE)
 
-  for (r in seq_len(n_simulations)) {
+  .one_sim <- function(r) {
     if (verbose && r %% max(1L, n_simulations %/% 10L) == 0L) {
       message(sprintf("[sbi_simulate] %d / %d", r, n_simulations))
     }
-
     theta_r <- theta_mat[r, ]
-
-    tryCatch({
-      # Create a variant of the DGP with the new theta
+    result  <- tryCatch({
       dgp_r         <- dgp
       dgp_r$theta   <- theta_r
       dgp_r$solved  <- FALSE
       dgp_r <- suppressMessages(
         solve_dgp(dgp_r, tol = 1e-7, max_iter = 3000L)
       )
-
       sim_r <- simulate_dgp(
         dgp_r,
         n_agents  = n_agents,
@@ -538,22 +536,36 @@ sbi_simulate <- function(dgp,
         seed      = if (!is.null(seed)) seed + r else NULL,
         verbose   = FALSE
       )
-
-      # Rename columns to match action_var / state_var conventions
       sim_r_std <- .sbi_rename_sim(sim_r, action_var, state_var)
-
-      all_thetas[r, ] <- theta_r
-      all_stats[r, ]  <- summary_stats_fn(sim_r_std)
+      list(theta = theta_r, stats = summary_stats_fn(sim_r_std))
     }, error = function(e) {
-      n_failed <<- n_failed + 1L
-      if (verbose) {
-        message(sprintf("[sbi_simulate] simulation %d failed: %s",
-                        r, conditionMessage(e)))
-      }
+      if (verbose) message(sprintf("[sbi_simulate] simulation %d failed: %s",
+                                   r, conditionMessage(e)))
+      NULL
     })
+    result
   }
 
-  # Drop failed rows
+  if (use_par) {
+    sim_results <- future.apply::future_lapply(
+      seq_len(n_simulations), .one_sim,
+      future.seed = TRUE
+    )
+  } else {
+    sim_results <- lapply(seq_len(n_simulations), .one_sim)
+  }
+
+  n_failed <- 0L
+  for (r in seq_len(n_simulations)) {
+    res <- sim_results[[r]]
+    if (!is.null(res)) {
+      all_thetas[r, ] <- res$theta
+      all_stats[r, ]  <- res$stats
+    } else {
+      n_failed <- n_failed + 1L
+    }
+  }
+
   ok <- !is.na(all_thetas[, 1L])
   if (n_failed > 0L) {
     warning(sprintf(
