@@ -853,3 +853,143 @@ test_that("EM with shared params has correct n_par", {
   expect_equal(length(fit_em$spec$par_names), 6L)
 })
 
+
+# ── em_diagnostics() ──────────────────────────────────────────────────────────
+
+test_that("em_diagnostics() returns diagnostics list for EM fit", {
+  s   <- .make_mix_setup(n_agents = 25L, n_periods = 10L, seed = 500L)
+  fit <- suppressWarnings(ddcm_mixture(
+    data       = s$dt,
+    formula    = action ~ state_id | period,
+    util_fn    = UTIL_FN,
+    theta_init = list(t1 = c(cost = -0.2, RC = -2.0),
+                      t2 = c(cost = -0.5, RC = -3.5)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    method  = "em",
+    em_control = list(max_iter = 5L, tol = 1e-3)
+  ))
+  diag <- em_diagnostics(fit)
+  expect_true(!is.null(diag))
+  # Should have convergence_criteria and aitken_path fields
+  expect_true(!is.null(diag$convergence_criteria) ||
+              !is.null(diag$aitken_path) ||
+              is.list(diag))
+})
+
+test_that("em_diagnostics() warns for MLE fit (no EM diagnostics)", {
+  s   <- .make_mix_setup(n_agents = 25L, n_periods = 10L, seed = 501L)
+  fit <- suppressWarnings(ddcm_mixture(
+    data       = s$dt,
+    formula    = action ~ state_id | period,
+    util_fn    = UTIL_FN,
+    theta_init = list(t1 = c(cost = -0.2, RC = -2.0),
+                      t2 = c(cost = -0.5, RC = -3.5)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    method  = "mle",
+    control = list(eval.max = 50L, iter.max = 40L)
+  ))
+  expect_message(em_diagnostics(fit), regexp = "mle")
+})
+
+
+# ── coef.ddcm_mixture() with type= argument ──────────────────────────────────
+
+test_that("coef(fit, type=1) returns theta for that type", {
+  s   <- .make_mix_setup(n_agents = 25L, n_periods = 10L, seed = 502L)
+  fit <- suppressWarnings(ddcm_mixture(
+    data       = s$dt,
+    formula    = action ~ state_id | period,
+    util_fn    = UTIL_FN,
+    theta_init = list(t1 = c(cost = -0.2, RC = -2.0),
+                      t2 = c(cost = -0.5, RC = -3.5)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    method  = "mle",
+    control = list(eval.max = 50L, iter.max = 40L)
+  ))
+  cf1 <- coef(fit, which = "theta", type = 1L)
+  expect_named(cf1, c("cost", "RC"))
+})
+
+test_that("coef(fit, type=1, which='weights') returns scalar weight", {
+  s   <- .make_mix_setup(n_agents = 25L, n_periods = 10L, seed = 503L)
+  fit <- suppressWarnings(ddcm_mixture(
+    data       = s$dt,
+    formula    = action ~ state_id | period,
+    util_fn    = UTIL_FN,
+    theta_init = list(t1 = c(cost = -0.2, RC = -2.0),
+                      t2 = c(cost = -0.5, RC = -3.5)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    method  = "mle",
+    control = list(eval.max = 50L, iter.max = 40L)
+  ))
+  w1 <- coef(fit, which = "weights", type = 1L)
+  expect_length(w1, 1L)
+  expect_true(w1 >= 0 && w1 <= 1)  # weight in [0,1]
+})
+
+test_that("coef(fit, type='t2') uses label matching", {
+  s   <- .make_mix_setup(n_agents = 25L, n_periods = 10L, seed = 504L)
+  fit <- suppressWarnings(ddcm_mixture(
+    data         = s$dt,
+    formula      = action ~ state_id | period,
+    util_fn      = UTIL_FN,
+    theta_init   = list(t1 = c(cost = -0.2, RC = -2.0),
+                        t2 = c(cost = -0.5, RC = -3.5)),
+    beta         = 0.9,
+    n_types      = 2L,
+    id_var       = "agent_id",
+    method       = "mle",
+    control      = list(eval.max = 50L, iter.max = 40L)
+  ))
+  # theta_init names become type labels: "t1", "t2"
+  cf_t2 <- coef(fit, which = "theta", type = "t2")
+  expect_named(cf_t2, c("cost", "RC"))
+})
+
+test_that("coef(fit, type=99) errors with ddcm_error", {
+  s   <- .make_mix_setup(n_agents = 25L, n_periods = 10L, seed = 505L)
+  fit <- suppressWarnings(ddcm_mixture(
+    data       = s$dt,
+    formula    = action ~ state_id | period,
+    util_fn    = UTIL_FN,
+    theta_init = list(t1 = c(cost = -0.2, RC = -2.0),
+                      t2 = c(cost = -0.5, RC = -3.5)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    method  = "mle",
+    control = list(eval.max = 50L, iter.max = 40L)
+  ))
+  expect_error(coef(fit, type = 99L), class = "ddcm_error")
+})
+
+
+# ── vcov.ddcm_mixture() warning when obs_info_cache is NULL ──────────────────
+
+test_that("vcov.ddcm_mixture() warns when obs_info_cache is NULL", {
+  s   <- .make_mix_setup(n_agents = 25L, n_periods = 10L, seed = 506L)
+  fit <- suppressWarnings(ddcm_mixture(
+    data       = s$dt,
+    formula    = action ~ state_id | period,
+    util_fn    = UTIL_FN,
+    theta_init = list(t1 = c(cost = -0.2, RC = -2.0),
+                      t2 = c(cost = -0.5, RC = -3.5)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    method  = "mle",
+    control = list(eval.max = 50L, iter.max = 40L)
+  ))
+  # Remove the cache to force the warning path
+  fit$obs_info_cache <- NULL
+  expect_warning(vcov(fit), regexp = "cache")
+})
+

@@ -445,3 +445,29 @@ test_that("misspecified beta shifts estimates in expected direction", {
   conv_correct <- mean(mc$results[estimator == "correct", converged], na.rm = TRUE)
   expect_gt(conv_correct, 0.5)
 })
+
+
+# ── plot.ddcm_mc_study() ──────────────────────────────────────────────────────
+
+test_that("plot.ddcm_mc_study() runs without error and returns invisibly", {
+  dgps <- solve_dgp(make_bus_dgp())
+  mc   <- suppressMessages(
+    monte_carlo_study(
+      dgps,
+      n_reps     = 3L,
+      estimators = list(nfxp = list(algorithm = "nfxp")),
+      n_agents   = 60L,
+      n_periods  = 20L,
+      burn_in    = 10L,
+      seed       = 200L,
+      control    = list(eval.max = 200)
+    )
+  )
+  # Plot to a temporary device so no window opens
+  tmp <- tempfile(fileext = ".png")
+  on.exit(unlink(tmp), add = TRUE)
+  grDevices::png(tmp, width = 800L, height = 400L)
+  ret <- plot(mc)
+  grDevices::dev.off()
+  expect_identical(ret, mc)
+})

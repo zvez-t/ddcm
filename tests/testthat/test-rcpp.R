@@ -395,3 +395,140 @@ test_that("nfxp_solve() accepts inner_algo='howard'", {
   expect_s3_class(out, "ddcm_nfxp")
   expect_true(out$converged)
 })
+
+
+# ── pack_transitions_cpp / bellman_prebuilt_cpp / howard_prebuilt_cpp ─────────
+
+test_that("pack_transitions_cpp() returns an externalptr", {
+  skip_if_no_cpp()
+  P     <- make_P2()
+  cache <- ddcm:::pack_transitions_cpp(unclass(P))
+  expect_type(cache, "externalptr")
+})
+
+test_that("bellman_prebuilt_cpp() matches bellman_iterate_cpp() (V and EV)", {
+  skip_if_no_cpp()
+  P     <- make_P2()
+  util  <- make_util2()
+  V0    <- rep(0.0, 2L)
+  cache <- ddcm:::pack_transitions_cpp(unclass(P))
+
+  res_pre <- ddcm:::bellman_prebuilt_cpp(cache, util, V0, beta = 0.9,
+                                   tol = 1e-10, max_iter = 10000L)
+  res_reg <- ddcm:::bellman_iterate_cpp(unclass(P), util, V0, 0.9, 1e-10, 10000L)
+  expect_equal(res_pre$V,  res_reg$V,  tolerance = 1e-8)
+  expect_equal(res_pre$EV, res_reg$EV, tolerance = 1e-8)
+  expect_true(res_pre$converged)
+})
+
+test_that("howard_prebuilt_cpp() matches howard_iterate_cpp() (V)", {
+  skip_if_no_cpp()
+  P     <- make_P2()
+  util  <- make_util2()
+  V0    <- rep(0.0, 2L)
+  cache <- ddcm:::pack_transitions_cpp(unclass(P))
+
+  res_pre <- ddcm:::howard_prebuilt_cpp(cache, util, V0, beta = 0.9,
+                                  tol = 1e-10, max_iter = 500L)
+  res_reg <- ddcm:::howard_iterate_cpp(unclass(P), util, V0, 0.9, 1e-10, 500L)
+  expect_equal(res_pre$V, res_reg$V, tolerance = 1e-8)
+  expect_true(res_pre$converged)
+})
+
+test_that("bellman_prebuilt_cpp() large-state (S>50) path converges", {
+  skip_if_no_cpp()
+  S    <- 60L
+  P_sp <- Matrix::sparseMatrix(
+    i = seq_len(S), j = c(seq(2L, S), 1L), x = rep(1.0, S), dims = c(S, S)
+  )
+  P60 <- structure(
+    list("0" = P_sp, "1" = P_sp * 0.5 + Matrix::Diagonal(S, 0.5)),
+    class = c("ddcm_transitions", "list"), n_states = S, n_actions = 2L,
+    action_levels = c(0L, 1L)
+  )
+  util60 <- cbind(-seq_len(S) * 0.02, rep(-2.0, S))
+  cache  <- ddcm:::pack_transitions_cpp(unclass(P60))
+  res    <- ddcm:::bellman_prebuilt_cpp(cache, util60, rep(0.0, S),
+                                  beta = 0.9, tol = 1e-6, max_iter = 5000L)
+  expect_length(res$V, S)
+  expect_true(res$converged)
+})
+
+test_that("howard_prebuilt_cpp() large-state (S>50) path converges", {
+  skip_if_no_cpp()
+  S    <- 60L
+  P_sp <- Matrix::sparseMatrix(
+    i = seq_len(S), j = c(seq(2L, S), 1L), x = rep(1.0, S), dims = c(S, S)
+  )
+  P60 <- structure(
+    list("0" = P_sp, "1" = P_sp * 0.5 + Matrix::Diagonal(S, 0.5)),
+    class = c("ddcm_transitions", "list"), n_states = S, n_actions = 2L,
+    action_levels = c(0L, 1L)
+  )
+  util60 <- cbind(-seq_len(S) * 0.02, rep(-2.0, S))
+  cache  <- ddcm:::pack_transitions_cpp(unclass(P60))
+  res    <- ddcm:::howard_prebuilt_cpp(cache, util60, rep(0.0, S),
+                                 beta = 0.9, tol = 1e-6, max_iter = 500L)
+  expect_length(res$V, S)
+  expect_true(res$converged)
+})
+
+
+# ── emax_normal_cpp / emax_mc_cpp / ccp_normal_cpp ───────────────────────────
+
+test_that("emax_normal_cpp() returns numeric vector of correct length", {
+  skip_if_no_cpp()
+  set.seed(1L)
+  K <- 3L; S <- 5L
+  v <- matrix(rnorm(S * K), nrow = S, ncol = K)
+  em <- ddcm:::emax_normal_cpp(v, R = 500L, sigma = 1.0, seed = 42L)
+  expect_length(em, S)
+  expect_true(is.numeric(em))
+  expect_true(all(em >= apply(v, 1L, max)))  # Emax >= max utility
+})
+
+test_that("emax_normal_cpp() is monotone in sigma", {
+  skip_if_no_cpp()
+  set.seed(2L)
+  K <- 2L; S <- 4L
+  v  <- matrix(rnorm(S * K), nrow = S, ncol = K)
+  em_lo <- ddcm:::emax_normal_cpp(v, R = 1000L, sigma = 0.5, seed = 10L)
+  em_hi <- ddcm:::emax_normal_cpp(v, R = 1000L, sigma = 2.0, seed = 10L)
+  # Higher sigma → larger expected maximum
+  expect_true(all(em_hi >= em_lo - 1e-6))
+})
+
+test_that("emax_mc_cpp() with pre-supplied draws returns correct-length output", {
+  skip_if_no_cpp()
+  set.seed(3L)
+  K <- 2L; S <- 4L; R <- 200L
+  v     <- matrix(rnorm(S * K), nrow = S, ncol = K)
+  draws <- matrix(rnorm(R * K), nrow = R, ncol = K)
+  em    <- ddcm:::emax_mc_cpp(v, draws)
+  expect_length(em, S)
+  expect_true(is.numeric(em))
+  expect_true(all(em >= apply(v, 1L, max) - 1e-6))
+})
+
+test_that("emax_mc_cpp() agrees with emax_normal_cpp() within MC tolerance", {
+  skip_if_no_cpp()
+  set.seed(4L)
+  K <- 2L; S <- 3L; R <- 5000L
+  v     <- matrix(c(0.5, -0.5, 0.2, -0.3, 0.1, 0.0), nrow = S)
+  draws <- matrix(rnorm(R * K), nrow = R, ncol = K)
+  em_mc     <- ddcm:::emax_mc_cpp(v, draws)
+  em_normal <- ddcm:::emax_normal_cpp(v, R = R, sigma = 1.0, seed = 4L)
+  # Both are MC estimates — should agree within ~0.15
+  expect_equal(em_mc, em_normal, tolerance = 0.15)
+})
+
+test_that("ccp_normal_cpp() returns row-stochastic matrix", {
+  skip_if_no_cpp()
+  set.seed(5L)
+  K <- 3L; S <- 5L
+  v <- matrix(rnorm(S * K), nrow = S, ncol = K)
+  p <- ddcm:::ccp_normal_cpp(v, R = 500L, sigma = 1.0, seed = 42L)
+  expect_equal(dim(p), c(S, K))
+  expect_equal(rowSums(p), rep(1.0, S), tolerance = 1e-6)
+  expect_true(all(p >= 0))
+})

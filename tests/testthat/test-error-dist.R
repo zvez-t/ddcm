@@ -390,3 +390,85 @@ test_that("summary.ddcm() contains error_dist field", {
   expect_true(!is.null(s$error_dist))
   expect_equal(s$error_dist, "ev1")
 })
+
+
+# ── nonsep error paths ────────────────────────────────────────────────────────
+
+test_that("emax_fn('nonsep') returns numeric vector of correct length", {
+  skip_if_no_cpp()
+  set.seed(1L)
+  K <- 3L; S <- 5L; R <- 50L
+  v <- matrix(rnorm(S * K), nrow = S, ncol = K)
+  draws <- matrix(rnorm(R * K), nrow = R, ncol = K)
+  em <- ddcm:::emax_fn(v, "nonsep", draws = draws)
+  expect_length(em, S)
+  expect_true(is.numeric(em))
+  expect_true(all(is.finite(em)))  # finite MC estimates
+})
+
+test_that("ccp_fn('nonsep') returns row-stochastic matrix", {
+  skip_if_no_cpp()
+  set.seed(2L)
+  K <- 3L; S <- 5L; R <- 100L
+  v <- matrix(rnorm(S * K), nrow = S, ncol = K)
+  draws <- matrix(rnorm(R * K), nrow = R, ncol = K)
+  p <- ddcm:::ccp_fn(v, "nonsep", draws = draws)
+  expect_equal(dim(p), c(S, K))
+  expect_equal(rowSums(p), rep(1.0, S), tolerance = 1e-10)
+  expect_true(all(p >= 0))
+})
+
+test_that("check_error_dist() accepts 'nonsep'", {
+  skip_if_no_cpp()
+  expect_equal(ddcm:::check_error_dist("nonsep"), "nonsep")
+})
+
+test_that("make_error_dist('nonsep') stores R and seed", {
+  skip_if_no_cpp()
+  ed <- make_error_dist("nonsep", R = 300L, seed = 77L)
+  expect_s3_class(ed, "ddcm_error_dist")
+  expect_equal(ed$type, "nonsep")
+  expect_equal(ed$R, 300L)
+  expect_equal(ed$seed, 77L)
+})
+
+test_that("emax_fn('nonsep') with util_draws array path returns correct shape", {
+  skip_if_no_cpp()
+  set.seed(3L)
+  S <- 4L; K <- 2L; R <- 30L
+  # util_draws is S x K x R array
+  ud <- array(rnorm(S * K * R), dim = c(S, K, R))
+  v  <- matrix(rnorm(S * K), nrow = S, ncol = K)
+  em <- ddcm:::.emax_nonsep(v, draws = NULL, util_draws = ud)
+  expect_length(em, S)
+})
+
+test_that("ccp_fn('nonsep') with util_draws array path is row-stochastic", {
+  skip_if_no_cpp()
+  set.seed(4L)
+  S <- 4L; K <- 2L; R <- 30L
+  ud <- array(rnorm(S * K * R), dim = c(S, K, R))
+  v  <- matrix(rnorm(S * K), nrow = S, ncol = K)
+  p <- ddcm:::.ccp_nonsep(v, draws = NULL, util_draws = ud)
+  expect_equal(dim(p), c(S, K))
+  expect_equal(rowSums(p), rep(1.0, S), tolerance = 1e-10)
+})
+
+# ── .gev_params() lambda validation ──────────────────────────────────────────
+
+test_that(".gev_params() errors when lambda = 0", {
+  expect_error(ddcm:::.gev_params(list(lambda = 0)), class = "ddcm_error")
+})
+
+test_that(".gev_params() errors when lambda > 1", {
+  expect_error(ddcm:::.gev_params(list(lambda = 1.5)), class = "ddcm_error")
+})
+
+test_that(".gev_params() errors when lambda is NA", {
+  expect_error(ddcm:::.gev_params(list(lambda = NA_real_)), class = "ddcm_error")
+})
+
+test_that(".gev_params() accepts lambda in (0, 1]", {
+  expect_equal(ddcm:::.gev_params(list(lambda = 0.5))$lambda, 0.5)
+  expect_equal(ddcm:::.gev_params(list(lambda = 1.0))$lambda, 1.0)
+})

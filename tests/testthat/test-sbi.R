@@ -556,3 +556,100 @@ test_that("plot.ddcm_sbi() and vcov.ddcm_sbi() error when dt is missing", {
   expect_error(vcov(fit_obj), class = "ddcm_error")
   expect_error(plot(fit_obj), class = "ddcm_error")
 })
+
+
+# ── methods_sbi.R: mock-object tests (no torch needed) ───────────────────────
+
+# Minimal mock ddcm_sbi object that exercises every print/summary field.
+.make_mock_ddcm_sbi <- function(flow_type = "maf", train_loss = 0.4321) {
+  structure(
+    list(
+      flow         = list(type = flow_type),
+      param_names  = c("cost", "RC"),
+      n_simulations = 50L,
+      n_states     = 5L,
+      n_actions    = 2L,
+      train_loss   = train_loss
+    ),
+    class = "ddcm_sbi"
+  )
+}
+
+test_that("print.ddcm_sbi() outputs key fields and returns invisibly", {
+  obj <- .make_mock_ddcm_sbi()
+  out <- capture.output(ret <- print(obj))
+  expect_identical(ret, obj)
+  expect_true(any(grepl("maf",  out)))
+  expect_true(any(grepl("cost", out)))
+  expect_true(any(grepl("0.4321", out)))
+})
+
+test_that("print.ddcm_sbi() works when train_loss is NA", {
+  obj <- .make_mock_ddcm_sbi(train_loss = NA_real_)
+  out <- capture.output(print(obj))
+  expect_false(any(grepl("Training NLL", out)))
+})
+
+test_that("summary.ddcm_sbi() with dt=NULL prints metadata and returns list", {
+  obj <- .make_mock_ddcm_sbi()
+  out <- capture.output(res <- summary(obj, dt = NULL))
+  expect_true(is.list(res))
+  expect_named(res, "object")
+  expect_true(any(grepl("Supply", out)))
+  expect_true(any(grepl("maf", out)))
+})
+
+test_that("coef.ddcm_sbi() errors with ddcm_error when dt is missing (no torch)", {
+  obj <- .make_mock_ddcm_sbi()
+  expect_error(coef(obj), class = "ddcm_error")
+})
+
+test_that("vcov.ddcm_sbi() errors with ddcm_error when dt is missing (no torch)", {
+  obj <- .make_mock_ddcm_sbi()
+  expect_error(vcov(obj), class = "ddcm_error")
+})
+
+test_that("plot.ddcm_sbi() errors with ddcm_error when dt is missing (no torch)", {
+  obj <- .make_mock_ddcm_sbi()
+  expect_error(plot(obj), class = "ddcm_error")
+})
+
+# Minimal mock ddcm_sbi_simdata object.
+.make_mock_simdata <- function(n = 10L, p = 2L, s = 5L, k = 2L) {
+  structure(
+    list(
+      thetas      = matrix(rnorm(n * p), nrow = n, ncol = p),
+      param_names = c("cost", "RC"),
+      stats       = matrix(rnorm(n * (3L * k + s + 2L)),
+                            nrow = n, ncol = 3L * k + s + 2L),
+      n_states    = s,
+      n_actions   = k
+    ),
+    class = "ddcm_sbi_simdata"
+  )
+}
+
+test_that("print.ddcm_sbi_simdata() outputs key dimensions and returns invisibly", {
+  obj <- .make_mock_simdata()
+  out <- capture.output(ret <- print(obj))
+  expect_identical(ret, obj)
+  expect_true(any(grepl("10",   out)))   # simulations
+  expect_true(any(grepl("cost", out)))
+  expect_true(any(grepl("5",    out)))   # n_states
+})
+
+# Minimal mock ddcm_sbi_samples matrix.
+.make_mock_samples <- function(n = 200L, p = 2L) {
+  m <- matrix(rnorm(n * p), nrow = n, ncol = p,
+               dimnames = list(NULL, c("cost", "RC")))
+  structure(m, class = c("ddcm_sbi_samples", "matrix", "array"))
+}
+
+test_that("print.ddcm_sbi_samples() outputs summary table and returns invisibly", {
+  obj <- .make_mock_samples()
+  out <- capture.output(ret <- print(obj))
+  expect_identical(ret, obj)
+  expect_true(any(grepl("200", out)))     # n draws
+  expect_true(any(grepl("cost", out)))
+  expect_true(any(grepl("Mean", out)))
+})

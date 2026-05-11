@@ -312,3 +312,87 @@ test_that("approx_vf with unsupported algorithm errors informatively", {
     class = "ddcm_error"
   )
 })
+
+
+# ── .sample_grid_points() sampling strategies ─────────────────────────────────
+
+test_that(".sample_grid_points() returns all states when n_grid >= n_states", {
+  idx <- ddcm:::.sample_grid_points(10L, 10L)
+  expect_equal(idx, seq_len(10L))
+
+  idx2 <- ddcm:::.sample_grid_points(5L, 20L)
+  expect_equal(idx2, seq_len(5L))
+})
+
+test_that(".sample_grid_points() stratified: correct length, sorted, in range", {
+  n <- 100L; m <- 20L
+  idx <- ddcm:::.sample_grid_points(n, m, seed = 1L, strategy = "stratified")
+  expect_length(idx, m)
+  expect_true(all(idx >= 1L & idx <= n))
+  expect_equal(idx, sort(idx))
+})
+
+test_that(".sample_grid_points() lhs: correct length, sorted, in range", {
+  n <- 100L; m <- 20L
+  idx <- ddcm:::.sample_grid_points(n, m, seed = 2L, strategy = "lhs")
+  expect_length(idx, m)
+  expect_true(all(idx >= 1L & idx <= n))
+  expect_equal(idx, sort(idx))
+})
+
+test_that(".sample_grid_points() adaptive uses error weights", {
+  n <- 50L; m <- 10L
+  # Large errors only at top half — adaptive should concentrate there
+  prev_err <- c(rep(0.01, 25L), rep(1.0, 25L))
+  set.seed(42L)
+  results <- replicate(20L, {
+    idx <- ddcm:::.sample_grid_points(n, m, strategy = "adaptive",
+                                       prev_errors = prev_err)
+    mean(idx > 25L)   # fraction drawn from high-error half
+  })
+  # On average clearly more than 50% from high-error region
+  expect_gt(mean(results), 0.5)
+})
+
+test_that(".sample_grid_points() adaptive falls back to uniform when prev_errors is NULL", {
+  n <- 50L; m <- 10L
+  idx <- ddcm:::.sample_grid_points(n, m, seed = 7L,
+                                     strategy = "adaptive",
+                                     prev_errors = NULL)
+  expect_length(idx, m)
+  expect_true(all(idx >= 1L & idx <= n))
+})
+
+test_that(".sample_grid_points() uniform default: correct length and range", {
+  idx <- ddcm:::.sample_grid_points(100L, 30L, seed = 99L, strategy = "uniform")
+  expect_length(idx, 30L)
+  expect_true(all(idx >= 1L & idx <= 100L))
+})
+
+# ── approx_bellman_iterate() with non-default sampling strategies ──────────────
+
+test_that("approx_bellman_iterate() converges with stratified sampling", {
+  prob  <- make_tiny_problem(S = 30L)
+  spec  <- ddcm:::check_approx_vf(list(method = "linear", n_grid = 15L,
+                                 sampling = "stratified", tol = 1e-3,
+                                 max_iter = 200L))
+  feat  <- data.frame(s = seq_len(30L))
+  res   <- approx_bellman_iterate(util = prob$util, P = prob$P,
+                                   beta = prob$beta, approx_vf = spec,
+                                   state_features = feat)
+  expect_length(res$V, 30L)
+  expect_true(is.numeric(res$V))
+})
+
+test_that("approx_bellman_iterate() converges with lhs sampling", {
+  prob  <- make_tiny_problem(S = 30L)
+  spec  <- ddcm:::check_approx_vf(list(method = "linear", n_grid = 15L,
+                                 sampling = "lhs", tol = 1e-3,
+                                 max_iter = 200L))
+  feat  <- data.frame(s = seq_len(30L))
+  res   <- approx_bellman_iterate(util = prob$util, P = prob$P,
+                                   beta = prob$beta, approx_vf = spec,
+                                   state_features = feat)
+  expect_length(res$V, 30L)
+  expect_true(is.numeric(res$V))
+})

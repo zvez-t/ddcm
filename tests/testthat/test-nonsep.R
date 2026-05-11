@@ -231,3 +231,111 @@ test_that("non-separable DGP solve/simulate pipeline works", {
   expect_equal(nrow(syn), 72L)
   expect_true(all(syn$action %in% c("1", "2") | syn$action %in% c(1L, 2L)))
 })
+
+
+# ── draw_shocks() and .draw_iid_base() additional paths ──────────────────────
+
+test_that("draw_shocks() quasi=TRUE produces correct-dim matrix (normal iid)", {
+  dr <- draw_shocks(100L, 3L, process = "iid", quasi = TRUE, seed = 1L)
+  expect_equal(dim(dr), c(100L, 3L))
+  expect_true(is.numeric(dr))
+})
+
+test_that("draw_shocks() quasi=TRUE with antithetic=FALSE (normal iid)", {
+  dr <- draw_shocks(50L, 2L, process = "iid", quasi = TRUE, antithetic = FALSE, seed = 2L)
+  expect_equal(dim(dr), c(50L, 2L))
+})
+
+test_that("draw_shocks() dist='ev1' antithetic path (normal antithetic, ev1 base)", {
+  dr <- draw_shocks(100L, 2L, process = "iid", dist = "ev1",
+                    antithetic = TRUE, quasi = FALSE, seed = 3L)
+  expect_equal(dim(dr), c(100L, 2L))
+  # EV1 draws should all be finite and mostly positive (heavier right tail)
+  expect_true(all(is.finite(dr)))
+})
+
+test_that("draw_shocks() dist='ev1' no antithetic, no quasi", {
+  dr <- draw_shocks(80L, 2L, process = "iid", dist = "ev1",
+                    antithetic = FALSE, quasi = FALSE, seed = 4L)
+  expect_equal(dim(dr), c(80L, 2L))
+  expect_true(all(is.finite(dr)))
+})
+
+test_that("draw_shocks() dist='ev1' quasi=TRUE antithetic", {
+  dr <- draw_shocks(60L, 2L, process = "iid", dist = "ev1",
+                    antithetic = TRUE, quasi = TRUE, seed = 5L)
+  expect_equal(dim(dr), c(60L, 2L))
+  expect_true(all(is.finite(dr)))
+})
+
+test_that("draw_shocks() dist='ev1' quasi=TRUE no antithetic", {
+  dr <- draw_shocks(40L, 2L, process = "iid", dist = "ev1",
+                    antithetic = FALSE, quasi = TRUE, seed = 6L)
+  expect_equal(dim(dr), c(40L, 2L))
+  expect_true(all(is.finite(dr)))
+})
+
+test_that("draw_shocks() n_periods > 1 returns 3-d array for iid", {
+  dr <- draw_shocks(50L, 2L, n_periods = 4L, process = "iid", seed = 7L)
+  expect_equal(dim(dr), c(50L, 4L, 2L))
+})
+
+test_that("draw_shocks() quasi=TRUE with correlated process", {
+  dr <- draw_shocks(100L, 2L, process = "correlated",
+                    corr = matrix(c(1, 0.5, 0.5, 1), 2L, 2L),
+                    quasi = TRUE, seed = 8L)
+  expect_equal(dim(dr), c(100L, 2L))
+})
+
+test_that("draw_shocks() errors on non-PD corr matrix", {
+  expect_error(
+    draw_shocks(50L, 2L, process = "correlated",
+                corr = matrix(c(1, 2, 2, 1), 2L, 2L), seed = 9L),
+    class = "ddcm_error"
+  )
+})
+
+test_that("check_shock_process() errors on invalid type", {
+  expect_error(
+    ddcm:::check_shock_process(list(type = "brownian"), n_actions = 2L),
+    class = "ddcm_error"
+  )
+})
+
+test_that("check_shock_process() errors on non-positive sigma", {
+  expect_error(
+    ddcm:::check_shock_process(list(type = "iid", sigma = -0.5), n_actions = 2L),
+    class = "ddcm_error"
+  )
+})
+
+test_that("check_shock_process() errors when rho is out of (-1,1)", {
+  expect_error(
+    ddcm:::check_shock_process(list(type = "ar1", rho = 1.0), n_actions = 1L),
+    class = "ddcm_error"
+  )
+})
+
+test_that("check_shock_process() errors on asymmetric corr matrix", {
+  expect_error(
+    ddcm:::check_shock_process(list(type = "correlated",
+                             corr = matrix(c(1, 0.3, 0.7, 1), 2L, 2L)),
+                        n_actions = 2L),
+    class = "ddcm_error"
+  )
+})
+
+test_that("draw_shocks() with latent_types and return_types=TRUE attaches type_id", {
+  dr <- draw_shocks(
+    n_draws      = 100L,
+    n_actions    = 2L,
+    process      = "latent_types",
+    type_weights = c(0.6, 0.4),
+    type_means   = rbind(c(1, 1), c(-1, -1)),
+    type_sds     = c(0.5, 0.5),
+    seed         = 10L,
+    return_types = TRUE
+  )
+  expect_true(!is.null(attr(dr, "type_id")))
+  expect_length(attr(dr, "type_id"), 100L)
+})
