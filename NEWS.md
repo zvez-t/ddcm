@@ -1,3 +1,55 @@
+# ddcm 0.18.0
+
+### Multi-core Parallelism Layer (Extension 11)
+
+Adds native multi-core support at both the C++ (OpenMP) and R
+(`future.apply`) levels.  The API is a single function,
+`ddcm_parallel_plan(workers)`, that configures both layers simultaneously.
+On CRAN builds and platforms without OpenMP everything falls back
+transparently to single-threaded execution.
+
+#### New functions
+- **`ddcm_parallel_plan(workers, r_plan)`** — configure C++ OpenMP threads
+  and R `future_lapply` workers in one call.  `workers = 1L` (default)
+  restores single-threaded, CRAN-compatible execution.
+- **`omp_set_threads(n)`** / **`omp_get_threads()`** — low-level OpenMP
+  thread control for advanced users (exposed via `Rcpp`).
+
+#### C++ parallel regions (OpenMP)
+The following inner loops are now parallelised with
+`#pragma omp parallel for schedule(static)` guarded by `#ifdef _OPENMP`:
+
+- `emax_ev1_inplace()`, `softmax_rows_inplace()`, `policy_utility()`,
+  `policy_eval_step()` in `ddcm_internal.cpp` (state-row loops).
+- `emax_normal_cpp()`, `emax_mc_cpp()`, `ccp_normal_cpp()` in `emax.cpp`
+  (state loops; random draws are pre-generated on the main thread to
+  ensure thread safety).
+- `hmm_panel_loglik_cpp()` in `hmm_filter.cpp` (agent loop with
+  `reduction(+:total_ll)`; `alpha_dummy` moved inside loop for thread
+  safety).
+
+#### R parallel regions (`future.apply`)
+The following R loops dispatch to `future_lapply()` when
+`getOption("ddcm.workers") > 1`:
+
+- **`ddcm_mixture()`** — per-type log-likelihood columns
+  (`.compute_loglik_mat()`) and per-type M-step (no shared-params branch).
+- **`select_n_types()`** — per-candidate-type fitting; perturbation noise
+  pre-generated on the main thread for reproducibility.
+- **`monte_carlo_study()`** — Monte Carlo replications.
+- **`sbi_simulate()`** — simulation budget.
+- **`npl_game()`** — concurrent agent best-response evaluation.
+
+#### Reproducibility
+- `future.seed = TRUE` passed to every `future_lapply()` call.
+- All C++ random draws consumed inside OMP regions are pre-generated on the
+  calling thread before the parallel section.
+
+#### Dependencies
+- `future` and `future.apply` moved from `Suggests` to `Imports`.
+
+---
+
 # ddcm 0.17.0
 
 ### Multi-Agent / Dynamic Games (Extension 10)

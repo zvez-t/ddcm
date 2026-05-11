@@ -1,7 +1,7 @@
 Package: ddcm
 Type: Package
 Title: Solvers for Dynamic Discrete Choice Models
-Version: 0.17.0
+Version: 0.18.0
 Author: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Maintainer: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
 Description: Solves, simulates, and estimates single-agent dynamic discrete
@@ -27,6 +27,8 @@ Depends:
     R (>= 4.1.0)
 Imports:
     data.table,
+    future,
+    future.apply,
     Matrix,
     methods,
     Rcpp (>= 1.0.0),
@@ -45,9 +47,7 @@ Suggests:
     bayesplot,
     BH,
     RcppEigen,
-    rstan,
-    future,
-    future.apply
+    rstan
 VignetteBuilder: knitr
 RoxygenNote: 7.3.3
 Config/testthat/edition: 3
