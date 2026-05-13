@@ -1,4 +1,4 @@
-# Tests for Extension 4: Generalised error distributions.
+# Tests for generalised error distributions.
 #
 # Coverage:
 #   1. check_error_dist() — valid and invalid inputs

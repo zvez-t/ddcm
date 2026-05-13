@@ -1,4 +1,4 @@
-# Tests for Extension 5b — Latent-State HMM Filtering.
+# Tests for HMM Filtering with partially observed states.
 # Four test groups as specified in dev/extensions.md:
 #   1. Identity emission → same likelihood as standard NFXP
 #   2. Forward log-likelihood matches brute-force marginalisation
@@ -448,4 +448,91 @@ test_that("hmm_viterbi() returns a valid MAP state path", {
   expect_true(all(vit$path >= 1L & vit$path <= S))
   expect_true(is.finite(vit$logp))
   expect_lte(vit$logp, 0)
+})
+
+# ── Labor — latent employment state ──────────────────────────────────────────────────
+#
+# Workers have a true latent productivity state (1..S) that the researcher
+# cannot observe directly — only a noisy wage or employment signal is seen.
+# This maps cleanly onto the HMM forward-algorithm machinery.
+
+test_that("[Labor/HMM] identity emission recovers correct forward log-lik on job-search DGP", {
+  S  <- 6L; K <- 2L; beta <- 0.95
+
+  # Job search: reject (1) → uniform re-draw; accept (2) → absorbing
+  P_rej <- Matrix::sparseMatrix(
+    i = rep(seq_len(S), each = S), j = rep(seq_len(S), times = S),
+    x = rep(1.0 / S, S * S), dims = c(S, S)
+  )
+  P_acc <- Matrix::sparseMatrix(
+    i = seq_len(S), j = seq_len(S), x = rep(1.0, S), dims = c(S, S)
+  )
+  P_js <- structure(list("1" = P_rej, "2" = P_acc),
+                    class = c("ddcm_transitions", "list"),
+                    n_states = S, n_actions = K, action_levels = c(1L, 2L))
+
+  util <- cbind(rep(0.0, S), log(seq_len(S)))    # reject=0, accept=log(wage)
+  bel  <- bellman_operator(util, P_js, beta, tol = 1e-10, max_iter = 5000L)
+  ccp  <- bel$ccp
+  obs  <- new_hmm_obs("identity")
+  init <- rep(1.0 / S, S)
+
+  # Simulate a short sequence, compute forward log-lik — should be finite/negative
+  set.seed(42L)
+  s    <- sample.int(S, 1L)
+  T_len <- 8L
+  obs_seq <- act_seq <- integer(T_len)
+  for (tt in seq_len(T_len)) {
+    obs_seq[tt] <- s
+    a           <- sample.int(K, 1L, prob = ccp[s, ])
+    act_seq[tt] <- a
+    s <- if (a == 2L) s else sample.int(S, 1L)
+  }
+
+  ll <- hmm_filter(obs_seq, act_seq, ccp, P_js, obs, init_dist = init)$loglik
+  expect_true(is.finite(ll))
+  expect_lte(ll, 0)
+})
+
+test_that("[Labor/HMM] noisy wage signal degrades log-lik vs perfect observation", {
+  S  <- 6L; K <- 2L; beta <- 0.95
+
+  P_rej <- Matrix::sparseMatrix(
+    i = rep(seq_len(S), each = S), j = rep(seq_len(S), times = S),
+    x = rep(1.0 / S, S * S), dims = c(S, S)
+  )
+  P_acc <- Matrix::sparseMatrix(
+    i = seq_len(S), j = seq_len(S), x = rep(1.0, S), dims = c(S, S)
+  )
+  P_js <- structure(list("1" = P_rej, "2" = P_acc),
+                    class = c("ddcm_transitions", "list"),
+                    n_states = S, n_actions = K, action_levels = c(1L, 2L))
+
+  util <- cbind(rep(0.0, S), log(seq_len(S)))
+  bel  <- bellman_operator(util, P_js, beta, tol = 1e-10, max_iter = 5000L)
+  ccp  <- bel$ccp
+  init <- rep(1.0 / S, S)
+
+  set.seed(99L)
+  s <- 3L; T_len <- 10L
+  obs_seq <- act_seq <- integer(T_len)
+  for (tt in seq_len(T_len)) {
+    obs_seq[tt] <- s
+    a <- sample.int(K, 1L, prob = ccp[s, ])
+    act_seq[tt] <- a
+    s <- if (a == 2L) s else sample.int(S, 1L)
+  }
+
+  obs_perf  <- new_hmm_obs("identity")
+  E_noisy   <- 0.6 * diag(S) + 0.4 / S * matrix(1, S, S)
+  E_noisy   <- E_noisy / rowSums(E_noisy)
+  obs_noisy <- new_hmm_obs("matrix", emission = E_noisy)
+
+  ll_perf  <- hmm_filter(obs_seq, act_seq, ccp, P_js, obs_perf,  init_dist = init)$loglik
+  ll_noisy <- hmm_filter(obs_seq, act_seq, ccp, P_js, obs_noisy, init_dist = init)$loglik
+
+  expect_true(is.finite(ll_perf))
+  expect_true(is.finite(ll_noisy))
+  # Perfect observation should give higher log-likelihood on the same sequence
+  expect_gte(ll_perf, ll_noisy)
 })

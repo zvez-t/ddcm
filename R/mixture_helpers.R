@@ -1,4 +1,4 @@
-# Finite-Mixture Estimation -- Extension 6b.
+# Finite-Mixture Estimation.
 #
 # Provides a full finite-mixture DDC estimator with both MLE-NFXP and
 # EM-NFXP outer loops, per-individual log-likelihood infrastructure,

@@ -1,4 +1,4 @@
-# Extension 10 — Equilibrium solvers for dynamic games
+# Equilibrium solvers for dynamic games
 #
 # Three functions are exported:
 #

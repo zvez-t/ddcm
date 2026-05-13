@@ -195,7 +195,7 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
 #'   supported for infinite-horizon NFXP.  Default `NULL` uses the standard
 #'   non-parametric `estimate_transitions()` approach.
 #' @param approx_vf Optional named list enabling approximate value-function
-#'   iteration for large state spaces (Extension 7).  When non-null, the
+#'   iteration for large state spaces.  When non-null, the
 #'   exact Bellman fixed-point is replaced by a function approximator fitted
 #'   at `n_grid` sample points per iteration.  Supported elements:
 #'   \describe{

@@ -1,4 +1,4 @@
-# R/parallel_opts.R — Extension 11: Parallelism Layer
+# R/parallel_opts.R — Parallelism Layer
 #
 # Provides ddcm_parallel_plan(): a single call to configure both
 # OpenMP C++-level threading and R-level future.apply concurrency.
@@ -31,6 +31,8 @@
 #'
 #' @param workers Positive integer.  Number of parallel workers.
 #'   `1L` restores single-threaded execution (CRAN-safe default).
+#'   The value is silently capped at `detectCores() - 1` to keep at least
+#'   one core free for the OS and other processes.
 #' @param r_plan Logical.  If `TRUE` (default) and `workers > 1L`, call
 #'   `future::plan("multisession", workers = workers)` so that
 #'   `future_lapply()` calls use forked/async processes.  Set to `FALSE`
@@ -57,6 +59,18 @@
 #' @export
 ddcm_parallel_plan <- function(workers = 1L, r_plan = TRUE) {
   workers <- check_positive_integer(workers, "workers")
+
+  # Never use all available cores — keep at least one free for the OS/user.
+  detected  <- parallel::detectCores(logical = TRUE)
+  max_allow <- if (is.na(detected) || detected <= 1L) 1L else detected - 1L
+  if (workers > max_allow) {
+    message(
+      "[ddcm] ddcm_parallel_plan: requested workers = ", workers,
+      " but capping at ", max_allow,
+      " (detected cores: ", if (is.na(detected)) "unknown" else detected, ")."
+    )
+    workers <- max_allow
+  }
 
   # ── C++ level (OpenMP) ────────────────────────────────────────────────────
   omp_n <- omp_set_threads(workers)

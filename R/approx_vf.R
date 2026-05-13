@@ -1,4 +1,4 @@
-# Approximate value function methods for large state spaces (Extension 7).
+# Approximate value function methods for large state spaces.
 #
 # Replaces the exact S×S grid Bellman iteration with a flexible function
 # approximator fitted at M sample points:

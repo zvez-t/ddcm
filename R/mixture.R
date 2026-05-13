@@ -383,6 +383,7 @@ ddcm_mixture <- function(data,
     converged      <- em_res$converged
     ll_path        <- em_res$ll_path
     em_diagnostics <- list(
+      ll_path              = em_res$ll_path,
       theta_path           = em_res$theta_path,
       weight_path          = em_res$weight_path,
       aitken_path          = em_res$aitken_path,

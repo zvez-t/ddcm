@@ -1,7 +1,7 @@
 # Parametric transition model specification for jointly estimated transitions.
 #
-# Extension 6 adds the ability to estimate the transition matrix P(s'|s,a;gamma)
-# jointly with the utility parameters theta inside a single NFXP likelihood:
+# The transition matrix P(s'|s,a;gamma) can be estimated jointly with the
+# utility parameters theta inside a single NFXP likelihood:
 #
 #   L(theta, gamma) = sum_{i,t} [log P(a_it | s_it; theta, gamma)
 #                               + log P(s_{i,t+1} | s_it, a_it; gamma)]

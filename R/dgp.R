@@ -1,4 +1,4 @@
-# Structural Synthetic-Data Laboratory -- Extension 4b.
+# Structural Synthetic-Data Laboratory.
 #
 # Provides first-class DGP (Data-Generating Process) specifications designed
 # for pre-estimation experimentation, Monte Carlo estimator comparisons, power

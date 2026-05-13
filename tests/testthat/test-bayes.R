@@ -1,6 +1,6 @@
 # tests/testthat/test-bayes.R
 #
-# Unit tests for Extension 8 — Full Bayesian Estimation (IJC sampler).
+# Unit tests for full Bayesian estimation (IJC sampler).
 library(Matrix)
 
 # ── Local fixtures ─────────────────────────────────────────────────────────────

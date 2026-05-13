@@ -1,4 +1,4 @@
-# Extension 10 — S3 methods for "ddcm_game" objects.
+# S3 methods for "ddcm_game" objects.
 #
 # Provides: print, summary, coef, logLik, plot for fitted dynamic game models.
 # equilibrium_ccps() is defined in equilibrium.R.

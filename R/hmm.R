@@ -1,4 +1,4 @@
-# HMM filtering for DDC models with partially observed states -- Extension 5b.
+# HMM filtering for DDC models with partially observed states.
 #
 # When the structural state s_t is not directly observed and the econometrician
 # only sees a noisy emission y_t, the likelihood must be computed via the

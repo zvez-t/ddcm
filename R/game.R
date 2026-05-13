@@ -1,4 +1,4 @@
-# Extension 10 — Multi-Agent Framework / Dynamic Games
+# Multi-Agent Framework / Dynamic Games
 #
 # Provides the game specification object and top-level estimator that wraps
 # the equilibrium solvers in equilibrium.R.

@@ -311,7 +311,7 @@ impute_panel <- function(dt, id_var, time_var, method = "linear") {
 }
 
 
-# ── 4. Joint State Space (Extension 10) ────────────────────────────────────────
+# ── 4. Joint State Space ────────────────────────────────────────────────────
 
 #' Build a Cartesian-product joint state space for N agents
 #'

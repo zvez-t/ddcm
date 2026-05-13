@@ -1,4 +1,4 @@
-# Summary statistics for simulation-based inference (Extension 9).
+# Summary statistics for simulation-based inference.
 #
 # Provides compute_summary_stats(), which maps a raw panel dataset to a
 # fixed-length numeric feature vector suitable for use as conditioning input

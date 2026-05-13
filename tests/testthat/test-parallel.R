@@ -1,6 +1,6 @@
 # tests/testthat/test-parallel.R
 #
-# Tests for Extension 11: Parallelism layer.
+# Tests for the parallelism layer.
 # Covers:
 #   R/parallel_opts.R  — ddcm_parallel_plan()
 #   src/omp_utils.cpp  — ddcm:::omp_set_threads(), ddcm:::omp_get_threads()

@@ -1,4 +1,4 @@
-# Extension 8 — Full Bayesian Estimation
+# Full Bayesian Estimation
 #
 # Two methods are provided behind a single `ddcm_bayes()` entry point:
 #

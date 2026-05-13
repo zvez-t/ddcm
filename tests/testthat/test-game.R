@@ -1,6 +1,6 @@
 # tests/testthat/test-game.R
 #
-# Tests for Extension 10 — Multi-Agent / Dynamic Games
+# Tests for the multi-agent / dynamic games framework.
 #
 # Coverage:
 #   1. build_joint_state_space(): dimension and structure

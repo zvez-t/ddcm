@@ -1,4 +1,4 @@
-# Tests for Extension 7: Approximate Value Function Methods
+# Tests for approximate value function methods for large state spaces.
 #
 # Each test targets a specific part of the approx_vf pipeline:
 #   check_approx_vf()         — input validation
@@ -395,4 +395,58 @@ test_that("approx_bellman_iterate() converges with lhs sampling", {
                                    state_features = feat)
   expect_length(res$V, 30L)
   expect_true(is.numeric(res$V))
+})
+
+# ── Energy — RECS large-state approx Bellman ─────────────────────────────────────
+#
+# Heating-equipment upgrade model with S = 9 × 4 = 36 states
+# (vintage bins × fuel types).  Uses the approx Bellman iterator to handle
+# a medium-sized state space a la recs_energy_raw calibration.
+
+test_that("[Energy] approx_bellman_iterate() converges on 36-state energy upgrade problem", {
+  S_age  <- 9L; S_fuel <- 4L; S_tot <- S_age * S_fuel
+  K      <- 2L; beta   <- 0.96
+
+  # Transition: keep ages equipment by 1 bin; upgrade resets to newest vintage
+  # Independent across fuel types → kronecker structure, but we build it flat
+  build_energy_P <- function(action) {
+    rows <- integer(0); cols <- integer(0); vals <- numeric(0)
+    for (fuel in seq_len(S_fuel)) {
+      for (age in seq_len(S_age)) {
+        from <- (fuel - 1L) * S_age + age
+        if (action == "keep") {
+          to <- (fuel - 1L) * S_age + min(age + 1L, S_age)
+        } else {
+          to <- (fuel - 1L) * S_age + 1L   # reset to newest vintage, same fuel
+        }
+        rows <- c(rows, from); cols <- c(cols, to); vals <- c(vals, 1.0)
+      }
+    }
+    Matrix::sparseMatrix(i = rows, j = cols, x = vals, dims = c(S_tot, S_tot))
+  }
+
+  P_nrg <- structure(
+    list(keep = build_energy_P("keep"), upgrade = build_energy_P("upgrade")),
+    class = c("ddcm_transitions", "list"),
+    n_states = S_tot, n_actions = K, action_levels = c("keep", "upgrade")
+  )
+
+  # Utility: age cost (linear per-bin) varies by fuel (gas cheapest, oil dearest)
+  fuel_cost <- c(0.8, 1.5, 1.1, 1.3)   # nat gas, oil, elec, other (relative)
+  util_nrg  <- matrix(0.0, S_tot, K)
+  for (fuel in seq_len(S_fuel)) {
+    for (age in seq_len(S_age)) {
+      s <- (fuel - 1L) * S_age + age
+      util_nrg[s, 1L] <- -age * 0.1 * fuel_cost[fuel]   # keep: age × fuel cost
+      util_nrg[s, 2L] <- -2.0 + 0.4 * (S_age - 1L) * 0.1   # upgrade: net savings
+    }
+  }
+
+  spec <- ddcm:::check_approx_vf(list(method = "linear", n_grid = 20L,
+                                      tol = 1e-3, max_iter = 300L))
+  feat <- data.frame(age_fuel_idx = seq_len(S_tot))
+  res  <- approx_bellman_iterate(util = util_nrg, P = P_nrg, beta = beta,
+                                  approx_vf = spec, state_features = feat)
+  expect_length(res$V, S_tot)
+  expect_true(all(is.finite(res$V)))
 })

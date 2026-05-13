@@ -1,6 +1,6 @@
 # `ddcm` architecture map
 
-Developer-facing repository layout, updated for `ddcm` `0.16.3`.
+Developer-facing repository layout, updated for `ddcm` `0.19.0`.
 
 ---
 
@@ -179,7 +179,7 @@ ddcm/
 │   │                         #   mpec_loglik_grad_V_cpp()    — analytical ∂ℓ/∂V.
 │   │                         #   Both accept pre-converted dense matrices (List<arma::mat>)
 │   │                         #   to avoid repeated S4 slot parsing inside the nloptr loop.
-│   ├── hmm_filter.cpp        # Extension 5b — HMM forward-backward and Viterbi (v0.10.0):
+│   ├── hmm_filter.cpp        # HMM forward-backward and Viterbi (v0.10.0):
 │   │                         #   hmm_panel_loglik_cpp() — total panel log-lik for NFXP inner loop.
 │   │                         #   hmm_forward_cpp()      — forward algorithm, alpha + log-likelihood.
 │   │                         #   hmm_backward_cpp()     — backward algorithm, beta recursion.
@@ -239,7 +239,7 @@ ddcm/
 │   │                         #   S3 classes "ddcm_smm" and "ddcm_gmm" with
 │   │                         #   print/coef/logLik (informative error) methods.
 │   │                         #   vcov() via delta-method sandwich in methods.R.
-│   ├── approx_vf.R           # Extension 7 — Approximate Value Function Methods (v0.14.0):
+│   ├── approx_vf.R           # Approximate Value Function Methods (v0.14.0):
 │   │                         #
 │   │                         #   check_approx_vf()         — validates approx_vf list spec;
 │   │                         #                               fills defaults; validates
@@ -271,23 +271,23 @@ ddcm/
 │   │                         #     "gp" (DiceKriging), "nn" (torch).
 │   │                         #   Algorithms: nfxp, ccp, smm, gmm, msl supported;
 │   │                         #     mpec explicitly not supported.
-│   ├── bayes.R               # Extension 8 — Bayesian estimation (IJC + HMC/Stan):
+│   ├── bayes.R               # Full Bayesian estimation (IJC + HMC/Stan):
 │   │                         #   make_prior(), prior_density(), ddcm_bayes(),
 │   │                         #   posterior simulation helpers, and as.ddcm.ddcm_bayes().
-│   ├── methods_bayes.R       # Extension 8 — S3 methods for "ddcm_bayes":
+│   ├── methods_bayes.R       # S3 methods for "ddcm_bayes":
 │   │                         #   print, summary, coef, vcov, and plot.
-│   ├── summary_stats.R       # Extension 9 — SBI summary-statistic builders:
+│   ├── summary_stats.R       # SBI summary-statistic builders:
 │   │                         #   compute_summary_stats() and supporting feature extractors.
-│   ├── sbi.R                 # Extension 9 — simulation-based inference:
+│   ├── sbi.R                 # Simulation-based inference:
 │   │                         #   sbi_simulate(), ddcm_sbi(), sbi_predict(), flow builders,
 │   │                         #   and training / posterior helpers.
-│   ├── methods_sbi.R         # Extension 9 — S3 methods for "ddcm_sbi".
-│   ├── game.R                # Extension 10 — game specification + top-level estimator:
+│   ├── methods_sbi.R         # S3 methods for "ddcm_sbi".
+│   ├── game.R                # Game specification + top-level estimator:
 │   │                         #   new_game(), check_game(), print.ddcm_game_spec(), ddcm_game().
-│   ├── equilibrium.R         # Extension 10 — dynamic-game solvers:
+│   ├── equilibrium.R         # Dynamic-game solvers:
 │   │                         #   compute_mpe(), npl_game(), bbl_estimate(),
 │   │                         #   check_equilibrium(), equilibrium_ccps().
-│   ├── methods_game.R        # Extension 10 — S3 methods for "ddcm_game":
+│   ├── methods_game.R        # S3 methods for "ddcm_game":
 │   │                         #   print, summary, coef, logLik, plot.
 │   ├── solver_bellman.R      # Core Bellman utilities:
 │   │                         #
@@ -320,10 +320,10 @@ ddcm/
 │   │                         #   compute_ev()                  — S×K expected continuation values.
 │   │                         #   Non-separable Bellman path supports error_sep = FALSE,
 │   │                         #   n_sim_draws, shock_process, util_fn(theta, S, K, shocks).
-│   ├── simulator.R           # Extension 5 — non-separable shock-process helpers (v0.9.0):
+│   ├── simulator.R           # Non-separable shock-process helpers (v0.9.0):
 │   │                         #   draw_shocks()         — iid, correlated, AR(1), latent-type draws.
 │   │                         #   simulate_path_nonsep()— panel simulation under draw-specific utilities.
-│   ├── hmm.R                 # Extension 5b — Latent-State HMM Filtering (v0.10.0):
+│   ├── hmm.R                 # Latent-State HMM Filtering (v0.10.0):
 │   │                         #   new_hmm_obs()        — emission-model constructor.
 │   │                         #   check_hmm_obs()      — validates HMM observation models.
 │   │                         #   hmm_filter()         — user-facing forward filter.
@@ -332,7 +332,7 @@ ddcm/
 │   │                         #   hmm_loglik()         — panel log-likelihood helper.
 │   │                         #   nfxp_solve_hmm()     — HMM-likelihood NFXP outer loop.
 │   │                         #   ddcm_hmm()           — convenience wrapper around ddcm().
-│   ├── transition_model.R    # Extension 6 — Jointly Estimated Transition Parameters (v0.11.0):
+│   ├── transition_model.R    # Jointly Estimated Transition Parameters (v0.11.0):
 │   │                         #   new_transition_model()    — spec constructor ("ordered_logit",
 │   │                         #                               "mnl", "custom").
 │   │                         #   check_transition_model()  — validation.
@@ -343,13 +343,13 @@ ddcm/
 │   │                         #   .extract_trans_pairs()    — consecutive (s,a,s') from panel.
 │   │                         #   .trans_loglik_vec()       — fast transition log-likelihood.
 │   │                         #   print.ddcm_transition_model() — S3 print.
-│   ├── mixture.R             # Extension 6b — Finite-Mixture Estimation (v0.12.0):
+│   ├── mixture.R             # Finite-Mixture Estimation (v0.12.0):
 │   │                         #   ddcm_mixture() — MLE-NFXP and EM-NFXP estimator
 │   │                         #   for K heterogeneous agent types.
 │   │                         #   Concerns split into mixture_em.R,
 │   │                         #   mixture_helpers.R, mixture_dgp.R,
 │   │                         #   mixture_select.R (R0c complete).
-│   ├── methods_mixture.R     # Extension 6b — S3 methods for "ddcm_mixture" (v0.12.0):
+│   ├── methods_mixture.R     # S3 methods for "ddcm_mixture" (v0.12.0):
 │   │                         #   print.ddcm_mixture()   — concise console overview.
 │   │                         #   summary.ddcm_mixture() — mixing weights + per-type coef tables
 │   │                         #                            with SEs, AIC/BIC.
@@ -364,14 +364,14 @@ ddcm/
 │   │                         #   as_dgp.ddcm_mixture()  — convert fitted mixture to a solved
 │   │                         #                            "ddcm_mixture_dgp" for simulation.
 │   ├── state_space.R         # build_state_space() → "ddcm_space"; discretize(); impute_panel();
-│   │                         #   build_joint_state_space() for Extension 10 Cartesian products.
+│   │                         #   build_joint_state_space() for multi-agent Cartesian products.
 │   ├── transitions.R         # estimate_transitions() → sparse dgCMatrix list ("ddcm_transitions").
 │   ├── methods.R             # S3 methods for "ddcm": print, summary (with SEs/AIC/BIC), coef,
 │   │                         #   logLik, predict, simulate, vcov, nobs, residuals, plot, update.
 │   │                         # S3 methods for "ddcm_sim": print, summary, plot.
 │   │                         # Concerns split into methods_dgp.R, methods_mc.R (R0c complete).
 │   ├── domain.R              # Domain generics: value_function(), policy_function(), update().
-│   ├── em_types.R            # Extension 5 — latent-type EM helper (v0.9.0):
+│   ├── em_types.R            # Latent-type EM helper (v0.9.0):
 │   │                         #   em_iterate() — EM for finite-mixture type weights.
 │   ├── utils.R               # Input validation: stop_ddcm(), check_formula(), check_data(),
 │   │                         #   check_discount(), check_horizon(), check_positive_integer(),
@@ -401,7 +401,7 @@ ddcm/
 │   │                         #   .clean_model_colnames() — renames (Intercept) → intercept.
 │   │                         #   .check_util_colnames()  — validates theta names against
 │   │                         #                             design-matrix columns.
-│   ├── errors.R              # Extension 4 / 5 — error-distribution layer:
+│   ├── errors.R              # Error-distribution layer:
 │   │                         #   check_error_dist()  — validates error_dist arg (string/list).
 │   │                         #   make_error_dist()   — constructs "ddcm_error_dist" object.
 │   │                         #   emax_fn()           — Emax dispatcher (ev1/normal/gev/custom/nonsep).
@@ -414,7 +414,7 @@ ddcm/
 │   │                         #   .ccp_nonsep()       — MC CCPs for draw-specific utilities.
 │   │                         #   .error_dist_type()  — extract type string from arg.
 │   │                         #   print.ddcm_error_dist().
-│   ├── dgp.R                 # Extension 4b — Structural synthetic-data laboratory (v0.9.0):
+│   ├── dgp.R                 # Structural synthetic-data laboratory (v0.9.0):
 │   │                         #   new_dgp()           — declare structural DGP primitives.
 │   │                         #   solve_dgp()         — Bellman solve + policy + stationary dist.
 │   │                         #   simulate_dgp()      — generate synthetic agent-period panels.
@@ -462,30 +462,30 @@ ddcm/
 │       │                       #   vcov() delta-method, optimal_weight(), input-validation
 │       │                       #   error paths, check_algorithm() acceptance.
 │       ├── test-utils.R        # Unit tests for all input validation helpers.
-│       ├── test-error-dist.R   # Extension 4 tests (62 tests):
+│       ├── test-error-dist.R   # Generalised error distribution tests (62 tests):
 │       │                       #   check_error_dist() valid/invalid inputs, make_error_dist()
 │       │                       #   constructor, emax_fn/ccp_fn per-distribution, bellman_operator
 │       │                       #   non-EV1, nfxp_solve probit smoke test, ccp_solve EV1 guard,
 │       │                       #   ddcm() error_dist stored + print/summary display.
-│       ├── test-dgp.R          # Extension 4b tests:
+│       ├── test-dgp.R          # Structural synthetic-data laboratory tests:
 │       │                       #   new_dgp()/solve_dgp()/simulate_dgp() workflow,
 │       │                       #   perturb_dgp() observation-layer effects,
 │       │                       #   monte_carlo_study() summaries/plots,
 │       │                       #   as_dgp() conversion from fitted objects.
-│       ├── test-nonsep.R       # Extension 5 tests:
+│       ├── test-nonsep.R       # Non-separable / correlated error tests:
 │       │                       #   draw_shocks() for correlated / AR(1) / latent types,
 │       │                       #   em_iterate(), non-separable bellman_operator(),
 │       │                       #   ddcm(..., algorithm = "msl"), and non-separable DGP flow.
-│       ├── test-hmm.R          # Extension 5b tests (v0.10.0): likelihood, filtering,
+│       ├── test-hmm.R          # HMM latent-state tests (v0.10.0): likelihood, filtering,
 │       │                       #   smoothing, Viterbi, and structural recovery checks.
-│       ├── test-joint.R        # Extension 6 tests (v0.11.0): 80 tests covering
+│       ├── test-joint.R        # Jointly estimated transition tests (v0.11.0): 80 tests covering
 │       │                       #   new_transition_model/check/gamma_dim/names,
 │       │                       #   build_P_from_gamma (ordered_logit/mnl/custom),
 │       │                       #   precompute_mnl_features, .extract_trans_pairs,
 │       │                       #   .trans_loglik_vec, end-to-end ddcm() with transition_model,
 │       │                       #   coef/logLik/vcov/print/summary for joint fits, and
 │       │                       #   all validation error paths.
-│       ├── test-mixture.R      # Extension 6b tests (v0.12.0): 64 tests covering
+│       ├── test-mixture.R      # Finite-mixture estimation tests (v0.12.0): 64 tests covering
 │       │                       #   new_mixture_dgp() validation and normalisation,
 │       │                       #   simulate_dgp() / solve_dgp() dispatch,
 │       │                       #   indiv_loglik() consistency and validation,
@@ -493,17 +493,17 @@ ddcm/
 │       │                       #   predict() posteriors, coef/logLik/nobs/print/summary,
 │       │                       #   select_n_types() BIC selection, as_dgp() conversion,
 │       │                       #   and all validation error paths.
-│       ├── test-approx-vf.R    # Extension 7 tests (v0.14.0): all four backends
+│       ├── test-approx-vf.R    # Approximate VF tests (v0.14.0): all four backends
 │       │                       #   (linear / GAM / GP / NN), all four sampling strategies
 │       │                       #   (uniform / stratified / lhs / adaptive), approx VFI
 │       │                       #   convergence, theta recovery vs exact NFXP/CCP,
 │       │                       #   SMM/GMM integration; skip_if_not_installed() guards
 │       │                       #   for mgcv, DiceKriging, torch.
-│       ├── test-bayes.R        # Extension 8 tests: prior handling, IJC sampler,
+│       ├── test-bayes.R        # Full Bayesian estimation tests: prior handling, IJC sampler,
 │       │                       #   HMC guards, posterior helpers, and S3 methods.
-│       ├── test-sbi.R          # Extension 9 tests: summary stats, simulation,
+│       ├── test-sbi.R          # SBI tests: summary stats, simulation,
 │       │                       #   flow setup, training guards, prediction, and S3 methods.
-│       ├── test-game.R         # Extension 10 tests: joint state-space construction,
+│       ├── test-game.R         # Dynamic-games tests: joint state-space construction,
 │       │                       #   new_game()/ddcm_game(), NPL-game and BBL estimators,
 │       │                       #   equilibrium_ccps(), check_equilibrium(),
 │       │                       #   S3 methods, and optional parallel guards.
@@ -521,25 +521,25 @@ ddcm/
 │   │                         #   post-estimation analysis, and SMM/GMM likelihood-free
 │   │                         #   estimators (compute_moments, one-step SMM, two-step
 │   │                         #   efficient SMM, GMM, ddcm() integration, vcov()).
-│   ├── joint-estimation.Rmd  # Extension 6 vignette — jointly estimated
+│   ├── joint-estimation.Rmd  # Jointly estimated transition parameters:
 │   │                         #   transition parameters: parametric P(s'|s,a;gamma),
 │   │                         #   two-step vs joint NFXP, built-in ordered-logit / MNL,
 │   │                         #   custom transition models, and joint vcov()/coef().
-│   ├── error-distributions.Rmd # Extension 4 vignette — Beyond Logit:
+│   ├── error-distributions.Rmd # Error distributions — Beyond Logit:
 │   │                           #   EV1, Normal (probit), GEV (nested logit), and custom
 │   │                           #   error distributions; make_error_dist(); comparison table;
 │   │                           #   CCP-estimator EV1-only guard demonstration.
-│   ├── synthetic-data-lab.Rmd  # Extension 4b/5 vignette — structural DGP declaration,
+│   ├── synthetic-data-lab.Rmd  # Structural DGP declaration,
 │   │                           #   Bellman solution, synthetic panel generation,
 │   │                           #   perturbation design, Monte Carlo studies,
 │   │                           #   and non-separable-error / MSL misspecification demos.
-│   ├── hidden-state.Rmd        # Extension 5b vignette — DDC with latent states:
+│   ├── hidden-state.Rmd        # DDC with latent states:
 │   │                           #   HMM filtering with noisy mileage observations;
 │   │                           #   new_hmm_obs() emission specification;
 │   │                           #   ddcm_hmm() structural estimation;
 │   │                           #   hmm_filter() / hmm_smoother() / hmm_viterbi();
 │   │                           #   belief-weighted predict(); identity-emission equivalence.
-│   ├── finite-mixture.Rmd      # Extension 6b vignette — Finite-Mixture Estimation:
+│   ├── finite-mixture.Rmd      # Finite-Mixture Estimation:
 │   │                           #   declaring a mixture DGP with new_mixture_dgp();
 │   │                           #   simulating heterogeneous populations;
 │   │                           #   MLE-NFXP and EM-NFXP estimation via ddcm_mixture();
@@ -552,7 +552,7 @@ ddcm/
 │   │                         #   Bellman fixed-point theory, per-algorithm derivations,
 │   │                         #   convergence proofs, paper citations, selection guide
 │   │                         #   (decision tree + summary table), and parameter reference.
-│   ├── approx-vf.Rmd         # Extension 7 vignette — Approximate Dynamic Programming
+│   ├── approx-vf.Rmd         # Approximate Dynamic Programming
 │   │                         #   for Large State Spaces (v0.14.0):
 │   │                         #   motivation and API; four backends (linear/GAM/GP/NN);
 │   │                         #   four sampling strategies with guidance on when each
@@ -560,16 +560,21 @@ ddcm/
 │   │                         #   SMM/GMM/MSL ✅, MPEC ❌ with rationale); timing vs
 │   │                         #   exact VFI on a large-S (S=3000) bus example;
 │   │                         #   backend selection guide.
-│   ├── bayesian.Rmd          # Extension 8 vignette — Bayesian DDC estimation:
+│   ├── bayesian.Rmd          # Bayesian DDC estimation:
 │   │                         #   priors, IJC and HMC workflows, diagnostics,
 │   │                         #   and posterior interpretation.
-│   ├── sbi.Rmd               # Extension 9 vignette — simulation-based inference:
+│   ├── sbi.Rmd               # Simulation-based inference:
 │   │                         #   summary statistics, offline training, amortised posterior
 │   │                         #   prediction, and SBI vs MCMC comparison.
-│   ├── dynamic-game.Rmd      # Extension 10 vignette — Dynamic duopoly:
+│   ├── dynamic-game.Rmd      # Dynamic duopoly:
 │   │                         #   new_game(), ddcm_game() via NPL-game and BBL,
 │   │                         #   equilibrium CCP comparison, and counterfactual MPE.
-│   └── adding-a-solver.Rmd   # Developer vignette showing every integration point needed
+│   ├── domain-labor.Rmd      # Labor economics — McCall job search, CPS data.
+│   ├── domain-io.Rmd         # Industrial organisation — entry/exit, CBP data.
+│   ├── domain-finance.Rmd    # Finance — mortgage refinancing, HMDA data.
+│   ├── domain-banking.Rmd    # Banking — liquidity management, FDIC Call Report data.
+│   ├── domain-energy.Rmd     # Energy — heating equipment upgrade, RECS data.
+│   └── adding-a-solver.Rmd   # Developer guide: every integration point needed
 │                             #   to add a new solver, including dispatch, tests, docs,
 │                             #   and optional Rcpp hooks.
 ├── .github/
@@ -597,7 +602,7 @@ ddcm/
 ├── CODE_OF_CONDUCT.md          # Contributor Covenant v2.1.
 ├── dev/
 │   ├── arcitecture.md          # This file — package layout and layer descriptions.
-│   ├── extensions.md           # Extension roadmap
+│   ├── extensions.md           # Feature history and roadmap.
 │   ├── benchmark.R             # Comprehensive benchmark: 24 Bellman configurations
 │   │                           #   (12 inner_algo × 2 engines) plus 2 MPEC engine runs
 │   │                           #   and 2 SMM/GMM runs;
@@ -613,4 +618,9 @@ ddcm/
 │   └── cicd-and-release.html   # Rendered version of the above.
 ├── man/                        # Auto-generated Rd reference pages for exported functions.
 └── data/
-    └── bus_raw.rda           # Harold Zurcher bus engine replacement dataset (Rust, 1987).
+    ├── bus_raw.rda             # Harold Zurcher bus engine replacement dataset (Rust, 1987).
+    ├── cps_transitions_raw.rda # CPS Basic Monthly 2022 employment transition panel.
+    ├── cbp_entry_exit_raw.rda  # County Business Patterns (NAICS 722, Midwest 2015-2021).
+    ├── hmda_refi_raw.rda       # HMDA 2020 Illinois rate/term refinance originations.
+    ├── fdic_banks_raw.rda      # FDIC Call Report community bank panel (2016 Q1-2022 Q4).
+    └── recs_energy_raw.rda     # EIA RECS 2020 residential heating equipment microdata.

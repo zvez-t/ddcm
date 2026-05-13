@@ -1,4 +1,4 @@
-# Tests for Extension 5 — non-separable / correlated errors and MSL.
+# Tests for non-separable / correlated errors and MSL.
 
 library(Matrix)
 

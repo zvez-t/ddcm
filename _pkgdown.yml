@@ -30,3 +30,10 @@ articles:
     contents:
       - approx-vf
       - sbi
+  - title: "Application domains"
+    contents:
+      - domain-labor
+      - domain-io
+      - domain-finance
+      - domain-banking
+      - domain-energy

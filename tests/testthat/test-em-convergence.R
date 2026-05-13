@@ -280,3 +280,58 @@ test_that("theta_path and weight_path have correct dimensions", {
   )
   expect_null(result)
 })
+
+# ── Energy — two-type household EM convergence ────────────────────────────────────
+#
+# Test EM on an energy-upgrade DGP with two household types:
+#   early adopters (low capex sensitivity / high savings weight)
+#   vs. late adopters (high capex / low savings weight).
+# Uses make_energy_fixture() from helper-fixtures.R.
+
+test_that("[Energy] EM converges monotonically on two-type energy DGP", {
+  S <- 7L; beta <- 0.96
+
+  util_fn_nrg <- function(theta, S, K) {
+    age_cost <- -seq_len(S) * 0.1
+    cbind(age_cost, rep(-theta["capex"] + theta["savings"] * (S - 1L) * 0.1, S))
+  }
+
+  make_nrg_P <- function(S) {
+    P_keep <- Matrix::sparseMatrix(
+      i = c(seq_len(S - 1L), S), j = c(2L:S, S), x = rep(1.0, S), dims = c(S, S)
+    )
+    P_upg  <- Matrix::sparseMatrix(
+      i = seq_len(S), j = rep(1L, S), x = rep(1.0, S), dims = c(S, S)
+    )
+    structure(list(keep = P_keep, upgrade = P_upg),
+              class = c("ddcm_transitions", "list"),
+              n_states = S, n_actions = 2L,
+              action_levels = c("keep", "upgrade"))
+  }
+
+  P_nrg  <- make_nrg_P(S)
+  dgp1   <- solve_dgp(new_dgp(util_fn_nrg, c(capex = 1.0, savings = 0.6), P_nrg, beta, "ev1"))
+  dgp2   <- solve_dgp(new_dgp(util_fn_nrg, c(capex = 2.5, savings = 0.3), P_nrg, beta, "ev1"))
+  mix    <- new_mixture_dgp(list(early = dgp1, late = dgp2), weights = c(0.4, 0.6))
+  dt_nrg <- simulate_dgp(mix, n_agents = 50L, n_periods = 20L, seed = 77L)
+
+  fit <- ddcm_mixture(
+    data       = dt_nrg,
+    formula    = action ~ state_id | period,
+    util_fn    = util_fn_nrg,
+    theta_init = list(early = c(capex = 1.0, savings = 0.6),
+                      late  = c(capex = 2.5, savings = 0.3)),
+    beta       = beta,
+    n_types    = 2L,
+    id_var     = "agent_id",
+    method     = "em",
+    em_control = list(max_iter = 60L, tol_ll = 1e-3, verbose = FALSE,
+                      return_diagnostics = TRUE)
+  )
+  diag_out <- em_diagnostics(fit)
+  ll_path  <- diag_out$ll_path
+  n_iter   <- length(ll_path)
+  expect_gte(n_iter, 1L)
+  # Monotone non-decreasing LL
+  expect_true(all(diff(ll_path) >= -1e-6))
+})

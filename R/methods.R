@@ -2,7 +2,7 @@
 # Provides print, summary, predict, simulate, coef, and logLik methods so
 # that fitted models integrate naturally with R's generic function system.
 # Also includes print/summary/plot for "ddcm_dgp", "ddcm_dgp_sim", and
-# "ddcm_mc_study" objects introduced in Extension 4b.
+# "ddcm_mc_study" objects.
 
 
 # -- print ----------------------------------------------------------------------
@@ -837,9 +837,14 @@ plot.ddcm <- function(x, type = c("value", "policy", "transitions"),
   is_infinite <- identical(x$horizon, "infinite")
 
   if (type == "value") {
-    V <- if (is_infinite) x$V else x$V[, min(as.integer(period), ncol(x$V))]
+    V     <- if (is_infinite) x$V else x$V[, min(as.integer(period), ncol(x$V))]
+    idx   <- which(is.finite(V))
+    if (length(idx) == 0L) {
+      message("plot.ddcm: value function contains no finite values; skipping value plot.")
+      return(invisible(x))
+    }
     graphics::plot(
-      seq_along(V), V,
+      idx, V[idx],
       type = "b", pch = 19, col = "steelblue",
       xlab = "State index", ylab = "V(s)",
       main = "Value Function", ...

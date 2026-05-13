@@ -9,7 +9,7 @@ foundations needed to extend `ddcm`.  Extensions are presented in the order
 they should be implemented so that each one stands on the shoulders of the
 previous ones.
 
-As of `ddcm` 0.16.3, the first fourteen roadmap items and all ten refactoring
+As of `ddcm` 0.19.0, the first fifteen roadmap items and all ten refactoring
 phases (R0a–R0j) are complete.  Extensions `3b`, `4`, `4b`, `5b`, `6`, and
 `6b` are counted explicitly:
 
@@ -58,7 +58,7 @@ The roadmap below is therefore best read in two parts:
 - **Extensions 1–10** are retained as historical design notes documenting the
   implementation intent and dependencies of features that now exist.
 - **Extension 11** — parallelism layer (OpenMP + future.apply) is shipped (v0.18.0).
-- **Extension 12 onward** is the active forward-looking roadmap.
+- **Extension 12** — cross-domain economics / finance showcase is shipped (v0.19.0).
 
 The reference file `ddc_estimators_reference.txt` provides an exhaustive
 taxonomy of inner-loop and outer-loop methods in the DDC literature.  The
@@ -158,7 +158,7 @@ contributor list.
 | Non-separable / correlated errors + MSL | **Extension 5** ✅ DONE (v0.9.0) |
 | Jointly estimated transition parameters | **Extension 6** ✅ DONE (v0.11.0) |
 | Parallelism layer (OpenMP + plain R via future.apply) | **Extension 11** ✅ DONE (v0.18.0) |
-| Cross-domain economics / finance showcase | **New Extension 12** |
+| Cross-domain economics / finance showcase | **Extension 12** ✅ DONE (v0.19.0) |
 | K-stage NPL | Already supported via `npl_iter`; document only |
 | Semiparametric / nonparametric | Contributor list |
 | Set estimators | Contributor list |
@@ -2733,7 +2733,7 @@ loop is the highest-ROI R-level target).
 
 ---
 
-## Extension 12 — Cross-Domain Economics / Finance Showcase
+## Extension 12 — Cross-Domain Economics / Finance Showcase ✅ DONE (v0.19.0)
 
 ### Motivation
 

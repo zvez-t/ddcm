@@ -415,3 +415,81 @@ curvature in the likelihood.
 
 See `?new_transition_model`, `?build_P_from_gamma`, and `?nfxp_solve_joint`
 for full documentation.
+
+---
+
+## 5. Labor Application: Wage Transition AR(1)
+
+Joint estimation is particularly natural in labour economics where wage
+dynamics ($\gamma$) and preference parameters ($\theta$) are simultaneously
+identified from the panel.  Workers in wage bin $s$ earn `log(s)` per period
+and face an ordered-logit mean-reverting wage law estimated alongside the
+reservation-wage cutoff.
+
+```{r labor-joint-setup}
+library(ddcm)
+library(data.table)
+set.seed(99L)
+
+S_lab <- 6L; beta_lab <- 0.95
+n_workers <- 80L; n_per <- 25L
+
+# Simulate panel with AR(1)-style wage transitions
+sim_wage_panel <- function(S, n, T_len, beta, p_adv = 0.25) {
+  N  <- n * T_len
+  id <- rep(seq_len(n), each = T_len)
+  t  <- rep(seq_len(T_len), times = n)
+  s  <- integer(N); a <- integer(N)
+  s0 <- sample.int(S, n, replace = TRUE)
+  for (i in seq_len(n)) {
+    idx0 <- (i - 1L) * T_len + 1L
+    s[idx0] <- s0[i]
+    for (j in seq_len(T_len)) {
+      row <- idx0 + j - 1L
+      ai  <- if (s[row] >= 4L) 2L else 1L  # accept if wage >= bin 4
+      a[row] <- ai
+      if (j < T_len) {
+        if (ai == 2L) {
+          s[row + 1L] <- s[row]
+        } else {
+          delta <- sample(c(-1L, 0L, 1L), 1L, prob = c(0.2, 0.55, 0.25))
+          s[row + 1L] <- max(1L, min(S, s[row] + delta))
+        }
+      }
+    }
+  }
+  data.table(id = id, t = t, state = s, action = a)
+}
+
+dt_lab <- sim_wage_panel(S_lab, n_workers, n_per, beta_lab)
+cat("Wage panel:", nrow(dt_lab), "worker-periods\n")
+cat("Acceptance rate:", round(mean(dt_lab$action == 2), 3), "\n")
+```
+
+```{r labor-joint-fit}
+util_fn_lab <- function(theta, S, K) {
+  cbind(rep(theta["b"], S), log(seq_len(S)))  # reject=benefit, accept=log-wage
+}
+
+tm_lab  <- new_transition_model("ordered_logit")
+n_gamma <- gamma_dim(tm_lab, S = S_lab, K = 2L)
+
+fit_lab <- ddcm(
+  data             = dt_lab,
+  formula          = action ~ state | t,
+  util_fn          = util_fn_lab,
+  theta_init       = c(b = 0.3),
+  beta             = beta_lab,
+  id_var           = "id",
+  transition_model = tm_lab,
+  gamma_init       = rep(0, n_gamma),
+  control          = list(eval.max = 100L, iter.max = 80L)
+)
+
+cat("Reservation-wage benefit b̂:", round(coef(fit_lab, which = "theta"), 3), "\n")
+cat("Transition gamma (first 3):", round(head(coef(fit_lab, which = "gamma"), 3), 3), "\n")
+cat("Log-likelihood:", round(as.numeric(logLik(fit_lab)), 2), "\n")
+```
+
+For a full application using real `cps_transitions_raw` data, see the
+`domain-labor` vignette.

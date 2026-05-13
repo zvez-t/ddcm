@@ -1,6 +1,6 @@
 # tests/testthat/test-sbi.R
 #
-# Unit tests for Extension 9 — Simulation-Based Inference (SBI /  SNPE).
+# Unit tests for simulation-based inference (SBI / SNPE).
 #
 # All tests that touch torch are guarded on a usable Lantern runtime.
 # compute_summary_stats() is pure R and always runs.
@@ -652,4 +652,57 @@ test_that("print.ddcm_sbi_samples() outputs summary table and returns invisibly"
   expect_true(any(grepl("200", out)))     # n draws
   expect_true(any(grepl("cost", out)))
   expect_true(any(grepl("Mean", out)))
+})
+
+# ── IO entry/exit — SBI prior/posterior ──────────────────────────────────────────
+#
+# An IO researcher sets a prior over (delta, FC) in an entry/exit model and
+# trains SBI on the DGP from make_entry_exit_fixture().
+# Tests that compute_summary_stats() runs on the IO panel and that ddcm_sbi()
+# dispatches without error (torch guard applied).
+
+test_that("[IO] compute_summary_stats() works on entry/exit panel", {
+  io <- make_entry_exit_fixture(S = 8L, n_markets = 40L, n_periods = 10L, seed = 1L)
+  dt <- io$dt
+  dt[, t := NULL]
+  # Rename to match expected ddcm column names
+  setnames(dt, c("state_id", "action"), c("state", "choice"))
+
+  stats <- compute_summary_stats(dt,
+                                  n_states   = 8L,
+                                  state_var  = "state",
+                                  action_var = "choice")
+  expect_true(is.numeric(stats))
+  expect_true(!anyNA(stats))
+})
+
+test_that("[IO] ddcm_sbi() dispatches on entry/exit DGP (torch guard applied)", {
+  skip_if_no_torch_runtime()
+
+  io  <- make_entry_exit_fixture(S = 6L, n_markets = 30L, n_periods = 8L, seed = 2L)
+  dgp <- new_dgp(
+    util_fn     = io$util_fn,
+    theta       = io$theta_true,
+    transitions = io$P,
+    beta        = io$beta,
+    error_dist  = "ev1"
+  )
+  dgp <- solve_dgp(dgp)
+
+  prior <- list(
+    make_prior("delta", "normal", mean = 1.0, sd = 0.5),
+    make_prior("FC",    "normal", mean = 1.5, sd = 1.0)
+  )
+
+  fit <- ddcm_sbi(
+    dgp           = dgp,
+    prior         = prior,
+    n_simulations = 10L,
+    n_agents      = 20L,
+    n_periods     = 6L,
+    burn_in       = 2L,
+    flow_spec     = list(n_epochs = 2L, h_dim = 8L, n_hidden = 1L),
+    seed          = 3L
+  )
+  expect_s3_class(fit, "ddcm_sbi")
 })

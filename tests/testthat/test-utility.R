@@ -1,4 +1,4 @@
-# Tests for Extension 2 — Custom Utility Specification
+# Tests for custom utility specification.
 # Covers: make_util_fn(), check_util_spec(), and end-to-end ddcm() integration
 # with formula and list utility specs.
 

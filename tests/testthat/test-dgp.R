@@ -1,4 +1,4 @@
-# Tests for Extension 4b — Structural Synthetic-Data Laboratory
+# Tests for the structural synthetic-data laboratory.
 # Covers: new_dgp(), solve_dgp(), simulate_dgp(), perturb_dgp(),
 #         monte_carlo_study(), as_dgp(), and S3 print/summary methods.
 

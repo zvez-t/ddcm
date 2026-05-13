@@ -1,4 +1,4 @@
-# Finite-mixture EM helpers -- Extension 5.
+# Finite-mixture EM helpers.
 
 #' Fit finite-mixture weights by the EM algorithm
 #'

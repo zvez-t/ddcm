@@ -1,4 +1,4 @@
-# Error distribution abstraction layer — Extension 4.
+# Error distribution abstraction layer.
 #
 # Provides a unified dispatch interface for the Emax (social surplus) function
 # and the conditional choice probabilities (CCPs) across four families:

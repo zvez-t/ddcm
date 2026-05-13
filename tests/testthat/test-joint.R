@@ -1,4 +1,4 @@
-# Extension 6 — Jointly Estimated Transition Parameters
+# Tests for jointly estimated transition parameters.
 #
 # Tests:
 #  1. new_transition_model() constructors + check_transition_model()
@@ -608,4 +608,66 @@ test_that("nfxp_solve_joint errors on gamma dimension mismatch", {
                      id_var = "id", time_var = "t"),
     regexp = "gamma_init"
   )
+})
+
+# ── Labor — wage AR(1) joint transition ──────────────────────────────────────────
+#
+# Job search model with jointly estimated wage-bin transition.
+# Workers in wage bin s see s' drawn from an ordered logit centred on s
+# (mean reversion in log-wages).  We estimate (theta_search, gamma_transition)
+# jointly with ddcm() + transition_model = ordered_logit.
+
+test_that("[Labor] joint estimation runs on wage-search panel with ordered_logit transition", {
+  S <- 6L; beta <- 0.95
+
+  # Simulate wage-search panel with AR(1)-style transition
+  set.seed(12L)
+  n_workers <- 60L; n_periods <- 20L
+  N  <- n_workers * n_periods
+  id <- rep(seq_len(n_workers), each = n_periods)
+  t  <- rep(seq_len(n_periods), times = n_workers)
+  s  <- integer(N); a <- integer(N)
+  s[seq(1L, N, by = n_periods)] <- sample.int(S, n_workers, replace = TRUE)
+  for (i in seq_len(n_workers)) {
+    idx0 <- (i - 1L) * n_periods + 1L
+    for (j in seq_len(n_periods)) {
+      row <- idx0 + j - 1L
+      # accept offer if wage bin >= 4, else reject
+      ai <- if (s[row] >= 4L) 2L else 1L
+      a[row] <- ai
+      if (j < n_periods) {
+        if (ai == 2L) {
+          s[row + 1L] <- s[row]   # stay at accepted wage
+        } else {
+          s[row + 1L] <- max(1L, min(S, s[row] + sample(c(-1L, 0L, 1L), 1L,
+                                                          prob = c(0.2, 0.6, 0.2))))
+        }
+      }
+    }
+  }
+  dt_labor <- data.table(id = id, t = t, state = s, action = a)
+
+  util_fn_search <- function(theta, S, K) {
+    cbind(rep(theta["b"], S), log(seq_len(S)))  # reject=benefit, accept=log-wage
+  }
+  tm <- new_transition_model("ordered_logit")
+  n_gamma <- gamma_dim(tm, S = S, K = 2L)
+
+  fit <- ddcm(
+    data             = dt_labor,
+    formula          = action ~ state | t,
+    util_fn          = util_fn_search,
+    theta_init       = c(b = 0.3),
+    beta             = beta,
+    id_var           = "id",
+    transition_model = tm,
+    gamma_init       = rep(0, n_gamma),
+    control          = list(eval.max = 60L, iter.max = 50L)
+  )
+  expect_s3_class(fit, "ddcm")
+  theta_out <- coef(fit, which = "theta")
+  gamma_out <- coef(fit, which = "gamma")
+  expect_named(theta_out, "b")
+  expect_length(gamma_out, n_gamma)
+  expect_true(is.finite(logLik(fit)))
 })

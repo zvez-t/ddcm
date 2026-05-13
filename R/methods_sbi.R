@@ -1,4 +1,4 @@
-# S3 methods for "ddcm_sbi" and "ddcm_sbi_samples" objects (Extension 9).
+# S3 methods for "ddcm_sbi" and "ddcm_sbi_samples" objects.
 #
 # Provides: print, summary, coef, vcov, plot for "ddcm_sbi" fits.
 #           print for "ddcm_sbi_simdata" simulation results.

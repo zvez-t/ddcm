@@ -1,4 +1,4 @@
-# S3 methods for "ddcm_bayes" objects (Extension 8).
+# S3 methods for "ddcm_bayes" objects.
 #
 # Provides: print, summary, coef, vcov, plot for Bayesian DDC fits.
 # All methods work for method = "ijc".

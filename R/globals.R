@@ -63,7 +63,7 @@ utils::globalVariables(c(
   "loglik",          # log-likelihood column in mc study results
   "converged",       # convergence flag column in mc study results
 
-  # -- mixture.R columns (Extension 6b) -----------------------------------------
+  # -- mixture.R internal columns -----------------------------------------
   ".tmp_id__",       # temporary single-unit id column in .extract_obs_indices()
   ".group__",        # contiguous individual index column
   ".to_state__",     # lead state column in .extract_obs_indices()

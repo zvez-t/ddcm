@@ -1182,6 +1182,46 @@ hot-path.
 vignette("adding-a-solver", package = "ddcm")
 ```
 
+**Domain showcase — labour economics** — McCall job search model, employment
+transition data from the CPS Basic Monthly panel; state-space construction,
+NFXP and CCP estimation, and counterfactual wage-offer policy comparisons.
+
+```r
+vignette("domain-labor", package = "ddcm")
+```
+
+**Domain showcase — industrial organisation** — establishment entry/exit model
+with County Business Patterns (NAICS 722, Midwest) data; sunk-cost estimation
+and counterfactual entry-threshold analysis.
+
+```r
+vignette("domain-io", package = "ddcm")
+```
+
+**Domain showcase — household finance** — mortgage refinancing timing model
+with HMDA 2020 Illinois origination data; rate-gap state space, NPL estimation,
+and refinancing-cost counterfactuals.
+
+```r
+vignette("domain-finance", package = "ddcm")
+```
+
+**Domain showcase — banking** — community bank liquidity adjustment model
+with FDIC Call Report panel data; jointly estimated transition model for
+loan-to-deposit ratio; capital-ratio shock counterfactuals.
+
+```r
+vignette("domain-banking", package = "ddcm")
+```
+
+**Domain showcase — energy economics** — residential heating equipment upgrade
+model with EIA RECS 2020 microdata; finite-mixture estimation for household
+heterogeneity; equipment-cost subsidy counterfactuals.
+
+```r
+vignette("domain-energy", package = "ddcm")
+```
+
 ---
 
 ## References
@@ -1213,12 +1253,12 @@ vignette("adding-a-solver", package = "ddcm")
 
 ## Roadmap
 
-Extensions 1–10 and all refactoring phases are now shipped on `main`.
-The remaining forward-looking roadmap item is:
-
-- **Extension 11 — Cross-domain economics / finance showcase** — curated
-  vignettes mapping the DDC toolkit to labour, IO, household finance, banking,
-  trading, and public-economics decision problems.
+Extensions 1–12 and all refactoring phases are now shipped on `main`.
+The package covers the full structural DDC workflow from single-agent Rust
+(1987) models through multi-agent dynamic games, Bayesian and
+simulation-based inference, approximate dynamic programming, and
+cross-domain showcase vignettes for labour, IO, household finance, banking,
+and energy economics.
 
 ---
 

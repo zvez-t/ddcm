@@ -1,4 +1,4 @@
-# Extension 6b -- Finite-Mixture Estimation
+# Finite-Mixture Estimation tests
 #
 # Tests:
 #  1.  new_mixture_dgp() validates weights and DGP list
@@ -991,5 +991,63 @@ test_that("vcov.ddcm_mixture() warns when obs_info_cache is NULL", {
   # Remove the cache to force the warning path
   fit$obs_info_cache <- NULL
   expect_warning(vcov(fit), regexp = "cache")
+})
+
+# ── IO entry/exit — two-type market heterogeneity ────────────────────────────
+#
+# High-cost markets (type 1: low delta) vs competitive markets (type 2: high delta).
+# Uses make_entry_exit_fixture() from helper-fixtures.R.
+
+test_that("[IO] ddcm_mixture() EM recovers two firm-type weights on IO DGP", {
+  S    <- 8L; beta <- 0.9
+  util_fn_io2 <- function(theta, S, K) {
+    cbind(rep(0.0, S), theta["delta"] * log(seq_len(S)) - theta["FC"])
+  }
+
+  # Build a simple tridiagonal demand transition shared across both types
+  make_io_P <- function(S) {
+    p_up <- 0.30; p_stay <- 0.50; p_dn <- 0.20
+    rows <- integer(0L); cols <- integer(0L); vals <- numeric(0L)
+    for (s in seq_len(S)) {
+      if (s == 1L) {
+        rows <- c(rows, s, s); cols <- c(cols, 1L, 2L)
+        vals <- c(vals, p_stay + p_dn, p_up)
+      } else if (s == S) {
+        rows <- c(rows, s, s); cols <- c(cols, S - 1L, S)
+        vals <- c(vals, p_dn, p_stay + p_up)
+      } else {
+        rows <- c(rows, s, s, s); cols <- c(cols, s - 1L, s, s + 1L)
+        vals <- c(vals, p_dn, p_stay, p_up)
+      }
+    }
+    Pm <- Matrix::sparseMatrix(i = rows, j = cols, x = vals, dims = c(S, S))
+    structure(list(exit = Pm, operate = Pm),
+              class = c("ddcm_transitions", "list"),
+              n_states = S, n_actions = 2L,
+              action_levels = c("exit", "operate"))
+  }
+
+  P_io <- make_io_P(S)
+  dgp_lo <- solve_dgp(new_dgp(util_fn_io2, c(delta = 0.6, FC = 1.0), P_io, beta, "ev1"))
+  dgp_hi <- solve_dgp(new_dgp(util_fn_io2, c(delta = 1.2, FC = 1.0), P_io, beta, "ev1"))
+  mix    <- new_mixture_dgp(list(type1 = dgp_lo, type2 = dgp_hi), weights = c(0.5, 0.5))
+  dt_io  <- simulate_dgp(mix, n_agents = 50L, n_periods = 20L, seed = 101L)
+
+  fit <- ddcm_mixture(
+    data       = dt_io,
+    formula    = action ~ state_id | period,
+    util_fn    = util_fn_io2,
+    theta_init = list(type1 = c(delta = 0.6, FC = 1.0),
+                      type2 = c(delta = 1.2, FC = 1.0)),
+    beta       = beta,
+    n_types    = 2L,
+    id_var     = "agent_id",
+    method     = "em",
+    em_control = list(max_iter = 30L, tol_ll = 1e-2)
+  )
+  wts <- coef(fit, which = "weights")
+  expect_length(wts, 2L)
+  expect_true(all(wts >= 0 & wts <= 1))
+  expect_true(abs(sum(wts) - 1) < 1e-8)
 })
 

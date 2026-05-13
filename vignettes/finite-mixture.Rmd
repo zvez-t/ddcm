@@ -358,3 +358,72 @@ cat("Simulated panel dim:", dim(dt_sim), "\n")
 ```{r sessioninfo}
 sessionInfo()
 ```
+
+---
+
+## 4. Application: IO Entry/Exit with Two Firm Types
+
+The mixture framework maps naturally onto **industrial-organisation** settings
+where heterogeneous firms face the same market but differ in their fixed cost.
+Here we illustrate with CBP-calibrated entry/exit and two firm types.
+
+```{r io-mixture-setup}
+S_io <- 8L; beta_io <- 0.9
+
+util_fn_io <- function(theta, S, K) {
+  cbind(rep(0, S), theta["delta"] * log(seq_len(S)) - theta["FC"])
+}
+
+# Demand transition: mean-reverting random walk on log-demand
+make_io_P <- function(S) {
+  p_up <- 0.30; p_st <- 0.50; p_dn <- 0.20
+  rows <- integer(0); cols <- integer(0); vals <- numeric(0)
+  for (s in seq_len(S)) {
+    if (s == 1L) {
+      rows <- c(rows, s, s); cols <- c(cols, 1L, 2L)
+      vals <- c(vals, p_st + p_dn, p_up)
+    } else if (s == S) {
+      rows <- c(rows, s, s); cols <- c(cols, s - 1L, s)
+      vals <- c(vals, p_dn, p_st + p_up)
+    } else {
+      rows <- c(rows, s, s, s); cols <- c(cols, s - 1L, s, s + 1L)
+      vals <- c(vals, p_dn, p_st, p_up)
+    }
+  }
+  Pm <- Matrix::sparseMatrix(i = rows, j = cols, x = vals, dims = c(S, S))
+  structure(list(exit = Pm, operate = Pm),
+            class = c("ddcm_transitions", "list"),
+            n_states = S, n_actions = 2L, action_levels = c("exit", "operate"))
+}
+
+P_io <- make_io_P(S_io)
+
+# Two firm types: low-cost incumbent (high delta, low FC) vs. high-cost entrant
+dgp_lo <- solve_dgp(new_dgp(util_fn_io, c(delta = 1.2, FC = 0.8), P_io, beta_io, "ev1"))
+dgp_hi <- solve_dgp(new_dgp(util_fn_io, c(delta = 0.7, FC = 1.8), P_io, beta_io, "ev1"))
+mix_io <- new_mixture_dgp(list(incumbent = dgp_lo, entrant = dgp_hi),
+                           weights = c(0.6, 0.4))
+dt_io  <- simulate_dgp(mix_io, n_agents = 120L, n_periods = 20L, seed = 22L)
+cat("IO panel:", nrow(dt_io), "market-periods\n")
+```
+
+```{r io-mixture-fit}
+fit_io <- ddcm_mixture(
+  data       = dt_io,
+  formula    = action ~ state_id | period,
+  util_fn    = util_fn_io,
+  theta_init = list(incumbent = c(delta = 1.2, FC = 0.8),
+                    entrant   = c(delta = 0.7, FC = 1.8)),
+  beta       = beta_io,
+  n_types    = 2L,
+  id_var     = "agent_id",
+  method     = "em",
+  em_control = list(max_iter = 60L, tol_ll = 1e-3)
+)
+cat("Weights  :", round(coef(fit_io, which = "weights"), 3), "\n")
+cat("Incumbent delta:", round(coef(fit_io, which = "theta")[["incumbent.delta"]], 3), "\n")
+cat("Entrant   delta:", round(coef(fit_io, which = "theta")[["entrant.delta"]], 3), "\n")
+```
+
+For a full application using real `cbp_entry_exit_raw` data, see the
+`domain-io` vignette.

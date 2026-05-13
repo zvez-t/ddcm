@@ -707,3 +707,114 @@ Key takeaways from this vignette:
    emission noise explicitly and recovers consistent structural parameters via
    the forward algorithm.  Post-estimation, `hmm_filter()` and `hmm_smoother()`
    recover agent-level posterior beliefs over the latent state.
+
+---
+
+## 7. Cross-Domain DGP Gallery
+
+The DGP machinery is not limited to maintenance models.  Below are minimal
+snippets showing how the same three functions (`new_dgp`, `solve_dgp`,
+`simulate_dgp`) express structurally different decision problems.
+
+### 7.1 Labor — McCall Job Search
+
+Workers draw i.i.d. wage offers each period and decide whether to accept.
+
+```{r dgp-labor, eval=TRUE}
+S_js <- 8L   # wage bins calibrated to CPS earnings categories
+beta_js <- 0.95
+
+P_rej <- Matrix::sparseMatrix(
+  i = rep(seq_len(S_js), each = S_js),
+  j = rep(seq_len(S_js), times = S_js),
+  x = rep(1 / S_js, S_js^2),
+  dims = c(S_js, S_js)
+)
+P_acc <- Matrix::sparseMatrix(
+  i = seq_len(S_js), j = seq_len(S_js), x = rep(1, S_js), dims = c(S_js, S_js)
+)
+P_search <- structure(list(reject = P_rej, accept = P_acc),
+  class = c("ddcm_transitions", "list"),
+  n_states = S_js, n_actions = 2L, action_levels = c("reject", "accept"))
+
+util_search <- function(theta, S, K) {
+  cbind(rep(theta["b"] - theta["kappa"], S), log(seq_len(S)))
+}
+dgp_search <- new_dgp(util_search, c(b = 0.3, kappa = 0.1), P_search, beta_js)
+dgp_search <- solve_dgp(dgp_search)
+dt_search  <- simulate_dgp(dgp_search, n_agents = 100L, n_periods = 20L, seed = 42L)
+cat("Job-search panel:", nrow(dt_search), "agent-periods\n")
+cat("Accept rate:", round(mean(dt_search$action == "accept"), 3), "\n")
+```
+
+### 7.2 IO — Entry/Exit with Mean-Reverting Demand
+
+Firms decide each period whether to operate in a local market, facing a fixed
+operating cost and mean-reverting demand shocks (calibrated to CBP restaurant
+data).
+
+```{r dgp-io, eval=TRUE}
+S_io <- 8L; beta_io <- 0.9
+p_up <- 0.30; p_st <- 0.50; p_dn <- 0.20
+
+rows <- integer(0); cols <- integer(0); vals <- numeric(0)
+for (s in seq_len(S_io)) {
+  if (s == 1L) {
+    rows <- c(rows, s, s); cols <- c(cols, 1L, 2L)
+    vals <- c(vals, p_st + p_dn, p_up)
+  } else if (s == S_io) {
+    rows <- c(rows, s, s); cols <- c(cols, s - 1L, s)
+    vals <- c(vals, p_dn, p_st + p_up)
+  } else {
+    rows <- c(rows, s, s, s); cols <- c(cols, s - 1L, s, s + 1L)
+    vals <- c(vals, p_dn, p_st, p_up)
+  }
+}
+P_io_mat <- Matrix::sparseMatrix(i = rows, j = cols, x = vals,
+                                  dims = c(S_io, S_io))
+P_io <- structure(list(exit = P_io_mat, operate = P_io_mat),
+  class = c("ddcm_transitions", "list"),
+  n_states = S_io, n_actions = 2L, action_levels = c("exit", "operate"))
+
+util_io <- function(theta, S, K) {
+  cbind(rep(0, S), theta["delta"] * log(seq_len(S)) - theta["FC"])
+}
+dgp_io <- new_dgp(util_io, c(delta = 1.0, FC = 1.5), P_io, beta_io)
+dgp_io <- solve_dgp(dgp_io)
+dt_io  <- simulate_dgp(dgp_io, n_agents = 100L, n_periods = 15L, seed = 7L)
+cat("IO panel:", nrow(dt_io), "market-periods\n")
+cat("Operating rate:", round(mean(dt_io$action == "operate"), 3), "\n")
+```
+
+### 7.3 Energy — Heating Equipment Upgrade
+
+Households decide each period whether to upgrade ageing heating equipment,
+paying a capital cost but reducing future energy expenditure.  State = equipment
+vintage bin (1 = newest, 9 = oldest, mirroring RECS YEARMADERANGE).
+
+```{r dgp-energy, eval=TRUE}
+S_nrg <- 9L; beta_nrg <- 0.96
+
+P_keep_nrg <- Matrix::sparseMatrix(
+  i = c(seq_len(S_nrg - 1L), S_nrg),
+  j = c(2L:S_nrg, S_nrg),
+  x = rep(1, S_nrg), dims = c(S_nrg, S_nrg))
+P_upg_nrg <- Matrix::sparseMatrix(
+  i = seq_len(S_nrg), j = rep(1L, S_nrg), x = rep(1, S_nrg), dims = c(S_nrg, S_nrg))
+P_nrg <- structure(list(keep = P_keep_nrg, upgrade = P_upg_nrg),
+  class = c("ddcm_transitions", "list"),
+  n_states = S_nrg, n_actions = 2L, action_levels = c("keep", "upgrade"))
+
+util_nrg <- function(theta, S, K) {
+  cbind(-seq_len(S) * 0.1, rep(-theta["capex"] + theta["savings"] * (S - 1) * 0.1, S))
+}
+dgp_nrg <- new_dgp(util_nrg, c(capex = 2.0, savings = 0.4), P_nrg, beta_nrg)
+dgp_nrg <- solve_dgp(dgp_nrg)
+dt_nrg  <- simulate_dgp(dgp_nrg, n_agents = 200L, n_periods = 30L, seed = 99L)
+cat("Energy panel:", nrow(dt_nrg), "household-periods\n")
+cat("Upgrade rate:", round(mean(dt_nrg$action == "upgrade"), 3), "\n")
+```
+
+For full applications using real `cps_transitions_raw`, `cbp_entry_exit_raw`,
+and `recs_energy_raw` data, see the `domain-labor`, `domain-io`, and
+`domain-energy` vignettes.

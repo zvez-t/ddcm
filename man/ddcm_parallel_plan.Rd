@@ -8,7 +8,9 @@ ddcm_parallel_plan(workers = 1L, r_plan = TRUE)
 }
 \arguments{
 \item{workers}{Positive integer.  Number of parallel workers.
-`1L` restores single-threaded execution (CRAN-safe default).}
+`1L` restores single-threaded execution (CRAN-safe default).
+The value is silently capped at `detectCores() - 1` to keep at least
+one core free for the OS and other processes.}
 
 \item{r_plan}{Logical.  If `TRUE` (default) and `workers > 1L`, call
 `future::plan("multisession", workers = workers)` so that

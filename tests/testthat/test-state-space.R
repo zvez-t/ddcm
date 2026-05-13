@@ -226,7 +226,7 @@ test_that("impute_panel() errors on missing required columns", {
 })
 
 
-# ── build_joint_state_space() (Extension 10) ─────────────────────────────────
+# ── build_joint_state_space() ────────────────────────────────────────────────
 
 test_that("joint state space is Cartesian product of per-agent spaces", {
   dt1 <- data.table(x_bin = 1:3)

@@ -1,4 +1,4 @@
-# Shock-drawing and non-separable simulation helpers -- Extension 5.
+# Shock-drawing and non-separable simulation helpers.
 #
 # Provides:
 #   draw_shocks()          -- iid, correlated, AR(1), and latent-type draws

@@ -1,4 +1,4 @@
-# Extension 9 — Simulation-Based Inference / Neural Posterior Estimation
+# Simulation-Based Inference / Neural Posterior Estimation
 #
 # Trains an amortised posterior approximation q_phi(theta | T(x)) offline by:
 #   1. Sampling (theta, x) pairs from the prior and the structural forward model.

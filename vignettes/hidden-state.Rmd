@@ -385,3 +385,72 @@ package is compiled with Rcpp; a pure-R fallback is always available via
 * Arcidiacono, P., & Miller, R. A. (2011). Conditional choice probability
   estimation of dynamic discrete choice models with unobserved heterogeneity.
   *Econometrica*, 79(6), 1823–1867.
+
+---
+
+# 5. Labor Application: Latent Productivity and Job Search
+
+In labour economics, a worker's true productivity is latent — only wages (a
+noisy signal) are observable.  This section maps the HMM framework onto a
+McCall (1970) job search setting where the econometrician observes a discrete
+wage bin $y_t$ rather than the worker's true marketability index $s_t$.
+
+```{r labor-hmm-setup}
+library(ddcm)
+library(Matrix)
+library(data.table)
+
+S_lab <- 6L; K_lab <- 2L; beta_lab <- 0.95
+
+# Reject → uniform re-draw; Accept → absorbing at current marketability
+P_rej_lab <- Matrix::sparseMatrix(
+  i = rep(seq_len(S_lab), each = S_lab),
+  j = rep(seq_len(S_lab), times = S_lab),
+  x = rep(1 / S_lab, S_lab^2), dims = c(S_lab, S_lab)
+)
+P_acc_lab <- Matrix::sparseMatrix(
+  i = seq_len(S_lab), j = seq_len(S_lab),
+  x = rep(1, S_lab), dims = c(S_lab, S_lab)
+)
+P_lab <- structure(list("1" = P_rej_lab, "2" = P_acc_lab),
+  class = c("ddcm_transitions", "list"),
+  n_states = S_lab, n_actions = K_lab, action_levels = c(1L, 2L))
+
+util_lab <- cbind(rep(0, S_lab), log(seq_len(S_lab)))
+bel_lab  <- bellman_operator(util_lab, P_lab, beta_lab)
+ccp_lab  <- bel_lab$ccp
+cat("Accept probability by productivity state:\n")
+print(round(ccp_lab[, 2L], 3))
+```
+
+```{r labor-hmm-filter}
+# Noisy wage observation: true productivity → observed wage bin with noise
+E_lab <- 0.65 * diag(S_lab) + 0.35 / S_lab * matrix(1, S_lab, S_lab)
+E_lab <- E_lab / rowSums(E_lab)
+obs_lab  <- new_hmm_obs("matrix", emission = E_lab)
+obs_perf <- new_hmm_obs("identity")
+init_lab <- rep(1 / S_lab, S_lab)
+
+# Simulate a worker for 15 periods
+set.seed(7L)
+s_t <- 3L; obs_seq <- act_seq <- integer(15L)
+for (tt in 1:15) {
+  obs_seq[tt] <- sample.int(S_lab, 1L, prob = E_lab[s_t, ])
+  a_t <- sample.int(K_lab, 1L, prob = ccp_lab[s_t, ])
+  act_seq[tt] <- a_t
+  s_t <- if (a_t == 2L) s_t else sample.int(S_lab, 1L)
+}
+
+ll_perf  <- hmm_filter(obs_seq, act_seq, ccp_lab, P_lab, obs_perf,
+                        init_dist = init_lab)$loglik
+ll_noisy <- hmm_filter(obs_seq, act_seq, ccp_lab, P_lab, obs_lab,
+                        init_dist = init_lab)$loglik
+cat("Log-lik (perfect obs):", round(ll_perf,  3), "\n")
+cat("Log-lik (noisy wage) :", round(ll_noisy, 3), "\n")
+cat("Observation uncertainty penalty:", round(ll_noisy - ll_perf, 3), "\n")
+```
+
+The penalty from wage misclassification quantifies the information loss from
+observing the market wage (a noisy signal) rather than true productivity.
+For a full application using real `cps_transitions_raw` panel data, see the
+`domain-labor` vignette.
