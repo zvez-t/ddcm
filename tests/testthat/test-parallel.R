@@ -63,6 +63,10 @@ test_that("ddcm_parallel_plan(1, r_plan=FALSE) only sets OMP, no future plan cha
 
 test_that("ddcm_parallel_plan(2, r_plan=FALSE) sets OMP only", {
   skip_if_no_cpp()
+  skip_if(
+    is.na(parallel::detectCores()) || parallel::detectCores() < 3L,
+    "Fewer than 3 cores detected; capping would reduce workers to 1"
+  )
   res <- ddcm_parallel_plan(workers = 2L, r_plan = FALSE)
   expect_named(res, c("omp_threads", "r_workers"))
   expect_equal(res[["r_workers"]], 2L)
@@ -72,6 +76,10 @@ test_that("ddcm_parallel_plan(2, r_plan=FALSE) sets OMP only", {
 
 test_that("ddcm_parallel_plan() sets ddcm.workers option", {
   skip_if_no_cpp()
+  skip_if(
+    is.na(parallel::detectCores(logical = TRUE)) || parallel::detectCores(logical = TRUE) < 4L,
+    "Fewer than 4 cores detected; capping would reduce workers below 3"
+  )
   ddcm_parallel_plan(workers = 3L, r_plan = FALSE)
   expect_equal(getOption("ddcm.workers"), 3L)
   # Restore
@@ -89,6 +97,10 @@ test_that("ddcm_parallel_plan(1) sets sequential future plan", {
 test_that("ddcm_parallel_plan(2, r_plan=TRUE) sets a parallel future plan", {
   skip_if_not_installed("future")
   skip_if_no_cpp()
+  skip_if(
+    is.na(parallel::detectCores()) || parallel::detectCores() < 3L,
+    "Fewer than 3 cores detected; capping would reduce workers to 1"
+  )
   ddcm_parallel_plan(workers = 2L, r_plan = TRUE)
   plan_cls <- tolower(paste(class(future::plan()), collapse = " "))
   expect_true(grepl("multicore|multisession", plan_cls))
