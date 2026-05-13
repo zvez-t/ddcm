@@ -1,3 +1,58 @@
+# ddcm 0.19.0
+
+### Cross-Domain Economics Showcase (Extension 12)
+
+Adds real-data application examples spanning five applied economics domains,
+permeating the existing codebase with domain-specific tests, fixture factories,
+vignette sections, and five new standalone vignettes.
+
+#### New datasets (all US federal government public domain, 17 U.S.C. § 105)
+
+- **`cps_transitions_raw`** — CPS Basic Monthly 2022 rotation-group panel
+  (employment transitions, Jan–Apr 2022).  Source: US Census Bureau.
+- **`cbp_entry_exit_raw`** — County Business Patterns, NAICS 722 food-service
+  establishments, six Midwest states, 2015–2021.  Source: US Census Bureau.
+- **`hmda_refi_raw`** — HMDA 2020 Illinois rate/term refinance originations.
+  Source: CFPB.
+- **`fdic_banks_raw`** — FDIC Call Report quarterly panel, community banks
+  \$100M–\$500M assets, 2016 Q1–2022 Q4.  Source: FDIC BankFind Suite API.
+- **`recs_energy_raw`** — EIA RECS 2020 residential heating equipment microdata
+  (3,000 households).  Source: US Energy Information Administration.
+
+#### New vignettes
+
+- **`domain-labor`** — McCall job search, NFXP + CCP + HMM extension,
+  calibrated to `cps_transitions_raw`.
+- **`domain-io`** — Dynamic entry/exit (Bresnahan–Reiss style), two-type
+  mixture EM + SBI mention, calibrated to `cbp_entry_exit_raw`.
+- **`domain-finance`** — Mortgage refinancing (Campbell–Cocco style), joint
+  transition estimation, calibrated to `hmda_refi_raw`.
+- **`domain-banking`** — Bank liquidity management (3-action model), two-type
+  EM, calibrated to `fdic_banks_raw`.
+- **`domain-energy`** — Heating equipment upgrade, 36-state approximate
+  Bellman, two-type EM, calibrated to `recs_energy_raw`.
+
+#### Additions to existing vignettes
+
+- `synthetic-data-lab` — §7 "Cross-Domain DGP Gallery" (labor, IO, energy).
+- `finite-mixture` — §4 IO entry/exit application (two-type EM).
+- `hidden-state` — §5 Labor latent productivity HMM.
+- `joint-estimation` — §5 Labor wage AR(1) joint transition example.
+
+#### New test fixtures (`tests/testthat/helper-fixtures.R`)
+
+`make_job_search_fixture()`, `make_entry_exit_fixture()`,
+`make_refi_fixture()`, `make_bank_liquidity_fixture()`,
+`make_energy_fixture()`.
+
+#### Domain tests added to existing test files
+
+Domain-labelled tests (`[Labor]`, `[IO]`, `[Finance/Energy]`) appended to
+`test-mixture.R`, `test-hmm.R`, `test-sbi.R`, `test-em-convergence.R`,
+`test-joint.R`, and `test-approx-vf.R`.
+
+---
+
 # ddcm 0.18.0
 
 ### Multi-core Parallelism Layer (Extension 11)
