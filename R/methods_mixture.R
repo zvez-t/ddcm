@@ -597,7 +597,7 @@ as_dgp.ddcm_mixture <- function(x, initial_dist = "ergodic",
 
   # Guard against degenerate MLE solutions where one weight underflows to 0.
   # new_mixture_dgp() requires strictly positive weights; clip and warn.
-  safe_weights <- x$weights
+  safe_weights <- as.numeric(x$weights)
   degenerate   <- !is.finite(safe_weights) | safe_weights <= 0
   if (any(degenerate)) {
     warning(
