@@ -371,6 +371,78 @@ test_that("new_hmm_obs() constructs valid objects and check_hmm_obs() validates"
   expect_output(print(obs_fn),     "custom function")
 })
 
+test_that("new_hmm_obs() validates constructor inputs", {
+  expect_error(
+    new_hmm_obs("matrix", emission = list(1, 2)),
+    class = "ddcm_error"
+  )
+  expect_error(
+    new_hmm_obs("custom", emission_fn = 1),
+    class = "ddcm_error"
+  )
+  expect_error(
+    new_hmm_obs("identity", n_obs_states = 0L),
+    class = "ddcm_error"
+  )
+})
+
+test_that("HMM helper builders cover custom, ergodic, and panel branches", {
+  obs_custom <- new_hmm_obs(
+    "custom",
+    emission_fn = function(s, y) c(2, 1)[y]
+  )
+  emit <- ddcm:::.build_emit_mat(obs_custom, S = 2L)
+  expect_equal(dim(emit), c(2L, 2L))
+  expect_equal(rowSums(emit), c(1, 1), tolerance = 1e-10)
+
+  expect_error(
+    ddcm:::.build_emit_mat(new_hmm_obs("matrix", emission = diag(3L)), S = 2L),
+    class = "ddcm_error"
+  )
+
+  init_num <- ddcm:::.build_hmm_init(c(2, 2, 6), S = 3L)
+  expect_equal(init_num, c(0.2, 0.2, 0.6), tolerance = 1e-10)
+  expect_error(ddcm:::.build_hmm_init(c(1, 2), S = 3L), class = "ddcm_error")
+  expect_error(ddcm:::.build_hmm_init(c(-1, 2, 3), S = 3L), class = "ddcm_error")
+
+  ccp <- matrix(0.5, nrow = 2L, ncol = 2L)
+  P <- make_hmm_P(2L)
+  testthat::with_mocked_bindings({
+    expect_equal(ddcm:::.build_hmm_init("ergodic", S = 2L, ccp = ccp, P = P), c(0.7, 0.3))
+  },
+  .compute_stationary = function(ccp, P) {
+    expect_equal(dim(ccp), c(2L, 2L))
+    expect_s3_class(P, "ddcm_transitions")
+    c(0.7, 0.3)
+  },
+  .package = "ddcm")
+
+  expect_error(ddcm:::.build_hmm_init("ergodic", S = 2L), class = "ddcm_error")
+  expect_error(ddcm:::.build_hmm_init("bad", S = 2L), class = "ddcm_error")
+
+  dt_single <- data.table::data.table(state = c(2L, 1L), action = c(2L, 1L), time = c(2L, 1L))
+  panel_single <- ddcm:::.prepare_hmm_panel(dt_single, NULL, "time", "state", "action", make_hmm_P(2L))
+  expect_equal(panel_single$obs_list[[1L]], c(0L, 1L))
+  expect_equal(panel_single$act_list[[1L]], c(0L, 1L))
+
+  dt_multi <- data.table::data.table(
+    id = c("b", "a", "a"),
+    time = c(1L, 2L, 1L),
+    state = c(2L, 2L, 1L),
+    action = c(2L, 2L, 1L)
+  )
+  panel_multi <- ddcm:::.prepare_hmm_panel(dt_multi, "id", "time", "state", "action", make_hmm_P(2L))
+  expect_equal(panel_multi$agent_ids, c("b", "a"))
+  expect_equal(panel_multi$obs_list[[2L]], c(0L, 1L))
+  expect_equal(panel_multi$act_list[[2L]], c(0L, 1L))
+
+  dt_bad <- data.table::data.table(state = 1L, action = 9L)
+  expect_error(
+    ddcm:::.prepare_hmm_panel(dt_bad, NULL, NULL, "state", "action", make_hmm_P(2L)),
+    class = "ddcm_error"
+  )
+})
+
 
 # ── Test 6 — hmm_filter() and hmm_smoother() user-facing functions ────────────
 
@@ -416,6 +488,79 @@ test_that("hmm_filter() and hmm_smoother() return valid objects", {
   expect_output(print(smth),  "ddcm_hmm_smoother")
   expect_output(summary(filt), "periods")
   expect_output(summary(smth), "periods")
+})
+
+test_that("hmm_filter(), hmm_loglik(), and ddcm_hmm() cover dispatch and validation branches", {
+  P <- make_hmm_P(2L)
+  ccp <- matrix(c(0.7, 0.3, 0.4, 0.6), nrow = 2L, byrow = TRUE)
+  obs_model <- new_hmm_obs("custom", emission_fn = function(s, y) if (s == y) 0.9 else 0.1, n_obs_states = 2L)
+
+  expect_error(hmm_filter(1:2, 1:2, ccp, list(), obs_model), class = "ddcm_error")
+  expect_error(hmm_filter(1:2, 1:2, ccp[, 1, drop = FALSE], P, obs_model), class = "ddcm_error")
+  expect_error(hmm_filter(1:2, 1:3, ccp, P, obs_model), class = "ddcm_error")
+
+  testthat::with_mocked_bindings({
+    filt <- hmm_filter(c(1L, 2L), c(1L, 2L), ccp, P, obs_model, engine = "cpp")
+    expect_s3_class(filt, "ddcm_hmm_filter")
+    expect_equal(filt$filtered_state, c(1L, 2L))
+  },
+  .resolve_engine = function(engine) "cpp",
+  .ddcm_rcpp_loaded = function() TRUE,
+  .hmm_forward_r = function(obs_seq, act_seq, ccp, P, emit, init) {
+    expect_equal(obs_seq, c(0L, 1L))
+    expect_equal(act_seq, c(0L, 1L))
+    list(alpha = diag(2), loglik = -3)
+  },
+  .package = "ddcm")
+
+  panel_data <- list(obs_list = list(c(0L, 1L)), act_list = list(c(0L, 1L)))
+  emit <- diag(2)
+  init <- c(0.5, 0.5)
+
+  testthat::with_mocked_bindings({
+    expect_equal(hmm_loglik(panel_data, ccp, P, emit, init, engine = "cpp"), -4)
+  },
+  .resolve_engine = function(engine) "cpp",
+  .ddcm_rcpp_loaded = function() FALSE,
+  .hmm_panel_loglik_r = function(obs_list, act_list, ccp, P_list, emit, init) {
+    expect_length(obs_list, 1L)
+    expect_equal(init, c(0.5, 0.5))
+    -4
+  },
+  .package = "ddcm")
+
+  testthat::with_mocked_bindings({
+    res <- ddcm_hmm(
+      formula = choice ~ state | time,
+      data = data.frame(choice = 1, state = 1, time = 1),
+      util_fn = hmm_util_fn,
+      theta_init = c(cost = -0.1, RC = -1),
+      beta = 0.9,
+      obs_model = new_hmm_obs("identity"),
+      id_var = "id",
+      hmm_init_dist = c(1, 3)
+    )
+    expect_identical(res$algorithm, "nfxp")
+    expect_equal(res$hmm_init_dist, c(1, 3))
+  },
+  ddcm = function(...) {
+    args <- list(...)
+    list(algorithm = args$algorithm, hmm_init_dist = args$hmm_init_dist)
+  },
+  .package = "ddcm")
+
+  expect_error(
+    ddcm_hmm(
+      formula = choice ~ state | time,
+      data = data.frame(choice = 1, state = 1, time = 1),
+      util_fn = hmm_util_fn,
+      theta_init = c(cost = -0.1, RC = -1),
+      beta = 0.9,
+      obs_model = new_hmm_obs("identity"),
+      hmm_init_dist = list("bad")
+    ),
+    class = "ddcm_error"
+  )
 })
 
 

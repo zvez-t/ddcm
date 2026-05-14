@@ -339,3 +339,86 @@ test_that("draw_shocks() with latent_types and return_types=TRUE attaches type_i
   expect_true(!is.null(attr(dr, "type_id")))
   expect_length(attr(dr, "type_id"), 100L)
 })
+
+test_that("draw_shocks() returns pre-supplied matrix and array draws unchanged", {
+  mat <- matrix(seq_len(6), nrow = 3L, ncol = 2L)
+  arr <- array(seq_len(6), dim = c(3L, 1L, 2L))
+
+  sp_mat <- list(type = "iid", dist = "normal", draws = mat)
+  sp_arr <- list(type = "iid", dist = "normal", draws = arr)
+
+  expect_equal(ddcm:::check_shock_process(sp_mat, n_actions = 2L)$draws, mat)
+  expect_equal(ddcm:::check_shock_process(sp_arr, n_actions = 2L)$draws, arr)
+})
+
+test_that("simulator helpers validate quasi uniforms and unsupported shock combinations", {
+  uq <- ddcm:::.make_quasi_uniform(5L, 2L)
+  expect_length(uq, 5L)
+  expect_true(all(uq > 0 & uq < 1))
+
+  expect_error(
+    ddcm:::check_shock_process(list(type = "correlated", dist = "ev1"), n_actions = 2L),
+    class = "ddcm_error"
+  )
+  expect_error(
+    ddcm:::check_shock_process(list(type = "ar1", dist = "ev1"), n_actions = 1L),
+    class = "ddcm_error"
+  )
+  expect_error(
+    ddcm:::check_shock_process(
+      list(type = "latent_types", type_weights = c(0.5, 0.5), type_means = rbind(c(0, 0), c(1, 1)), type_sds = c(0.1, 0.2, 0.3)),
+      n_actions = 2L
+    ),
+    class = "ddcm_error"
+  )
+  expect_error(
+    ddcm:::check_shock_process(
+      list(type = "latent_types", type_weights = c(0.5, 0.5), type_means = rbind(c(0, 0), c(1, 1)), type_sds = c(0.1, -0.2)),
+      n_actions = 2L
+    ),
+    class = "ddcm_error"
+  )
+})
+
+test_that("simulator utility helpers cover shock-aware and draw-resolution branches", {
+  expect_true(ddcm:::.util_accepts_shocks(nonsep_util_fn))
+  expect_false(ddcm:::.util_accepts_shocks(function(theta, S, K) matrix(0, S, K)))
+
+  base_from_shock_fn <- ddcm:::.base_util_from_fn(nonsep_util_fn, c(cost = -0.1, RC = -1), 4L, 2L)
+  expect_equal(dim(base_from_shock_fn), c(4L, 2L))
+
+  expect_error(
+    ddcm:::.base_util_from_fn(function(theta, S, K, shocks) rep(0, S * K), c(1, 2), 2L, 2L),
+    class = "ddcm_error"
+  )
+
+  shocks <- matrix(c(0, 1, 1, 0), nrow = 2L, byrow = TRUE)
+  util_arr <- ddcm:::.evaluate_nonsep_utility(nonsep_util_fn, c(cost = -0.1, RC = -1), 4L, 2L, shocks)
+  expect_equal(dim(util_arr), c(4L, 2L, 2L))
+
+  util_arr_det <- ddcm:::.evaluate_nonsep_utility(function(theta, S, K) matrix(1, S, K), c(1, 2), 3L, 2L, shocks)
+  expect_equal(dim(util_arr_det), c(3L, 2L, 2L))
+
+  expect_error(
+    ddcm:::.evaluate_nonsep_utility(function(theta, S, K, shocks) rep(0, S * K), c(1, 2), 2L, 2L, shocks),
+    class = "ddcm_error"
+  )
+
+  dr_normal <- ddcm:::.resolve_nonsep_draws(error_dist = make_error_dist("normal", sigma = 0.3, seed = 5L), K = 2L, n_draws = 4L)
+  dr_ev1 <- ddcm:::.resolve_nonsep_draws(error_dist = "ev1", K = 2L, n_draws = 4L, seed = 6L)
+  dr_default <- ddcm:::.resolve_nonsep_draws(error_dist = NULL, K = 2L, n_draws = 4L, seed = 7L)
+  expect_equal(dim(dr_normal), c(4L, 2L))
+  expect_equal(dim(dr_ev1), c(4L, 2L))
+  expect_equal(dim(dr_default), c(4L, 2L))
+})
+
+test_that("check_shock_process() validates latent_types requirements", {
+  expect_error(
+    ddcm:::check_shock_process(list(type = "latent_types", type_weights = c(0.5, 0.5)), n_actions = 2L),
+    class = "ddcm_error"
+  )
+  expect_error(
+    ddcm:::check_shock_process(list(type = "latent_types", type_weights = c(0.5, 0.5), type_means = matrix(1, 1L, 2L)), n_actions = 2L),
+    class = "ddcm_error"
+  )
+})

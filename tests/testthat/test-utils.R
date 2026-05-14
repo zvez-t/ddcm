@@ -145,3 +145,26 @@ test_that("check_algorithm() errors on invalid algorithm name", {
   expect_error(ddcm:::check_algorithm(""),      class = "ddcm_error")
   expect_error(ddcm:::check_algorithm("nfxp2"), class = "ddcm_error")
 })
+
+test_that(".softmax_rows() returns row-stochastic probabilities", {
+  v <- matrix(c(0, 0, 2, -2), nrow = 2L, byrow = TRUE)
+  p <- ddcm:::.softmax_rows(v)
+  expect_equal(rowSums(p), c(1, 1), tolerance = 1e-12)
+  expect_equal(p[1, ], c(0.5, 0.5), tolerance = 1e-12)
+})
+
+test_that(".safe_log() floors zeros at machine epsilon", {
+  vals <- ddcm:::.safe_log(c(1, 0, 0.5))
+  expect_equal(vals[1L], 0)
+  expect_equal(vals[2L], log(.Machine$double.eps))
+  expect_true(is.finite(vals[3L]))
+})
+
+test_that(".invert_hessian_robust() returns pseudoinverse with NA on degenerate directions", {
+  H <- matrix(c(1, 0, 0, 0), 2L, 2L)
+  expect_warning(ddcm:::.invert_hessian_robust(H, c("alpha", "beta")), regexp = "near-singular")
+  vc <- suppressWarnings(ddcm:::.invert_hessian_robust(H, c("alpha", "beta")))
+  expect_true(is.finite(vc[1L, 1L]))
+  expect_true(all(is.na(vc[2L, ])))
+  expect_true(all(is.na(vc[, 2L])))
+})

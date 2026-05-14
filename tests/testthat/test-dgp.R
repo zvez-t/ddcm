@@ -127,6 +127,29 @@ test_that("new_dgp accepts named list of matrices as transitions", {
   expect_equal(dgp$action_levels, c("a", "b"))
 })
 
+test_that(".coerce_transitions() validates named lists and matching dimensions", {
+  expect_error(ddcm:::.coerce_transitions(list(diag(2), diag(2))), class = "ddcm_error")
+  expect_error(ddcm:::.coerce_transitions(list(a = diag(2), b = diag(3))), class = "ddcm_error")
+})
+
+test_that(".check_initial_dist() normalises numeric vectors and validates edge cases", {
+  expect_equal(ddcm:::.check_initial_dist(c(2, 1, 1), 3L), c(0.5, 0.25, 0.25), tolerance = 1e-12)
+  expect_error(ddcm:::.check_initial_dist(c(0, 0, 0), 3L), class = "ddcm_error")
+  expect_error(ddcm:::.check_initial_dist(c(1, 0), 3L), class = "ddcm_error")
+})
+
+test_that(".check_obs_design() accepts valid designs and rejects bad misclassification matrices", {
+  expect_invisible(ddcm:::.check_obs_design(list(measurement_error = 0.1, missing_rate = 0.2), 5L, 2L))
+  expect_error(
+    ddcm:::.check_obs_design(list(action_misclass = matrix(c(1, 0, 0, 0.5), 2L, 2L)), 5L, 2L),
+    class = "ddcm_error"
+  )
+  expect_error(
+    ddcm:::.check_obs_design(list(action_misclass = matrix(1, 3L, 3L)), 5L, 2L),
+    class = "ddcm_error"
+  )
+})
+
 
 # ── solve_dgp ─────────────────────────────────────────────────────────────────
 

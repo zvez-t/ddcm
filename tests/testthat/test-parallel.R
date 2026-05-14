@@ -121,3 +121,53 @@ test_that("ddcm_parallel_plan() errors on non-positive workers", {
   expect_error(ddcm_parallel_plan(workers = 0L))
   expect_error(ddcm_parallel_plan(workers = -1L))
 })
+
+test_that("ddcm_parallel_plan() caps workers at detected cores minus one", {
+  detected <- parallel::detectCores(logical = TRUE)
+  skip_if(is.na(detected), "detectCores() unavailable on this platform")
+
+  requested <- as.integer(detected + 10L)
+  max_allow <- if (detected <= 1L) 1L else as.integer(detected - 1L)
+
+  old_workers <- getOption("ddcm.workers")
+  on.exit(options(ddcm.workers = old_workers), add = TRUE)
+
+  expect_message(
+    res <- ddcm_parallel_plan(workers = requested, r_plan = FALSE),
+    "capping at"
+  )
+
+  expect_equal(unname(res[["omp_threads"]]), max_allow)
+  expect_equal(unname(res[["r_workers"]]), max_allow)
+  expect_equal(getOption("ddcm.workers"), max_allow)
+})
+
+test_that("ddcm_parallel_plan() resets OMP threads before future parallelism", {
+  skip_if_not_installed("future")
+
+  detected <- parallel::detectCores(logical = TRUE)
+  skip_if(is.na(detected) || detected < 3L,
+          "Fewer than 3 cores detected; capping would reduce workers to 1")
+
+  calls <- integer(0)
+  old_workers <- getOption("ddcm.workers")
+  old_plan <- future::plan()
+  on.exit({
+    options(ddcm.workers = old_workers)
+    future::plan(old_plan)
+  }, add = TRUE)
+
+  testthat::with_mocked_bindings({
+    res <- ddcm_parallel_plan(workers = 2L, r_plan = TRUE)
+
+    expect_equal(calls, c(2L, 1L))
+    expect_equal(unname(res[["omp_threads"]]), 1L)
+    expect_equal(unname(res[["r_workers"]]), 2L)
+    expect_equal(getOption("ddcm.workers"), 2L)
+  },
+  omp_set_threads = function(workers) {
+    calls <<- c(calls, as.integer(workers))
+    as.integer(workers)
+  },
+  .package = "ddcm")
+})

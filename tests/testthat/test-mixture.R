@@ -670,6 +670,29 @@ test_that("as_dgp.ddcm_mixture() returns a ddcm_mixture_dgp", {
   expect_equal(sum(mix_dgp$weights), 1.0, tolerance = 1e-8)
 })
 
+test_that("as_dgp.ddcm_mixture() clips degenerate weights and warns", {
+  skip_on_cran()
+  s   <- .make_mix_setup(n_agents = 25L, n_periods = 10L, seed = 650L)
+  fit <- suppressWarnings(ddcm_mixture(
+    data       = s$dt,
+    formula    = action ~ state_id | period,
+    util_fn    = UTIL_FN,
+    theta_init = list(type1 = c(cost = -0.2, RC = -2.0),
+                      type2 = c(cost = -0.5, RC = -3.5)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    control = list(eval.max = 80L, iter.max = 60L)
+  ))
+
+  fit$weights <- c(1, 0)
+  expect_warning(as_dgp(fit), regexp = "degenerate MLE solution")
+  mix_dgp <- suppressWarnings(as_dgp(fit))
+  expect_true(all(is.finite(mix_dgp$weights)))
+  expect_true(all(mix_dgp$weights > 0))
+  expect_equal(sum(mix_dgp$weights), 1, tolerance = 1e-8)
+})
+
 
 # ---- 24. Validation: theta_init wrong length --------------------------------
 
@@ -969,6 +992,89 @@ test_that("coef(fit, type=99) errors with ddcm_error", {
     control = list(eval.max = 50L, iter.max = 40L)
   ))
   expect_error(coef(fit, type = 99L), class = "ddcm_error")
+})
+
+test_that("coef(fit, which='weights') returns named type weights", {
+  s   <- .make_mix_setup(n_agents = 25L, n_periods = 10L, seed = 5051L)
+  fit <- suppressWarnings(ddcm_mixture(
+    data       = s$dt,
+    formula    = action ~ state_id | period,
+    util_fn    = UTIL_FN,
+    theta_init = list(t1 = c(cost = -0.2, RC = -2.0),
+                      t2 = c(cost = -0.5, RC = -3.5)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    method  = "mle",
+    control = list(eval.max = 50L, iter.max = 40L)
+  ))
+
+  w <- coef(fit, which = "weights")
+  expect_named(w, c("t1", "t2"))
+  expect_equal(sum(w), 1, tolerance = 1e-8)
+})
+
+test_that("logLik.ddcm_mixture() carries df and nobs attributes", {
+  s   <- .make_mix_setup(n_agents = 25L, n_periods = 10L, seed = 5052L)
+  fit <- suppressWarnings(ddcm_mixture(
+    data       = s$dt,
+    formula    = action ~ state_id | period,
+    util_fn    = UTIL_FN,
+    theta_init = list(t1 = c(cost = -0.2, RC = -2.0),
+                      t2 = c(cost = -0.5, RC = -3.5)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    method  = "mle",
+    control = list(eval.max = 50L, iter.max = 40L)
+  ))
+
+  ll <- logLik(fit)
+  expect_s3_class(ll, "logLik")
+  expect_equal(attr(ll, "df"), fit$n_par)
+  expect_equal(attr(ll, "nobs"), fit$n_obs)
+})
+
+test_that("predict(fit, type='posterior') returns stored posterior matrix", {
+  s   <- .make_mix_setup(n_agents = 25L, n_periods = 10L, seed = 5053L)
+  fit <- suppressWarnings(ddcm_mixture(
+    data       = s$dt,
+    formula    = action ~ state_id | period,
+    util_fn    = UTIL_FN,
+    theta_init = list(t1 = c(cost = -0.2, RC = -2.0),
+                      t2 = c(cost = -0.5, RC = -3.5)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    method  = "mle",
+    control = list(eval.max = 50L, iter.max = 40L)
+  ))
+
+  expect_identical(predict(fit, type = "posterior"), fit$posterior)
+})
+
+test_that("em_diagnostics() returns NULL invisibly for MLE fits", {
+  s   <- .make_mix_setup(n_agents = 25L, n_periods = 10L, seed = 5054L)
+  fit <- suppressWarnings(ddcm_mixture(
+    data       = s$dt,
+    formula    = action ~ state_id | period,
+    util_fn    = UTIL_FN,
+    theta_init = list(t1 = c(cost = -0.2, RC = -2.0),
+                      t2 = c(cost = -0.5, RC = -3.5)),
+    beta    = 0.9,
+    n_types = 2L,
+    id_var  = "agent_id",
+    method  = "mle",
+    control = list(eval.max = 50L, iter.max = 40L)
+  ))
+
+  expect_message(
+    out <- withVisible(em_diagnostics(fit)),
+    regexp = 'method = "mle"'
+  )
+  expect_false(out$visible)
+  res <- out$value
+  expect_null(res)
 })
 
 

@@ -192,6 +192,44 @@ test_that("summary.ddcm_bayes() returns a summary with correct dimensions", {
   expect_equal(nrow(s$tbl), 1L)     # 1 parameter
 })
 
+test_that("summary.ddcm_bayes() adds MLE and Rhat columns for multi-chain IJC", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 120L, n_warmup = 60L, n_chains = 2L, seed = 61L
+  )
+
+  s <- suppressMessages(summary(fit))
+  expect_true(all(c("MLE", "Rhat") %in% names(s$tbl)))
+  expect_true(is.finite(s$tbl$MLE[[1L]]))
+  expect_true(is.finite(s$tbl$Rhat[[1L]]) || is.na(s$tbl$Rhat[[1L]]))
+})
+
+test_that("print.ddcm_bayes() omits accept-rate line when rates are NA", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 80L, n_warmup = 40L, n_chains = 1L, seed = 62L
+  )
+  fit$accept_rates <- NA_real_
+
+  out <- capture.output(print(fit))
+  expect_false(any(grepl("Accept rates|E\\[accept_stat\\]", out)))
+})
+
+test_that("print.summary.ddcm_bayes() returns x invisibly", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 100L, n_warmup = 50L, n_chains = 1L, seed = 63L
+  )
+
+  s <- suppressMessages(summary(fit))
+  out <- capture.output(res <- print(s))
+  expect_match(out[1L], "ddcm_bayes summary")
+  expect_identical(res, s)
+})
+
 test_that("coef.ddcm_bayes() returns a named numeric vector", {
   fit <- ddcm_bayes(
     dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
@@ -223,6 +261,20 @@ test_that("plot.ddcm_bayes() returns x invisibly", {
   )
 
   expect_identical(plot(fit, type = "trace"), fit)
+})
+
+test_that("plot.ddcm_bayes() supports base-R density and both modes", {
+  fit <- ddcm_bayes(
+    dt = dt2, P = P2, util_fn = util_fn_bayes, beta = 0.9,
+    theta_init = c(cost = -0.5), action_var = "decision",
+    n_iter = 100L, n_warmup = 50L, n_chains = 1L, seed = 64L
+  )
+
+  grDevices::pdf(nullfile())
+  on.exit(grDevices::dev.off(), add = TRUE)
+
+  expect_identical(plot(fit, type = "density"), fit)
+  expect_identical(plot(fit, type = "both"), fit)
 })
 
 test_that("plot.ddcm_bayes() errors when pars does not match", {

@@ -66,6 +66,20 @@ test_that("check_approx_vf() fills nn-specific defaults", {
   expect_equal(spec[["lr"]],         0.01)
 })
 
+test_that("check_approx_vf() validates sampling and fills method-specific defaults", {
+  spec <- check_approx_vf(list(n_grid = 4.8, sampling = "lhs"))
+
+  expect_equal(spec[["method"]], "gam")
+  expect_equal(spec[["n_grid"]], 4L)
+  expect_equal(spec[["sampling"]], "lhs")
+  expect_null(spec[["formula"]])
+
+  expect_error(
+    check_approx_vf(list(method = "linear", sampling = "clustered")),
+    class = "ddcm_error"
+  )
+})
+
 test_that("torch guard helpers error informatively when torch is missing or unusable", {
   expect_type(ddcm:::.has_torch_runtime(), "logical")
   expect_length(ddcm:::.has_torch_runtime(), 1L)
@@ -119,6 +133,48 @@ test_that("linear approx 1-D interpolates between nodes", {
   approx_mid <- approx
   approx_mid[["state_features"]] <- feat_mid
   expect_equal(predict_vf(approx_mid), 5, tolerance = 1e-10)
+})
+
+test_that("predict_vf() errors for an unfitted approximator", {
+  approx <- make_vf_approximator(
+    check_approx_vf(list(method = "linear", n_grid = 2L)),
+    data.frame(x = 1:2)
+  )
+
+  expect_error(predict_vf(approx), class = "ddcm_error")
+})
+
+test_that("linear approx uses nearest-neighbour fallback for multi-dimensional features", {
+  feat <- data.frame(x = c(0, 2, 10), y = c(0, 2, 10))
+  spec <- check_approx_vf(list(method = "linear", n_grid = 3L))
+  approx <- make_vf_approximator(spec, feat)
+  approx <- ddcm:::.fit_vf(approx, 1:3, c(5, 9, 20))
+
+  approx[["state_features"]] <- data.frame(x = c(1.8, 9.5), y = c(2.2, 9.5))
+
+  expect_equal(predict_vf(approx), c(9, 20))
+})
+
+test_that("make_vf_approximator() builds the NN module through the helper", {
+  stub_model <- list(net = "net", optimizer = "opt")
+
+  testthat::with_mocked_bindings({
+    approx <- make_vf_approximator(
+      check_approx_vf(list(method = "nn", hidden = c(8L, 4L), lr = 0.05)),
+      data.frame(x = 1:3, z = 3:1)
+    )
+
+    expect_identical(approx[["torch_model"]], stub_model)
+    expect_equal(approx[["n_states"]], 3L)
+  },
+  .require_torch = function() NULL,
+  .build_nn_module = function(n_input, hidden, lr) {
+    expect_equal(n_input, 2L)
+    expect_equal(hidden, c(8L, 4L))
+    expect_equal(lr, 0.05)
+    stub_model
+  },
+  .package = "ddcm")
 })
 
 # ── GAM approximator ─────────────────────────────────────────────────────────
@@ -224,6 +280,27 @@ test_that("approx_bellman_iterate errors when state_features has wrong number of
     approx_bellman_iterate(prb$util, prb$P, prb$beta, spec, feat),
     class = "ddcm_error"
   )
+})
+
+test_that("approx_bellman_iterate() warns when max_iter is exhausted", {
+  prb  <- make_tiny_problem(S = 8L)
+  feat <- data.frame(s = seq_len(prb$S))
+
+  expect_warning(
+    res <- approx_bellman_iterate(
+      util = prb$util,
+      P = prb$P,
+      beta = prb$beta,
+      approx_vf = list(method = "linear", n_grid = 4L, tol = 0, max_iter = 1L),
+      state_features = feat,
+      V_init = rep(1, prb$S)
+    ),
+    "did not converge"
+  )
+
+  expect_false(res$converged)
+  expect_identical(res$iter, 1L)
+  expect_gte(res$tol_achieved, 0)
 })
 
 # ── ddcm() integration ────────────────────────────────────────────────────────

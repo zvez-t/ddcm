@@ -107,6 +107,25 @@ test_that("print.bellman_opts() produces output without error", {
   expect_output(print(bellman_opts()), "bellman_opts")
 })
 
+test_that("print.bellman_opts() includes optional fields when present", {
+  opts <- bellman_opts(n_coarse = 4L, coarse_tol = 1e-6)
+  out <- capture.output(res <- print(opts))
+  expect_true(any(grepl("n_coarse", out, fixed = TRUE)))
+  expect_true(any(grepl("coarse_tol", out, fixed = TRUE)))
+  expect_identical(res, opts)
+})
+
+test_that("print.bellman_opts() formats structured error_dist objects", {
+  opts <- bellman_opts(error_dist = make_error_dist("gev", lambda = 0.8))
+  out <- capture.output(print(opts))
+  expect_true(any(grepl("<gev>", out, fixed = TRUE)))
+})
+
+test_that("bellman_opts() validates n_coarse and coarse_tol", {
+  expect_error(bellman_opts(n_coarse = 1L), class = "ddcm_error")
+  expect_error(bellman_opts(coarse_tol = 0), class = "ddcm_error")
+})
+
 # ── Integration: bellman_operator accepts opts ────────────────────────────────
 
 test_that("bellman_operator() with opts gives same result as individual params", {

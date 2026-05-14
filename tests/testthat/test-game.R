@@ -176,10 +176,43 @@ test_that("check_game() passes for valid spec", {
   expect_invisible(check_game(g))
 })
 
+test_that("new_game() validates obs argument and named action sets", {
+  fn <- .make_game_util_fn()
+  expect_error(
+    new_game(2L, list(f1 = 0:1, f2 = 0:1), list(f1 = fn, f2 = fn), 0.9, obs = "partial"),
+    class = "ddcm_error"
+  )
+  expect_error(
+    new_game(2L, unname(list(0:1, 0:1)), list(f1 = fn, f2 = fn), 0.9),
+    class = "ddcm_error"
+  )
+})
+
+test_that("new_game() rejects non-function payoffs", {
+  fn <- .make_game_util_fn()
+  expect_error(
+    new_game(2L, list(f1 = 0:1, f2 = 0:1), list(f1 = fn, f2 = 1), 0.9),
+    class = "ddcm_error"
+  )
+})
+
+test_that("check_game() errors when required fields are missing", {
+  bad <- structure(list(n_agents = 2L, agent_names = c("f1", "f2")), class = "ddcm_game_spec")
+  expect_error(check_game(bad), class = "ddcm_error")
+})
+
 test_that("print.ddcm_game_spec produces output", {
   fn <- .make_game_util_fn()
   g  <- new_game(2L, list(f1 = 0:1, f2 = 0:1), list(f1 = fn, f2 = fn), 0.9)
   expect_output(print(g), "ddcm_game_spec")
+})
+
+test_that("print.ddcm_game_spec returns x invisibly", {
+  fn <- .make_game_util_fn()
+  g  <- new_game(2L, list(f1 = 0:1, f2 = 0:1), list(f1 = fn, f2 = fn), 0.9, obs = "hetero")
+  out <- capture.output(res <- print(g))
+  expect_true(any(grepl("hetero", out, fixed = TRUE)))
+  expect_identical(res, g)
 })
 
 

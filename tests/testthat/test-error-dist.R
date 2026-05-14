@@ -60,6 +60,12 @@ test_that("check_error_dist() throws on custom list without ccp_fn", {
   expect_error(ddcm:::check_error_dist(bad), class = "ddcm_error")
 })
 
+test_that(".error_dist_type() handles strings, lists, and fallback", {
+  expect_equal(ddcm:::.error_dist_type("normal"), "normal")
+  expect_equal(ddcm:::.error_dist_type(list(type = "gev")), "gev")
+  expect_equal(ddcm:::.error_dist_type(1L), "ev1")
+})
+
 
 # ── 2. make_error_dist() ──────────────────────────────────────────────────────
 
@@ -79,6 +85,16 @@ test_that("make_error_dist() stores sigma, R, seed for normal", {
 test_that("make_error_dist() stores lambda for gev", {
   ed <- make_error_dist("gev", lambda = 0.7)
   expect_equal(ed$lambda, 0.7)
+})
+
+test_that("normal and nonsep parameter helpers read list overrides", {
+  np <- ddcm:::.normal_params(list(R = 123L, sigma = 2.5, seed = 9L))
+  sp <- ddcm:::.nonsep_params(list(R = 77L, seed = 4L))
+  expect_equal(np$R, 123L)
+  expect_equal(np$sigma, 2.5)
+  expect_equal(np$seed, 9L)
+  expect_equal(sp$R, 77L)
+  expect_equal(sp$seed, 4L)
 })
 
 test_that("make_error_dist('ev1') returns type = 'ev1'", {
@@ -129,6 +145,21 @@ test_that("ccp_fn('normal') is row-stochastic", {
   expect_true(all(p > 0))
 })
 
+test_that("normal-error helpers cover pure-R fallback branches", {
+  v <- matrix(c(0, 1, 2, -1), nrow = 2L, byrow = TRUE)
+
+  testthat::with_mocked_bindings({
+    em <- ddcm:::.emax_normal(v, make_error_dist("normal", sigma = 0.5, R = 6L, seed = 11L))
+    cp <- ddcm:::.ccp_normal(v, make_error_dist("normal", sigma = 0.5, R = 6L, seed = 11L))
+
+    expect_true(all(is.finite(em)))
+    expect_equal(dim(cp), c(2L, 2L))
+    expect_equal(rowSums(cp), c(1, 1), tolerance = 1e-10)
+  },
+  .ddcm_rcpp_loaded = function() FALSE,
+  .package = "ddcm")
+})
+
 test_that("emax_fn('gev', lambda=1) matches EV1 exactly", {
   v   <- matrix(c(-0.5, 1.0, 0.3, -1.2), nrow = 2L)
   ev1 <- ddcm:::emax_logsum(v)
@@ -177,6 +208,39 @@ test_that("ccp_fn('custom') calls user-supplied function", {
 
 test_that("emax_fn errors on unknown type string", {
   expect_error(ddcm:::emax_fn(matrix(1:4, 2), "laplace"), class = "ddcm_error")
+})
+
+test_that("nonsep helpers operate on util_draws arrays directly", {
+  util_draws <- array(c(
+    1, 0, 0, 1,
+    2, 0, 0, 2
+  ), dim = c(2L, 2L, 2L))
+  em <- ddcm:::.emax_nonsep(matrix(0, 2L, 2L), util_draws = util_draws)
+  cp <- ddcm:::.ccp_nonsep(matrix(0, 2L, 2L), util_draws = util_draws)
+  expect_equal(em, c(1.5, 1.5), tolerance = 1e-12)
+  expect_equal(rowSums(cp), c(1, 1), tolerance = 1e-12)
+})
+
+test_that("nonsep helpers validate util_draws and support direct draws matrices", {
+  expect_error(
+    ddcm:::.emax_nonsep(matrix(0, 2L, 2L), util_draws = matrix(1, 2L, 2L)),
+    class = "ddcm_error"
+  )
+  expect_error(
+    ddcm:::.ccp_nonsep(matrix(0, 2L, 2L), util_draws = matrix(1, 2L, 2L)),
+    class = "ddcm_error"
+  )
+
+  draws <- matrix(c(0, 1, 1, 0), nrow = 2L, byrow = TRUE)
+  em <- ddcm:::.emax_nonsep(matrix(c(0, 0, 1, -1), nrow = 2L, byrow = TRUE), draws = draws)
+  cp <- ddcm:::.ccp_nonsep(matrix(c(0, 0, 1, -1), nrow = 2L, byrow = TRUE), draws = draws)
+  expect_true(all(is.finite(em)))
+  expect_equal(rowSums(cp), c(1, 1), tolerance = 1e-12)
+})
+
+test_that(".gev_params() validates lambda bounds", {
+  expect_error(ddcm:::.gev_params(list(lambda = 0)), class = "ddcm_error")
+  expect_error(ddcm:::.gev_params(list(lambda = 1.5)), class = "ddcm_error")
 })
 
 

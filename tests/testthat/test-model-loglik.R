@@ -307,3 +307,39 @@ test_that(".obs_loglik() scalar sum equals -NLL component for all-correct predic
   result <- ddcm:::.obs_loglik(ccp, obs_s, obs_a)
   expect_equal(result, c(0.0, 0.0), tolerance = 1e-14)
 })
+
+test_that(".na_vcov() returns a named all-NA matrix", {
+  vc <- ddcm:::.na_vcov(2L, c("alpha", "beta"))
+  expect_equal(dim(vc), c(2L, 2L))
+  expect_true(all(is.na(vc)))
+  expect_identical(rownames(vc), c("alpha", "beta"))
+  expect_identical(colnames(vc), c("alpha", "beta"))
+})
+
+test_that(".compute_vcov() inverts a well-behaved Hessian", {
+  theta <- c(alpha = 1, beta = -2)
+  nll <- function(par) 0.5 * sum(par^2)
+  vc <- ddcm:::.compute_vcov(theta, nll)
+
+  expect_equal(dim(vc), c(2L, 2L))
+  expect_equal(unname(diag(vc)), c(1, 1), tolerance = 1e-8)
+  expect_identical(rownames(vc), names(theta))
+})
+
+test_that(".compute_vcov() falls back to all-NA matrix for degenerate Hessian", {
+  theta <- c(alpha = 1, beta = -2)
+  nll <- function(par) 1
+  vc <- suppressWarnings(ddcm:::.compute_vcov(theta, nll))
+
+  expect_equal(dim(vc), c(2L, 2L))
+  expect_true(all(is.na(vc)))
+})
+
+test_that(".format_coef_table() adds inference columns when vc is available", {
+  theta <- c(alpha = 1, beta = -2)
+  vc <- diag(c(4, 9))
+  tbl <- ddcm:::.format_coef_table(theta, vc)
+
+  expect_true(all(c("Estimate", "Std. Error", "z value", "Pr(>|z|)") %in% names(tbl)))
+  expect_equal(tbl$`Std. Error`, c(2, 3), tolerance = 1e-12)
+})
