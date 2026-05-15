@@ -8,6 +8,25 @@ library(data.table)
 
 # Fixtures provided by tests/testthat/helper-fixtures.R
 
+test_that("control constructors produce composable ddcm_control objects", {
+  ctrl <- ddcm_control(
+    ccp_threshold = 25L,
+    optimizer = list(eval.max = 10L),
+    bellman = bellman_opts(tol = 1e-6, max_iter = 20L, engine = "r"),
+    mpec = mpec_control(tol = 1e-5),
+    smm = smm_control(n_sim = 50L, seed = 7L),
+    hmm = hmm_control(init_dist = "uniform"),
+    approx_vf = approx_vf_control(method = "linear", n_grid = 10L)
+  )
+
+  expect_s3_class(ctrl, "ddcm_control")
+  expect_equal(ctrl$ccp_threshold, 25L)
+  expect_s3_class(ctrl$mpec, "mpec_control")
+  expect_s3_class(ctrl$smm, "smm_control")
+  expect_s3_class(ctrl$hmm, "hmm_control")
+  expect_s3_class(ctrl$approx_vf, "approx_vf_control")
+})
+
 
 # ── ddcm() — breaks (discretisation) argument ────────────────────────────────
 
