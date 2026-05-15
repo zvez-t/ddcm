@@ -50,11 +50,13 @@ test_that("make_prior() returns a ddcm_prior for all valid distributions", {
   pr_t  <- make_prior("cost",  "student_t", df = 3, location = 0, scale = 2)
   pr_c  <- make_prior("cost",  "cauchy",    location = 0, scale = 1)
   pr_u  <- make_prior("cost",  "uniform",   lower = -5, upper = 5)
+  pr_f  <- make_prior("cost",  "flat")
 
   expect_s3_class(pr_n, "ddcm_prior")
   expect_s3_class(pr_t, "ddcm_prior")
   expect_s3_class(pr_c, "ddcm_prior")
   expect_s3_class(pr_u, "ddcm_prior")
+  expect_s3_class(pr_f, "ddcm_prior")
 })
 
 test_that("make_prior() fills default hyperparameters", {
@@ -73,6 +75,25 @@ test_that("make_prior() errors on non-positive sd", {
 
 test_that("make_prior() errors on uniform with lower >= upper", {
   expect_error(make_prior("cost", "uniform", lower = 5, upper = 2), class = "ddcm_error")
+  expect_error(make_prior("cost", "uniform"), class = "ddcm_error")
+})
+
+test_that("IJC log-prior handles bounded uniform and flat consistently", {
+  theta <- c(cost = 0)
+  expect_equal(
+    ddcm:::.ijc_logprior(theta, list(make_prior("cost", "uniform",
+                                                lower = -1, upper = 1))),
+    -log(2)
+  )
+  expect_equal(
+    ddcm:::.ijc_logprior(theta, list(make_prior("cost", "flat"))),
+    0
+  )
+  expect_equal(
+    ddcm:::.ijc_logprior(c(cost = 2), list(make_prior("cost", "uniform",
+                                                      lower = -1, upper = 1))),
+    -Inf
+  )
 })
 
 test_that("print.ddcm_prior() is silent and returns invisibly", {
@@ -260,7 +281,7 @@ test_that("plot.ddcm_bayes() returns x invisibly", {
     n_iter = 100L, n_warmup = 50L, n_chains = 1L, seed = 8L
   )
 
-  expect_identical(plot(fit, type = "trace"), fit)
+  expect_silent_plot(expect_identical(plot(fit, type = "trace"), fit))
 })
 
 test_that("plot.ddcm_bayes() supports base-R density and both modes", {
@@ -270,11 +291,8 @@ test_that("plot.ddcm_bayes() supports base-R density and both modes", {
     n_iter = 100L, n_warmup = 50L, n_chains = 1L, seed = 64L
   )
 
-  grDevices::pdf(nullfile())
-  on.exit(grDevices::dev.off(), add = TRUE)
-
-  expect_identical(plot(fit, type = "density"), fit)
-  expect_identical(plot(fit, type = "both"), fit)
+  expect_silent_plot(expect_identical(plot(fit, type = "density"), fit))
+  expect_silent_plot(expect_identical(plot(fit, type = "both"), fit))
 })
 
 test_that("plot.ddcm_bayes() errors when pars does not match", {
