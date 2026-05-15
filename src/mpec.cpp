@@ -21,6 +21,12 @@ using namespace Rcpp;
 using namespace arma;
 
 
+static inline void maybe_check_interrupt(int iter) {
+  if ((iter & 63) != 0) return;
+  Rcpp::checkUserInterrupt();
+}
+
+
 
 
 // ── Exported functions ────────────────────────────────────────────────────────
@@ -46,7 +52,7 @@ using namespace arma;
 //'
 //' @return Numeric vector of length S — the Bellman residual
 //'   \eqn{V - \mathcal{T}(V;\theta)}.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 NumericVector mpec_bellman_residual_cpp(NumericVector V_r,
                                         NumericMatrix util_r,
@@ -61,6 +67,7 @@ NumericVector mpec_bellman_residual_cpp(NumericVector V_r,
   // EV(s, a) = sum_{s'} P_a(s, s') V(s')
   mat EV(S, K, fill::zeros);
   for (int a = 0; a < K; ++a) {
+    maybe_check_interrupt(a);
     NumericMatrix Pa_r = P_list[a];
     mat Pa(Pa_r.begin(), S, S, false);   // borrow
     EV.col(a) = Pa * V;
@@ -101,7 +108,7 @@ NumericVector mpec_bellman_residual_cpp(NumericVector V_r,
 //'
 //' @return Numeric vector of length S — the analytical gradient
 //'   \eqn{\partial \ell / \partial V}.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 NumericVector mpec_loglik_grad_V_cpp(NumericMatrix v_r,
                                      List          P_list,
@@ -122,6 +129,7 @@ NumericVector mpec_loglik_grad_V_cpp(NumericMatrix v_r,
   mat obs_count(S, K, fill::zeros);
   vec n_state(S, fill::zeros);
   for (int i = 0; i < N; ++i) {
+    maybe_check_interrupt(i);
     int s = obs_state[i] - 1;
     int a = obs_action[i] - 1;
     obs_count(s, a) += 1.0;
@@ -138,6 +146,7 @@ NumericVector mpec_loglik_grad_V_cpp(NumericMatrix v_r,
   //            = beta * sum_a  (P_a^T * score_col_a)[s']
   vec grad_V(S, fill::zeros);
   for (int a = 0; a < K; ++a) {
+    maybe_check_interrupt(a);
     NumericMatrix Pa_r = P_list[a];
     mat Pa(Pa_r.begin(), S, S, false);
     grad_V += beta * Pa.t() * score.col(a);

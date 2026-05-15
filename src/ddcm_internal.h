@@ -47,6 +47,13 @@ struct SpMatCache {
 // Convert a dgCMatrix S4 object to arma::sp_mat (sparse, bulk memcpy).
 arma::sp_mat dgCMatrix_to_sp_mat(SEXP x);
 
+// Convert an R list of dgCMatrix objects to a vector of sparse matrices.
+std::vector<arma::sp_mat> transition_list_to_sp_mats(Rcpp::List P_list,
+                                                     int K);
+
+// Borrow the transition vector held by a SpMatCache external pointer.
+const std::vector<arma::sp_mat>& transition_cache_from_xptr(SEXP cache);
+
 // Convert a dgCMatrix S4 object to arma::mat (dense, CSC scatter loop).
 arma::mat dgCMatrix_to_dense(SEXP x);
 

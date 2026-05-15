@@ -33,7 +33,7 @@ using namespace arma;
 //' @param action_idx Integer vector (1-based), length N.  Action index per obs.
 //'
 //' @return Scalar log-likelihood (double).
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 double ddcm_loglik_cpp(NumericMatrix v,
                        IntegerVector state_idx,

@@ -93,6 +93,25 @@ test_that("hac_weight with time_var runs without error", {
   expect_true(is.matrix(W))
 })
 
+test_that("hac_weight with id_var keeps lag pairs within panel units", {
+  f <- smm_fixture
+  W_id <- hac_weight(f$dt, f$P,
+                     state_var = "state_id",
+                     action_var = "action",
+                     time_var   = "t",
+                     id_var     = "id",
+                     bw         = 1L)
+  W_no_id <- hac_weight(f$dt, f$P,
+                        state_var = "state_id",
+                        action_var = "action",
+                        time_var   = "t",
+                        bw         = 1L)
+
+  expect_true(is.matrix(W_id))
+  expect_equal(dim(W_id), dim(W_no_id))
+  expect_false(isTRUE(all.equal(W_id, W_no_id)))
+})
+
 
 # ── .smm_forward_moments() ────────────────────────────────────────────────────
 
@@ -130,6 +149,39 @@ test_that(".smm_forward_moments is reproducible with same seed", {
                                       n_agents = 30L, n_periods = 30L,
                                       burn_in = 5L, seed = 99L)
   expect_equal(m1, m2)
+})
+
+test_that(".smm_forward_moments cpp path matches the R reference", {
+  skip_if_no_cpp()
+  f    <- smm_fixture
+  util <- f$util_fn(f$theta_true, f$S, f$K)
+  bel  <- bellman_operator(util, f$P, beta = f$beta, engine = "r")
+  P_cum <- ddcm:::.as_cum_P(f$P)
+
+  m_cpp <- ddcm:::.smm_forward_moments(
+    ccp = bel$ccp,
+    P = f$P,
+    S = f$S,
+    K = f$K,
+    n_agents = 40L,
+    n_periods = 40L,
+    burn_in = 8L,
+    seed = 123L,
+    P_cum = P_cum
+  )
+  set.seed(123L)
+  m_r_seeded <- ddcm:::.smm_forward_moments_r(
+    ccp = bel$ccp,
+    P = f$P,
+    S = f$S,
+    K = f$K,
+    n_agents = 40L,
+    n_periods = 40L,
+    burn_in = 8L,
+    P_cum = P_cum
+  )
+
+  expect_equal(m_cpp, m_r_seeded)
 })
 
 

@@ -15,6 +15,15 @@ using namespace Rcpp;
 using namespace arma;
 
 
+static inline void maybe_check_interrupt(int iter) {
+  if ((iter & 63) != 0) return;
+#ifdef _OPENMP
+  if (omp_in_parallel()) return;
+#endif
+  Rcpp::checkUserInterrupt();
+}
+
+
 //' Emax under Type I extreme-value (logit) errors — C++/Armadillo
 //'
 //' Computes the integrated expected maximum utility (social surplus function)
@@ -31,7 +40,7 @@ using namespace arma;
 //'   \eqn{v(s, a) = u(s, a) + \beta\,E[V(s') \mid s, a]}.
 //'
 //' @return Numeric vector of length S.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 NumericVector emax_ev1_cpp(NumericMatrix v) {
   mat V(v.begin(), v.nrow(), v.ncol(), false);
@@ -61,7 +70,7 @@ NumericVector emax_ev1_cpp(NumericMatrix v) {
 //'   pass `seed = -1L` to leave R's current RNG state untouched.
 //'
 //' @return Numeric vector of length S.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 NumericVector emax_normal_cpp(NumericMatrix v,
                                int    R     = 500,
@@ -85,15 +94,24 @@ NumericVector emax_normal_cpp(NumericMatrix v,
   // no RNG calls and is safe for OpenMP parallelism.
   arma::vec out(S);
 #ifdef _OPENMP
+  const int block = 64;
+#else
+  const int block = S;
+#endif
+  for (int lo = 0; lo < S; lo += block) {
+    maybe_check_interrupt(lo);
+    int hi = std::min(lo + block, S);
+#ifdef _OPENMP
 #pragma omp parallel for schedule(static)
 #endif
-  for (int s = 0; s < S; ++s) {
-    arma::rowvec vs = V.row(s);   // 1 × K  (values for state s)
-    double acc = 0.0;
-    for (int r = 0; r < R_use; ++r) {
-      acc += arma::max(vs + eps.row(r));
+    for (int s = lo; s < hi; ++s) {
+      arma::rowvec vs = V.row(s);   // 1 × K  (values for state s)
+      double acc = 0.0;
+      for (int r = 0; r < R_use; ++r) {
+        acc += arma::max(vs + eps.row(r));
+      }
+      out(s) = acc / static_cast<double>(R_use);
     }
-    out(s) = acc / static_cast<double>(R_use);
   }
   return NumericVector(out.begin(), out.end());
 }
@@ -111,7 +129,7 @@ NumericVector emax_normal_cpp(NumericMatrix v,
 //'   draw; columns correspond to actions.
 //'
 //' @return Numeric vector of length S.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 NumericVector emax_mc_cpp(NumericMatrix v, NumericMatrix draws) {
   int S = v.nrow(), K = v.ncol(), R = draws.nrow();
@@ -124,15 +142,24 @@ NumericVector emax_mc_cpp(NumericMatrix v, NumericMatrix draws) {
   // Draw matrix pre-supplied by caller — no RNG inside loop; OMP-safe.
   arma::vec out(S);
 #ifdef _OPENMP
+  const int block = 64;
+#else
+  const int block = S;
+#endif
+  for (int lo = 0; lo < S; lo += block) {
+    maybe_check_interrupt(lo);
+    int hi = std::min(lo + block, S);
+#ifdef _OPENMP
 #pragma omp parallel for schedule(static)
 #endif
-  for (int s = 0; s < S; ++s) {
-    arma::rowvec vs = V.row(s);
-    double acc = 0.0;
-    for (int r = 0; r < R; ++r) {
-      acc += arma::max(vs + D.row(r));
+    for (int s = lo; s < hi; ++s) {
+      arma::rowvec vs = V.row(s);
+      double acc = 0.0;
+      for (int r = 0; r < R; ++r) {
+        acc += arma::max(vs + D.row(r));
+      }
+      out(s) = acc / static_cast<double>(R);
     }
-    out(s) = acc / static_cast<double>(R);
   }
   return NumericVector(out.begin(), out.end());
 }
@@ -152,7 +179,7 @@ NumericVector emax_mc_cpp(NumericMatrix v, NumericMatrix draws) {
 //' @param seed  Integer random seed.  Default `42`.
 //'
 //' @return Numeric matrix, S × K, row-stochastic (rows sum to 1).
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 NumericMatrix ccp_normal_cpp(NumericMatrix v,
                               int    R     = 500,
@@ -172,21 +199,32 @@ NumericMatrix ccp_normal_cpp(NumericMatrix v,
   // eps pre-generated on main thread; state loop has no RNG calls — OMP-safe.
   arma::mat out(S, K, arma::fill::zeros);
 #ifdef _OPENMP
+  const int block = 64;
+#else
+  const int block = S;
+#endif
+  for (int lo = 0; lo < S; lo += block) {
+    maybe_check_interrupt(lo);
+    int hi = std::min(lo + block, S);
+#ifdef _OPENMP
 #pragma omp parallel for schedule(static)
 #endif
-  for (int s = 0; s < S; ++s) {
-    arma::rowvec vs = V.row(s);
-    for (int r = 0; r < R_use; ++r) {
-      arma::uword best = (vs + eps.row(r)).index_max();
-      out(s, best) += 1.0;
+    for (int s = lo; s < hi; ++s) {
+      arma::rowvec vs = V.row(s);
+      for (int r = 0; r < R_use; ++r) {
+        arma::uword best = (vs + eps.row(r)).index_max();
+        out(s, best) += 1.0;
+      }
+      out.row(s) /= static_cast<double>(R_use);
     }
-    out.row(s) /= static_cast<double>(R_use);
   }
 
   NumericMatrix result(S, K);
-  for (int s = 0; s < S; ++s)
+  for (int s = 0; s < S; ++s) {
+    maybe_check_interrupt(s);
     for (int k = 0; k < K; ++k)
       result(s, k) = out(s, k);
+  }
   return result;
 }
 

@@ -116,6 +116,29 @@ test_that("ddcm_parallel_plan() is returned invisibly", {
   ddcm_parallel_plan(workers = 1L)
 })
 
+test_that("with_ddcm_parallel_plan() restores workers and OMP settings", {
+  skip_if_no_cpp()
+  old_workers <- getOption("ddcm.workers", NULL)
+  old_omp <- ddcm:::omp_get_threads()
+  on.exit({
+    if (is.null(old_workers)) {
+      options(ddcm.workers = NULL)
+    } else {
+      options(ddcm.workers = old_workers)
+    }
+    ddcm:::omp_set_threads(old_omp)
+  }, add = TRUE)
+
+  out <- with_ddcm_parallel_plan(1L, {
+    expect_equal(getOption("ddcm.workers"), 1L)
+    "ok"
+  }, r_plan = FALSE)
+
+  expect_equal(out, "ok")
+  expect_identical(getOption("ddcm.workers", NULL), old_workers)
+  expect_equal(ddcm:::omp_get_threads(), old_omp)
+})
+
 test_that("ddcm_parallel_plan() errors on non-positive workers", {
   skip_if_no_cpp()
   expect_error(ddcm_parallel_plan(workers = 0L))
@@ -125,7 +148,11 @@ test_that("ddcm_parallel_plan() errors on non-positive workers", {
 test_that("ddcm_parallel_plan() caps workers at detected cores minus one", {
   detected <- parallel::detectCores(logical = TRUE)
   skip_if(is.na(detected), "detectCores() unavailable on this platform")
-
+  skip_if(local({
+    ddcm:::omp_set_threads(2L)
+    ddcm:::omp_get_threads()
+  }) == 1L,
+  "OpenMP not available; OMP thread cap untestable")
   requested <- as.integer(detected + 10L)
   max_allow <- if (detected <= 1L) 1L else as.integer(detected - 1L)
 

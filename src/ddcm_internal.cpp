@@ -46,6 +46,18 @@ arma::sp_mat dgCMatrix_to_sp_mat(SEXP x_) {
   return sp_mat(row_indices, col_ptrs, values, nr, nc);
 }
 
+std::vector<arma::sp_mat> transition_list_to_sp_mats(Rcpp::List P_list,
+                                                     int K) {
+  std::vector<sp_mat> P(K);
+  for (int k = 0; k < K; ++k) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  return P;
+}
+
+const std::vector<arma::sp_mat>& transition_cache_from_xptr(SEXP cache) {
+  Rcpp::XPtr<SpMatCache> xptr(cache);
+  return xptr->P;
+}
+
 
 // ── dgCMatrix_to_dense ────────────────────────────────────────────────────────
 //

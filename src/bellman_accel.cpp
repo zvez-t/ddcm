@@ -21,6 +21,15 @@
 using namespace Rcpp;
 using namespace arma;
 
+#define DDCM_PREPARE_TRANSITIONS(P_NAME, P_LIST, K_VALUE, PREBUILT_VALUE) \
+  const bool P_NAME##_has_prebuilt = !Rf_isNull(PREBUILT_VALUE);           \
+  std::vector<sp_mat> P_NAME##_owned;                                      \
+  if (!P_NAME##_has_prebuilt)                                              \
+    P_NAME##_owned = transition_list_to_sp_mats(P_LIST, K_VALUE);          \
+  const std::vector<sp_mat>& P_NAME =                                      \
+    P_NAME##_has_prebuilt ? transition_cache_from_xptr(PREBUILT_VALUE)     \
+                          : P_NAME##_owned
+
 // ═══════════════════════════════════════════════════════════════════════════
 // Phase 4: Acceleration methods for the Bellman contraction
 // ═══════════════════════════════════════════════════════════════════════════
@@ -49,7 +58,7 @@ using namespace arma;
 //' @param max_iter Maximum iterations.
 //' @param warn     Warn on non-convergence.
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List aitken_iterate_cpp(List          P_list,
                         NumericMatrix util,
@@ -57,11 +66,11 @@ List aitken_iterate_cpp(List          P_list,
                         double        beta,
                         double        tol      = 1e-10,
                         int           max_iter = 10000,
-                        bool          warn     = true)
+                        bool          warn     = true,
+                        SEXP          prebuilt = R_NilValue)
 {
   const int S = util.nrow(), K = util.ncol();
-  std::vector<sp_mat> P(K);
-  for (int k = 0; k < K; k++) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  DDCM_PREPARE_TRANSITIONS(P, P_list, K, prebuilt);
   const mat U(util.begin(), S, K, false);
   vec V = as<vec>(V_init);
 
@@ -73,6 +82,7 @@ List aitken_iterate_cpp(List          P_list,
   const double eps = std::numeric_limits<double>::epsilon() * 1e4;
 
   while (iter < max_iter) {
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
     bellman_step(P, U, beta, V,  V1, EV, v_mat); ++iter;
     if (iter >= max_iter) { delta = max(abs(V1 - V)); V = V1; break; }
     bellman_step(P, U, beta, V1, V2, EV, v_mat); ++iter;
@@ -120,7 +130,7 @@ List aitken_iterate_cpp(List          P_list,
 //'
 //' @inheritParams aitken_iterate_cpp
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List steffensen_iterate_cpp(List          P_list,
                              NumericMatrix util,
@@ -128,11 +138,11 @@ List steffensen_iterate_cpp(List          P_list,
                              double        beta,
                              double        tol      = 1e-10,
                              int           max_iter = 10000,
-                             bool          warn     = true)
+                             bool          warn     = true,
+                             SEXP          prebuilt = R_NilValue)
 {
   const int S = util.nrow(), K = util.ncol();
-  std::vector<sp_mat> P(K);
-  for (int k = 0; k < K; k++) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  DDCM_PREPARE_TRANSITIONS(P, P_list, K, prebuilt);
   const mat U(util.begin(), S, K, false);
   vec V = as<vec>(V_init);
 
@@ -144,6 +154,7 @@ List steffensen_iterate_cpp(List          P_list,
   const double eps = std::numeric_limits<double>::epsilon() * 1e4;
 
   while (iter < max_iter) {
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
     bellman_step(P, U, beta, V,  V1, EV, v_mat); ++iter;
     if (iter >= max_iter) { delta = max(abs(V1 - V)); V = V1; break; }
     bellman_step(P, U, beta, V1, V2, EV, v_mat); ++iter;
@@ -193,7 +204,7 @@ List steffensen_iterate_cpp(List          P_list,
 //'
 //' @inheritParams aitken_iterate_cpp
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List squarem_iterate_cpp(List          P_list,
                          NumericMatrix util,
@@ -201,11 +212,11 @@ List squarem_iterate_cpp(List          P_list,
                          double        beta,
                          double        tol      = 1e-10,
                          int           max_iter = 10000,
-                         bool          warn     = true)
+                         bool          warn     = true,
+                         SEXP          prebuilt = R_NilValue)
 {
   const int S = util.nrow(), K = util.ncol();
-  std::vector<sp_mat> P(K);
-  for (int k = 0; k < K; k++) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  DDCM_PREPARE_TRANSITIONS(P, P_list, K, prebuilt);
   const mat U(util.begin(), S, K, false);
   vec V = as<vec>(V_init);
 
@@ -216,6 +227,7 @@ List squarem_iterate_cpp(List          P_list,
   int    iter      = 0;
 
   while (iter < max_iter) {
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
     bellman_step(P, U, beta, V,  V1, EV, v_mat); ++iter;
     if (iter >= max_iter) { delta = max(abs(V1 - V)); V = V1; break; }
     bellman_step(P, U, beta, V1, V2, EV, v_mat); ++iter;
@@ -265,7 +277,7 @@ List squarem_iterate_cpp(List          P_list,
 //' @inheritParams aitken_iterate_cpp
 //' @param m  Window size (past iterates to retain).  Default 5.
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List anderson_iterate_cpp(List          P_list,
                           NumericMatrix util,
@@ -274,11 +286,11 @@ List anderson_iterate_cpp(List          P_list,
                           double        tol      = 1e-10,
                           int           max_iter = 10000,
                           bool          warn     = true,
-                          int           m        = 5)
+                          int           m        = 5,
+                          SEXP          prebuilt = R_NilValue)
 {
   const int S = util.nrow(), K = util.ncol();
-  std::vector<sp_mat> P(K);
-  for (int k = 0; k < K; k++) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  DDCM_PREPARE_TRANSITIONS(P, P_list, K, prebuilt);
   const mat U(util.begin(), S, K, false);
   vec V = as<vec>(V_init);
 
@@ -295,6 +307,7 @@ List anderson_iterate_cpp(List          P_list,
 
   while (iter < max_iter) {
     ++iter;
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
     vec TV(S);
     bellman_step(P, U, beta, V, TV, EV, v_mat);
     vec F = TV - V;
@@ -357,7 +370,7 @@ List anderson_iterate_cpp(List          P_list,
 //'
 //' @inheritParams aitken_iterate_cpp
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List epsilon_iterate_cpp(List          P_list,
                          NumericMatrix util,
@@ -365,11 +378,11 @@ List epsilon_iterate_cpp(List          P_list,
                          double        beta,
                          double        tol      = 1e-10,
                          int           max_iter = 10000,
-                         bool          warn     = true)
+                         bool          warn     = true,
+                         SEXP          prebuilt = R_NilValue)
 {
   const int S = util.nrow(), K = util.ncol();
-  std::vector<sp_mat> P(K);
-  for (int k = 0; k < K; k++) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  DDCM_PREPARE_TRANSITIONS(P, P_list, K, prebuilt);
   const mat U(util.begin(), S, K, false);
 
   mat EV(S, K), v_mat(S, K);
@@ -387,6 +400,7 @@ List epsilon_iterate_cpp(List          P_list,
   vec V = V0;   // tracks the last accepted iterate (for convergence check)
 
   while (iter < max_iter) {
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
     // Wynn epsilon-2 acceleration using window (V0, V1, V2)
     vec d1 = V1 - V0;
     vec d2 = V2 - V1;
@@ -431,7 +445,7 @@ List epsilon_iterate_cpp(List          P_list,
 //' @inheritParams aitken_iterate_cpp
 //' @param k_eval  Policy-evaluation steps per improvement.  Default 20.
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List newton_mpi_iterate_cpp(List          P_list,
                              NumericMatrix util,
@@ -440,11 +454,11 @@ List newton_mpi_iterate_cpp(List          P_list,
                              double        tol      = 1e-10,
                              int           max_iter = 10000,
                              bool          warn     = true,
-                             int           k_eval   = 20)
+                             int           k_eval   = 20,
+                             SEXP          prebuilt = R_NilValue)
 {
   const int S = util.nrow(), K = util.ncol();
-  std::vector<sp_mat> P(K);
-  for (int k = 0; k < K; k++) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  DDCM_PREPARE_TRANSITIONS(P, P_list, K, prebuilt);
   const mat U(util.begin(), S, K, false);
   vec V = as<vec>(V_init);
 
@@ -456,6 +470,7 @@ List newton_mpi_iterate_cpp(List          P_list,
 
   while (iter < max_iter) {
     ++iter;
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
     compute_ev_cols(P, V, EV);
     combine_util_ev(U, EV, beta, v_mat);
     softmax_rows_inplace(v_mat, ccp_m);
@@ -490,7 +505,7 @@ List newton_mpi_iterate_cpp(List          P_list,
 //' @inheritParams aitken_iterate_cpp
 //' @param omega  Relaxation parameter in (0, 2).  Default 1.5.
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List sor_iterate_cpp(List          P_list,
                      NumericMatrix util,
@@ -499,11 +514,11 @@ List sor_iterate_cpp(List          P_list,
                      double        tol      = 1e-10,
                      int           max_iter = 10000,
                      bool          warn     = true,
-                     double        omega    = 1.5)
+                     double        omega    = 1.5,
+                     SEXP          prebuilt = R_NilValue)
 {
   const int S = util.nrow(), K = util.ncol();
-  std::vector<sp_mat> P(K);
-  for (int k = 0; k < K; k++) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  DDCM_PREPARE_TRANSITIONS(P, P_list, K, prebuilt);
   const mat U(util.begin(), S, K, false);
   vec V = as<vec>(V_init);
 
@@ -515,6 +530,7 @@ List sor_iterate_cpp(List          P_list,
 
   while (iter < max_iter) {
     ++iter;
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
     delta = 0.0;
     for (int s = 0; s < S; s++) {
       double ts_v_max = -R_PosInf;
@@ -560,7 +576,7 @@ List sor_iterate_cpp(List          P_list,
 //' @param frac  Fraction of states updated per sweep.  Default 0.3.
 //' @param seed  Random seed.  Default 42.
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List randomized_iterate_cpp(List          P_list,
                              NumericMatrix util,
@@ -570,11 +586,11 @@ List randomized_iterate_cpp(List          P_list,
                              int           max_iter = 10000,
                              bool          warn     = true,
                              double        frac     = 0.3,
-                             int           seed     = 42)
+                             int           seed     = 42,
+                             SEXP          prebuilt = R_NilValue)
 {
   const int S = util.nrow(), K = util.ncol();
-  std::vector<sp_mat> P(K);
-  for (int k = 0; k < K; k++) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  DDCM_PREPARE_TRANSITIONS(P, P_list, K, prebuilt);
   const mat U(util.begin(), S, K, false);
   vec V = as<vec>(V_init);
 
@@ -593,6 +609,7 @@ List randomized_iterate_cpp(List          P_list,
 
   while (iter < max_iter) {
     ++iter;
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
     // Sample without replacement using R's sample.int()
     IntegerVector idx_r = Rcpp::sample(S, n_update, false) - 1; // 0-indexed
     delta = 0.0;
@@ -641,7 +658,7 @@ List randomized_iterate_cpp(List          P_list,
 //' @param n_coarse   Number of coarse groups.  Default \code{max(2, min(S/5, 20))}.
 //' @param coarse_tol Coarse-grid tolerance.  Default \code{tol * 100}.
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List multigrid_iterate_cpp(List          P_list,
                             NumericMatrix util,
@@ -651,11 +668,11 @@ List multigrid_iterate_cpp(List          P_list,
                             int           max_iter   = 10000,
                             bool          warn       = true,
                             int           n_coarse   = 0,
-                            double        coarse_tol = 0.0)
+                            double        coarse_tol = 0.0,
+                            SEXP          prebuilt   = R_NilValue)
 {
   const int S = util.nrow(), K = util.ncol();
-  std::vector<sp_mat> P(K);
-  for (int k = 0; k < K; k++) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  DDCM_PREPARE_TRANSITIONS(P, P_list, K, prebuilt);
   const mat U(util.begin(), S, K, false);
   vec V = as<vec>(V_init);
 
@@ -707,6 +724,7 @@ List multigrid_iterate_cpp(List          P_list,
     vec V_c_new(n_coarse);
     int ci = 0;
     while (ci < 5000 && delta_c >= coarse_tol) {
+      if ((ci & 15) == 0) Rcpp::checkUserInterrupt();
       bellman_step(P_c, U_c, beta, V_c, V_c_new, EV_c, v_c);
       delta_c = max(abs(V_c_new - V_c));
       V_c     = V_c_new;
@@ -721,6 +739,7 @@ List multigrid_iterate_cpp(List          P_list,
   double delta     = R_PosInf;
 
   while (total_iter < max_iter) {
+    if ((total_iter & 15) == 0) Rcpp::checkUserInterrupt();
     bellman_step(P, U, beta, V, V_new, EV, v_mat);
     delta = max(abs(V_new - V));
     V     = V_new;
@@ -746,7 +765,7 @@ List multigrid_iterate_cpp(List          P_list,
 //'
 //' @inheritParams aitken_iterate_cpp
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List concave_monotone_iterate_cpp(List          P_list,
                                    NumericMatrix util,
@@ -754,11 +773,11 @@ List concave_monotone_iterate_cpp(List          P_list,
                                    double        beta,
                                    double        tol      = 1e-10,
                                    int           max_iter = 10000,
-                                   bool          warn     = true)
+                                   bool          warn     = true,
+                                   SEXP          prebuilt = R_NilValue)
 {
   const int S = util.nrow(), K = util.ncol();
-  std::vector<sp_mat> P(K);
-  for (int k = 0; k < K; k++) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  DDCM_PREPARE_TRANSITIONS(P, P_list, K, prebuilt);
   const mat U(util.begin(), S, K, false);
   vec V = as<vec>(V_init);
 
@@ -770,6 +789,7 @@ List concave_monotone_iterate_cpp(List          P_list,
 
   while (iter < max_iter) {
     ++iter;
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
     compute_ev_cols(P, V, EV);
     combine_util_ev(U, EV, beta, v_mat);
 

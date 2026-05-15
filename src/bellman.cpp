@@ -29,7 +29,7 @@ using namespace arma;
 //' @param max_iter Maximum VFI iterations.
 //' @param warn     Warn when max_iter reached without convergence.
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List bellman_iterate_cpp(List          P_list,
                          NumericMatrix util,
@@ -41,8 +41,7 @@ List bellman_iterate_cpp(List          P_list,
   const int S = util.nrow();
   const int K = util.ncol();
 
-  std::vector<sp_mat> P(K);
-  for (int k = 0; k < K; k++) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  std::vector<sp_mat> P = transition_list_to_sp_mats(P_list, K);
 
   const mat U(util.begin(), S, K, false);   // borrow R memory, no copy
   vec V = as<vec>(V_init);
@@ -58,6 +57,7 @@ List bellman_iterate_cpp(List          P_list,
 
   while (iter < max_iter) {
     ++iter;
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
     compute_ev_cols(P, V, EV);
     combine_util_ev(U, EV, beta, v_mat);
     emax_ev1_inplace(v_mat, V_new);
@@ -110,7 +110,7 @@ List bellman_iterate_cpp(List          P_list,
 //' @param max_iter Maximum Howard sweeps.
 //' @param warn     Warn on non-convergence.
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List howard_iterate_cpp(List          P_list,
                         NumericMatrix util,
@@ -122,8 +122,7 @@ List howard_iterate_cpp(List          P_list,
   const int S = util.nrow();
   const int K = util.ncol();
 
-  std::vector<sp_mat> P(K);
-  for (int k = 0; k < K; k++) P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  std::vector<sp_mat> P = transition_list_to_sp_mats(P_list, K);
 
   const mat U(util.begin(), S, K, false);
   vec V = as<vec>(V_init);
@@ -148,6 +147,7 @@ List howard_iterate_cpp(List          P_list,
 
   while (iter < max_iter) {
     ++iter;
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
 
     // ── Step 1: policy improvement ───────────────────────────────────────────
     compute_ev_cols(P, V, EV);
@@ -227,13 +227,12 @@ List howard_iterate_cpp(List          P_list,
 //'
 //' @param P_list R list of K dgCMatrix S x S transition matrices.
 //' @return An R external pointer wrapping the cached sp_mat collection.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 SEXP pack_transitions_cpp(List P_list) {
   const int K = P_list.size();
   SpMatCache* cache = new SpMatCache(K);
-  for (int k = 0; k < K; ++k)
-    cache->P[k] = dgCMatrix_to_sp_mat(P_list[k]);
+  cache->P = transition_list_to_sp_mats(P_list, K);
   Rcpp::XPtr<SpMatCache> xptr(cache, true);   // true = delete on GC
   return xptr;
 }
@@ -251,7 +250,7 @@ SEXP pack_transitions_cpp(List P_list) {
 //' @param V_init Numeric vector, length S.
 //' @param beta,tol,max_iter,warn Same as [bellman_iterate_cpp()].
 //' @return Same named list as [bellman_iterate_cpp()].
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List bellman_prebuilt_cpp(SEXP          cache,
                           NumericMatrix util,
@@ -276,6 +275,7 @@ List bellman_prebuilt_cpp(SEXP          cache,
 
   while (iter < max_iter) {
     ++iter;
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
     compute_ev_cols(P, V, EV);
     combine_util_ev(U, EV, beta, v_mat);
     emax_ev1_inplace(v_mat, V_new);
@@ -313,7 +313,7 @@ List bellman_prebuilt_cpp(SEXP          cache,
 //' @param cache  External pointer from [pack_transitions_cpp()].
 //' @param util,V_init,beta,tol,max_iter,warn Same as [howard_iterate_cpp()].
 //' @return Same named list as [howard_iterate_cpp()].
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List howard_prebuilt_cpp(SEXP          cache,
                          NumericMatrix util,
@@ -344,6 +344,7 @@ List howard_prebuilt_cpp(SEXP          cache,
 
   while (iter < max_iter) {
     ++iter;
+    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
     compute_ev_cols(P, V, EV);
     combine_util_ev(U, EV, beta, v_mat);
     softmax_rows_inplace(v_mat, ccp);
@@ -391,4 +392,3 @@ List howard_prebuilt_cpp(SEXP          cache,
     Named("converged")    = converged
   );
 }
-

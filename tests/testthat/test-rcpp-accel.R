@@ -373,6 +373,26 @@ test_that("bellman_operator() cpp and r engines agree to 1e-8 for every algo", {
   }
 })
 
+test_that("cpp accelerators accept prebuilt transition cache", {
+  skip_if_no_cpp()
+  P <- make_P20()
+  U <- make_util20()
+  cache <- ddcm:::pack_transitions_cpp(unclass(P))
+
+  cold <- ddcm:::squarem_iterate_cpp(
+    P_list = unclass(P), util = U, V_init = numeric(20L),
+    beta = 0.9, tol = 1e-9, max_iter = 10000L, warn = TRUE
+  )
+  hot <- ddcm:::squarem_iterate_cpp(
+    P_list = unclass(P), util = U, V_init = numeric(20L),
+    beta = 0.9, tol = 1e-9, max_iter = 10000L, warn = TRUE,
+    prebuilt = cache
+  )
+
+  expect_equal(hot$V, cold$V, tolerance = 1e-10)
+  expect_equal(hot$ccp, cold$ccp, tolerance = 1e-10)
+})
+
 # ── Return structure invariants ───────────────────────────────────────────────
 
 test_that("all cpp acceleration functions return the required named list", {
