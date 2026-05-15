@@ -1,0 +1,25 @@
+pandoc: '3.4'
+pkgdown: 2.2.0
+pkgdown_sha: ~
+articles:
+  adding-a-solver: adding-a-solver.html
+  approx-vf: approx-vf.html
+  bayesian: bayesian.html
+  bellman-solvers: bellman-solvers.html
+  bus-replacement: bus-replacement.html
+  domain-banking: domain-banking.html
+  domain-energy: domain-energy.html
+  domain-finance: domain-finance.html
+  domain-io: domain-io.html
+  domain-labor: domain-labor.html
+  dynamic-game: dynamic-game.html
+  error-distributions: error-distributions.html
+  finite-mixture: finite-mixture.html
+  hidden-state: hidden-state.html
+  joint-estimation: joint-estimation.html
+  sbi: sbi.html
+  synthetic-data-lab: synthetic-data-lab.html
+last_built: 2026-05-15T02:38Z
+urls:
+  reference: https://zvez-t.github.io/ddcm/reference
+  article: https://zvez-t.github.io/ddcm/articles
