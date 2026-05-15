@@ -8,6 +8,8 @@
 library(Matrix)
 library(data.table)
 
+skip_on_cran <- skip_if_no_slow_tests
+
 # ── Helpers shared by all tests ───────────────────────────────────────────────
 
 # Build a small bus-like P object (S states, 2 actions: maintain/replace)
@@ -190,6 +192,37 @@ test_that("forward algorithm log-likelihood matches brute-force sum", {
                                as.list(P), E, init)
     expect_equal(fwd_cpp$loglik, ll_bf, tolerance = 1e-8)
   }
+})
+
+test_that("HMM C++ transition cache matches uncached likelihood helpers", {
+  skip_if_not_installed("ddcm")
+  skip_if_not(ddcm:::.ddcm_rcpp_loaded())
+
+  S  <- 3L
+  P  <- make_hmm_P(S)
+  theta <- c(cost = -0.1, RC = -1.0)
+  util  <- hmm_util_fn(theta, S, 2L)
+  ccp   <- bellman_operator(util, P, 0.85, tol = 1e-10, max_iter = 5000L)$ccp
+  E     <- 0.8 * diag(S) + 0.2 / S * matrix(1, S, S)
+  init  <- rep(1.0 / S, S)
+  obs_seq <- c(0L, 1L, 2L, 2L)
+  act_seq <- c(0L, 1L, 0L, 0L)
+  panel_data <- list(obs_list = list(obs_seq), act_list = list(act_seq))
+  cache <- pack_hmm_transitions_cpp(as.list(P))
+
+  expect_equal(
+    hmm_panel_loglik_cpp(panel_data$obs_list, panel_data$act_list, ccp,
+                         as.list(P), E, init, cache),
+    hmm_panel_loglik_cpp(panel_data$obs_list, panel_data$act_list, ccp,
+                         as.list(P), E, init),
+    tolerance = 1e-10
+  )
+
+  expect_equal(
+    hmm_forward_cpp(obs_seq, act_seq, ccp, as.list(P), E, init, cache)$loglik,
+    hmm_forward_cpp(obs_seq, act_seq, ccp, as.list(P), E, init)$loglik,
+    tolerance = 1e-10
+  )
 })
 
 

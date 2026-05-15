@@ -54,6 +54,55 @@
 using namespace Rcpp;
 using namespace arma;
 
+struct HmmTransitionCache {
+  std::vector<mat> dense;
+  std::vector<mat> log_dense;
+};
+
+static inline void maybe_check_interrupt(int iter) {
+  if ((iter & 63) != 0) return;
+#ifdef _OPENMP
+  if (omp_in_parallel()) return;
+#endif
+  Rcpp::checkUserInterrupt();
+}
+
+static std::vector<mat> hmm_list_to_dense(List P_list) {
+  const int K = P_list.size();
+  std::vector<mat> P_dense(K);
+  for (int k = 0; k < K; ++k) {
+    maybe_check_interrupt(k);
+    P_dense[k] = dgCMatrix_to_dense(P_list[k]);
+  }
+  return P_dense;
+}
+
+static std::vector<mat> hmm_dense_to_log(const std::vector<mat>& P_dense) {
+  const double NEG_INF = -1e300;
+  std::vector<mat> logP(P_dense.size());
+  for (std::size_t k = 0; k < P_dense.size(); ++k) {
+    mat d = P_dense[k];
+    for (uword i = 0; i < d.n_elem; ++i)
+      d(i) = (d(i) > 0.0) ? std::log(d(i)) : NEG_INF;
+    logP[k] = d;
+  }
+  return logP;
+}
+
+//' Convert HMM transitions to cached dense and log-dense matrices
+//'
+//' @param P_list R list of K dgCMatrix sparse S x S transition matrices.
+//' @return External pointer wrapping dense and log-dense transition matrices.
+//' @noRd
+// [[Rcpp::export]]
+SEXP pack_hmm_transitions_cpp(List P_list) {
+  HmmTransitionCache* cache = new HmmTransitionCache();
+  cache->dense = hmm_list_to_dense(P_list);
+  cache->log_dense = hmm_dense_to_log(cache->dense);
+  Rcpp::XPtr<HmmTransitionCache> ptr(cache, true);
+  return ptr;
+}
+
 // Run the forward algorithm for a single (obs, act) sequence.
 // Returns the normalized alpha matrix (S x T) and total log-likelihood.
 // P_list_dense: K-element vector of S x S dense transition matrices
@@ -91,6 +140,7 @@ static inline double forward_single(
   // Recursion: t = 1 ... T-1
   vec pred(S);
   for (int t = 1; t < T; ++t) {
+    maybe_check_interrupt(t);
     int a_prev = act_seq[t - 1];
     int yt     = obs_seq[t];
     int at     = act_seq[t];
@@ -135,6 +185,7 @@ static inline void backward_single(
   // Backward recursion: t = T-2 down to 0
   vec kern(S), beta_new(S);
   for (int t = T - 2; t >= 0; --t) {
+    maybe_check_interrupt(T - 2 - t);
     int at    = act_seq[t];
     int yt1   = obs_seq[t + 1];
     int at1   = act_seq[t + 1];
@@ -176,7 +227,7 @@ static inline void backward_single(
 //' @param init      Numeric vector, length S.  Initial state distribution.
 //'
 //' @return Scalar double — total log-likelihood across all agents.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 double hmm_panel_loglik_cpp(
     List             obs_list,
@@ -184,15 +235,21 @@ double hmm_panel_loglik_cpp(
     NumericMatrix    ccp,
     List             P_list,
     NumericMatrix    emit,
-    NumericVector    init)
+    NumericVector    init,
+    SEXP             prebuilt = R_NilValue)
 {
   const int S = ccp.nrow();
-  const int K = P_list.size();
 
-  // Convert sparse matrices to dense once
-  std::vector<mat> P_dense(K);
-  for (int k = 0; k < K; ++k)
-    P_dense[k] = dgCMatrix_to_dense(P_list[k]);
+  std::vector<mat> P_dense_owned;
+  const std::vector<mat>* P_dense_ptr = nullptr;
+  if (prebuilt != R_NilValue) {
+    Rcpp::XPtr<HmmTransitionCache> cache(prebuilt);
+    P_dense_ptr = &cache->dense;
+  } else {
+    P_dense_owned = hmm_list_to_dense(P_list);
+    P_dense_ptr = &P_dense_owned;
+  }
+  const std::vector<mat>& P_dense = *P_dense_ptr;
 
   // Wrap R matrices in arma objects (no copy)
   const mat Emit(emit.begin(), emit.nrow(), emit.ncol(), false);
@@ -206,6 +263,7 @@ double hmm_panel_loglik_cpp(
   // from OMP worker threads.
   std::vector<IntegerVector> obs_vecs(N), act_vecs(N);
   for (int i = 0; i < N; ++i) {
+    maybe_check_interrupt(i);
     obs_vecs[i] = obs_list[i];
     act_vecs[i] = act_list[i];
   }
@@ -245,7 +303,7 @@ double hmm_panel_loglik_cpp(
 //'   \item{`alpha`}{Numeric matrix S × T — normalised forward variables.}
 //'   \item{`loglik`}{Scalar double — log-likelihood of the sequence.}
 //' }
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List hmm_forward_cpp(
     IntegerVector obs_seq,
@@ -253,14 +311,21 @@ List hmm_forward_cpp(
     NumericMatrix ccp,
     List          P_list,
     NumericMatrix emit,
-    NumericVector init)
+    NumericVector init,
+    SEXP          prebuilt = R_NilValue)
 {
   const int S = ccp.nrow();
-  const int K = P_list.size();
 
-  std::vector<mat> P_dense(K);
-  for (int k = 0; k < K; ++k)
-    P_dense[k] = dgCMatrix_to_dense(P_list[k]);
+  std::vector<mat> P_dense_owned;
+  const std::vector<mat>* P_dense_ptr = nullptr;
+  if (prebuilt != R_NilValue) {
+    Rcpp::XPtr<HmmTransitionCache> cache(prebuilt);
+    P_dense_ptr = &cache->dense;
+  } else {
+    P_dense_owned = hmm_list_to_dense(P_list);
+    P_dense_ptr = &P_dense_owned;
+  }
+  const std::vector<mat>& P_dense = *P_dense_ptr;
 
   const mat Emit(emit.begin(), emit.nrow(), emit.ncol(), false);
   const mat Ccp(ccp.begin(), S, ccp.ncol(), false);
@@ -270,9 +335,11 @@ List hmm_forward_cpp(
   double ll = forward_single(obs_seq, act_seq, P_dense, Emit, Ccp, Init, alpha_mat);
 
   NumericMatrix out(alpha_mat.n_rows, alpha_mat.n_cols);
-  for (uword c = 0; c < alpha_mat.n_cols; ++c)
+  for (uword c = 0; c < alpha_mat.n_cols; ++c) {
+    maybe_check_interrupt(static_cast<int>(c));
     for (uword r = 0; r < alpha_mat.n_rows; ++r)
       out(r, c) = alpha_mat(r, c);
+  }
 
   return List::create(_["alpha"] = out, _["loglik"] = ll);
 }
@@ -292,21 +359,28 @@ List hmm_forward_cpp(
 //' @param emit     Numeric matrix, S × S_obs.  Emission probabilities.
 //'
 //' @return Numeric matrix S × T — normalised backward variables.
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 NumericMatrix hmm_backward_cpp(
     IntegerVector obs_seq,
     IntegerVector act_seq,
     NumericMatrix ccp,
     List          P_list,
-    NumericMatrix emit)
+    NumericMatrix emit,
+    SEXP          prebuilt = R_NilValue)
 {
   const int S = ccp.nrow();
-  const int K = P_list.size();
 
-  std::vector<mat> P_dense(K);
-  for (int k = 0; k < K; ++k)
-    P_dense[k] = dgCMatrix_to_dense(P_list[k]);
+  std::vector<mat> P_dense_owned;
+  const std::vector<mat>* P_dense_ptr = nullptr;
+  if (prebuilt != R_NilValue) {
+    Rcpp::XPtr<HmmTransitionCache> cache(prebuilt);
+    P_dense_ptr = &cache->dense;
+  } else {
+    P_dense_owned = hmm_list_to_dense(P_list);
+    P_dense_ptr = &P_dense_owned;
+  }
+  const std::vector<mat>& P_dense = *P_dense_ptr;
 
   const mat Emit(emit.begin(), emit.nrow(), emit.ncol(), false);
   const mat Ccp(ccp.begin(), S, ccp.ncol(), false);
@@ -315,9 +389,11 @@ NumericMatrix hmm_backward_cpp(
   backward_single(obs_seq, act_seq, P_dense, Emit, Ccp, beta_mat);
 
   NumericMatrix out(beta_mat.n_rows, beta_mat.n_cols);
-  for (uword c = 0; c < beta_mat.n_cols; ++c)
+  for (uword c = 0; c < beta_mat.n_cols; ++c) {
+    maybe_check_interrupt(static_cast<int>(c));
     for (uword r = 0; r < beta_mat.n_rows; ++r)
       out(r, c) = beta_mat(r, c);
+  }
 
   return out;
 }
@@ -344,7 +420,7 @@ NumericMatrix hmm_backward_cpp(
 //'   \item{`beta`}{S × T matrix — normalised backward variables.}
 //'   \item{`loglik`}{Scalar — sequence log-likelihood.}
 //' }
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List hmm_smooth_cpp(
     IntegerVector obs_seq,
@@ -352,14 +428,21 @@ List hmm_smooth_cpp(
     NumericMatrix ccp,
     List          P_list,
     NumericMatrix emit,
-    NumericVector init)
+    NumericVector init,
+    SEXP          prebuilt = R_NilValue)
 {
   const int S = ccp.nrow();
-  const int K = P_list.size();
 
-  std::vector<mat> P_dense(K);
-  for (int k = 0; k < K; ++k)
-    P_dense[k] = dgCMatrix_to_dense(P_list[k]);
+  std::vector<mat> P_dense_owned;
+  const std::vector<mat>* P_dense_ptr = nullptr;
+  if (prebuilt != R_NilValue) {
+    Rcpp::XPtr<HmmTransitionCache> cache(prebuilt);
+    P_dense_ptr = &cache->dense;
+  } else {
+    P_dense_owned = hmm_list_to_dense(P_list);
+    P_dense_ptr = &P_dense_owned;
+  }
+  const std::vector<mat>& P_dense = *P_dense_ptr;
 
   const mat Emit(emit.begin(), emit.nrow(), emit.ncol(), false);
   const mat Ccp(ccp.begin(), S, ccp.ncol(), false);
@@ -372,6 +455,7 @@ List hmm_smooth_cpp(
   const int T = obs_seq.size();
   mat gamma(S, T);
   for (int t = 0; t < T; ++t) {
+    maybe_check_interrupt(t);
     vec g = alpha_mat.col(t) % beta_mat.col(t);
     double z = accu(g);
     if (z < 1e-300) z = 1e-300;
@@ -381,9 +465,11 @@ List hmm_smooth_cpp(
   // Convert arma::mat to NumericMatrix for R
   auto to_r_mat = [](const mat& m) {
     NumericMatrix r(m.n_rows, m.n_cols);
-    for (uword c = 0; c < m.n_cols; ++c)
+    for (uword c = 0; c < m.n_cols; ++c) {
+      maybe_check_interrupt(static_cast<int>(c));
       for (uword r2 = 0; r2 < m.n_rows; ++r2)
         r(r2, c) = m(r2, c);
+    }
     return r;
   };
 
@@ -415,7 +501,7 @@ List hmm_smooth_cpp(
 //'   \item{`path`}{Integer vector, length T — 0-indexed MAP state sequence.}
 //'   \item{`logp`}{Scalar double — log-probability of the optimal path.}
 //' }
-//' @keywords internal
+//' @noRd
 // [[Rcpp::export]]
 List hmm_viterbi_cpp(
     IntegerVector obs_seq,
@@ -423,22 +509,23 @@ List hmm_viterbi_cpp(
     NumericMatrix log_ccp,
     List          P_list,
     NumericMatrix log_emit,
-    NumericVector log_init)
+    NumericVector log_init,
+    SEXP          prebuilt = R_NilValue)
 {
   const int S = log_ccp.nrow();
-  const int K = P_list.size();
   const int T = obs_seq.size();
   const double NEG_INF = -1e300;
 
-  // Convert transition matrices to log-dense
-  std::vector<mat> logP(K);
-  for (int k = 0; k < K; ++k) {
-    mat d = dgCMatrix_to_dense(P_list[k]);
-    // Replace zeros with NEG_INF in log domain
-    for (uword i = 0; i < d.n_elem; ++i)
-      d(i) = (d(i) > 0.0) ? std::log(d(i)) : NEG_INF;
-    logP[k] = d;
+  std::vector<mat> logP_owned;
+  const std::vector<mat>* logP_ptr = nullptr;
+  if (prebuilt != R_NilValue) {
+    Rcpp::XPtr<HmmTransitionCache> cache(prebuilt);
+    logP_ptr = &cache->log_dense;
+  } else {
+    logP_owned = hmm_dense_to_log(hmm_list_to_dense(P_list));
+    logP_ptr = &logP_owned;
   }
+  const std::vector<mat>& logP = *logP_ptr;
 
   // Wrap R inputs
   const mat LogEmit(log_emit.begin(), log_emit.nrow(), log_emit.ncol(), false);
@@ -458,6 +545,7 @@ List hmm_viterbi_cpp(
 
   // Recursion: t = 1 ... T-1
   for (int t = 1; t < T; ++t) {
+    maybe_check_interrupt(t);
     int a_prev = act_seq[t - 1];
     int yt     = obs_seq[t];
     int at     = act_seq[t];
