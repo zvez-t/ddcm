@@ -7,8 +7,8 @@ about: Propose changes to ddcm
 <!-- What does this PR do? Link any related issues with "Closes #NNN". -->
 
 ## Changes
-- 
-- 
+- Summarise the main code or documentation change
+- Note any user-facing impact, migration step, or follow-up
 
 ## Checklist
 - [ ] `devtools::check()` passes with 0 errors, 0 warnings, 0 notes

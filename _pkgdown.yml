@@ -1,5 +1,9 @@
 url: https://zvez-t.github.io/ddcm/
 
+# Disable pkgdown's llms.txt generation because the GFM conversion step
+# currently fails on definition lists emitted by generated pages.
+llm-docs: false
+
 template:
   bootstrap: 5
 

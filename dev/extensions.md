@@ -1111,6 +1111,7 @@ that a single flat optimisation vector unpacks correctly into $K$ type-specific
 $(\theta_k, \gamma_k)$ pairs.
 
 **`em_mixture_loop()`** — Implements the full EM-NFXP iteration:
+
 1. Solve $K$ Bellman problems at current parameters.
 2. Build `loglik_mat` ($N_{\text{ind}} \times K$) via `indiv_loglik()`.
 3. Call `em_iterate(loglik_mat, ...)` for the E-step.
@@ -1549,6 +1550,7 @@ converged <- ll_converged && (param_converged || weight_converged)
 ```
 
 New `em_control` elements:
+
 - `tol_ll` (default `1e-5`, current behaviour)
 - `tol_param` (default `1e-4`)
 - `tol_weight` (default `1e-4`)

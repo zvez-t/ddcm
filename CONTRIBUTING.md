@@ -38,6 +38,7 @@ lintr::lint_package()
 ```
 
 The most important conventions:
+
 - snake_case for all R identifiers.
 - 2-space indentation; no tabs.
 - Lines ≤ 100 characters.

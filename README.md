@@ -1,4 +1,4 @@
-# ddcm
+# ddcm <a href="https://zvez-t.github.io/ddcm/"><img src="man/figures/logo.png" align="right" height="120" alt="ddcm website" /></a>
 
 > Solvers for Dynamic Discrete Choice Models in R
 
@@ -994,80 +994,6 @@ sim_data <- sbi_simulate(dgp = dgp, prior = list(...), n_simulations = 200L, see
 
 ---
 
-## Package structure
-
-```
-src/
-├── bellman.cpp     # 12 C++ inner-loop solvers (VFI, Howard, Aitken, Steffensen,
-│                   # SQUAREM, Anderson, epsilon, Newton-MPI, SOR, randomised,
-│                   # multigrid, concave-monotone) + prebuilt-transition cache
-├── loglik.cpp      # C++ vectorised log-likelihood
-├── emax.cpp        # Standalone Emax functions (EV1 and normal errors)
-├── mpec.cpp        # MPEC C++ hot-path: Bellman residual + analytical V gradient
-├── hmm_filter.cpp  # HMM forward / backward / smoothing / Viterbi kernels
-└── RcppExports.cpp # Auto-generated Rcpp registration (do not edit)
-R/
-├── ddcm.R          # Main entry point — ddcm() and formula parser
-├── dispatch.R      # Algorithm selection and finite/infinite-horizon solvers
-├── solver_nfxp.R   # NFXP: contraction mapping + MLE
-├── solver_ccp.R    # CCP/NPL: Hotz-Miller + pseudo-likelihood
-├── solver_mpec.R   # MPEC: Su & Judd (2012) constrained MLE via nloptr SLSQP
-├── solver_smm.R    # SMM/GMM: likelihood-free estimators;
-│                   #   smm_solve() — forward simulation + L-BFGS-B (auto-scales n_sim,
-│                   #     ndeps=0.01 for piecewise-constant objective);
-│                   #   gmm_solve() — analytic ergodic moments, support-restricted W;
-│                   #   compute_moments(), hac_weight(), optimal_weight()
-├── solver_bellman.R# 12 pure-R inner-loop algorithms; bellman_operator() dispatch;
-│                   # engine resolution; bellman_finite(); emax_logsum()
-├── simulator.R     # Non-separable shock generators and panel simulation:
-│                   # draw_shocks(), simulate_path_nonsep()
-├── hmm.R           # Latent-state HMM helpers: new_hmm_obs(), ddcm_hmm(),
-│                   # hmm_filter(), hmm_smoother(), hmm_viterbi(), hmm_loglik()
-├── transition_model.R # Joint-transition helpers: new_transition_model(),
-│                   # build_P_from_gamma(), gamma_dim(), gamma_names_default(),
-│                   # precompute_mnl_features(), and transition log-likelihood tools
-├── mixture.R           # Finite-mixture estimation: ddcm_mixture() (MLE-NFXP + EM-NFXP),
-│                   # new_mixture_dgp(), indiv_loglik(), em_mixture_loop(),
-│                   # select_n_types() (BIC type-count selection)
-├── methods_mixture.R   # S3 methods for "ddcm_mixture": print, summary, coef (which=, type=),
-│                   # logLik, vcov, predict (posterior/prob), nobs, as_dgp,
-│                   # print.ddcm_type_selection
-├── approx_vf.R     # approx_bellman_iterate(), make_vf_approximator(), predict_vf(),
-│                   # check_approx_vf(); four backends: linear, GAM (mgcv),
-│                   # GP (DiceKriging), neural-network (torch)
-├── bayes.R         # ddcm_bayes(): IJC sampler; make_prior(); as.ddcm.ddcm_bayes();
-│                   # warm-start NFXP initialisation
-├── methods_bayes.R # S3 methods for "ddcm_bayes": print, summary, plot
-│                   # (trace + density via bayesplot, base-R fallback)
-├── sbi.R           # Simulation-based inference: ddcm_sbi() (train), sbi_simulate()
-│                   # (generate training pairs), sbi_predict() (posterior draws);
-│                   # two flow architectures: conditional Gaussian and RealNVP
-│                   # affine-coupling; requires torch
-├── summary_stats.R # compute_summary_stats(): action frequencies, state occupancies,
-│                   # transition moments — fixed-length feature vector for SBI
-├── methods_sbi.R   # S3 methods for "ddcm_sbi": print, summary, coef, vcov, plot;
-│                   # print for "ddcm_sbi_simdata" and "ddcm_sbi_samples"
-├── state_space.R   # build_state_space(), discretize(), impute_panel()
-├── transitions.R   # estimate_transitions() → sparse dgCMatrix list
-├── methods.R       # S3: print, summary, coef, logLik, predict, simulate,
-│                   #     vcov, nobs, residuals, plot, and ddcm_sim methods
-├── domain.R        # value_function(), policy_function(), update()
-├── em_types.R      # Finite-mixture EM helper: em_iterate() and ddcm_em_types methods
-├── utils.R         # Input validation helpers
-├── utility.R       # Utility specification: check_util_spec(), make_util_fn();
-│                   # converts function / formula / named-list specs to a standard
-│                   # function(theta, S, K) → S×K matrix
-├── errors.R        # Generalised error distributions: make_error_dist(),
-│                   # emax_fn(), ccp_fn(), and distribution-specific helpers
-├── dgp.R           # Structural synthetic-data lab: new_dgp(), solve_dgp(),
-│                   # simulate_dgp(), perturb_dgp(), monte_carlo_study(), as_dgp()
-├── globals.R       # utils::globalVariables() for data.table CMD check
-├── RcppExports.R   # Auto-generated R wrappers for C++ functions (do not edit)
-└── zzz.R           # Engine detection (.ddcm_rcpp_loaded()) and .onAttach()
-```
-
----
-
 ## Vignettes
 
 **Bus engine replacement** — full Rust (1987) replication: data preparation,
@@ -1227,6 +1153,7 @@ vignette("domain-energy", package = "ddcm")
 ## References
 
 **Estimators**
+
 - Rust, J. (1987). Optimal replacement of GMC bus engines: An empirical model of Harold Zurcher. *Econometrica*, 55(5), 999–1033.
 - Hotz, V. J., & Miller, R. A. (1993). Conditional choice probabilities and the estimation of dynamic models. *Review of Economic Studies*, 60(3), 497–529.
 - Aguirregabiria, V., & Mira, P. (2002). Swapping the nested fixed point algorithm: A class of estimators for discrete Markov decision models. *Econometrica*, 70(4), 1519–1543.
@@ -1239,6 +1166,7 @@ vignette("domain-energy", package = "ddcm")
 - Carpenter, B., et al. (2017). Stan: A probabilistic programming language. *Journal of Statistical Software*, 76(1), 1–32.
 
 **Inner-loop solvers**
+
 - Anderson, D. G. (1965). Iterative procedures for nonlinear integral equations. *Journal of the ACM*, 12(4), 547–560.
 - Blackwell, D. (1965). Discounted dynamic programming. *Annals of Mathematical Statistics*, 36(1), 226–235.
 - Brandt, A. (1977). Multi-level adaptive solutions to boundary-value problems. *Mathematics of Computation*, 31(138), 333–390.
@@ -1248,17 +1176,6 @@ vignette("domain-energy", package = "ddcm")
 - Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods for accelerating the convergence of any EM algorithm. *Scandinavian Journal of Statistics*, 35(2), 335–353.
 - Walker, H. F., & Ni, P. (2011). Anderson acceleration for fixed-point iterations. *SIAM Journal on Numerical Analysis*, 49(4), 1715–1735.
 - Wynn, P. (1956). On a device for computing the eₘ(Sₙ) transformation. *Mathematical Tables and Other Aids to Computation*, 10(54), 91–96.
-
----
-
-## Roadmap
-
-Extensions 1–12 and all refactoring phases are now shipped on `main`.
-The package covers the full structural DDC workflow from single-agent Rust
-(1987) models through multi-agent dynamic games, Bayesian and
-simulation-based inference, approximate dynamic programming, and
-cross-domain showcase vignettes for labour, IO, household finance, banking,
-and energy economics.
 
 ---
 

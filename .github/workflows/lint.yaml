@@ -5,12 +5,14 @@ on:
       - 'R/**'
       - 'src/**'
       - '.lintr'
+      - '.clang-format'
   pull_request:
     branches: [main]
     paths:
       - 'R/**'
       - 'src/**'
       - '.lintr'
+      - '.clang-format'
   workflow_dispatch:
 
 name: lint
@@ -40,3 +42,12 @@ jobs:
       - name: Lint
         run: lintr::lint_package()
         shell: Rscript {0}
+
+      - name: C++ format
+        run: |
+          if command -v clang-format >/dev/null 2>&1; then
+            find src \( -name '*.cpp' -o -name '*.h' \) ! -name 'RcppExports.cpp' \
+              -print0 | xargs -0 clang-format --dry-run --Werror
+          else
+            echo "clang-format not available on runner; skipping C++ format check"
+          fi

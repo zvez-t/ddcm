@@ -1,14 +1,29 @@
-# Full R CMD check — runs only when DESCRIPTION is modified (i.e. on version
-# bumps or dependency updates).  For every-push test coverage see test.yaml.
+# Full R CMD check for package-code, metadata, and workflow changes.
 on:
   push:
     branches: [main]
     paths:
+      - 'R/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'vignettes/**'
       - 'DESCRIPTION'
+      - 'NAMESPACE'
+      - 'configure'
+      - 'cleanup'
+      - '.github/workflows/**'
   pull_request:
     branches: [main]
     paths:
+      - 'R/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'vignettes/**'
       - 'DESCRIPTION'
+      - 'NAMESPACE'
+      - 'configure'
+      - 'cleanup'
+      - '.github/workflows/**'
 
 name: R-CMD-check
 

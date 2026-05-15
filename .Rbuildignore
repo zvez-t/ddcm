@@ -11,6 +11,13 @@ Rcheck/
 ^src/.*\.so$
 ^src/.*\.a$
 ^src/.*\.dll$
+^src/.*\.gcda$
+^src/.*\.gcno$
+^.*\.gcov$
+^.*\.profraw$
+^.*\.profdata$
+^Rplots\.pdf$
+^tests/testthat/Rplots\.pdf$
 ^\.lintr$
 ^CONTRIBUTING\.md$
 ^\.gitignore$
@@ -23,3 +30,4 @@ Rcheck/
 ^vignettes/approx-vf-cache$
 ^vignettes/approx-vf\.Rmd$
 ^_pkgdown\.yml$
+^\.clang-format$

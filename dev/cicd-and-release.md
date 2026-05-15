@@ -9,10 +9,16 @@ tested, published, and grown.  It covers five areas:
 4. [Contributing infrastructure](#4-contributing-infrastructure)
 5. [Go-to-market strategy](#5-go-to-market-strategy)
 
-> **Current repo status (v0.12.0):** this file is a setup playbook, not a mirror
-> of files currently checked into the repository.  In particular, the repo does
-> not currently include `.github/workflows/` definitions, so README badges and
-> deployment references should only be enabled after those workflows exist.
+> **Current repo status:** `.github/workflows/` definitions are present.  Treat
+> the snippets below as reference examples; the checked-in workflow files are
+> the source of truth for exact triggers and action versions.
+
+Generated documentation policy: built vignette output under `doc/` and pkgdown
+output under `docs/` are treated as generated artifacts and ignored from source
+packages.  The preferred publication path for pkgdown is the `gh-pages` branch;
+if generated docs are intentionally committed to the source branch for a
+release, update `.gitignore`, `.Rbuildignore`, and `.github/workflows/pkgdown.yaml`
+in the same change.
 
 ---
 

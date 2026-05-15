@@ -9,13 +9,120 @@ This pass reviewed `R/`, `src/`, `tests/testthat/`, package metadata, build
 scripts, and GitHub workflows.  The R0 items below remain useful history, but
 new extensions have created another set of architecture pressure points.
 
+### 2026-05-14 implementation status
+
+The first implementation pass addressed the concrete correctness, performance,
+and hygiene work that could be changed safely with regression coverage:
+
+- Completed: `stop_ddcm()` message semantics, transition conversion
+  consolidation, Bellman accelerator transition caches, additive control
+  constructors, scoped RNG guards, HMM dense/log-dense transition cache, SMM
+  cached cumulative transitions and panel-aware HAC lags, approximate-VF
+  scaling/interpolation cleanup, C++ Bellman scaffold deduplication, result
+  validators, CI/generated-artifact hygiene, `configure`/`cleanup` makefile
+  handling, C++ formatting checks, architecture-path compatibility, exported
+  data-table copy boundaries, Bayesian `flat`/bounded-uniform priors, Bellman
+  and HMM interrupt checks, sparse-transition-model allocation diagnostics,
+  scoped parallel plans, plot-test artifact cleanup, generated-doc policy
+  notes, and canonical native-backend probing.
+- Partial first passes: solver-object constructors are currently validators
+  plus the top-level `new_ddcm()` path; SMM/GMM caching remains in R rather
+  than a native simulator; parametric transition builders warn before dense
+  tensor materialisation but do not yet expose a sparse triplet builder; native
+  interrupt checks now cover Bellman/HMM paths but not every MPEC/Monte Carlo
+  loop.
+- Completed follow-up branches: large behavior-preserving file splits for the
+  Bellman, HMM, SMM, Bayes, SBI, methods, and top-level `ddcm()` surfaces,
+  plus a broad public/internal roxygen cleanup (`@noRd`, generated-man
+  trimming, and removal of the earlier `dot-*` / `*_cpp` help clutter).
+- Deferred follow-up branches: executable-example expansion and release
+  metadata migration to `Authors@R` with a real maintainer address.  These are
+  intentionally broader documentation/organization tasks and should be landed
+  separately from the correctness/performance patch set.
+
+### Outstanding action list
+
+Verified against the current tree, the remaining open work is:
+
+1. **Keep the split modules from regrowing** (former item 4, now mostly
+   complete).
+
+  The structural split pass is now in place: Bellman, HMM, SMM, Bayes, SBI,
+  and S3 methods have companion internal/method files, and the top-level
+  estimator is separated into `R/ddcm_api.R` and `R/ddcm_internal.R`.
+  Remaining work here is maintenance rather than a new large-file campaign:
+  keep new helper-heavy logic out of the public entrypoint files and extract
+  again when a module starts mixing unrelated concerns.
+
+2. **Finish solver-result constructors/validators across all fit classes**
+  (item 11, partial).
+
+  `.validate_solver_result()` / `.validate_ddcm_fit()` exist and
+  `new_ddcm()` now uses them, but `nfxp_solve()`, `ccp_solve()`,
+  `mpec_solve()`, `smm_solve()`, `gmm_solve()`, `ddcm_mixture()`, and
+  `ddcm_game()` still assemble their result lists inline.
+
+3. **Keep the public/internal documentation boundary tidy** (item 19,
+   substantially completed).
+
+  `@noRd` is now in use across the internal helper surface, and the generated
+  help tree no longer exposes the earlier `man/dot-*.Rd` / `man/*_cpp.Rd`
+  clutter.  The remaining work is incremental: ensure newly added helpers stay
+  internal unless they are intentionally part of the supported API.
+
+4. **Convert lightweight `\\dontrun{}` examples into executable ones**
+  (item 23).
+
+  The source and generated docs still contain many `\\dontrun{}` / `\\donttest{}`
+  blocks.  The best next targets are constructors, validators, state-space
+  helpers, transition helpers, `discretize()`, and `impute_panel()`.
+
+5. **Migrate release metadata to `Authors@R` and a real maintainer address**
+  (item 24).
+
+  `DESCRIPTION` still uses legacy `Author` / `Maintainer` fields and still
+  carries the placeholder maintainer email.
+
+6. **Finish sparse/structure-aware parametric transition builders**
+  (item 20, partial).
+
+  `precompute_mnl_features()` now warns before dense tensor allocation, but
+  the package still lacks a sparse triplet/local-support builder or a rowwise
+  candidate-set API for large state spaces.
+
+7. **Extend native interrupt checks beyond Bellman and HMM paths**
+  (item 18, partial).
+
+  `Rcpp::checkUserInterrupt()` is present in `src/bellman.cpp`,
+  `src/bellman_accel.cpp`, and `src/hmm_filter.cpp`, but not in `src/mpec.cpp`
+  or the Monte Carlo kernels in `src/emax.cpp`.
+
+8. **Decide whether to move SMM/GMM forward simulation into C++**
+  (item 8, partial).
+
+  `P_cum` caching is now prepared once, but `.smm_forward_moments()` remains
+  an R simulator and is still the next performance bottleneck for large
+  `n_agents * n_periods` runs.
+
+9. **Expose or parameterize the Stan Bellman iteration budget**
+  (item 17, partial).
+
+  Prior semantics were fixed, but `inst/stan/ddcm_infinite.stan` still
+  hard-codes `for (iter in 1:500)` with no user control or high-`beta`
+  diagnostic path.
+
+10. **Complete slow-test tiering beyond benchmarks** (item 22, partial).
+
+   Benchmarks are now gated behind `DDCM_RUN_BENCHMARKS`, but the broader
+   split for slower recovery/integration tests is still not in place.
+
 ### Highest-impact fixes
 
 1. **Fix the `stop_ddcm()` message API.**
 
    `R/utils.R` defines `stop_ddcm(msg, call = sys.call(-1L), ...)`, while many
    callers pass messages as multiple positional pieces, for example
-   `stop_ddcm("A time variable ... ", "Specify it via ...")` in `R/ddcm.R` and
+  `stop_ddcm("A time variable ... ", "Specify it via ...")` in `R/ddcm_api.R` and
    similar calls throughout `R/`.  In base R that second string binds to
    `call`, not to `...`, so the displayed message can lose detail and the
    condition can carry a non-call `call` field.
@@ -57,24 +164,19 @@ new extensions have created another set of architecture pressure points.
    cache once per fixed transition object and reuse it across likelihood,
    Hessian, vcov, mixture, and Bayesian re-evaluations.
 
-4. **Split the regrown large modules before they become new architectural
-   anchors.**
+4. **Treat the large-module split pass as maintenance, not a fresh project.**
 
-   The old R0c split solved earlier giant files, but the package has grown new
-   large multi-concern files: `R/solver_bellman.R` (~1,589 lines), `R/hmm.R`
-   (~1,011), `R/bayes.R` (~943), `R/sbi.R` (~920), `R/methods.R` (~891),
-   `R/solver_smm.R` (~840), and `R/ddcm.R` (~757).
+   The earlier regrown modules have now been split into smaller companions:
+   `solver_bellman_*`, `hmm_*`, `solver_smm_*`, `bayes_*`, `sbi_*`,
+   `methods_ddcm_*`, and `ddcm_api.R` / `ddcm_internal.R`.  The remaining risk
+   is regression-by-regrowth rather than one more giant refactor.
 
-   Recommended split:
-   - `solver_bellman_*`: dispatcher, pure-R algorithms, cached C++ bridge,
-     finite-horizon routines, finalisation helpers.
-   - `hmm_*`: observation-model validation, panel preparation, algorithms,
-     NFXP solver, and S3 methods.
-   - `bayes_*` / `sbi_*`: priors, samplers/training, diagnostics, methods.
-   - `methods_*`: keep one S3 family per file.
-
-   Do this as near-zero-behaviour refactors with snapshot tests around exported
-   objects and representative solver outputs.
+   Recommended discipline:
+   - keep one public entrypoint or S3 family per file;
+   - land helper-heavy additions in companion `*_internal.R` or family-specific
+     files;
+   - when a public file starts mixing validation, dispatch, and object
+     assembly again, extract locally with focused regression tests.
 
 5. **Move the top-level `ddcm()` argument surface toward control objects.**
 

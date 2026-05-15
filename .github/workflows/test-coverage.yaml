@@ -2,11 +2,25 @@ on:
   push:
     branches: [main]
     paths:
+      - 'R/**'
+      - 'src/**'
+      - 'tests/**'
       - 'DESCRIPTION'
+      - 'NAMESPACE'
+      - 'configure'
+      - 'cleanup'
+      - '.github/workflows/**'
   pull_request:
     branches: [main]
     paths:
+      - 'R/**'
+      - 'src/**'
+      - 'tests/**'
       - 'DESCRIPTION'
+      - 'NAMESPACE'
+      - 'configure'
+      - 'cleanup'
+      - '.github/workflows/**'
   workflow_dispatch:
 
 name: test-coverage
@@ -51,4 +65,3 @@ jobs:
           plugins: noop
           disable_search: true
           token: ${{ secrets.CODECOV_TOKEN }}
-
