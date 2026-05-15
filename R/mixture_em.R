@@ -198,7 +198,7 @@
 #'       triggered convergence: `ll_converged`, `param_converged`,
 #'       `weight_converged`, `aitken_converged`, `iter`.}
 #'   }
-#' @keywords internal
+#' @noRd
 em_mixture_loop <- function(theta_init_list, gamma_init_list, weights_init,
                             util_fn, P, S, K, beta, action_levels,
                             transition_model, obs_info,

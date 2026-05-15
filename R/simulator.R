@@ -29,7 +29,7 @@
 #'   applied to any covariance/correlation or type-mean objects.
 #'
 #' @return A normalised list.
-#' @keywords internal
+#' @noRd
 check_shock_process <- function(shock_process, n_actions = NULL) {
   if (is.null(shock_process)) {
     return(list(
@@ -273,7 +273,8 @@ draw_shocks <- function(n_draws,
   n_actions <- check_positive_integer(n_actions, "n_actions")
   n_periods <- check_positive_integer(n_periods, "n_periods")
 
-  if (!is.null(seed)) set.seed(seed)
+  .ddcm_restore_seed <- .ddcm_seed_guard(seed)
+  on.exit(.ddcm_restore_seed(), add = TRUE)
 
   sp <- check_shock_process(
     list(
@@ -542,7 +543,8 @@ simulate_path_nonsep <- function(P,
   if (is.null(action_levels)) action_levels <- attr(P, "action_levels")
   if (length(V) != S) stop_ddcm("`V` must be a numeric vector of length S.")
 
-  if (!is.null(seed)) set.seed(seed)
+  .ddcm_restore_seed <- .ddcm_seed_guard(seed)
+  on.exit(.ddcm_restore_seed(), add = TRUE)
 
   if (is.null(start_state)) {
     start_state <- sample.int(S, nsim, replace = TRUE)

@@ -1,5 +1,5 @@
 # Smart algorithm selection and solver dispatching.
-# These internal functions measure the state space dimensions and route
+# These functions measure the state space dimensions and route
 # execution to either NFXP or CCP.  They are called by ddcm() and should not
 # be invoked directly by users.
 
@@ -22,7 +22,7 @@
 #'
 #' @return Character scalar — `"nfxp"`, `"ccp"`, `"mpec"`, `"smm"`, `"gmm"`,
 #'   or `"msl"`.
-#' @keywords internal
+#' @noRd
 ddcm_dispatch <- function(n_states, n_actions, algorithm,
                           ccp_threshold = 500L) {
   algorithm <- check_algorithm(algorithm)
@@ -89,7 +89,7 @@ ddcm_dispatch <- function(n_states, n_actions, algorithm,
 #'
 #' @return A `ddcm_nfxp`, `ddcm_ccp`, `ddcm_mpec`, `ddcm_smm`, or
 #'   `ddcm_gmm` object.
-#' @keywords internal
+#' @noRd
 ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
                                 algorithm, state_var, action_var,
                                 npl_iter, lower, upper, control,
@@ -286,7 +286,7 @@ ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
 #' Returns the validated string or throws a ddcm_error.
 #'
 #' @param algorithm Character scalar: `"npl_game"` or `"bbl"`.
-#' @keywords internal
+#' @noRd
 ddcm_dispatch_game <- function(algorithm) {
   algorithm <- tryCatch(
     match.arg(tolower(algorithm), c("npl_game", "bbl")),
@@ -333,7 +333,7 @@ ddcm_dispatch_game <- function(algorithm) {
 #'     \item{`optimizer`}{Raw `nlminb` output.}
 #'     \item{`converged`}{Logical convergence flag.}
 #'   }
-#' @keywords internal
+#' @noRd
 ddcm_solve_finite <- function(dt, P, util_fn, theta_init, beta, T,
                               state_var, action_var, time_var,
                               lower, upper, control,

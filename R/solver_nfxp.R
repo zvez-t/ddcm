@@ -229,17 +229,14 @@ nfxp_solve <- function(dt,
     )
   }
 
-  structure(
-    list(
-      theta     = theta_hat,
-      loglik    = -opt$objective,
-      V         = bel_hat$V,
-      ccp       = bel_hat$ccp,
-      bellman   = bel_hat,
-      optimizer = opt,
-      converged = (opt$convergence == 0L) && bel_hat$converged
-    ),
-    class = "ddcm_nfxp"
+  .new_ddcm_nfxp(
+    theta     = theta_hat,
+    loglik    = -opt$objective,
+    V         = bel_hat$V,
+    ccp       = bel_hat$ccp,
+    bellman   = bel_hat,
+    optimizer = opt,
+    converged = (opt$convergence == 0L) && bel_hat$converged
   )
 }
 
@@ -459,24 +456,21 @@ nfxp_solve_joint <- function(dt,
                                      trans_pairs$to)
   choice_ll_hat <- sum(.safe_log(bel_hat$ccp[cbind(obs_state, obs_action)]))
 
-  structure(
-    list(
-      theta             = theta_hat,
-      gamma             = gamma_hat,
-      loglik            = choice_ll_hat + trans_ll_hat,
-      choice_loglik     = choice_ll_hat,
-      transition_loglik = trans_ll_hat,
-      V                 = bel_hat$V,
-      ccp               = bel_hat$ccp,
-      bellman           = bel_hat,
-      optimizer         = opt,
-      converged         = (opt$convergence == 0L) && bel_hat$converged,
-      P                 = P_hat,           # final fitted transition matrix
-      transition_model  = tm,              # spec (enriched with precomputed features)
-      trans_from        = trans_pairs$from,
-      trans_action_id   = trans_pairs$action_id,
-      trans_to          = trans_pairs$to
-    ),
-    class = "ddcm_nfxp"
+  .new_ddcm_nfxp(
+    theta             = theta_hat,
+    gamma             = gamma_hat,
+    loglik            = choice_ll_hat + trans_ll_hat,
+    choice_loglik     = choice_ll_hat,
+    transition_loglik = trans_ll_hat,
+    V                 = bel_hat$V,
+    ccp               = bel_hat$ccp,
+    bellman           = bel_hat,
+    optimizer         = opt,
+    converged         = (opt$convergence == 0L) && bel_hat$converged,
+    P                 = P_hat,
+    transition_model  = tm,
+    trans_from        = trans_pairs$from,
+    trans_action_id   = trans_pairs$action_id,
+    trans_to          = trans_pairs$to
   )
 }

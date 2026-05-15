@@ -380,19 +380,14 @@ ddcm_game <- function(data,
     )
   }
 
-  structure(
-    c(
-      result,
-      list(
-        game              = game,
-        algorithm         = algorithm,
-        joint_state_space = jss,
-        agent_state_spaces= agent_ss,
-        agent_transitions = agent_P,
-        n_agents          = N,
-        agent_names       = agent_names
-      )
-    ),
-    class = "ddcm_game"
+  .new_ddcm_game(
+    result = result,
+    game = game,
+    algorithm = algorithm,
+    joint_state_space = jss,
+    agent_state_spaces = agent_ss,
+    agent_transitions = agent_P,
+    n_agents = N,
+    agent_names = agent_names
   )
 }

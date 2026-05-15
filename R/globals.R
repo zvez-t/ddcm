@@ -68,6 +68,9 @@ utils::globalVariables(c(
   ".group__",        # contiguous individual index column
   ".to_state__",     # lead state column in .extract_obs_indices()
   ".tdiff__",        # time-diff column in .extract_obs_indices()
+  ".ddcm_idx__",     # HAC lag helper: current moment index
+  ".ddcm_lag_idx__", # HAC lag helper: lagged moment index
+  ".ddcm_lag_time__",# HAC lag helper: lagged time value
   "type",            # latent type label column in simulate_mixture_dgp output
 
   # ── sbi.R — torch nn_module initialize bodies use `self` (R6-style) ────────

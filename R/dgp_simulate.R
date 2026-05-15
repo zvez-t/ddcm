@@ -210,7 +210,8 @@ simulate_dgp <- function(dgp,
     return(out)
   }
 
-  if (!is.null(seed)) set.seed(seed)
+  .ddcm_restore_seed <- .ddcm_seed_guard(seed)
+  on.exit(.ddcm_restore_seed(), add = TRUE)
 
   # -- Pre-build dense transition matrices ------------------------------------
   P_dense <- lapply(dgp$transitions, function(mat) {
@@ -298,5 +299,4 @@ simulate_dgp <- function(dgp,
   )
   out
 }
-
 

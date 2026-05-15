@@ -11,7 +11,7 @@
 #' @param max_iter Maximum VFI iterations.
 #' @param warn     Warn when max_iter reached without convergence.
 #' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-#' @keywords internal
+#' @noRd
 bellman_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
     .Call(`_ddcm_bellman_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
 }
@@ -32,7 +32,7 @@ bellman_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_ite
 #' @param max_iter Maximum Howard sweeps.
 #' @param warn     Warn on non-convergence.
 #' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-#' @keywords internal
+#' @noRd
 howard_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 500L, warn = TRUE) {
     .Call(`_ddcm_howard_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
 }
@@ -46,7 +46,7 @@ howard_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter
 #'
 #' @param P_list R list of K dgCMatrix S x S transition matrices.
 #' @return An R external pointer wrapping the cached sp_mat collection.
-#' @keywords internal
+#' @noRd
 pack_transitions_cpp <- function(P_list) {
     .Call(`_ddcm_pack_transitions_cpp`, P_list)
 }
@@ -61,7 +61,7 @@ pack_transitions_cpp <- function(P_list) {
 #' @param V_init Numeric vector, length S.
 #' @param beta,tol,max_iter,warn Same as [bellman_iterate_cpp()].
 #' @return Same named list as [bellman_iterate_cpp()].
-#' @keywords internal
+#' @noRd
 bellman_prebuilt_cpp <- function(cache, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
     .Call(`_ddcm_bellman_prebuilt_cpp`, cache, util, V_init, beta, tol, max_iter, warn)
 }
@@ -71,7 +71,7 @@ bellman_prebuilt_cpp <- function(cache, util, V_init, beta, tol = 1e-10, max_ite
 #' @param cache  External pointer from [pack_transitions_cpp()].
 #' @param util,V_init,beta,tol,max_iter,warn Same as [howard_iterate_cpp()].
 #' @return Same named list as [howard_iterate_cpp()].
-#' @keywords internal
+#' @noRd
 howard_prebuilt_cpp <- function(cache, util, V_init, beta, tol = 1e-10, max_iter = 500L, warn = TRUE) {
     .Call(`_ddcm_howard_prebuilt_cpp`, cache, util, V_init, beta, tol, max_iter, warn)
 }
@@ -89,9 +89,9 @@ howard_prebuilt_cpp <- function(cache, util, V_init, beta, tol = 1e-10, max_iter
 #' @param max_iter Maximum iterations.
 #' @param warn     Warn on non-convergence.
 #' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-#' @keywords internal
-aitken_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
-    .Call(`_ddcm_aitken_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
+#' @noRd
+aitken_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, prebuilt = NULL) {
+    .Call(`_ddcm_aitken_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, prebuilt)
 }
 
 #' Steffensen fixed-point accelerated VFI (C++)
@@ -100,9 +100,9 @@ aitken_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter
 #'
 #' @inheritParams aitken_iterate_cpp
 #' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-#' @keywords internal
-steffensen_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
-    .Call(`_ddcm_steffensen_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
+#' @noRd
+steffensen_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, prebuilt = NULL) {
+    .Call(`_ddcm_steffensen_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, prebuilt)
 }
 
 #' SQUAREM squared-extrapolation accelerated VFI (C++)
@@ -113,9 +113,9 @@ steffensen_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_
 #'
 #' @inheritParams aitken_iterate_cpp
 #' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-#' @keywords internal
-squarem_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
-    .Call(`_ddcm_squarem_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
+#' @noRd
+squarem_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, prebuilt = NULL) {
+    .Call(`_ddcm_squarem_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, prebuilt)
 }
 
 #' Anderson mixing accelerated VFI (C++)
@@ -126,9 +126,9 @@ squarem_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_ite
 #' @inheritParams aitken_iterate_cpp
 #' @param m  Window size (past iterates to retain).  Default 5.
 #' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-#' @keywords internal
-anderson_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, m = 5L) {
-    .Call(`_ddcm_anderson_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, m)
+#' @noRd
+anderson_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, m = 5L, prebuilt = NULL) {
+    .Call(`_ddcm_anderson_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, m, prebuilt)
 }
 
 #' Wynn epsilon (Shanks) accelerated VFI (C++)
@@ -137,9 +137,9 @@ anderson_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_it
 #'
 #' @inheritParams aitken_iterate_cpp
 #' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-#' @keywords internal
-epsilon_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
-    .Call(`_ddcm_epsilon_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
+#' @noRd
+epsilon_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, prebuilt = NULL) {
+    .Call(`_ddcm_epsilon_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, prebuilt)
 }
 
 #' Modified Policy Iteration (Newton-MPI) VFI (C++)
@@ -151,9 +151,9 @@ epsilon_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_ite
 #' @inheritParams aitken_iterate_cpp
 #' @param k_eval  Policy-evaluation steps per improvement.  Default 20.
 #' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-#' @keywords internal
-newton_mpi_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, k_eval = 20L) {
-    .Call(`_ddcm_newton_mpi_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, k_eval)
+#' @noRd
+newton_mpi_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, k_eval = 20L, prebuilt = NULL) {
+    .Call(`_ddcm_newton_mpi_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, k_eval, prebuilt)
 }
 
 #' Successive over-relaxation (SOR) Gauss-Seidel VFI (C++)
@@ -164,9 +164,9 @@ newton_mpi_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_
 #' @inheritParams aitken_iterate_cpp
 #' @param omega  Relaxation parameter in (0, 2).  Default 1.5.
 #' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-#' @keywords internal
-sor_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, omega = 1.5) {
-    .Call(`_ddcm_sor_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, omega)
+#' @noRd
+sor_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, omega = 1.5, prebuilt = NULL) {
+    .Call(`_ddcm_sor_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, omega, prebuilt)
 }
 
 #' Randomised asynchronous VFI (C++)
@@ -177,9 +177,9 @@ sor_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 
 #' @param frac  Fraction of states updated per sweep.  Default 0.3.
 #' @param seed  Random seed.  Default 42.
 #' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-#' @keywords internal
-randomized_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, frac = 0.3, seed = 42L) {
-    .Call(`_ddcm_randomized_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, frac, seed)
+#' @noRd
+randomized_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, frac = 0.3, seed = 42L, prebuilt = NULL) {
+    .Call(`_ddcm_randomized_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, frac, seed, prebuilt)
 }
 
 #' Two-level multigrid warm-start VFI (C++)
@@ -191,9 +191,9 @@ randomized_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_
 #' @param n_coarse   Number of coarse groups.  Default \code{max(2, min(S/5, 20))}.
 #' @param coarse_tol Coarse-grid tolerance.  Default \code{tol * 100}.
 #' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-#' @keywords internal
-multigrid_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, n_coarse = 0L, coarse_tol = 0.0) {
-    .Call(`_ddcm_multigrid_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, n_coarse, coarse_tol)
+#' @noRd
+multigrid_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, n_coarse = 0L, coarse_tol = 0.0, prebuilt = NULL) {
+    .Call(`_ddcm_multigrid_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, n_coarse, coarse_tol, prebuilt)
 }
 
 #' Monotone concavity argmax-bounding VFI (C++)
@@ -205,9 +205,9 @@ multigrid_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_i
 #'
 #' @inheritParams aitken_iterate_cpp
 #' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
-#' @keywords internal
-concave_monotone_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
-    .Call(`_ddcm_concave_monotone_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn)
+#' @noRd
+concave_monotone_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE, prebuilt = NULL) {
+    .Call(`_ddcm_concave_monotone_iterate_cpp`, P_list, util, V_init, beta, tol, max_iter, warn, prebuilt)
 }
 
 #' Emax under Type I extreme-value (logit) errors — C++/Armadillo
@@ -226,7 +226,7 @@ concave_monotone_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10
 #'   \eqn{v(s, a) = u(s, a) + \beta\,E[V(s') \mid s, a]}.
 #'
 #' @return Numeric vector of length S.
-#' @keywords internal
+#' @noRd
 emax_ev1_cpp <- function(v) {
     .Call(`_ddcm_emax_ev1_cpp`, v)
 }
@@ -251,7 +251,7 @@ emax_ev1_cpp <- function(v) {
 #'   pass `seed = -1L` to leave R's current RNG state untouched.
 #'
 #' @return Numeric vector of length S.
-#' @keywords internal
+#' @noRd
 emax_normal_cpp <- function(v, R = 500L, sigma = 1.0, seed = 42L) {
     .Call(`_ddcm_emax_normal_cpp`, v, R, sigma, seed)
 }
@@ -268,7 +268,7 @@ emax_normal_cpp <- function(v, R = 500L, sigma = 1.0, seed = 42L) {
 #'   draw; columns correspond to actions.
 #'
 #' @return Numeric vector of length S.
-#' @keywords internal
+#' @noRd
 emax_mc_cpp <- function(v, draws) {
     .Call(`_ddcm_emax_mc_cpp`, v, draws)
 }
@@ -287,9 +287,18 @@ emax_mc_cpp <- function(v, draws) {
 #' @param seed  Integer random seed.  Default `42`.
 #'
 #' @return Numeric matrix, S × K, row-stochastic (rows sum to 1).
-#' @keywords internal
+#' @noRd
 ccp_normal_cpp <- function(v, R = 500L, sigma = 1.0, seed = 42L) {
     .Call(`_ddcm_ccp_normal_cpp`, v, R, sigma, seed)
+}
+
+#' Convert HMM transitions to cached dense and log-dense matrices
+#'
+#' @param P_list R list of K dgCMatrix sparse S x S transition matrices.
+#' @return External pointer wrapping dense and log-dense transition matrices.
+#' @noRd
+pack_hmm_transitions_cpp <- function(P_list) {
+    .Call(`_ddcm_pack_hmm_transitions_cpp`, P_list)
 }
 
 #' Total HMM log-likelihood for a panel of agent sequences
@@ -310,9 +319,9 @@ ccp_normal_cpp <- function(v, R = 500L, sigma = 1.0, seed = 42L) {
 #' @param init      Numeric vector, length S.  Initial state distribution.
 #'
 #' @return Scalar double — total log-likelihood across all agents.
-#' @keywords internal
-hmm_panel_loglik_cpp <- function(obs_list, act_list, ccp, P_list, emit, init) {
-    .Call(`_ddcm_hmm_panel_loglik_cpp`, obs_list, act_list, ccp, P_list, emit, init)
+#' @noRd
+hmm_panel_loglik_cpp <- function(obs_list, act_list, ccp, P_list, emit, init, prebuilt = NULL) {
+    .Call(`_ddcm_hmm_panel_loglik_cpp`, obs_list, act_list, ccp, P_list, emit, init, prebuilt)
 }
 
 #' HMM forward algorithm for a single agent sequence
@@ -331,9 +340,9 @@ hmm_panel_loglik_cpp <- function(obs_list, act_list, ccp, P_list, emit, init) {
 #'   \item{`alpha`}{Numeric matrix S × T — normalised forward variables.}
 #'   \item{`loglik`}{Scalar double — log-likelihood of the sequence.}
 #' }
-#' @keywords internal
-hmm_forward_cpp <- function(obs_seq, act_seq, ccp, P_list, emit, init) {
-    .Call(`_ddcm_hmm_forward_cpp`, obs_seq, act_seq, ccp, P_list, emit, init)
+#' @noRd
+hmm_forward_cpp <- function(obs_seq, act_seq, ccp, P_list, emit, init, prebuilt = NULL) {
+    .Call(`_ddcm_hmm_forward_cpp`, obs_seq, act_seq, ccp, P_list, emit, init, prebuilt)
 }
 
 #' HMM backward algorithm for a single agent sequence
@@ -348,9 +357,9 @@ hmm_forward_cpp <- function(obs_seq, act_seq, ccp, P_list, emit, init) {
 #' @param emit     Numeric matrix, S × S_obs.  Emission probabilities.
 #'
 #' @return Numeric matrix S × T — normalised backward variables.
-#' @keywords internal
-hmm_backward_cpp <- function(obs_seq, act_seq, ccp, P_list, emit) {
-    .Call(`_ddcm_hmm_backward_cpp`, obs_seq, act_seq, ccp, P_list, emit)
+#' @noRd
+hmm_backward_cpp <- function(obs_seq, act_seq, ccp, P_list, emit, prebuilt = NULL) {
+    .Call(`_ddcm_hmm_backward_cpp`, obs_seq, act_seq, ccp, P_list, emit, prebuilt)
 }
 
 #' HMM forward-backward smoother for a single agent sequence
@@ -372,9 +381,9 @@ hmm_backward_cpp <- function(obs_seq, act_seq, ccp, P_list, emit) {
 #'   \item{`beta`}{S × T matrix — normalised backward variables.}
 #'   \item{`loglik`}{Scalar — sequence log-likelihood.}
 #' }
-#' @keywords internal
-hmm_smooth_cpp <- function(obs_seq, act_seq, ccp, P_list, emit, init) {
-    .Call(`_ddcm_hmm_smooth_cpp`, obs_seq, act_seq, ccp, P_list, emit, init)
+#' @noRd
+hmm_smooth_cpp <- function(obs_seq, act_seq, ccp, P_list, emit, init, prebuilt = NULL) {
+    .Call(`_ddcm_hmm_smooth_cpp`, obs_seq, act_seq, ccp, P_list, emit, init, prebuilt)
 }
 
 #' Viterbi algorithm for MAP state-sequence decoding
@@ -394,9 +403,9 @@ hmm_smooth_cpp <- function(obs_seq, act_seq, ccp, P_list, emit, init) {
 #'   \item{`path`}{Integer vector, length T — 0-indexed MAP state sequence.}
 #'   \item{`logp`}{Scalar double — log-probability of the optimal path.}
 #' }
-#' @keywords internal
-hmm_viterbi_cpp <- function(obs_seq, act_seq, log_ccp, P_list, log_emit, log_init) {
-    .Call(`_ddcm_hmm_viterbi_cpp`, obs_seq, act_seq, log_ccp, P_list, log_emit, log_init)
+#' @noRd
+hmm_viterbi_cpp <- function(obs_seq, act_seq, log_ccp, P_list, log_emit, log_init, prebuilt = NULL) {
+    .Call(`_ddcm_hmm_viterbi_cpp`, obs_seq, act_seq, log_ccp, P_list, log_emit, log_init, prebuilt)
 }
 
 #' Conditional log-likelihood from choice-specific values (C++/Armadillo)
@@ -416,7 +425,7 @@ hmm_viterbi_cpp <- function(obs_seq, act_seq, log_ccp, P_list, log_emit, log_ini
 #' @param action_idx Integer vector (1-based), length N.  Action index per obs.
 #'
 #' @return Scalar log-likelihood (double).
-#' @keywords internal
+#' @noRd
 ddcm_loglik_cpp <- function(v, state_idx, action_idx) {
     .Call(`_ddcm_ddcm_loglik_cpp`, v, state_idx, action_idx)
 }
@@ -442,7 +451,7 @@ ddcm_loglik_cpp <- function(v, state_idx, action_idx) {
 #'
 #' @return Numeric vector of length S — the Bellman residual
 #'   \eqn{V - \mathcal{T}(V;\theta)}.
-#' @keywords internal
+#' @noRd
 mpec_bellman_residual_cpp <- function(V_r, util_r, P_list, beta) {
     .Call(`_ddcm_mpec_bellman_residual_cpp`, V_r, util_r, P_list, beta)
 }
@@ -472,7 +481,7 @@ mpec_bellman_residual_cpp <- function(V_r, util_r, P_list, beta) {
 #'
 #' @return Numeric vector of length S — the analytical gradient
 #'   \eqn{\partial \ell / \partial V}.
-#' @keywords internal
+#' @noRd
 mpec_loglik_grad_V_cpp <- function(v_r, P_list, obs_state, obs_action, beta) {
     .Call(`_ddcm_mpec_loglik_grad_V_cpp`, v_r, P_list, obs_state, obs_action, beta)
 }
@@ -488,7 +497,7 @@ mpec_loglik_grad_V_cpp <- function(v_r, P_list, obs_state, obs_action, beta) {
 #' @param n Positive integer.  Number of threads.
 #' @return Invisibly returns the number of threads that will be used
 #'   (`n` when OpenMP is available, `1L` otherwise).
-#' @keywords internal
+#' @noRd
 omp_set_threads <- function(n) {
     .Call(`_ddcm_omp_set_threads`, n)
 }
@@ -498,8 +507,23 @@ omp_set_threads <- function(n) {
 #' Returns `omp_get_max_threads()` when compiled with OpenMP, otherwise `1L`.
 #'
 #' @return Integer scalar.
-#' @keywords internal
+#' @noRd
 omp_get_threads <- function() {
     .Call(`_ddcm_omp_get_threads`)
+}
+
+#' Forward-simulated SMM moments from CCPs and cumulative transitions
+#'
+#' @param ccp Numeric matrix, S x K conditional choice probabilities.
+#' @param P_cum_list List of K dense S x S cumulative transition matrices.
+#' @param n_agents Number of simulated agents.
+#' @param n_periods Number of periods recorded after burn-in.
+#' @param burn_in Number of discarded burn-in periods.
+#'
+#' @return Named numeric vector of length S * K with simulated joint
+#'   state-action frequencies.
+#' @noRd
+smm_forward_moments_cpp <- function(ccp, P_cum_list, n_agents = 200L, n_periods = 200L, burn_in = 50L) {
+    .Call(`_ddcm_smm_forward_moments_cpp`, ccp, P_cum_list, n_agents, n_periods, burn_in)
 }
 

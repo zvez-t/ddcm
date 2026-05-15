@@ -50,7 +50,7 @@
 #'   }
 #'
 #' @return Invisibly returns the validated (and filled-with-defaults) list.
-#' @keywords internal
+#' @noRd
 check_approx_vf <- function(spec) {
   if (is.null(spec)) return(invisible(NULL))
 
@@ -169,7 +169,7 @@ check_approx_vf <- function(spec) {
 #'   table inside [approx_bellman_iterate()].
 #'
 #' @return An unfitted `"ddcm_vf_approx"` object.
-#' @keywords internal
+#' @noRd
 make_vf_approximator <- function(spec, state_features) {
   method <- spec[["method"]]
 
@@ -210,7 +210,7 @@ make_vf_approximator <- function(spec, state_features) {
 #'
 #' @return The updated `"ddcm_vf_approx"` object with a fitted model stored
 #'   in `approx$fitted`.
-#' @keywords internal
+#' @noRd
 .fit_vf <- function(approx, pts_idx, V_pts) {
   method   <- approx[["method"]]
   features <- approx[["state_features"]][pts_idx, , drop = FALSE]
@@ -309,14 +309,21 @@ predict_vf <- function(approx) {
       rule   = 2L      # clamp at boundaries
     )[["y"]]
   } else {
-    # Multi-D: nearest-neighbour (simple fallback)
+    # Multi-D "linear" currently means nearest-neighbour interpolation.
+    # Work in blocks to avoid materialising an all-state x sample distance
+    # matrix for large grids.
     mat_pts <- as.matrix(df_pts)
     mat_all <- as.matrix(df_all)
-    apply(mat_all, 1L, function(row) {
-      dists <- rowSums((mat_pts - matrix(row, nrow = nrow(mat_pts),
-                                         ncol = ncol(mat_pts), byrow = TRUE))^2)
-      V_pts[which.min(dists)]
-    })
+    block_size <- 1000L
+    out <- numeric(nrow(mat_all))
+    pt_norm <- rowSums(mat_pts^2)
+    for (lo in seq(1L, nrow(mat_all), by = block_size)) {
+      hi <- min(lo + block_size - 1L, nrow(mat_all))
+      block <- mat_all[lo:hi, , drop = FALSE]
+      d2 <- outer(rowSums(block^2), pt_norm, "+") - 2 * tcrossprod(block, mat_pts)
+      out[lo:hi] <- V_pts[max.col(-d2, ties.method = "first")]
+    }
+    out
   }
 }
 
@@ -392,7 +399,8 @@ predict_vf <- function(approx) {
   n_epochs  <- spec[["n_epochs"]]
   batch_size <- spec[["batch_size"]]
 
-  X <- torch$torch_tensor(scale(features), dtype = torch$torch_float())
+  X_scaled_base <- scale(features)
+  X <- torch$torch_tensor(X_scaled_base, dtype = torch$torch_float())
   y <- torch$torch_tensor(matrix(V_pts, ncol = 1L), dtype = torch$torch_float())
 
   # Standardise target
@@ -420,8 +428,8 @@ predict_vf <- function(approx) {
   net$eval()
   torch_model[["y_mean"]] <- y_mean
   torch_model[["y_sd"]]   <- y_sd
-  torch_model[["X_mean"]] <- attr(scale(features), "scaled:center")
-  torch_model[["X_sd"]]   <- attr(scale(features), "scaled:scale")
+  torch_model[["X_mean"]] <- attr(X_scaled_base, "scaled:center")
+  torch_model[["X_sd"]]   <- attr(X_scaled_base, "scaled:scale")
   torch_model
 }
 
@@ -461,7 +469,7 @@ predict_vf <- function(approx) {
 #' @param seed     Integer.  Random seed for reproducibility.
 #'
 #' @return Integer vector of row indices into the state-space table.
-#' @keywords internal
+#' @noRd
 # Sample grid-point indices according to the chosen strategy.
 #
 # Strategies
@@ -481,7 +489,8 @@ predict_vf <- function(approx) {
                                 prev_errors = NULL) {
   if (n_grid >= n_states) return(seq_len(n_states))
 
-  set.seed(seed)
+  .ddcm_restore_seed <- .ddcm_seed_guard(seed)
+  on.exit(.ddcm_restore_seed(), add = TRUE)
 
   if (strategy == "stratified") {
     # Partition 1:n_states into n_grid strata, sample one per stratum

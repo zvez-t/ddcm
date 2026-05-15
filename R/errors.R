@@ -29,7 +29,7 @@
 #' @param error_dist A character scalar or a `"ddcm_error_dist"` list.
 #'
 #' @return Invisibly returns the validated `error_dist`.
-#' @keywords internal
+#' @noRd
 check_error_dist <- function(error_dist) {
   valid <- c("ev1", "normal", "gev", "custom", "nonsep")
 
@@ -144,16 +144,19 @@ check_error_dist <- function(error_dist) {
 #' @param ...        Ignored.
 #'
 #' @return Numeric vector of length S.
-#' @keywords internal
+#' @noRd
 .emax_normal <- function(v, error_dist = "normal", ...) {
   p <- .normal_params(error_dist)
 
   if (.ddcm_rcpp_loaded()) {
-    return(emax_normal_cpp(v, p$R, p$sigma, p$seed))
+    .ddcm_restore_seed <- .ddcm_seed_guard(p$seed)
+    on.exit(.ddcm_restore_seed(), add = TRUE)
+    return(emax_normal_cpp(v, p$R, p$sigma, -1L))
   }
   # Pure-R fallback (slower but correct)
   S <- nrow(v); K <- ncol(v)
-  set.seed(p$seed)
+  .ddcm_restore_seed <- .ddcm_seed_guard(p$seed)
+  on.exit(.ddcm_restore_seed(), add = TRUE)
   R_half <- p$R %/% 2L
   eps_b  <- matrix(stats::rnorm(R_half * K, sd = p$sigma), nrow = R_half)
   eps    <- rbind(eps_b, -eps_b)   # antithetic variates
@@ -173,16 +176,19 @@ check_error_dist <- function(error_dist) {
 #' @param ...        Ignored.
 #'
 #' @return Numeric matrix, S × K, row-stochastic.
-#' @keywords internal
+#' @noRd
 .ccp_normal <- function(v, error_dist = "normal", ...) {
   p <- .normal_params(error_dist)
 
   if (.ddcm_rcpp_loaded()) {
-    return(ccp_normal_cpp(v, p$R, p$sigma, p$seed))
+    .ddcm_restore_seed <- .ddcm_seed_guard(p$seed)
+    on.exit(.ddcm_restore_seed(), add = TRUE)
+    return(ccp_normal_cpp(v, p$R, p$sigma, -1L))
   }
   # Pure-R fallback
   S <- nrow(v); K <- ncol(v)
-  set.seed(p$seed)
+  .ddcm_restore_seed <- .ddcm_seed_guard(p$seed)
+  on.exit(.ddcm_restore_seed(), add = TRUE)
   R_half <- p$R %/% 2L
   eps_b  <- matrix(stats::rnorm(R_half * K, sd = p$sigma), nrow = R_half)
   eps    <- rbind(eps_b, -eps_b)
@@ -311,7 +317,7 @@ check_error_dist <- function(error_dist) {
 #' @param ...        Ignored.
 #'
 #' @return Numeric vector of length S.
-#' @keywords internal
+#' @noRd
 .emax_gev <- function(v, error_dist = "gev", ...) {
   p  <- .gev_params(error_dist)
   lm <- p$lambda
@@ -327,7 +333,7 @@ check_error_dist <- function(error_dist) {
 #' @param ...        Ignored.
 #'
 #' @return Numeric matrix, S × K, row-stochastic.
-#' @keywords internal
+#' @noRd
 .ccp_gev <- function(v, error_dist = "gev", ...) {
   p  <- .gev_params(error_dist)
   lm <- p$lambda

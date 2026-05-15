@@ -88,7 +88,8 @@ select_n_types <- function(data,
     stop_ddcm("`theta_init_1type` must be a numeric vector (one type).")
   }
 
-  set.seed(seed)
+  .ddcm_restore_seed <- .ddcm_seed_guard(seed)
+  on.exit(.ddcm_restore_seed(), add = TRUE)
 
   n_workers <- getOption("ddcm.workers", 1L)
   use_par   <- n_workers > 1L && max_types >= 3L &&
@@ -224,5 +225,4 @@ print.ddcm_type_selection <- function(x, ...) {
   print(x$bic_table, row.names = FALSE)
   invisible(x)
 }
-
 

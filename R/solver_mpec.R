@@ -350,17 +350,14 @@ mpec_solve <- function(dt,
   converged <- (opt$status %in% c(1L, 2L, 3L, 4L)) &&
                (constraint_norm < constraint_tol)
 
-  structure(
-    list(
-      theta           = theta_hat,
-      loglik          = ll_hat,
-      V               = V_hat,
-      ccp             = ccp_hat,
-      constraint_norm = constraint_norm,
-      optimizer       = opt,
-      converged       = converged
-    ),
-    class = "ddcm_mpec"
+  .new_ddcm_mpec(
+    theta           = theta_hat,
+    loglik          = ll_hat,
+    V               = V_hat,
+    ccp             = ccp_hat,
+    constraint_norm = constraint_norm,
+    optimizer       = opt,
+    converged       = converged
   )
 }
 

@@ -1,31 +1,11 @@
 # Shared model-likelihood core helpers (Refactoring R0b)
 #
-# These three internal functions are the canonical implementation of the
+# These three functions are the canonical implementation of the
 # util -> Bellman -> CCP -> log-lik pipeline that was previously duplicated
 # across nfxp_solve(), nfxp_solve_joint(), vcov.ddcm(), mixture.R, and others.
 #
-# .as_dense_P(P)      -- sparse/S4 → dense transition list
 # .solve_model(...)   -- theta → util → Bellman → {ccp, V, EV, P_used}
 # .obs_loglik(...)    -- ccp + obs indices → per-observation log-probs
-
-
-# ── .as_dense_P ───────────────────────────────────────────────────────────────
-
-#' Convert a \code{ddcm_transitions} object to a list of dense matrices
-#'
-#' Replaces the repeated \code{lapply(P, as.matrix)} /
-#' \code{lapply(unclass(P), as.matrix)} pattern throughout the codebase.
-#' Strips the S3 class wrapper before coercion so both \code{dgCMatrix}
-#' (sparse) and plain \code{matrix} inputs are handled correctly and without
-#' spurious S4 method overhead.
-#'
-#' @param P A \code{"ddcm_transitions"} object, or any list of matrices.
-#' @return A plain (unclassed) list of dense \code{matrix} objects, one per
-#'   action.
-#' @keywords internal
-.as_dense_P <- function(P) {
-  lapply(unclass(P), as.matrix)
-}
 
 
 # ── .solve_model ──────────────────────────────────────────────────────────────
@@ -68,7 +48,7 @@
 #'   [build_P_from_gamma()] call).
 #' @param V_init   Optional numeric vector of length S used to warm-start the
 #'   Bellman solver.  `NULL` (default) cold-starts from zero.
-#' @keywords internal
+#' @noRd
 .solve_model <- function(theta, util_fn, P, beta, S, K, opts,
                          gamma = NULL, transition_model = NULL,
                          action_levels = NULL,
@@ -191,7 +171,7 @@
 #' @param obs_a Integer vector of observed action indices (1-indexed, length N).
 #' @return Numeric vector of length \code{N}.  Element \code{i} equals
 #'   \code{log(max(ccp[obs_s[i], obs_a[i]], .Machine$double.eps))}.
-#' @keywords internal
+#' @noRd
 .obs_loglik <- function(ccp, obs_s, obs_a) {
   .safe_log(ccp[cbind(obs_s, obs_a)])
 }

@@ -11,16 +11,25 @@
 #' error message shown to the user starts at the top-level function (e.g.
 #' `ddcm()`) rather than deep inside a helper.
 #'
-#' @param msg  Character scalar.  The human-readable error message.
+#' @param ...  Message pieces pasted together, followed by optional named fields
+#'   attached to the condition object.
 #' @param call The call object to attach.  Defaults to the grandparent call so
 #'   the message points at the user-facing function, not this helper.
-#' @param ...  Additional named fields attached to the condition object.
+#' @param class Optional additional condition class(es), prepended before
+#'   `"ddcm_error"`.
 #'
-#' @keywords internal
-stop_ddcm <- function(msg, call = sys.call(-1L), ...) {
+#' @noRd
+stop_ddcm <- function(..., call = sys.call(-1L), class = NULL) {
+  dots <- list(...)
+  dot_names <- names(dots)
+  if (is.null(dot_names)) dot_names <- rep("", length(dots))
+  named <- nzchar(dot_names)
+  msg_parts <- dots[!named]
+  fields <- dots[named]
+  msg <- paste0(unlist(msg_parts, use.names = FALSE), collapse = "")
   cond <- structure(
-    class = c("ddcm_error", "error", "condition"),
-    list(message = msg, call = call, ...)
+    class = c(class, "ddcm_error", "error", "condition"),
+    c(list(message = msg, call = call), fields)
   )
   stop(cond)
 }
@@ -42,7 +51,7 @@ stop_ddcm <- function(msg, call = sys.call(-1L), ...) {
 #'     \item{`state_vars`}{Character vector — RHS state variable names.}
 #'     \item{`time_var`}{Character scalar or `NULL` — optional time variable.}
 #'   }
-#' @keywords internal
+#' @noRd
 check_formula <- function(formula) {
   if (!inherits(formula, "formula")) {
     stop_ddcm("`formula` must be an R formula object (e.g. choice ~ x1 + x2).")
@@ -89,8 +98,8 @@ check_formula <- function(formula) {
 #' @param data      A `data.frame` or `data.table`.
 #' @param required  Character vector of column names that must be present.
 #'
-#' @return Invisibly returns `data` coerced to a `data.table`.
-#' @keywords internal
+#' @return Invisibly returns a copy of `data` coerced to a `data.table`.
+#' @noRd
 check_data <- function(data, required = character()) {
   if (!is.data.frame(data)) {
     stop_ddcm("`data` must be a data.frame or data.table.")
@@ -108,7 +117,14 @@ check_data <- function(data, required = character()) {
     stop_ddcm("`data` has zero rows.")
   }
 
-  invisible(data.table::as.data.table(data))
+  invisible(.as_dt_copy(data))
+}
+
+# Copy-safe coercion for exported user-data entry points.  `as.data.table()`
+# returns data.table inputs by reference; taking a copy here prevents later
+# `:=`, `set*()`, or keyed joins from mutating caller-owned objects.
+.as_dt_copy <- function(data) {
+  data.table::copy(data.table::as.data.table(data))
 }
 
 
@@ -119,7 +135,7 @@ check_data <- function(data, required = character()) {
 #' @param beta Numeric scalar. Must satisfy `0 <= beta < 1`.
 #'
 #' @return Invisibly returns `beta`.
-#' @keywords internal
+#' @noRd
 check_discount <- function(beta) {
   if (!is.numeric(beta) || length(beta) != 1L) {
     stop_ddcm("`beta` must be a single numeric value.")
@@ -139,7 +155,7 @@ check_discount <- function(beta) {
 #'   integer specifying the number of periods.
 #'
 #' @return Invisibly returns the validated `horizon`.
-#' @keywords internal
+#' @noRd
 check_horizon <- function(horizon) {
   if (identical(horizon, "infinite")) {
     return(invisible(horizon))
@@ -169,7 +185,7 @@ check_horizon <- function(horizon) {
 #' @param name  The argument name to include in the error message.
 #'
 #' @return Invisibly returns `as.integer(x)`.
-#' @keywords internal
+#' @noRd
 check_positive_integer <- function(x, name = deparse(substitute(x))) {
   if (!is.numeric(x) || length(x) != 1L || is.na(x) || x < 1L || x != round(x)) {
     stop_ddcm("`", name, "` must be a single positive integer. Got: ", deparse(x), ".")
@@ -193,7 +209,7 @@ check_positive_integer <- function(x, name = deparse(substitute(x))) {
 #'
 #' @return Invisibly returns the spec type string (`"function"`, `"formula"`,
 #'   or `"list"`).
-#' @keywords internal
+#' @noRd
 check_util_fn <- function(util_fn) {
   invisible(check_util_spec(util_fn))
 }
@@ -207,7 +223,7 @@ check_util_fn <- function(util_fn) {
 #'   `"mpec"`, `"smm"`, `"gmm"`, or `"msl"`.
 #'
 #' @return Invisibly returns the lower-cased `algorithm` string.
-#' @keywords internal
+#' @noRd
 check_algorithm <- function(algorithm) {
   valid <- c("auto", "nfxp", "ccp", "mpec", "smm", "gmm", "msl",
              "npl_game", "bbl")
@@ -291,13 +307,96 @@ check_algorithm <- function(algorithm) {
 #
 # Rows that sum to zero (absorbing / padded states) are replaced with uniform
 # 1/K weights so that downstream code never divides by zero.
-.as_dense_P <- function(P) {
-  lapply(P, function(m) {
-    d  <- as.matrix(m)
+.as_dense_P <- function(P, normalize = TRUE,
+                        zero = c("uniform", "error", "keep")) {
+  zero <- match.arg(zero)
+  lapply(unclass(P), function(m) {
+    d <- as.matrix(m)
+    if (!isTRUE(normalize)) return(d)
+
     rs <- rowSums(d)
-    d[rs == 0, ] <- 1.0 / ncol(d)
-    d / rowSums(d)
+    zero_rows <- rs == 0
+    if (any(zero_rows)) {
+      if (identical(zero, "error")) {
+        stop_ddcm("Transition matrix contains zero-probability rows.")
+      }
+      if (identical(zero, "uniform")) {
+        d[zero_rows, ] <- 1.0 / ncol(d)
+        rs <- rowSums(d)
+      }
+    }
+
+    if (identical(zero, "keep")) {
+      nz <- rs != 0
+      d[nz, ] <- d[nz, , drop = FALSE] / rs[nz]
+      d
+    } else {
+      d / rowSums(d)
+    }
   })
+}
+
+# Dense transition matrices in cumulative-probability form for inverse-CDF
+# simulation.  Zero rows inherit the same explicit policy as `.as_dense_P()`.
+.as_cum_P <- function(P, normalize = TRUE,
+                      zero = c("uniform", "error", "keep")) {
+  lapply(.as_dense_P(P, normalize = normalize, zero = zero), function(m) {
+    t(apply(m, 1L, cumsum))
+  })
+}
+
+# Dense log-transition matrices for filtering/decoding code.  Exact zeros map
+# to `zero_log` rather than `-Inf` by default so downstream sums stay finite.
+.as_log_dense_P <- function(P, zero_log = -1e300, normalize = TRUE,
+                            zero = c("uniform", "error", "keep")) {
+  lapply(.as_dense_P(P, normalize = normalize, zero = zero), function(m) {
+    out <- m
+    out[] <- ifelse(out > 0, log(out), zero_log)
+    out
+  })
+}
+
+# Preserve and restore the caller's RNG state around seeded package code.
+.ddcm_seed_guard <- function(seed) {
+  if (is.null(seed)) return(function() invisible(NULL))
+
+  had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  old_seed <- if (had_seed) get(".Random.seed", envir = .GlobalEnv,
+                                inherits = FALSE) else NULL
+  set.seed(seed)
+
+  function() {
+    if (had_seed) {
+      assign(".Random.seed", old_seed, envir = .GlobalEnv)
+    } else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+      rm(".Random.seed", envir = .GlobalEnv)
+    }
+    invisible(NULL)
+  }
+}
+
+.validate_solver_result <- function(x, required = c("theta", "loglik",
+                                                    "converged", "V", "ccp")) {
+  missing <- setdiff(required, names(x))
+  if (length(missing) > 0L) {
+    stop_ddcm(
+      "Solver result is missing required field(s): ",
+      paste(missing, collapse = ", "), "."
+    )
+  }
+  invisible(x)
+}
+
+.validate_ddcm_fit <- function(x) {
+  .validate_solver_result(
+    x,
+    required = c("theta", "loglik", "converged", "V", "ccp", "P",
+                 "state_space", "inner")
+  )
+  if (!inherits(x$P, "ddcm_transitions")) {
+    stop_ddcm("`P` must be a `ddcm_transitions` object.")
+  }
+  invisible(x)
 }
 
 # Numerically stable row-wise softmax for an S x K value matrix v.

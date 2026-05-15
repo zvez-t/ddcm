@@ -123,7 +123,8 @@ new_mixture_dgp <- function(dgp_list, weights) {
   burn_in   <- as.integer(burn_in)
   if (burn_in < 0L) stop_ddcm("`burn_in` must be a non-negative integer.")
 
-  if (!is.null(seed)) set.seed(seed)
+  .ddcm_restore_seed <- .ddcm_seed_guard(seed)
+  on.exit(.ddcm_restore_seed(), add = TRUE)
 
   n_types <- dgp$n_types
   weights <- dgp$weights

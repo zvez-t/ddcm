@@ -32,7 +32,7 @@
 #'
 #' @return Numeric vector of length S. The Emax W(s).
 #'
-#' @keywords internal
+#' @noRd
 ccp_emax_hm <- function(v_ref, p_ref) {
   # Euler-Mascheroni + Hotz-Miller inversion for logit
   v_ref - .safe_log(p_ref) + 0.5772156649015329
@@ -63,7 +63,7 @@ ccp_emax_hm <- function(v_ref, p_ref) {
 #'
 #' @return Numeric vector of length S — the value function under policy `ccp`.
 #'
-#' @keywords internal
+#' @noRd
 ccp_policy_value <- function(util, P, ccp, beta,
                               iterative = NULL,
                               tol       = 1e-10,
@@ -371,33 +371,27 @@ ccp_solve <- function(dt,
     if (!is.null(nms_par)) dimnames(vcov_fit) <- list(nms_par, nms_par)
   }
 
-  structure(
-    list(
-      theta         = theta_cur,
-      loglik        = ll_cur,
-      V             = V_cur,
-      ccp           = ccp_cur,
-      ccp_init      = ccp_init,
-      # Frozen CCP used in the last optimisation step — needed for SE computation
-      # (the Hessian must be of the pseudo-NLL that was actually minimised).
-      ccp_frozen    = ccp_frozen,
-      hessian       = H_fit,      # Hessian of pnll at theta_cur (information matrix)
-      vcov          = vcov_fit,   # solve(hessian) — direct covariance matrix
-      npl_iter      = as.integer(npl_iter),
-      optimizer     = opt,
-      converged     = (opt$convergence == 0L),
-      # Cache for vcov / summary
-      .util_fn      = util_fn,
-      .P            = P,
-      .beta         = beta,
-      .obs_s        = obs_state_idx,
-      .obs_a        = obs_action_idx,
-      .S            = S,
-      .K            = K,
-      .policy_iterative = policy_iterative,
-      .n_obs        = nrow(dt)
-    ),
-    class = "ddcm_ccp"
+  .new_ddcm_ccp(
+    theta         = theta_cur,
+    loglik        = ll_cur,
+    V             = V_cur,
+    ccp           = ccp_cur,
+    ccp_init      = ccp_init,
+    ccp_frozen    = ccp_frozen,
+    hessian       = H_fit,
+    vcov          = vcov_fit,
+    npl_iter      = as.integer(npl_iter),
+    optimizer     = opt,
+    converged     = (opt$convergence == 0L),
+    .util_fn      = util_fn,
+    .P            = P,
+    .beta         = beta,
+    .obs_s        = obs_state_idx,
+    .obs_a        = obs_action_idx,
+    .S            = S,
+    .K            = K,
+    .policy_iterative = policy_iterative,
+    .n_obs        = nrow(dt)
   )
 }
 

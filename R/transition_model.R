@@ -74,6 +74,11 @@
 #' @param n_features **`"mnl"` only.** Integer giving the length of the vector
 #'   returned by `features_fn`.  If `NULL` (default) it is auto-detected from
 #'   a trial call to `features_fn`.
+#' @param candidate_fn **`"mnl"` only.** Optional function
+#'   `function(s_from, a, S, K)` returning the admissible next-state indices
+#'   for that `(from_state, action)` pair.  When supplied, [build_P_from_gamma()]
+#'   normalises only over that candidate set and returns sparse triplet
+#'   transition matrices without materialising dense `S x S` rows.
 #' @param transition_fn **`"custom"` only.** A function
 #'   `function(gamma, S, K)` that returns a [`ddcm_transitions`] object.  It
 #'   is called once per outer-loop iteration during estimation.
@@ -87,9 +92,9 @@
 #'   [ddcm()]
 #'
 #' @examples
-#' \dontrun{
 #' # Ordered logit (state-dependent mileage transitions)
 #' tm_ol <- new_transition_model("ordered_logit", include_location = TRUE)
+#' gamma_dim(tm_ol, S = 5L, K = 2L)
 #'
 #' # MNL with distance-based features (stationary advance distribution)
 #' tm_mnl <- new_transition_model(
@@ -100,31 +105,14 @@
 #'   },
 #'   n_features = 3L
 #' )
-#'
-#' # Custom: maintain uses log-spacing OL, replace is deterministic to state 1
-#' S_ex <- 5L
-#' tm_custom <- new_transition_model(
-#'   "custom",
-#'   transition_fn = function(gamma, S, K) {
-#'     cuts_m <- cumsum(c(gamma[1L], exp(gamma[2L:(S-1L)])))
-#'     row_m  <- diff(c(0, plogis(cuts_m), 1))
-#'     P_m <- Matrix::Matrix(
-#'       matrix(rep(row_m, S), S, S, byrow = TRUE), sparse = TRUE
-#'     )
-#'     P_r <- Matrix::sparseMatrix(i=1:S, j=rep(1L,S), x=rep(1,S), dims=c(S,S))
-#'     structure(list("1"=P_m,"2"=P_r),
-#'               class=c("ddcm_transitions","ddcm_transition","list"),
-#'               n_states=S, n_actions=2L, action_levels=c(1L,2L))
-#'   },
-#'   gamma_names = paste0("cut_m_", 1:(S_ex-1L))
-#' )
-#' }
+#' gamma_names_default(tm_mnl, S = 5L, K = 2L)
 #'
 #' @export
 new_transition_model <- function(type,
                                   include_location = TRUE,
                                   features_fn      = NULL,
                                   n_features       = NULL,
+                                  candidate_fn     = NULL,
                                   transition_fn    = NULL,
                                   gamma_names      = NULL) {
   type <- match.arg(type, c("ordered_logit", "mnl", "custom"))
@@ -150,6 +138,7 @@ new_transition_model <- function(type,
       structure(
         list(type        = "mnl",
              features_fn = features_fn,
+             candidate_fn = candidate_fn,
              n_features  = if (!is.null(n_features)) as.integer(n_features)
                            else NULL),
         class = "ddcm_transition_model"
@@ -196,6 +185,9 @@ check_transition_model <- function(tm) {
   }
   if (tm$type == "mnl" && !is.function(tm$features_fn)) {
     stop_ddcm("Corrupted mnl transition model: features_fn is missing.")
+  }
+  if (tm$type == "mnl" && !is.null(tm$candidate_fn) && !is.function(tm$candidate_fn)) {
+    stop_ddcm("Corrupted mnl transition model: candidate_fn must be a function or NULL.")
   }
   if (tm$type == "custom" && !is.function(tm$transition_fn)) {
     stop_ddcm("Corrupted custom transition model: transition_fn is missing.")
@@ -298,14 +290,15 @@ gamma_names_default <- function(tm, S, K, action_levels = seq_len(K)) {
 #'
 #' @return A copy of `tm` with `tm$feature_tensor` set (or `tm` unchanged if
 #'   not an `"mnl"` model).
-#' @keywords internal
+#' @noRd
 precompute_mnl_features <- function(tm, S, K) {
   if (tm$type != "mnl") return(tm)
 
   # Determine n_features from a trial call
   if (is.null(tm$n_features)) {
+    trial_sp <- if (is.null(tm$candidate_fn)) 1L else .mnl_candidate_states(tm, 1L, 1L, S, K)[1L]
     trial <- tryCatch(
-      tm$features_fn(1L, 1L, 1L, S, K),
+      tm$features_fn(1L, trial_sp, 1L, S, K),
       error = function(e) stop_ddcm(
         "mnl features_fn() threw an error on a trial call: ",
         conditionMessage(e)
@@ -315,6 +308,64 @@ precompute_mnl_features <- function(tm, S, K) {
   }
 
   p <- tm$n_features
+  if (!is.null(tm$candidate_fn)) {
+    candidate_sets <- vector("list", K)
+    n_pairs <- 0L
+    for (a in seq_len(K)) {
+      candidate_sets[[a]] <- vector("list", S)
+      for (s in seq_len(S)) {
+        cand <- .mnl_candidate_states(tm, s, a, S, K)
+        candidate_sets[[a]][[s]] <- cand
+        n_pairs <- n_pairs + length(cand)
+      }
+    }
+
+    bytes <- as.numeric(n_pairs) * as.numeric(p) * 8.0
+    limit_mb <- getOption("ddcm.max_mnl_feature_tensor_mb", 256)
+    limit_bytes <- limit_mb * 1024^2
+    tm$candidate_sets <- candidate_sets
+    if (is.finite(bytes) && bytes > limit_bytes) {
+      warning(
+        "[ddcm] Skipping precomputed sparse MNL feature rows: estimated size is ",
+        round(bytes / 1024^2, 1), " MiB (limit: ", limit_mb, " MiB). ",
+        "build_P_from_gamma() will evaluate candidate-set features row-wise instead."
+      )
+      tm$feature_rows <- NULL
+      return(tm)
+    }
+
+    feature_rows <- vector("list", K)
+    for (a in seq_len(K)) {
+      feature_rows[[a]] <- vector("list", S)
+      for (s in seq_len(S)) {
+        cand <- candidate_sets[[a]][[s]]
+        X_sa <- t(vapply(
+          cand,
+          function(sp) tm$features_fn(s, sp, a, S, K),
+          numeric(p)
+        ))
+        feature_rows[[a]][[s]] <- X_sa
+      }
+    }
+    tm$feature_rows <- feature_rows
+    return(tm)
+  }
+
+  bytes <- as.numeric(K) * as.numeric(S) * as.numeric(S) * as.numeric(p) * 8.0
+  limit_mb <- getOption("ddcm.max_mnl_feature_tensor_mb", 256)
+  limit_bytes <- limit_mb * 1024^2
+  if (is.finite(bytes) && bytes > limit_bytes) {
+    warning(
+      "[ddcm] Skipping dense MNL transition feature tensor: estimated size is ",
+      round(bytes / 1024^2, 1), " MiB (limit: ", limit_mb, " MiB). ",
+      "build_P_from_gamma() will evaluate features row-wise instead. ",
+      "Raise options(ddcm.max_mnl_feature_tensor_mb = ...) if this allocation ",
+      "is intentional."
+    )
+    tm$feature_tensor <- NULL
+    return(tm)
+  }
+
   # Feature tensor: K x S x S x p (action, from, to, feature)
   feat <- array(0.0, dim = c(K, S, S, p))
   for (a in seq_len(K)) {
@@ -380,7 +431,7 @@ build_P_from_gamma <- function(tm, gamma, S, K,
 
 # ── Internal: ordered-logit P builder ────────────────────────────────────────
 
-#' @keywords internal
+#' @noRd
 .orl_build_P <- function(gamma, S, K, include_location, action_levels) {
   n_cuts            <- S - 1L
   params_per_action <- n_cuts + as.integer(include_location)
@@ -424,12 +475,58 @@ build_P_from_gamma <- function(tm, gamma, S, K,
 
 # ── Internal: MNL P builder ───────────────────────────────────────────────────
 
-#' @keywords internal
+#' @noRd
 .mnl_build_P <- function(tm, gamma, S, K, action_levels) {
   feat <- tm$feature_tensor    # may be NULL if not precomputed
+  feature_rows <- tm$feature_rows
+  candidate_sets <- tm$candidate_sets
 
   P_list  <- vector("list", K)
   names(P_list) <- as.character(action_levels)
+
+  if (!is.null(candidate_sets) || !is.null(tm$candidate_fn)) {
+    for (a in seq_len(K)) {
+      i_idx <- integer(0L)
+      j_idx <- integer(0L)
+      x_val <- numeric(0L)
+      for (s in seq_len(S)) {
+        cand <- if (!is.null(candidate_sets)) {
+          candidate_sets[[a]][[s]]
+        } else {
+          .mnl_candidate_states(tm, s, a, S, K)
+        }
+
+        X_sa <- if (!is.null(feature_rows) && !is.null(feature_rows[[a]][[s]])) {
+          feature_rows[[a]][[s]]
+        } else {
+          t(vapply(
+            cand,
+            function(sp) tm$features_fn(s, sp, a, S, K),
+            numeric(tm$n_features)
+          ))
+        }
+
+        lp <- as.numeric(X_sa %*% gamma)
+        lp <- lp - max(lp)
+        p <- exp(lp)
+        probs <- p / sum(p)
+
+        i_idx <- c(i_idx, rep.int(s, length(cand)))
+        j_idx <- c(j_idx, cand)
+        x_val <- c(x_val, probs)
+      }
+      P_list[[a]] <- Matrix::sparseMatrix(i = i_idx, j = j_idx, x = x_val,
+                                          dims = c(S, S))
+    }
+
+    return(structure(
+      P_list,
+      class         = c("ddcm_transitions", "ddcm_transition", "list"),
+      n_states      = S,
+      n_actions     = K,
+      action_levels = action_levels
+    ))
+  }
 
   for (a in seq_len(K)) {
     Pmat <- matrix(0.0, S, S)
@@ -462,6 +559,27 @@ build_P_from_gamma <- function(tm, gamma, S, K,
 }
 
 
+# ── Internal: MNL candidate-set validator ────────────────────────────────────
+
+#' @noRd
+.mnl_candidate_states <- function(tm, s_from, a, S, K) {
+  cand <- tryCatch(
+    tm$candidate_fn(s_from, a, S, K),
+    error = function(e) stop_ddcm(
+      "mnl candidate_fn() threw an error: ", conditionMessage(e)
+    )
+  )
+  if (!is.numeric(cand) || length(cand) < 1L || any(!is.finite(cand))) {
+    stop_ddcm("mnl candidate_fn() must return a non-empty numeric vector of state indices.")
+  }
+  cand <- unique(as.integer(cand))
+  if (any(cand < 1L | cand > S)) {
+    stop_ddcm("mnl candidate_fn() returned indices outside 1:S.")
+  }
+  cand
+}
+
+
 # ── Internal: extract transition triples ──────────────────────────────────────
 
 #' Extract consecutive (from_state, action_id, to_state) triples from panel
@@ -479,7 +597,7 @@ build_P_from_gamma <- function(tm, gamma, S, K,
 #'
 #' @return A list with elements `from` (integer), `action_id` (integer),
 #'   `to` (integer) — all of the same length N' ≤ N.
-#' @keywords internal
+#' @noRd
 .extract_trans_pairs <- function(dt, state_var, action_var,
                                   action_levels, id_var, time_var) {
   dt2 <- data.table::copy(dt)
@@ -531,7 +649,7 @@ build_P_from_gamma <- function(tm, gamma, S, K,
 #' @param to         Integer vector: next-state indices.
 #'
 #' @return Scalar log-likelihood.
-#' @keywords internal
+#' @noRd
 .trans_loglik_vec <- function(P_dense, from, action_id, to) {
   n   <- length(from)
   if (n == 0L) return(0.0)

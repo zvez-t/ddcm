@@ -35,11 +35,8 @@
 #'   falls outside the supplied breakpoints.
 #'
 #' @examples
-#' \dontrun{
-#' library(data.table)
-#' dt <- data.table(mileage = c(0, 50, 100, 150, 200))
-#' discretize(dt, cols = "mileage", breaks = list(mileage = 5L))
-#' }
+#' dt <- data.table::data.table(mileage = c(0, 50, 100, 150, 200))
+#' discretize(dt, cols = "mileage", breaks = list(mileage = 3L))
 #'
 #' @export
 discretize <- function(dt, cols, breaks, include_lowest = TRUE, right = TRUE) {
@@ -118,16 +115,13 @@ discretize <- function(dt, cols, breaks, include_lowest = TRUE, right = TRUE) {
 #' }
 #'
 #' @examples
-#' \dontrun{
-#' library(data.table)
-#' dt <- data.table(
+#' dt <- data.table::data.table(
 #'   x_bin = c(1L, 1L, 2L, 2L, 3L),
 #'   y_bin = c(1L, 2L, 1L, 2L, 1L)
 #' )
 #' ss <- build_state_space(dt, state_vars = c("x_bin", "y_bin"))
 #' ss$states
 #' ss$n_states
-#' }
 #'
 #' @export
 build_state_space <- function(dt, state_vars, min_obs = 0L) {
@@ -235,12 +229,13 @@ print.ddcm_space <- function(x, ...) {
 #'   values for numeric columns.
 #'
 #' @examples
-#' \dontrun{
-#' library(data.table)
-#' dt <- data.table(id = c(1, 1, 1), t = c(1L, 3L, 5L), x = c(10, 30, 50))
+#' dt <- data.table::data.table(
+#'   id = c(1, 1, 1),
+#'   t = c(1L, 3L, 5L),
+#'   x = c(10, 30, 50)
+#' )
 #' impute_panel(dt, id_var = "id", time_var = "t")
 #' # t = 2 and t = 4 are inserted with x = 20 and x = 40
-#' }
 #'
 #' @export
 impute_panel <- function(dt, id_var, time_var, method = "linear") {
@@ -333,15 +328,12 @@ impute_panel <- function(dt, id_var, time_var, method = "linear") {
 #'   `$data` is `NULL` (no panel data is aggregated here).
 #'
 #' @examples
-#' \dontrun{
-#' library(data.table)
-#' dt1 <- data.table(x_bin = 1:3)
-#' dt2 <- data.table(y_bin = 1:2)
+#' dt1 <- data.table::data.table(x_bin = 1:3)
+#' dt2 <- data.table::data.table(y_bin = 1:2)
 #' ss1 <- build_state_space(dt1, state_vars = "x_bin")
 #' ss2 <- build_state_space(dt2, state_vars = "y_bin")
 #' jss <- build_joint_state_space(list(firm1 = ss1, firm2 = ss2))
 #' jss$n_states  # 6
-#' }
 #'
 #' @export
 build_joint_state_space <- function(agent_spaces) {

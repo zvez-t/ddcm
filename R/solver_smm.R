@@ -25,131 +25,6 @@
 #     Omega = diag(m_hat) - m_hat %*% t(m_hat)
 
 
-# ── Internal helpers ──────────────────────────────────────────────────────────
-
-# Fast vectorised multinomial row sampler.
-# For each agent i (row i of the prob_cum matrix indexed by states[i]),
-# draw one integer in 1..ncol(prob_cum) using the inverse-CDF trick.
-# prob_cum: S x K matrix of CUMULATIVE probabilities (rows need not sum to 1
-# exactly, but each row's last element should be >= 1).
-# Returns integer vector of length n_agents.
-.smm_draw_from_rows <- function(states, prob_cum) {
-  u  <- stats::runif(length(states))
-  # For each agent, count how many cumulative thresholds are < u => category
-  rowSums(prob_cum[states, , drop = FALSE] < u) + 1L
-}
-
-# Simulate ergodic (state, action) moments by forward simulation.
-# ccp      : S x K matrix of conditional choice probabilities.
-# P        : ddcm_transitions object (list of K S x S transition matrices).
-# S, K     : integers.
-# n_agents : number of parallel simulation paths.
-# n_periods: number of periods to record (after burn-in).
-# burn_in  : number of initial periods discarded.
-# seed     : random seed (integer).
-# Returns a named numeric vector of length S * K.
-.smm_forward_moments <- function(ccp, P, S, K,
-                                  n_agents  = 200L,
-                                  n_periods = 200L,
-                                  burn_in   = 50L,
-                                  seed      = 42L) {
-  set.seed(seed)
-
-  # Pre-build dense cumulative matrices for O(1) inverse-CDF sampling.
-  # Each row of ccp_cum / P_cum is the cumulative probability vector.
-  ccp_r <- ccp / rowSums(ccp)                       # normalise rows
-  ccp_cum <- t(apply(ccp_r, 1L, cumsum))            # S x K cumulative
-
-  P_dense <- lapply(P, function(Pk) {
-    m  <- as.matrix(Pk)
-    m  <- m / rowSums(m)                            # normalise rows
-    t(apply(m, 1L, cumsum))                         # S x S cumulative
-  })
-
-  # Random starting states
-  states <- sample.int(S, n_agents, replace = TRUE)
-
-  # Burn-in: advance without recording
-  for (t in seq_len(burn_in)) {
-    acts <- .smm_draw_from_rows(states, ccp_cum)
-    new_st <- integer(n_agents)
-    for (k in seq_len(K)) {
-      idx <- which(acts == k)
-      if (length(idx) > 0L) {
-        new_st[idx] <- .smm_draw_from_rows(states[idx], P_dense[[k]])
-      }
-    }
-    states <- new_st
-  }
-
-  # Recording phase
-  total <- n_agents * n_periods
-  s_rec <- integer(total)
-  a_rec <- integer(total)
-  pos   <- 0L
-
-  for (t in seq_len(n_periods)) {
-    acts <- .smm_draw_from_rows(states, ccp_cum)
-
-    s_rec[pos + seq_len(n_agents)] <- states
-    a_rec[pos + seq_len(n_agents)] <- acts
-    pos <- pos + n_agents
-
-    new_st <- integer(n_agents)
-    for (k in seq_len(K)) {
-      idx <- which(acts == k)
-      if (length(idx) > 0L) {
-        new_st[idx] <- .smm_draw_from_rows(states[idx], P_dense[[k]])
-      }
-    }
-    states <- new_st
-  }
-
-  # Joint (state, action) frequencies
-  m  <- tabulate(s_rec + S * (a_rec - 1L), nbins = S * K) / total
-  nm <- paste0("s", rep(seq_len(S), K), "_a", rep(seq_len(K), each = S))
-  stats::setNames(m, nm)
-}
-
-# Compute the ergodic (stationary-distribution) model moments analytically.
-# ccp : S x K CCP matrix.
-# P   : ddcm_transitions object.
-# Returns named numeric vector of length S * K (joint frequencies under π).
-.gmm_ergodic_moments <- function(ccp, P, S, K) {
-  # Aggregate transition matrix under the policy ccp:
-  #   Q[s, s'] = sum_a CCP(a|s) * P_a(s, s')
-  P_raw <- .as_dense_P(P)
-  Q <- matrix(0.0, S, S)
-  for (k in seq_len(K)) Q <- Q + ccp[, k] * P_raw[[k]]
-
-  # Stationary distribution π satisfies π = Q' π, sum(π) = 1.
-  # Solve (I - Q') π = 0 with normalization: replace last row of
-  # (I - Q') with all-ones and set RHS = [0, ..., 0, 1].
-  A      <- diag(S) - t(Q)
-  A[S, ] <- 1.0
-  b      <- c(rep(0.0, S - 1L), 1.0)
-
-  pi_vec <- tryCatch(
-    solve(A, b),
-    error = function(e) rep(1.0 / S, S)
-  )
-  pi_vec <- pmax(pi_vec, 0.0)
-  pi_vec <- pi_vec / sum(pi_vec)
-
-  # Joint frequencies: m[s, a] = pi[s] * CCP(a|s)
-  m_mat <- pi_vec * ccp          # S x K (row-wise scaling)
-  m     <- as.vector(m_mat)      # column-major: s=1..S, then k=1..K
-  nm    <- paste0("s", rep(seq_len(S), K), "_a", rep(seq_len(K), each = S))
-  stats::setNames(m, nm)
-}
-
-# Weighted quadratic distance between two moment vectors.
-.smm_objective <- function(m_model, m_hat, W) {
-  d <- m_model - m_hat
-  as.numeric(t(d) %*% W %*% d)
-}
-
-
 # ── Public helpers ────────────────────────────────────────────────────────────
 
 #' Compute empirical moment conditions for SMM/GMM estimation
@@ -208,6 +83,9 @@ compute_moments <- function(dt, P, state_var = "state_id", action_var) {
 #' @param time_var   Optional character. Name of a period/time column for
 #'   Newey-West autocorrelation correction.  `NULL` (default) uses the HC0
 #'   (cross-sectional) estimator.
+#' @param id_var     Optional character. Unit identifier used with `time_var`
+#'   so lag pairs are formed within unit rather than across repeated calendar
+#'   periods from different units.
 #' @param bw         Bandwidth for the Bartlett kernel (number of lags).
 #'   Default `NULL` auto-selects as `floor(4 * (n/100)^(2/9))`.
 #'
@@ -220,8 +98,9 @@ compute_moments <- function(dt, P, state_var = "state_id", action_var) {
 #'
 #' @export
 hac_weight <- function(dt, P, state_var = "state_id", action_var,
-                        time_var = NULL, bw = NULL) {
-  check_data(dt)
+                        time_var = NULL, id_var = NULL, bw = NULL) {
+  required <- c(state_var, action_var, time_var, id_var)
+  dt <- check_data(dt, required = required[!is.na(required)])
   S             <- attr(P, "n_states")
   K             <- attr(P, "n_actions")
   action_levels <- attr(P, "action_levels")
@@ -247,17 +126,33 @@ hac_weight <- function(dt, P, state_var = "state_id", action_var,
     if (is.null(bw)) bw <- max(1L, floor(4.0 * (n / 100.0)^(2.0 / 9.0)))
     bw <- min(bw, T_max - 1L)
 
+    lag_dt <- data.table::copy(dt)
+    data.table::set(lag_dt, j = ".ddcm_idx__", value = idx)
+    data.table::set(lag_dt, j = ".ddcm_row__", value = seq_len(nrow(lag_dt)))
+    order_cols <- if (is.null(id_var)) time_var else c(id_var, time_var)
+    data.table::setorderv(lag_dt, order_cols)
+
     for (l in seq_len(bw)) {
       # Gamma_l = (1/n) sum_{t: t-l exists} z_t z_{t-l}'
       wt  <- 1.0 - l / (bw + 1L)    # Bartlett weight
-      # Build indices for periods t and t-l
-      idx_l <- match(t_vec - l, t_vec)   # may have NAs
-      keep  <- which(!is.na(idx_l))
+      if (is.null(id_var)) {
+        idx_l <- match(t_vec - l, t_vec)
+        keep  <- which(!is.na(idx_l))
+        row_k <- idx[keep]
+        col_k <- idx[idx_l[keep]]
+      } else {
+        lag_dt[, ".ddcm_lag_idx__" := data.table::shift(.ddcm_idx__, n = l),
+               by = id_var]
+        lag_dt[, ".ddcm_lag_time__" := data.table::shift(get(time_var), n = l),
+               by = id_var]
+        keep <- which(!is.na(lag_dt[[".ddcm_lag_idx__"]]) &
+                        lag_dt[[time_var]] - lag_dt[[".ddcm_lag_time__"]] == l)
+        row_k <- lag_dt[[".ddcm_idx__"]][keep]
+        col_k <- lag_dt[[".ddcm_lag_idx__"]][keep]
+      }
       if (length(keep) == 0L) next
 
       # Sparse outer product: sum_i e_{idx[keep[i]]} e_{idx[idx_l[keep[i]]]}' / n
-      row_k <- idx[keep]
-      col_k <- idx[idx_l[keep]]
       Gl    <- matrix(0.0, M, M)
       for (i in seq_along(keep)) Gl[row_k[i], col_k[i]] <- Gl[row_k[i], col_k[i]] + 1.0
       Gl    <- Gl / n
@@ -295,14 +190,16 @@ hac_weight <- function(dt, P, state_var = "state_id", action_var,
 #' @param state_var  Name of the integer state-id column.
 #' @param action_var Name of the action column.
 #' @param time_var   Optional period column for Newey-West correction.
+#' @param id_var     Optional unit identifier used with `time_var`.
 #' @param bw         Bartlett bandwidth; `NULL` (default) = auto.
 #'
 #' @return An \eqn{SK \times SK} optimal weight matrix.
 #'
 #' @export
 optimal_weight <- function(dt, P, state_var = "state_id", action_var,
-                            time_var = NULL, bw = NULL) {
-  hac_weight(dt, P, state_var, action_var, time_var = time_var, bw = bw)
+                            time_var = NULL, id_var = NULL, bw = NULL) {
+  hac_weight(dt, P, state_var, action_var, time_var = time_var,
+             id_var = id_var, bw = bw)
 }
 
 
@@ -466,6 +363,8 @@ smm_solve <- function(dt,
     W <- weight_matrix
   }
 
+  P_cum <- .as_cum_P(P)
+
   # ── Objective function ───────────────────────────────────────────────────────
   smm_obj <- function(theta) {
     # Solve Bellman at this theta
@@ -501,7 +400,8 @@ smm_solve <- function(dt,
       n_agents  = n_sim_smm,
       n_periods = n_sim_smm,
       burn_in   = 50L,
-      seed      = smm_seed
+      seed      = smm_seed,
+      P_cum     = P_cum
     )
 
     .smm_objective(m_model, m_hat, W)
@@ -563,29 +463,27 @@ smm_solve <- function(dt,
     n_agents  = n_sim_smm,
     n_periods = n_sim_smm,
     burn_in   = 50L,
-    seed      = smm_seed
+    seed      = smm_seed,
+    P_cum     = P_cum
   )
 
   converged <- isTRUE(opt$convergence == 0L)
 
-  structure(
-    list(
-      theta          = theta_hat,
-      loglik         = NA_real_,
-      V              = V_hat,
-      ccp            = ccp_hat,
-      converged      = converged,
-      obj_value      = opt$value,
-      moments_hat    = m_hat,
-      moments_model  = m_model_hat,
-      weight_matrix  = W,
-      optimizer      = opt,
-      S              = S,
-      K              = K,
-      n_sim_smm      = n_sim_smm,
-      smm_seed       = smm_seed
-    ),
-    class = "ddcm_smm"
+  .new_ddcm_smm(
+    theta          = theta_hat,
+    loglik         = NA_real_,
+    V              = V_hat,
+    ccp            = ccp_hat,
+    converged      = converged,
+    obj_value      = opt$value,
+    moments_hat    = m_hat,
+    moments_model  = m_model_hat,
+    weight_matrix  = W,
+    optimizer      = opt,
+    S              = S,
+    K              = K,
+    n_sim_smm      = n_sim_smm,
+    smm_seed       = smm_seed
   )
 }
 
@@ -762,79 +660,19 @@ gmm_solve <- function(dt,
 
   converged <- isTRUE(opt$convergence == 0L)
 
-  structure(
-    list(
-      theta          = theta_hat,
-      loglik         = NA_real_,
-      V              = V_hat,
-      ccp            = ccp_hat,
-      converged      = converged,
-      obj_value      = opt$value,
-      moments_hat    = m_hat,
-      moments_model  = m_model_hat,
-      weight_matrix  = W,
-      stationary_dist = stationary_hat,
-      optimizer      = opt,
-      S              = S,
-      K              = K
-    ),
-    class = "ddcm_gmm"
+  .new_ddcm_gmm(
+    theta          = theta_hat,
+    loglik         = NA_real_,
+    V              = V_hat,
+    ccp            = ccp_hat,
+    converged      = converged,
+    obj_value      = opt$value,
+    moments_hat    = m_hat,
+    moments_model  = m_model_hat,
+    weight_matrix  = W,
+    stationary_dist = stationary_hat,
+    optimizer      = opt,
+    S              = S,
+    K              = K
   )
-}
-
-
-# ── S3 methods — ddcm_smm ─────────────────────────────────────────────────────
-
-#' @export
-print.ddcm_smm <- function(x, ...) {
-  cat("<ddcm_smm>\n")
-  cat(sprintf("  Converged        : %s\n",   x$converged))
-  cat(sprintf("  SMM objective    : %.6g\n", x$obj_value))
-  cat(sprintf("  Agents simulated : %d\n",   x$n_sim_smm))
-  cat(sprintf("  optim status     : %d\n",   x$optimizer$convergence))
-  cat(sprintf("  optim iterations : %d\n",   x$optimizer$counts["function"]))
-  nms <- names(x$theta)
-  if (is.null(nms)) nms <- paste0("theta[", seq_along(x$theta), "]")
-  cat(sprintf("  Parameters       : %s\n",
-              paste(nms, sprintf("%.4f", x$theta), sep = " = ", collapse = ",  ")))
-  invisible(x)
-}
-
-#' @export
-coef.ddcm_smm <- function(object, ...) object$theta
-
-#' @export
-logLik.ddcm_smm <- function(object, ...) {
-  stop_ddcm(
-    "SMM has no log-likelihood. ",
-    "Use `object$obj_value` for the minimised SMM objective, or ",
-    "`vcov()` for parameter uncertainty via the delta method.")
-}
-
-
-# ── S3 methods — ddcm_gmm ─────────────────────────────────────────────────────
-
-#' @export
-print.ddcm_gmm <- function(x, ...) {
-  cat("<ddcm_gmm>\n")
-  cat(sprintf("  Converged        : %s\n",   x$converged))
-  cat(sprintf("  GMM objective    : %.6g\n", x$obj_value))
-  cat(sprintf("  optim status     : %d\n",   x$optimizer$convergence))
-  cat(sprintf("  optim iterations : %d\n",   x$optimizer$counts["function"]))
-  nms <- names(x$theta)
-  if (is.null(nms)) nms <- paste0("theta[", seq_along(x$theta), "]")
-  cat(sprintf("  Parameters       : %s\n",
-              paste(nms, sprintf("%.4f", x$theta), sep = " = ", collapse = ",  ")))
-  invisible(x)
-}
-
-#' @export
-coef.ddcm_gmm <- function(object, ...) object$theta
-
-#' @export
-logLik.ddcm_gmm <- function(object, ...) {
-  stop_ddcm(
-    "GMM has no log-likelihood. ",
-    "Use `object$obj_value` for the minimised GMM objective, or ",
-    "`vcov()` for parameter uncertainty via the delta method.")
 }

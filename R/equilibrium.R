@@ -72,7 +72,7 @@
 #' implied best-response logit CCP.
 #'
 #' This function computes equilibrium CCPs given *known* payoff parameters
-#' (e.g. at the solution of NPPL or BBL).  It is called internally by
+#' (e.g. at the solution of NPPL or BBL).  It is calledly by
 #' [npl_game()] and [check_equilibrium()].
 #'
 #' @param theta_list  Named list of per-agent parameter vectors.
@@ -214,7 +214,7 @@ compute_mpe <- function(theta_list, game, agent_P, n_states,
 #' @return A list with fields `theta`, `ccps`, `loglik`, `converged`,
 #'   `npl_iter_done`, `optimizer_list`.
 #'
-#' @keywords internal
+#' @noRd
 npl_game <- function(data,
                      game,
                      agent_ss,
@@ -413,7 +413,7 @@ npl_game <- function(data,
 #' @return A list with fields `theta`, `ccps`, `loglik` (`NA`), `converged`
 #'   (`TRUE` always — BBL is not iterative), `bbl_moments`.
 #'
-#' @keywords internal
+#' @noRd
 bbl_estimate <- function(data,
                          game,
                          agent_ss,
@@ -426,7 +426,8 @@ bbl_estimate <- function(data,
                          upper  = list(),
                          seed   = 42L) {
 
-  set.seed(seed)
+  .ddcm_restore_seed <- .ddcm_seed_guard(seed)
+  on.exit(.ddcm_restore_seed(), add = TRUE)
   agent_names <- game$agent_names
   N    <- game$n_agents
   K    <- length(game$action_sets[[1L]])

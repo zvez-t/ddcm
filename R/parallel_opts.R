@@ -44,16 +44,8 @@
 #'   after the call.
 #'
 #' @examples
-#' \dontrun{
-#' # Use 4 cores for both C++ and R loops
-#' ddcm_parallel_plan(workers = 4L)
-#'
 #' # Restore single-threaded default
-#' ddcm_parallel_plan(workers = 1L)
-#'
-#' # Set C++ threads only (manage future plan separately)
-#' ddcm_parallel_plan(workers = 4L, r_plan = FALSE)
-#' }
+#' ddcm_parallel_plan(workers = 1L, r_plan = FALSE)
 #'
 #' @seealso [omp_set_threads()], [omp_get_threads()]
 #' @export
@@ -108,4 +100,48 @@ ddcm_parallel_plan <- function(workers = 1L, r_plan = TRUE) {
   }
 
   invisible(c(omp_threads = omp_n, r_workers = workers))
+}
+
+#' Temporarily configure parallel execution for ddcm
+#'
+#' Evaluates `expr` with the same settings applied by [ddcm_parallel_plan()],
+#' then restores the previous `ddcm.workers` option, OpenMP thread count, and
+#' `future` plan on exit.
+#'
+#' @inheritParams ddcm_parallel_plan
+#' @param expr Expression to evaluate under the temporary parallel plan.
+#'
+#' @return The value of `expr`.
+#'
+#' @examples
+#' with_ddcm_parallel_plan(1L, {
+#'   getOption("ddcm.workers")
+#' })
+#'
+#' @export
+with_ddcm_parallel_plan <- function(workers = 1L, expr, r_plan = TRUE) {
+  old_workers <- getOption("ddcm.workers", NULL)
+  old_omp <- tryCatch(omp_get_threads(), error = function(e) NA_integer_)
+  old_plan <- if (isTRUE(r_plan) && requireNamespace("future", quietly = TRUE)) {
+    future::plan()
+  } else {
+    NULL
+  }
+
+  on.exit({
+    if (!is.na(old_omp)) {
+      try(omp_set_threads(old_omp), silent = TRUE)
+    }
+    if (is.null(old_workers)) {
+      options(ddcm.workers = NULL)
+    } else {
+      options(ddcm.workers = old_workers)
+    }
+    if (!is.null(old_plan) && requireNamespace("future", quietly = TRUE)) {
+      try(future::plan(old_plan), silent = TRUE)
+    }
+  }, add = TRUE)
+
+  ddcm_parallel_plan(workers = workers, r_plan = r_plan)
+  force(expr)
 }

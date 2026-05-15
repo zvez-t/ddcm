@@ -28,7 +28,7 @@
 #'       to the state-feature table only.}
 #'   }
 #' @return Character scalar: `"function"`, `"formula"`, or `"list"`.
-#' @keywords internal
+#' @noRd
 check_util_spec <- function(util_spec) {
   if (is.function(util_spec)) return("function")
 
@@ -59,7 +59,7 @@ check_util_spec <- function(util_spec) {
 #' action-first (rows 1:S = action 1, rows (S+1):(2S) = action 2, …).
 #'
 #' State feature columns are taken from `state_space$states`, excluding the
-#' internal `n_obs` and `state_id` bookkeeping columns.  One integer
+#' `n_obs` and `state_id` bookkeeping columns.  One integer
 #' indicator column (0/1) is appended for each action, named by the
 #' corresponding `action_levels` entry.
 #'
@@ -67,7 +67,7 @@ check_util_spec <- function(util_spec) {
 #' @param action_levels Character vector of action labels.
 #'
 #' @return A `data.frame` with `S * K` rows.
-#' @keywords internal
+#' @noRd
 .make_state_action_df <- function(state_space, action_levels) {
   states     <- state_space$states
   drop_cols  <- intersect(names(states), c("n_obs", "state_id"))
@@ -106,7 +106,7 @@ check_util_spec <- function(util_spec) {
 #'
 #' @param X A numeric matrix (output of [stats::model.matrix()]).
 #' @return `X` with possibly renamed columns.
-#' @keywords internal
+#' @noRd
 .clean_model_colnames <- function(X) {
   colnames(X) <- sub("^\\(Intercept\\)$", "intercept", colnames(X))
   X
@@ -119,7 +119,7 @@ check_util_spec <- function(util_spec) {
 #' @param theta_names Character vector of names from `theta_init`.
 #' @param spec_type   Character scalar for the error message context.
 #' @return Invisibly `TRUE`.
-#' @keywords internal
+#' @noRd
 .check_util_colnames <- function(col_names, theta_names, spec_type) {
   if (is.null(theta_names)) {
     stop_ddcm(
