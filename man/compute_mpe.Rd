@@ -47,6 +47,6 @@ converge.  At each iteration each agent solves its individual value function
 implied best-response logit CCP.
 
 This function computes equilibrium CCPs given *known* payoff parameters
-(e.g. at the solution of NPPL or BBL).  It is called internally by
+(e.g. at the solution of NPPL or BBL).  It is calledly by
 [npl_game()] and [check_equilibrium()].
 }

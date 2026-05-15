@@ -35,10 +35,7 @@ Breakpoints may be specified as an explicit cut-vector **or** as a single
 positive integer requesting that many equal-frequency (quantile) bins.
 }
 \examples{
-\dontrun{
-library(data.table)
-dt <- data.table(mileage = c(0, 50, 100, 150, 200))
-discretize(dt, cols = "mileage", breaks = list(mileage = 5L))
-}
+dt <- data.table::data.table(mileage = c(0, 50, 100, 150, 200))
+discretize(dt, cols = "mileage", breaks = list(mileage = 3L))
 
 }

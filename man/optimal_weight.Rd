@@ -10,6 +10,7 @@ optimal_weight(
   state_var = "state_id",
   action_var,
   time_var = NULL,
+  id_var = NULL,
   bw = NULL
 )
 }
@@ -23,6 +24,8 @@ optimal_weight(
 \item{action_var}{Name of the action column.}
 
 \item{time_var}{Optional period column for Newey-West correction.}
+
+\item{id_var}{Optional unit identifier used with `time_var`.}
 
 \item{bw}{Bartlett bandwidth; `NULL` (default) = auto.}
 }

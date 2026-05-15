@@ -8,6 +8,17 @@ test_that("stop_ddcm() throws a condition with the right classes", {
   expect_match(err$message, "something went wrong")
 })
 
+test_that("stop_ddcm() pastes positional message parts and preserves fields", {
+  call_obj <- quote(ddcm(x = 1))
+  err <- tryCatch(
+    ddcm:::stop_ddcm("part one ", "part two", call = call_obj, code = "E_TEST"),
+    error = function(e) e
+  )
+  expect_match(err$message, "part one part two", fixed = TRUE)
+  expect_identical(err$call, call_obj)
+  expect_identical(err$code, "E_TEST")
+})
+
 # ── check_formula() ──────────────────────────────────────────────────────────
 
 test_that("check_formula() accepts a standard DDC formula", {
@@ -54,6 +65,15 @@ test_that("check_data() accepts a data.table directly", {
   dt  <- data.table::data.table(a = 1:5)
   out <- ddcm:::check_data(dt, required = "a")
   expect_true(data.table::is.data.table(out))
+  data.table::set(out, j = "a", value = out$a + 1L)
+  expect_equal(dt$a, 1:5)
+})
+
+test_that("discretize() does not mutate caller-owned data.table input", {
+  dt <- data.table::data.table(x = 1:5)
+  out <- ddcm::discretize(dt, cols = "x", breaks = list(x = 2L))
+  expect_true("x_bin" %in% names(out))
+  expect_false("x_bin" %in% names(dt))
 })
 
 test_that("check_data() errors on missing required columns", {
@@ -151,6 +171,26 @@ test_that(".softmax_rows() returns row-stochastic probabilities", {
   p <- ddcm:::.softmax_rows(v)
   expect_equal(rowSums(p), c(1, 1), tolerance = 1e-12)
   expect_equal(p[1, ], c(0.5, 0.5), tolerance = 1e-12)
+})
+
+test_that(".as_dense_P() handles zero rows with explicit policies", {
+  P <- list(Matrix::Matrix(matrix(c(1, 0, 0, 0), 2L, 2L), sparse = TRUE))
+  dense <- ddcm:::.as_dense_P(P)
+  expect_equal(dense[[1L]][2L, ], c(0.5, 0.5))
+
+  kept <- ddcm:::.as_dense_P(P, zero = "keep")
+  expect_equal(kept[[1L]][2L, ], c(0, 0))
+
+  expect_error(ddcm:::.as_dense_P(P, zero = "error"), class = "ddcm_error")
+})
+
+test_that(".ddcm_seed_guard() restores caller RNG state", {
+  set.seed(123)
+  before <- .Random.seed
+  restore <- ddcm:::.ddcm_seed_guard(999)
+  stats::runif(5)
+  restore()
+  expect_identical(.Random.seed, before)
 })
 
 test_that(".safe_log() floors zeros at machine epsilon", {

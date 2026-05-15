@@ -32,15 +32,12 @@ the data.  States are ordered lexicographically by `state_vars` so the
 mapping is reproducible across runs.
 }
 \examples{
-\dontrun{
-library(data.table)
-dt <- data.table(
+dt <- data.table::data.table(
   x_bin = c(1L, 1L, 2L, 2L, 3L),
   y_bin = c(1L, 2L, 1L, 2L, 1L)
 )
 ss <- build_state_space(dt, state_vars = c("x_bin", "y_bin"))
 ss$states
 ss$n_states
-}
 
 }

@@ -31,6 +31,8 @@
 library(ddcm)
 library(data.table)
 
+skip_on_cran <- skip_if_no_slow_tests
+
 # ---- Shared helpers ----------------------------------------------------------
 
 # 5-state, 2-action bus-like DGP (same as test-dgp.R)

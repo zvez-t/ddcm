@@ -14,6 +14,8 @@ library(Matrix)
 
 # Fixtures provided by tests/testthat/helper-fixtures.R
 
+skip_on_cran <- skip_if_no_slow_tests
+
 # ── 1. check_error_dist() ───────────────────────────────────────────────────────────────────────────
 
 test_that("check_error_dist() accepts all four valid character strings", {

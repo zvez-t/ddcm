@@ -101,6 +101,16 @@ test_that("new_transition_model('mnl') requires features_fn", {
   expect_equal(tm$n_features, 1L)
 })
 
+test_that("new_transition_model('mnl') accepts candidate_fn", {
+  tm <- new_transition_model(
+    "mnl",
+    features_fn = function(s_from, s_to, a, S, K) c(s_to - s_from),
+    candidate_fn = function(s_from, a, S, K) unique(pmax(1L, pmin(S, c(s_from, s_from + 1L)))),
+    n_features = 1L
+  )
+  expect_true(is.function(tm$candidate_fn))
+})
+
 test_that("new_transition_model('custom') requires transition_fn", {
   expect_error(
     new_transition_model("custom"),
@@ -275,6 +285,42 @@ test_that("precompute_mnl_features materialises feature tensor correctly", {
   expect_equal(dim(tm2$feature_tensor), c(K, S, S, p))
   # spot check: action=1, s_from=2, s_to=3 → features = c(3, 1)
   expect_equal(tm2$feature_tensor[1, 2, 3, ], c(3, 1))
+})
+
+test_that("precompute_mnl_features stores sparse candidate-set rows", {
+  S <- 4L; K <- 2L
+  tm <- new_transition_model(
+    "mnl",
+    features_fn = function(s_from, s_to, a, S, K) c(s_to - s_from, a),
+    candidate_fn = function(s_from, a, S, K) unique(pmax(1L, pmin(S, c(s_from, s_from + 1L)))),
+    n_features = 2L
+  )
+  tm2 <- precompute_mnl_features(tm, S, K)
+  expect_length(tm2$candidate_sets, K)
+  expect_equal(tm2$candidate_sets[[1L]][[2L]], c(2L, 3L))
+  expect_equal(tm2$feature_rows[[2L]][[3L]], matrix(c(0, 2, 1, 2), nrow = 2L, byrow = TRUE))
+})
+
+test_that("build_P_from_gamma mnl respects candidate-set support", {
+  S <- 5L; K <- 2L
+  tm <- new_transition_model(
+    "mnl",
+    features_fn = function(s_from, s_to, a, S, K) c(as.numeric(s_to == s_from), s_to - s_from),
+    candidate_fn = function(s_from, a, S, K) unique(pmax(1L, pmin(S, c(s_from, s_from + 1L)))),
+    n_features = 2L
+  )
+  tm <- precompute_mnl_features(tm, S, K)
+  P_g <- build_P_from_gamma(tm, c(0.2, -0.1), S, K, al_test)
+
+  for (k in seq_len(K)) {
+    Pk <- as.matrix(P_g[[k]])
+    expect_true(all(abs(rowSums(Pk) - 1) < 1e-10))
+    for (s in seq_len(S)) {
+      allowed <- unique(pmax(1L, pmin(S, c(s, s + 1L))))
+      blocked <- setdiff(seq_len(S), allowed)
+      expect_equal(Pk[s, blocked], rep(0, length(blocked)))
+    }
+  }
 })
 
 # ── 9. .extract_trans_pairs ───────────────────────────────────────────────────

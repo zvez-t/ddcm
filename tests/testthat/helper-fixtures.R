@@ -14,6 +14,7 @@
 #   make_bus_small()    – smaller bus-style fixture (test-error-dist.R geometry)
 #   util_fn_bus()       – bus utility function
 #   skip_if_no_cpp()    – skip helper for tests requiring compiled Rcpp
+#   expect_silent_plot() – plot-test helper with a temporary graphics device
 
 library(Matrix)
 
@@ -241,6 +242,24 @@ skip_if_no_cpp <- function() {
     exists("bellman_iterate_cpp", where = asNamespace("ddcm")),
     message = "Rcpp symbols not available — skipping C++ tests"
   )
+}
+
+skip_if_no_slow_tests <- function() {
+  testthat::skip_if(
+    !nzchar(Sys.getenv("DDCM_RUN_SLOW_TESTS")),
+    message = "Slow test skipped (set DDCM_RUN_SLOW_TESTS=1 to enable)"
+  )
+}
+
+expect_silent_plot <- function(code) {
+  path <- tempfile(fileext = ".pdf")
+  grDevices::pdf(path)
+  on.exit({
+    grDevices::dev.off()
+    unlink(path)
+  }, add = TRUE)
+
+  testthat::expect_silent(force(code))
 }
 
 # ──────────────────────────────────────────────────────────────────────────────

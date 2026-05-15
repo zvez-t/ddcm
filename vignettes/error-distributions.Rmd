@@ -302,6 +302,7 @@ Bellman iteration automatically.
 | Fully custom shocks | `make_error_dist("custom", emax_fn = ..., ccp_fn = ...)` |
 
 For the theoretical foundations see:
+
 - Rust, J. (1987). *Optimal replacement of GMC bus engines*. Econometrica.
 - McFadden, D. (1978). *Modelling the choice of residential location*. 
   Transport Decision Making.

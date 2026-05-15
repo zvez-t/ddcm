@@ -64,6 +64,7 @@ $-\theta^i_1 \cdot a^i_t \cdot s^i_t$ captures the idea that investment is
 more costly when capacity is already high.
 
 **Transition**:
+
 - Action 0 (no invest): state stays the same.
 - Action 1 (invest): state resets to 1 (capacity rebuilt from scratch).
 

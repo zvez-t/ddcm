@@ -418,9 +418,5 @@ test_that("plot.ddcm_game runs without error", {
     time_var          = "t"
   )
 
-  expect_no_error({
-    grDevices::pdf(nullfile())  # suppress graphics output during testing
-    plot(fit)
-    grDevices::dev.off()
-  })
+  expect_silent_plot(plot(fit))
 })

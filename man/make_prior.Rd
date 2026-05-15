@@ -11,14 +11,15 @@ make_prior(param, dist = "normal", ...)
 `names(theta_init)`.}
 
 \item{dist}{Character scalar.  One of `"normal"`, `"student_t"`,
-`"cauchy"`, or `"uniform"`.}
+`"cauchy"`, `"uniform"`, or `"flat"`.}
 
 \item{...}{Distribution hyperparameters passed by name:
 \describe{
   \item{`mean`, `sd`}{For `"normal"` (defaults: 0, 10).}
   \item{`df`, `location`, `scale`}{For `"student_t"` (defaults: 3, 0, 2.5).}
   \item{`location`, `scale`}{For `"cauchy"` (defaults: 0, 2.5).}
-  \item{`lower`, `upper`}{For `"uniform"` (defaults: -Inf, Inf).}
+  \item{`lower`, `upper`}{For `"uniform"`; both bounds must be finite.}
+  \item{none}{For `"flat"`; contributes no prior density term.}
 }}
 }
 \value{

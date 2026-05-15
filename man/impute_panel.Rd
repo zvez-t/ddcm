@@ -36,11 +36,12 @@ Rescale other time variables to integers before calling this function.
 }
 
 \examples{
-\dontrun{
-library(data.table)
-dt <- data.table(id = c(1, 1, 1), t = c(1L, 3L, 5L), x = c(10, 30, 50))
+dt <- data.table::data.table(
+  id = c(1, 1, 1),
+  t = c(1L, 3L, 5L),
+  x = c(10, 30, 50)
+)
 impute_panel(dt, id_var = "id", time_var = "t")
 # t = 2 and t = 4 are inserted with x = 20 and x = 40
-}
 
 }

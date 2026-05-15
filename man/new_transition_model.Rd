@@ -9,6 +9,7 @@ new_transition_model(
   include_location = TRUE,
   features_fn = NULL,
   n_features = NULL,
+  candidate_fn = NULL,
   transition_fn = NULL,
   gamma_names = NULL
 )
@@ -49,6 +50,12 @@ feature vectors are pre-computed before optimisation starts.}
 returned by `features_fn`.  If `NULL` (default) it is auto-detected from
 a trial call to `features_fn`.}
 
+\item{candidate_fn}{**`"mnl"` only.** Optional function
+`function(s_from, a, S, K)` returning the admissible next-state indices
+for that `(from_state, action)` pair.  When supplied, [build_P_from_gamma()]
+normalises only over that candidate set and returns sparse triplet
+transition matrices without materialising dense `S x S` rows.}
+
 \item{transition_fn}{**`"custom"` only.** A function
 `function(gamma, S, K)` that returns a [`ddcm_transitions`] object.  It
 is called once per outer-loop iteration during estimation.}
@@ -67,9 +74,9 @@ vector \eqn{\gamma}.  Pass the result to [ddcm()] via the
 `transition_model` argument to enable jointly estimated transitions.
 }
 \examples{
-\dontrun{
 # Ordered logit (state-dependent mileage transitions)
 tm_ol <- new_transition_model("ordered_logit", include_location = TRUE)
+gamma_dim(tm_ol, S = 5L, K = 2L)
 
 # MNL with distance-based features (stationary advance distribution)
 tm_mnl <- new_transition_model(
@@ -80,25 +87,7 @@ tm_mnl <- new_transition_model(
   },
   n_features = 3L
 )
-
-# Custom: maintain uses log-spacing OL, replace is deterministic to state 1
-S_ex <- 5L
-tm_custom <- new_transition_model(
-  "custom",
-  transition_fn = function(gamma, S, K) {
-    cuts_m <- cumsum(c(gamma[1L], exp(gamma[2L:(S-1L)])))
-    row_m  <- diff(c(0, plogis(cuts_m), 1))
-    P_m <- Matrix::Matrix(
-      matrix(rep(row_m, S), S, S, byrow = TRUE), sparse = TRUE
-    )
-    P_r <- Matrix::sparseMatrix(i=1:S, j=rep(1L,S), x=rep(1,S), dims=c(S,S))
-    structure(list("1"=P_m,"2"=P_r),
-              class=c("ddcm_transitions","ddcm_transition","list"),
-              n_states=S, n_actions=2L, action_levels=c(1L,2L))
-  },
-  gamma_names = paste0("cut_m_", 1:(S_ex-1L))
-)
-}
+gamma_names_default(tm_mnl, S = 5L, K = 2L)
 
 }
 \seealso{

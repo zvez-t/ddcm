@@ -10,8 +10,8 @@
 
 skip_on_cran()
 skip_if(
-  nzchar(Sys.getenv("CI")) && !nzchar(Sys.getenv("DDCM_BENCH")),
-  message = "Speed benchmark skipped in CI (set DDCM_BENCH=1 to enable)"
+  !nzchar(Sys.getenv("DDCM_RUN_BENCHMARKS")) && !nzchar(Sys.getenv("DDCM_BENCH")),
+  message = "Speed benchmark skipped (set DDCM_RUN_BENCHMARKS=1 to enable)"
 )
 
 library(Matrix)

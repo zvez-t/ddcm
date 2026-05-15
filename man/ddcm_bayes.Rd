@@ -76,7 +76,9 @@ distribution, and algorithm for the IJC Bellman step.}
 
 \item{stan_control}{Named list forwarded to `rstan::sampling()` for
 `method = "hmc"`.  Common keys: `adapt_delta` (default 0.8),
-`max_treedepth` (default 10), `refresh` (default 0).}
+`max_treedepth` (default 10), `refresh` (default 0), and
+`bellman_iter` (default `500L`) for the Stan-side Bellman iteration
+budget.}
 }
 \value{
 An S3 object of class `"ddcm_bayes"` with elements:
@@ -110,9 +112,10 @@ using one of two methods:
   }
   \item{`"hmc"`}{
     Hamiltonian Monte Carlo via Stan (\pkg{rstan}).  The Bellman fixed point
-    is embedded inside each Stan leapfrog step via 500 Bellman iterations in
-    the `transformed parameters` block.  Better mixing than IJC but more
-    expensive per step.  Requires a formula-based `util_fn` and \pkg{rstan}.
+    is embedded inside each Stan leapfrog step, with the iteration budget
+    controlled by `stan_control$bellman_iter` (default `500L`).  Better
+    mixing than IJC but more expensive per step.  Requires a formula-based
+    `util_fn` and \pkg{rstan}.
   }
 }
 }

@@ -52,16 +52,8 @@ plan the user has already configured via `future::plan()`).
 }
 
 \examples{
-\dontrun{
-# Use 4 cores for both C++ and R loops
-ddcm_parallel_plan(workers = 4L)
-
 # Restore single-threaded default
-ddcm_parallel_plan(workers = 1L)
-
-# Set C++ threads only (manage future plan separately)
-ddcm_parallel_plan(workers = 4L, r_plan = FALSE)
-}
+ddcm_parallel_plan(workers = 1L, r_plan = FALSE)
 
 }
 \seealso{

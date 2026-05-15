@@ -696,17 +696,6 @@ test_that("summary.ddcm AIC and BIC have correct formulae", {
 
 # ── plot() ────────────────────────────────────────────────────────────────────
 
-expect_silent_plot <- function(code) {
-  path <- tempfile(fileext = ".pdf")
-  grDevices::pdf(path)
-  on.exit({
-    grDevices::dev.off()
-    unlink(path)
-  }, add = TRUE)
-
-  testthat::expect_silent(force(code))
-}
-
 test_that("plot.ddcm type=value runs silently", {
   dt  <- make_bus_fixture()
   fit <- ddcm(

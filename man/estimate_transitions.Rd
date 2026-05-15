@@ -55,20 +55,21 @@ The result is a named list of sparse [`Matrix::dgCMatrix`] objects, one per
 unique action level, ready for use in Bellman iterations.
 }
 \examples{
-\dontrun{
-library(data.table)
-set.seed(1L)
-dt <- data.table(
-  id       = rep(1:20, each = 10),
-  t        = rep(1:10, times = 20),
-  state_id = sample(1:5, 200, replace = TRUE),
-  action   = sample(0:1, 200, replace = TRUE)
+dt <- data.table::data.table(
+  id = c(1L, 1L, 1L, 2L, 2L, 2L),
+  t = c(1L, 2L, 3L, 1L, 2L, 3L),
+  state_id = c(1L, 2L, 2L, 1L, 1L, 2L),
+  action = c(0L, 0L, 1L, 0L, 1L, 1L)
 )
-P <- estimate_transitions(dt, action_var = "action",
-                           id_var = "id", time_var = "t")
-P[["0"]]   # 5x5 sparse transition matrix for action = 0
-rowSums(P[["1"]])  # each observed row sums to 1
-}
+P <- estimate_transitions(
+  dt,
+  action_var = "action",
+  id_var = "id",
+  time_var = "t",
+  n_states = 2L
+)
+P[["0"]]   # 2x2 sparse transition matrix for action = 0
+Matrix::rowSums(P[[2L]])  # the observed action-1 row sums to 1
 
 }
 \seealso{

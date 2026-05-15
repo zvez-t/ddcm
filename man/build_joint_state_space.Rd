@@ -26,14 +26,11 @@ state spaces as a single `ddcm_space`.  The resulting `state_id` column
 indexes the joint states in row-by-row order (agent 1 varies fastest).
 }
 \examples{
-\dontrun{
-library(data.table)
-dt1 <- data.table(x_bin = 1:3)
-dt2 <- data.table(y_bin = 1:2)
+dt1 <- data.table::data.table(x_bin = 1:3)
+dt2 <- data.table::data.table(y_bin = 1:2)
 ss1 <- build_state_space(dt1, state_vars = "x_bin")
 ss2 <- build_state_space(dt2, state_vars = "y_bin")
 jss <- build_joint_state_space(list(firm1 = ss1, firm2 = ss2))
 jss$n_states  # 6
-}
 
 }

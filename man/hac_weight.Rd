@@ -10,6 +10,7 @@ hac_weight(
   state_var = "state_id",
   action_var,
   time_var = NULL,
+  id_var = NULL,
   bw = NULL
 )
 }
@@ -25,6 +26,10 @@ hac_weight(
 \item{time_var}{Optional character. Name of a period/time column for
 Newey-West autocorrelation correction.  `NULL` (default) uses the HC0
 (cross-sectional) estimator.}
+
+\item{id_var}{Optional character. Unit identifier used with `time_var`
+so lag pairs are formed within unit rather than across repeated calendar
+periods from different units.}
 
 \item{bw}{Bandwidth for the Bartlett kernel (number of lags).
 Default `NULL` auto-selects as `floor(4 * (n/100)^(2/9))`.}
