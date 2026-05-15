@@ -1,3 +1,52 @@
+# ddcm 0.20.0
+
+### API Modularisation, Control Objects, and Runtime Improvements
+
+This release reorganises the high-level API and internal solver stack,
+adds composable control constructors, speeds up repeated Bellman/HMM work
+with cached transition representations, and tightens docs/tests around
+Bayesian, HMM, SMM, and joint-transition workflows.
+
+#### New user-facing controls
+
+- **`ddcm_control()`**, **`mpec_control()`**, **`smm_control()`**,
+  **`hmm_control()`**, and **`approx_vf_control()`** add composable control
+  objects for the top-level estimator.
+- **`with_ddcm_parallel_plan()`** is now exported so worker/OpenMP settings
+  can be scoped and restored more easily in user code and tests.
+
+#### Performance and runtime improvements
+
+- Bellman C++ accelerators now accept prebuilt transition caches, avoiding
+  repeated sparse-matrix conversion in hot loops.
+- HMM likelihood/filter/smoother code can reuse cached dense and log-dense
+  transition matrices and now checks for user interrupts during longer runs.
+- Added a compiled SMM forward-moment path and broader interrupt handling in
+  simulation-heavy code.
+
+#### Bayesian, transition, and weighting updates
+
+- **`make_prior()`** now supports **`dist = "flat"`**, and the HMC path now
+  accepts **`stan_control$bellman_iter`** to tune Stan-side Bellman
+  iterations.
+- **`new_transition_model(type = "mnl")`** gains optional
+  **`candidate_fn`** support for sparse candidate-set transitions.
+- **`hac_weight()`** and **`optimal_weight()`** now accept **`id_var`** so
+  HAC lag pairs are formed within panel units.
+
+#### Internal API, documentation, and testing
+
+- Split large monolithic files such as **`ddcm()`**, methods, HMM, Bellman,
+  Bayesian, SMM, and SBI code into smaller focused modules and shared result
+  constructors.
+- Converted many internal helpers to **`@noRd`**, reducing exposed internal
+  man pages while keeping public documentation intact.
+- Refreshed runnable examples, added shared plot/slow-test helpers, and
+  expanded regression coverage for priors, cached transitions, panel
+  weighting, parallel-plan restoration, and control constructors.
+
+---
+
 # ddcm 0.19.0
 
 ### Cross-Domain Economics Showcase (Extension 12)

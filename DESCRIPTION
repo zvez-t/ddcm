@@ -1,9 +1,11 @@
 Package: ddcm
 Type: Package
 Title: Solvers for Dynamic Discrete Choice Models
-Version: 0.19.2
-Author: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
-Maintainer: Zvezdomir Todorov <zvezdi_not_real_email@example.com>
+Version: 0.20.0
+Authors@R: c(
+    person("Zvezdomir", "Todorov", email = "todorovzvez@gmail.com",
+           role = c("aut", "cre"))
+    )
 Description: Solves, simulates, and estimates single-agent dynamic discrete
     choice models via a formula-driven interface. Supports NFXP, CCP, and
     MPEC likelihood-based estimators alongside SMM and GMM likelihood-free
@@ -18,7 +20,7 @@ Description: Solves, simulates, and estimates single-agent dynamic discrete
     amortised Bayesian inference.  Also provides a multi-agent framework for
     estimating Markov Perfect Equilibrium in dynamic games via NPL-game and
     BBL estimators.
-URL: https://github.com/zvez-t/ddcm
+URL: https://zvez-t.github.io/ddcm/
 BugReports: https://github.com/zvez-t/ddcm/issues
 License: MIT + file LICENSE
 Encoding: UTF-8
