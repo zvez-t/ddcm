@@ -7,29 +7,29 @@
 \method{update}{ddcm}(object, ..., evaluate = TRUE)
 }
 \arguments{
-\item{object}{A `"ddcm"` object.}
+\item{object}{A \code{"ddcm"} object.}
 
-\item{...}{Named arguments to override in the original `ddcm()` call.
-Common uses: `algorithm`, `beta`, `horizon`, `npl_iter`, `breaks`,
-`control`.}
+\item{...}{Named arguments to override in the original \code{ddcm()} call.
+Common uses: \code{algorithm}, \code{beta}, \code{horizon}, \code{npl_iter}, \code{breaks},
+\code{control}.}
 
-\item{evaluate}{Logical. If `TRUE` (default) the updated call is evaluated
-and the new `"ddcm"` object returned. If `FALSE`, the updated (unevaluated)
-[call] is returned invisibly.}
+\item{evaluate}{Logical. If \code{TRUE} (default) the updated call is evaluated
+and the new \code{"ddcm"} object returned. If \code{FALSE}, the updated (unevaluated)
+\link{call} is returned invisibly.}
 }
 \value{
-A new `"ddcm"` object, or an unevaluated `call` if
-  `evaluate = FALSE`.
+A new \code{"ddcm"} object, or an unevaluated \code{call} if
+\code{evaluate = FALSE}.
 }
 \description{
-Re-evaluates the original `ddcm()` call with any supplied arguments
+Re-evaluates the original \code{ddcm()} call with any supplied arguments
 substituted. Requires that the data object named in the original call is
 still available in the calling environment (standard R behaviour, identical
-to [update.lm()]).
+to \code{\link[stats:update]{stats::update()}}).
 }
 \details{
 By default, the current estimates are used as starting values
-(`theta_init`) so the optimiser warm-starts from a good point.
+(\code{theta_init}) so the optimiser warm-starts from a good point.
 }
 \examples{
 \dontrun{

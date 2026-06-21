@@ -7,12 +7,12 @@
 \method{plot}{ddcm_game}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_game"` object.}
+\item{x}{A \code{"ddcm_game"} object.}
 
-\item{...}{Additional arguments passed to [graphics::image()].}
+\item{...}{Additional arguments passed to \code{\link[graphics:image]{graphics::image()}}.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Produces one base-graphics image per agent showing the S × K CCP matrix as

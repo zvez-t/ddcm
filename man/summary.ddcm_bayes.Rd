@@ -7,16 +7,16 @@
 \method{summary}{ddcm_bayes}(object, probs = c(0.025, 0.25, 0.5, 0.75, 0.975), ...)
 }
 \arguments{
-\item{object}{A `"ddcm_bayes"` object.}
+\item{object}{A \code{"ddcm_bayes"} object.}
 
 \item{probs}{Numeric vector of quantile probabilities to report.
-Default `c(0.025, 0.25, 0.5, 0.75, 0.975)`.}
+Default \code{c(0.025, 0.25, 0.5, 0.75, 0.975)}.}
 
 \item{...}{Ignored.}
 }
 \value{
-An object of class `"summary.ddcm_bayes"` (invisibly), auto-printed
-  as a formatted table.
+An object of class \code{"summary.ddcm_bayes"} (invisibly), auto-printed
+as a formatted table.
 }
 \description{
 Computes and formats a credible interval table for all parameters.

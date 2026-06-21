@@ -7,20 +7,20 @@
 \method{as_dgp}{ddcm_mixture}(x, initial_dist = "ergodic", obs_design = NULL, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_mixture"` object.}
+\item{x}{A \code{"ddcm_mixture"} object.}
 
-\item{initial_dist}{Passed to each component [new_dgp()].  Default
-`"ergodic"`.}
+\item{initial_dist}{Passed to each component \code{\link[=new_dgp]{new_dgp()}}.  Default
+\code{"ergodic"}.}
 
-\item{obs_design}{Observation-layer design.  Default `NULL`.}
+\item{obs_design}{Observation-layer design.  Default \code{NULL}.}
 
-\item{...}{Additional arguments passed to [new_dgp()].}
+\item{...}{Additional arguments passed to \code{\link[=new_dgp]{new_dgp()}}.}
 }
 \value{
-A `"ddcm_mixture_dgp"` object.
+A \code{"ddcm_mixture_dgp"} object.
 }
 \description{
-Creates a [new_mixture_dgp()] object from the estimated parameters, useful
+Creates a \code{\link[=new_mixture_dgp]{new_mixture_dgp()}} object from the estimated parameters, useful
 for simulation-based post-estimation analysis and Monte Carlo studies
 centred on the estimated mixture.
 }

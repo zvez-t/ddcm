@@ -7,21 +7,21 @@
 \method{summary}{ddcm}(object, vcov. = TRUE, ...)
 }
 \arguments{
-\item{object}{A `"ddcm"` object.}
+\item{object}{A \code{"ddcm"} object.}
 
-\item{vcov.}{Logical. If `TRUE` (default) the observed information matrix
+\item{vcov.}{Logical. If \code{TRUE} (default) the observed information matrix
 is numerically inverted to produce standard errors, z-values, and
-p-values. Set to `FALSE` for a faster summary showing only point estimates.}
+p-values. Set to \code{FALSE} for a faster summary showing only point estimates.}
 
 \item{...}{Ignored.}
 }
 \value{
-An object of class `"summary.ddcm"`.  Key fields: `$coef_tbl`,
-  `$loglik`, `$aic`, `$bic`, `$vcov`, `$n_obs`, `$n_states`,
-  `$n_actions`, `$converged`.
+An object of class \code{"summary.ddcm"}.  Key fields: \verb{$coef_tbl},
+\verb{$loglik}, \verb{$aic}, \verb{$bic}, \verb{$vcov}, \verb{$n_obs}, \verb{$n_states},
+\verb{$n_actions}, \verb{$converged}.
 }
 \description{
-Returns a `"summary.ddcm"` object that is auto-printed with a formatted
+Returns a \code{"summary.ddcm"} object that is auto-printed with a formatted
 coefficient table (including standard errors and z-statistics), model
 dimensions, AIC, BIC, and convergence status.
 }

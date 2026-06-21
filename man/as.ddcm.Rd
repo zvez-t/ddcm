@@ -2,7 +2,7 @@
 % Please edit documentation in R/bayes.R
 \name{as.ddcm}
 \alias{as.ddcm}
-\title{Convert a fitted object to a `"ddcm"` model}
+\title{Convert a fitted object to a \code{"ddcm"} model}
 \usage{
 as.ddcm(x, ...)
 }
@@ -12,10 +12,10 @@ as.ddcm(x, ...)
 \item{...}{Additional arguments passed to methods.}
 }
 \value{
-A `"ddcm"` object.
+A \code{"ddcm"} object.
 }
 \description{
 Generic function for converting fitted model objects to a standard
-`"ddcm"` object so that downstream methods such as `predict()`,
-`simulate()`, `coef()`, and `vcov()` can be applied.
+\code{"ddcm"} object so that downstream methods such as \code{predict()},
+\code{simulate()}, \code{coef()}, and \code{vcov()} can be applied.
 }

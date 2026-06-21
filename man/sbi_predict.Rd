@@ -14,31 +14,31 @@ sbi_predict(
 )
 }
 \arguments{
-\item{fit}{A `"ddcm_sbi"` object returned by [ddcm_sbi()].}
+\item{fit}{A \code{"ddcm_sbi"} object returned by \code{\link[=ddcm_sbi]{ddcm_sbi()}}.}
 
 \item{dt}{The observed dataset.  Must have state and action columns
 matching those used during training.}
 
 \item{n_samples}{Positive integer.  Number of posterior draws.
-Default `1000L`.}
+Default \code{1000L}.}
 
 \item{action_var}{Character scalar.  Action column name; defaults to
-`fit$action_var`.}
+\code{fit$action_var}.}
 
 \item{state_var}{Character scalar.  State column name; defaults to
-`fit$state_var`.}
+\code{fit$state_var}.}
 
 \item{seed}{Optional integer seed.}
 }
 \value{
-A numeric matrix of class `"ddcm_sbi_samples"` with dimensions
-  `n_samples × p`.  Column names are the structural parameter names.
-  Use `colMeans()` for the posterior mean, `apply(..., 2, quantile)` for
-  credible intervals.
+A numeric matrix of class \code{"ddcm_sbi_samples"} with dimensions
+\verb{n_samples × p}.  Column names are the structural parameter names.
+Use \code{colMeans()} for the posterior mean, \code{apply(..., 2, quantile)} for
+credible intervals.
 }
 \description{
-Computes summary statistics from the observed dataset `dt`, standardises
-them using the training-time statistics, and draws `n_samples` samples from
+Computes summary statistics from the observed dataset \code{dt}, standardises
+them using the training-time statistics, and draws \code{n_samples} samples from
 the amortised posterior \eqn{q_\phi(\theta \mid T(\mathbf{x}_\text{obs}))}.
 }
 \examples{
@@ -53,5 +53,5 @@ if (requireNamespace("torch", quietly = TRUE) &&
 
 }
 \seealso{
-[ddcm_sbi()], [sbi_simulate()]
+\code{\link[=ddcm_sbi]{ddcm_sbi()}}, \code{\link[=sbi_simulate]{sbi_simulate()}}
 }

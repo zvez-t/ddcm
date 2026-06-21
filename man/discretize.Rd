@@ -7,31 +7,31 @@
 discretize(dt, cols, breaks, include_lowest = TRUE, right = TRUE)
 }
 \arguments{
-\item{dt}{A `data.frame` or `data.table`.}
+\item{dt}{A \code{data.frame} or \code{data.table}.}
 
 \item{cols}{Character vector of column names to discretise.}
 
-\item{breaks}{Named list.  Each element must match a name in `cols`
+\item{breaks}{Named list.  Each element must match a name in \code{cols}
 and be one of:
 \describe{
-  \item{integer `>= 2`}{Number of quantile-based bins. Breakpoints are
-    computed via [stats::quantile()] on the non-missing values.}
-  \item{numeric vector of length `>= 2`}{Explicit boundary cutpoints
-    passed directly to [base::cut()].}
+\item{integer \verb{>= 2}}{Number of quantile-based bins. Breakpoints are
+computed via \code{\link[stats:quantile]{stats::quantile()}} on the non-missing values.}
+\item{numeric vector of length \verb{>= 2}}{Explicit boundary cutpoints
+passed directly to \code{\link[base:cut]{base::cut()}}.}
 }}
 
-\item{include_lowest}{Logical. Passed to [base::cut()]. Defaults to `TRUE`.}
+\item{include_lowest}{Logical. Passed to \code{\link[base:cut]{base::cut()}}. Defaults to \code{TRUE}.}
 
-\item{right}{Logical. Passed to [base::cut()]. Defaults to `TRUE`.}
+\item{right}{Logical. Passed to \code{\link[base:cut]{base::cut()}}. Defaults to \code{TRUE}.}
 }
 \value{
-A copy of `dt` (as a `data.table`) with additional `\{col\}_bin`
-  integer columns.  Bin codes are 1-indexed; `NA` indicates a value that
-  falls outside the supplied breakpoints.
+A copy of \code{dt} (as a \code{data.table}) with additional \verb{\\\{col\\\}_bin}
+integer columns.  Bin codes are 1-indexed; \code{NA} indicates a value that
+falls outside the supplied breakpoints.
 }
 \description{
-Adds an integer column `\{col\}_bin` to `dt` for each element of `cols`.
-Breakpoints may be specified as an explicit cut-vector **or** as a single
+Adds an integer column \verb{\\\{col\\\}_bin} to \code{dt} for each element of \code{cols}.
+Breakpoints may be specified as an explicit cut-vector \strong{or} as a single
 positive integer requesting that many equal-frequency (quantile) bins.
 }
 \examples{

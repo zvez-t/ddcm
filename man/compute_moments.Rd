@@ -7,26 +7,26 @@
 compute_moments(dt, P, state_var = "state_id", action_var)
 }
 \arguments{
-\item{dt}{A `data.table` (or `data.frame`) with at least the columns
-`state_var` and `action_var`.}
+\item{dt}{A \code{data.table} (or \code{data.frame}) with at least the columns
+\code{state_var} and \code{action_var}.}
 
-\item{P}{A `ddcm_transitions` object (see [estimate_transitions()]).
-Used to infer `S`, `K`, and the ordered action levels.}
+\item{P}{A \code{ddcm_transitions} object (see \code{\link[=estimate_transitions]{estimate_transitions()}}).
+Used to infer \code{S}, \code{K}, and the ordered action levels.}
 
 \item{state_var}{Name of the integer state-id column (1-indexed).  Default
-`"state_id"`.}
+\code{"state_id"}.}
 
 \item{action_var}{Name of the observed action column.  Matched against
-`attr(P, "action_levels")`.}
+\code{attr(P, "action_levels")}.}
 }
 \value{
 A named numeric vector of length \eqn{S \times K} with names of
-  the form `"s<i>_a<j>"`.
+the form \code{"s<i>_a<j>"}.
 }
 \description{
 Returns the vector of joint (state, action) frequencies from observed data:
 the proportion of agent-period observations with state index \eqn{s} and
 action index \eqn{a}.  The resulting \eqn{S \times K} vector forms the
-empirical counterpart to the model moments minimised by [smm_solve()] and
-[gmm_solve()].
+empirical counterpart to the model moments minimised by \code{\link[=smm_solve]{smm_solve()}} and
+\code{\link[=gmm_solve]{gmm_solve()}}.
 }

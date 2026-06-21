@@ -34,8 +34,9 @@
 #' @param beta        Numeric scalar in [0, 1).  Common discount factor applied
 #'   to all agents.  Per-agent discount factors are not supported.
 #' @param obs         Character scalar.  One of `"full"` (default, all agents
-#'   observe the full joint state) or `"hetero"` (each agent observes only its
-#'   own state plus the aggregate state variable).
+#'   observe the full joint state) or `"hetero"` (reserved for future use:
+#'   each agent would observe only its own state plus aggregate state; not yet
+#'   implemented in equilibrium solvers).
 #'
 #' @return An S3 object of class `"ddcm_game_spec"` with fields:
 #' \describe{
@@ -63,6 +64,14 @@ new_game <- function(n_agents, action_sets, payoff_fns, beta,
       stop_ddcm('`obs` must be "full" or "hetero". Got: "', obs, '".')
     }
   )
+
+  if (identical(obs, "hetero")) {
+    warning(
+      '[ddcm] `obs = "hetero"` is not yet implemented; equilibrium solvers ',
+      'assume full joint-state observability.',
+      call. = FALSE
+    )
+  }
 
   # ── Validate action_sets ───────────────────────────────────────────────────
   if (!is.list(action_sets) || length(action_sets) != n_agents) {

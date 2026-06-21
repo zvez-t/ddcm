@@ -28,45 +28,45 @@ gmm_solve(
 )
 }
 \arguments{
-\item{dt}{A `data.table` of observations.}
+\item{dt}{A \code{data.table} of observations.}
 
-\item{P}{A `ddcm_transitions` object.}
+\item{P}{A \code{ddcm_transitions} object.}
 
-\item{util_fn}{Utility function `function(theta, S, K)` returning an
+\item{util_fn}{Utility function \verb{function(theta, S, K)} returning an
 \eqn{S \times K} matrix.}
 
 \item{theta_init}{Numeric starting values.}
 
 \item{beta}{Discount factor.}
 
-\item{state_var}{Name of the state-id column (default `"state_id"`).}
+\item{state_var}{Name of the state-id column (default \code{"state_id"}).}
 
 \item{action_var}{Name of the action column.}
 
-\item{moments_fn}{Optional function `function(dt, P)` returning a named
-numeric moment vector from a `data.table`.  Default `NULL` uses joint
-(state, action) frequencies via [compute_moments()].}
+\item{moments_fn}{Optional function \verb{function(dt, P)} returning a named
+numeric moment vector from a \code{data.table}.  Default \code{NULL} uses joint
+(state, action) frequencies via \code{\link[=compute_moments]{compute_moments()}}.}
 
 \item{n_sim_smm}{Integer. Number of agents to simulate per candidate
-\eqn{\theta}.  Default `200L`.}
+\eqn{\theta}.  Default \code{200L}.}
 
 \item{weight_matrix}{Optional \eqn{(SK \times SK)} positive semi-definite
-weight matrix.  Default `NULL` uses the identity matrix.  Use
-[hac_weight()] or [optimal_weight()] to obtain the efficient weight.}
+weight matrix.  Default \code{NULL} uses the identity matrix.  Use
+\code{\link[=hac_weight]{hac_weight()}} or \code{\link[=optimal_weight]{optimal_weight()}} to obtain the efficient weight.}
 
 \item{smm_seed}{Integer random seed for the forward simulation.
-Default `42L`.}
+Default \code{42L}.}
 
-\item{lower, upper}{Numeric. Parameter bounds passed to `optim()` (L-BFGS-B).
-Default `±Inf` (unconstrained).}
+\item{lower, upper}{Numeric. Parameter bounds passed to \code{optim()} (L-BFGS-B).
+Default \verb{±Inf} (unconstrained).}
 
-\item{control}{Named list of control options for `optim()`.}
+\item{control}{Named list of control options for \code{optim()}.}
 
-\item{opts}{A [bellman_opts()] object bundling all Bellman tuning parameters
+\item{opts}{A \code{\link[=bellman_opts]{bellman_opts()}} object bundling all Bellman tuning parameters
 (tolerance, iterations, algorithm, engine, error distribution, etc.).
-See [bellman_opts()] for full documentation and defaults.}
+See \code{\link[=bellman_opts]{bellman_opts()}} for full documentation and defaults.}
 
-\item{error_sep}{Logical.  `FALSE` activates the non-separable Monte Carlo
+\item{error_sep}{Logical.  \code{FALSE} activates the non-separable Monte Carlo
 Bellman path.}
 
 \item{n_sim_draws}{Positive integer.  Simulation draws used by the
@@ -74,26 +74,26 @@ non-separable Bellman path.}
 
 \item{shock_process}{Optional shock-process specification.}
 
-\item{approx_vf}{Optional list produced by [check_approx_vf()] (or a raw
-spec that will be validated internally).  When non-`NULL`, the inner
+\item{approx_vf}{Optional list produced by \code{check_approx_vf()} (or a raw
+spec that will be validated internally).  When non-\code{NULL}, the inner
 Bellman fixed-point loop inside each objective evaluation is replaced by
-[approx_bellman_iterate()] using the supplied approximator settings.
-`state_features` must also be supplied.  Not compatible with
-`algorithm = "mpec"`.  Default `NULL` (exact VFI).}
+\code{\link[=approx_bellman_iterate]{approx_bellman_iterate()}} using the supplied approximator settings.
+\code{state_features} must also be supplied.  Not compatible with
+\code{algorithm = "mpec"}.  Default \code{NULL} (exact VFI).}
 
 \item{state_features}{Data frame with one row per state giving the features
-used by the approximator.  Required when `approx_vf` is non-`NULL`.
-Default `NULL`.}
+used by the approximator.  Required when \code{approx_vf} is non-\code{NULL}.
+Default \code{NULL}.}
 }
 \value{
-A `"ddcm_gmm"` object with the same slots as [smm_solve()], plus:
+A \code{"ddcm_gmm"} object with the same slots as \code{\link[=smm_solve]{smm_solve()}}, plus:
 \describe{
-  \item{`stationary_dist`}{Ergodic distribution \eqn{\pi} at
-    \eqn{\hat\theta}.}
+\item{\code{stationary_dist}}{Ergodic distribution \eqn{\pi} at
+\eqn{\hat\theta}.}
 }
 }
 \description{
-Implements the **Generalised Method of Moments** (GMM) estimator using
+Implements the \strong{Generalised Method of Moments} (GMM) estimator using
 analytic moment conditions based on the ergodic conditional choice
 probability distribution — no forward simulation is required.
 
@@ -107,5 +107,5 @@ under the ergodic distribution induced by the policy \eqn{P(a \mid s;\theta)}
 \eqn{\hat{m}} is the empirical counterpart from the data.
 }
 \seealso{
-[smm_solve()], [compute_moments()], [hac_weight()], [ddcm()]
+\code{\link[=smm_solve]{smm_solve()}}, \code{\link[=compute_moments]{compute_moments()}}, \code{\link[=hac_weight]{hac_weight()}}, \code{\link[=ddcm]{ddcm()}}
 }

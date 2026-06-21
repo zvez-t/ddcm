@@ -3,11 +3,11 @@
 $$V^{(n+1)}(s) =
   \text{emax}_a\!\bigl[u(s,a) + \beta\,E[V^{(n)}(s') \mid s, a]\bigr]$$
 until the sup-norm \(\|V^{(n+1)} - V^{(n)}\|_\infty &amp;lt; \varepsilon\)
-or `max_iter` is reached."><meta property="og:description" content="Iterates the Bellman equation
+or max_iter is reached."><meta property="og:description" content="Iterates the Bellman equation
 $$V^{(n+1)}(s) =
   \text{emax}_a\!\bigl[u(s,a) + \beta\,E[V^{(n)}(s') \mid s, a]\bigr]$$
 until the sup-norm \(\|V^{(n+1)} - V^{(n)}\|_\infty &amp;lt; \varepsilon\)
-or `max_iter` is reached."><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
+or max_iter is reached."><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -15,7 +15,7 @@ or `max_iter` is reached."><meta property="og:image" content="https://zvez-t.git
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,7 +46,7 @@ or `max_iter` is reached."><meta property="og:image" content="https://zvez-t.git
 $$V^{(n+1)}(s) =
   \text{emax}_a\!\bigl[u(s,a) + \beta\,E[V^{(n)}(s') \mid s, a]\bigr]$$
 until the sup-norm \(\|V^{(n+1)} - V^{(n)}\|_\infty &lt; \varepsilon\)
-or `max_iter` is reached.</p>
+or <code>max_iter</code> is reached.</p>
     </div>
 
     <div class="section level2">
@@ -85,13 +85,13 @@ or `max_iter` is reached.</p>
 
 <dl><dt id="arg-util">util<a class="anchor" aria-label="anchor" href="#arg-util"></a></dt>
 <dd><p>Numeric matrix, S rows × K columns.  Per-period utility
-\(u(s, a)\).  The solver does **not** add any structural parameters;
+\(u(s, a)\).  The solver does <strong>not</strong> add any structural parameters;
 the caller must supply the evaluated utility matrix.</p></dd>
 
 
 <dt id="arg-p">P<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
-<dd><p>A `ddcm_transitions` list of K sparse S × S transition
-matrices produced by [estimate_transitions()].</p></dd>
+<dd><p>A <code>ddcm_transitions</code> list of K sparse S × S transition
+matrices produced by <code><a href="estimate_transitions.html">estimate_transitions()</a></code>.</p></dd>
 
 
 <dt id="arg-beta">beta<a class="anchor" aria-label="anchor" href="#arg-beta"></a></dt>
@@ -99,11 +99,11 @@ matrices produced by [estimate_transitions()].</p></dd>
 
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
-<dd><p>Convergence tolerance on the sup-norm.  Defaults to `1e-10`.</p></dd>
+<dd><p>Convergence tolerance on the sup-norm.  Defaults to <code>1e-10</code>.</p></dd>
 
 
 <dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
-<dd><p>Maximum number of Bellman iterations.  Defaults to `10000`.</p></dd>
+<dd><p>Maximum number of Bellman iterations.  Defaults to <code>10000</code>.</p></dd>
 
 
 <dt id="arg-v-init">V_init<a class="anchor" aria-label="anchor" href="#arg-v-init"></a></dt>
@@ -112,27 +112,27 @@ zero.</p></dd>
 
 
 <dt id="arg-inner-algo">inner_algo<a class="anchor" aria-label="anchor" href="#arg-inner-algo"></a></dt>
-<dd><p>Character.  One of `"vfi"` (default), `"howard"`,
-`"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`, `"epsilon"`,
-`"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`, or
-`"concave_monotone"`.  When `"auto"` the solver selects the best method
-based on the state-space size:
-* S ≤ 50  → `"howard"` (exact sparse solve)
-* S ≤ 500 → `"squarem"` (fast scalar extrapolation)
-* S &gt; 500 → `"anderson"` (window mixing for large spaces)</p></dd>
+<dd><p>Character.  One of <code>"vfi"</code> (default), <code>"howard"</code>,
+<code>"aitken"</code>, <code>"steffensen"</code>, <code>"squarem"</code>, <code>"anderson"</code>, <code>"epsilon"</code>,
+<code>"newton_mpi"</code>, <code>"sor"</code>, <code>"randomized"</code>, <code>"multigrid"</code>, or
+<code>"concave_monotone"</code>.  When <code>"auto"</code> the solver selects the best method
+based on the state-space size:</p><ul><li><p>S ≤ 50  → <code>"howard"</code> (exact sparse solve)</p></li>
+<li><p>S ≤ 500 → <code>"squarem"</code> (fast scalar extrapolation)</p></li>
+<li><p>S &gt; 500 → <code>"anderson"</code> (window mixing for large spaces)</p></li>
+</ul></dd>
 
 
 <dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
-<dd><p>Character.  One of `"auto"` (default), `"cpp"`, or `"r"`.
-Controls the compute engine for the VFI inner loop:</p><dl><dt>`"auto"`</dt>
+<dd><p>Character.  One of <code>"auto"</code> (default), <code>"cpp"</code>, or <code>"r"</code>.
+Controls the compute engine for the VFI inner loop:</p><dl><dt><code>"auto"</code></dt>
 <dd><p>Uses the Rcpp/Armadillo C++ loop when the package was
-    compiled with Rcpp; falls back to pure R otherwise.</p></dd>
+compiled with Rcpp; falls back to pure R otherwise.</p></dd>
 
-  <dt>`"cpp"`</dt>
+<dt><code>"cpp"</code></dt>
 <dd><p>Forces the C++ path.  Falls back to pure R with a
-    message if Rcpp is not available.</p></dd>
+message if Rcpp is not available.</p></dd>
 
-  <dt>`"r"`</dt>
+<dt><code>"r"</code></dt>
 <dd><p>Always uses the pure-R reference implementation.</p></dd>
 
 
@@ -141,64 +141,64 @@ Controls the compute engine for the VFI inner loop:</p><dl><dt>`"auto"`</dt>
 
 <dt id="arg-m">m<a class="anchor" aria-label="anchor" href="#arg-m"></a></dt>
 <dd><p>Integer.  Anderson-mixing window size (number of past iterates).
-Used when `inner_algo = "anderson"`.  Default `5L`.</p></dd>
+Used when <code>inner_algo = "anderson"</code>.  Default <code>5L</code>.</p></dd>
 
 
 <dt id="arg-k-eval">k_eval<a class="anchor" aria-label="anchor" href="#arg-k-eval"></a></dt>
 <dd><p>Integer.  Policy-evaluation steps per Newton-MPI improvement
-sweep.  Used when `inner_algo = "newton_mpi"`.  Default `20L`.</p></dd>
+sweep.  Used when <code>inner_algo = "newton_mpi"</code>.  Default <code>20L</code>.</p></dd>
 
 
 <dt id="arg-omega">omega<a class="anchor" aria-label="anchor" href="#arg-omega"></a></dt>
 <dd><p>Numeric.  Successive-over-relaxation parameter in (0, 2).
-Used when `inner_algo = "sor"`.  Default `1.5`.</p></dd>
+Used when <code>inner_algo = "sor"</code>.  Default <code>1.5</code>.</p></dd>
 
 
 <dt id="arg-frac">frac<a class="anchor" aria-label="anchor" href="#arg-frac"></a></dt>
 <dd><p>Numeric.  Fraction of states updated per asynchronous sweep.
-Used when `inner_algo = "randomized"`.  Default `0.3`.</p></dd>
+Used when <code>inner_algo = "randomized"</code>.  Default <code>0.3</code>.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Integer.  Random seed for reproducibility of the randomized
-async sweep.  Used when `inner_algo = "randomized"`.  Default `42L`.</p></dd>
+async sweep.  Used when <code>inner_algo = "randomized"</code>.  Default <code>42L</code>.</p></dd>
 
 
 <dt id="arg-n-coarse">n_coarse<a class="anchor" aria-label="anchor" href="#arg-n-coarse"></a></dt>
 <dd><p>Integer.  Number of coarse state groups for the multigrid
-warm start.  Used when `inner_algo = "multigrid"`.
-Default `max(2, min(S/5, 20))`.</p></dd>
+warm start.  Used when <code>inner_algo = "multigrid"</code>.
+Default <code>max(2, min(S/5, 20))</code>.</p></dd>
 
 
 <dt id="arg-coarse-tol">coarse_tol<a class="anchor" aria-label="anchor" href="#arg-coarse-tol"></a></dt>
 <dd><p>Numeric.  Convergence tolerance for the coarse-grid
-sub-problem.  Used when `inner_algo = "multigrid"`.
-Default `tol * 100`.</p></dd>
+sub-problem.  Used when <code>inner_algo = "multigrid"</code>.
+Default <code>tol * 100</code>.</p></dd>
 
 
 <dt id="arg-error-dist">error_dist<a class="anchor" aria-label="anchor" href="#arg-error-dist"></a></dt>
-<dd><p>Character scalar or object from [make_error_dist()].
+<dd><p>Character scalar or object from <code><a href="make_error_dist.html">make_error_dist()</a></code>.
 Controls the private-information shock distribution used in the Emax and
-CCP computations. Supported values are `"ev1"` (default), `"normal"`,
-`"gev"`, and `"custom"`. Non-EV1 distributions automatically route to
+CCP computations. Supported values are <code>"ev1"</code> (default), <code>"normal"</code>,
+<code>"gev"</code>, and <code>"custom"</code>. Non-EV1 distributions automatically route to
 the pure-R Bellman path because the compiled Bellman kernels encode the
 EV1 log-sum formula.</p></dd>
 
 
 <dt id="arg-error-sep">error_sep<a class="anchor" aria-label="anchor" href="#arg-error-sep"></a></dt>
-<dd><p>Logical.  `TRUE` (default) assumes additive-separable
-utility.  `FALSE` activates the non-separable / correlated-error Monte
+<dd><p>Logical.  <code>TRUE</code> (default) assumes additive-separable
+utility.  <code>FALSE</code> activates the non-separable / correlated-error Monte
 Carlo Bellman path.</p></dd>
 
 
 <dt id="arg-n-sim-draws">n_sim_draws<a class="anchor" aria-label="anchor" href="#arg-n-sim-draws"></a></dt>
 <dd><p>Positive integer.  Number of Monte Carlo draws used by
-the non-separable Bellman path.  Ignored when `error_sep = TRUE`.</p></dd>
+the non-separable Bellman path.  Ignored when <code>error_sep = TRUE</code>.</p></dd>
 
 
 <dt id="arg-shock-process">shock_process<a class="anchor" aria-label="anchor" href="#arg-shock-process"></a></dt>
 <dd><p>Optional named list describing the latent shock process
-used when `error_sep = FALSE`.  See [draw_shocks()].</p></dd>
+used when <code>error_sep = FALSE</code>.  See <code><a href="draw_shocks.html">draw_shocks()</a></code>.</p></dd>
 
 
 <dt id="arg-util-fn">util_fn<a class="anchor" aria-label="anchor" href="#arg-util-fn"></a></dt>
@@ -207,15 +207,15 @@ the shock enters utility non-linearly.</p></dd>
 
 
 <dt id="arg-theta">theta<a class="anchor" aria-label="anchor" href="#arg-theta"></a></dt>
-<dd><p>Optional parameter vector forwarded to `util_fn` in the
+<dd><p>Optional parameter vector forwarded to <code>util_fn</code> in the
 non-separable path.</p></dd>
 
 
 <dt id="arg-opts">opts<a class="anchor" aria-label="anchor" href="#arg-opts"></a></dt>
-<dd><p>An optional [bellman_opts()] object.  When supplied, it
-provides defaults for all Bellman tuning parameters (`tol`, `max_iter`,
-`inner_algo`, `engine`, `error_dist`, `m`, `k_eval`, `omega`, `frac`,
-`seed`, `n_coarse`, `coarse_tol`); any explicitly named argument still
+<dd><p>An optional <code><a href="bellman_opts.html">bellman_opts()</a></code> object.  When supplied, it
+provides defaults for all Bellman tuning parameters (<code>tol</code>, <code>max_iter</code>,
+<code>inner_algo</code>, <code>engine</code>, <code>error_dist</code>, <code>m</code>, <code>k_eval</code>, <code>omega</code>, <code>frac</code>,
+<code>seed</code>, <code>n_coarse</code>, <code>coarse_tol</code>); any explicitly named argument still
 takes precedence.</p></dd>
 
 
@@ -225,30 +225,30 @@ takes precedence.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list:</p><dl><dt>`V`</dt>
+    <p>A named list:</p><dl><dt><code>V</code></dt>
 <dd><p>Numeric vector of length S — converged value function.</p></dd>
 
-  <dt>`EV`</dt>
+<dt><code>EV</code></dt>
 <dd><p>S × K matrix — expected continuation values.</p></dd>
 
-  <dt>`ccp`</dt>
+<dt><code>ccp</code></dt>
 <dd><p>S × K matrix — conditional choice probabilities
-    \(P(a \mid s)\) under logit errors.</p></dd>
+\(P(a \mid s)\) under logit errors.</p></dd>
 
-  <dt>`iter`</dt>
+<dt><code>iter</code></dt>
 <dd><p>Integer — number of iterations taken.</p></dd>
 
-  <dt>`tol_achieved`</dt>
+<dt><code>tol_achieved</code></dt>
 <dd><p>Numeric — sup-norm at convergence.</p></dd>
 
-  <dt>`converged`</dt>
+<dt><code>converged</code></dt>
 <dd><p>Logical — whether the tolerance was met.</p></dd>
 
 
 </dl></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[bellman_finite()], [nfxp_solve()], [ccp_solve()]</p></div>
+    <div class="dont-index"><p><code><a href="bellman_finite.html">bellman_finite()</a></code>, <code><a href="nfxp_solve.html">nfxp_solve()</a></code>, <code><a href="ccp_solve.html">ccp_solve()</a></code></p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

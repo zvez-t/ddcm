@@ -20,11 +20,11 @@ simulate_path_nonsep(
 )
 }
 \arguments{
-\item{P}{A `ddcm_transitions` object.}
+\item{P}{A \code{ddcm_transitions} object.}
 
 \item{util_fn}{Utility function.  Either the standard
-`function(theta, S, K)` deterministic utility, or a non-separable closure
-`function(theta, S, K, shocks)` returning an `S x K x R` array.}
+\verb{function(theta, S, K)} deterministic utility, or a non-separable closure
+\verb{function(theta, S, K, shocks)} returning an \verb{S x K x R} array.}
 
 \item{theta}{Structural parameter vector.}
 
@@ -38,19 +38,19 @@ simulate_path_nonsep(
 
 \item{start_state}{Optional integer vector of starting states.}
 
-\item{shock_process}{Optional shock-process specification.  When `NULL`, a
+\item{shock_process}{Optional shock-process specification.  When \code{NULL}, a
 default iid Normal process is used.}
 
 \item{seed}{Optional integer seed.}
 
 \item{action_levels}{Optional action labels.}
 
-\item{return_shocks}{Logical.  If `TRUE`, the returned table includes one
-`shock_<k>` column per action dimension.}
+\item{return_shocks}{Logical.  If \code{TRUE}, the returned table includes one
+\verb{shock_<k>} column per action dimension.}
 }
 \value{
-A `data.table` with columns `sim_id`, `period`, `state_id`, and
-  `action`, plus `shock_<k>` columns when `return_shocks = TRUE`.
+A \code{data.table} with columns \code{sim_id}, \code{period}, \code{state_id}, and
+\code{action}, plus \verb{shock_<k>} columns when \code{return_shocks = TRUE}.
 }
 \description{
 Forward-simulates agent paths by drawing a latent shock vector in each

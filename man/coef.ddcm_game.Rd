@@ -7,16 +7,16 @@
 \method{coef}{ddcm_game}(object, agent = NULL, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_game"` object.}
+\item{object}{A \code{"ddcm_game"} object.}
 
 \item{agent}{Character scalar.  When supplied, returns only that agent's
-parameter vector.  Default `NULL` returns the full named list.}
+parameter vector.  Default \code{NULL} returns the full named list.}
 
 \item{...}{Ignored.}
 }
 \value{
-A named list of parameter vectors (or a single vector when `agent`
-  is specified).
+A named list of parameter vectors (or a single vector when \code{agent}
+is specified).
 }
 \description{
 Extract per-agent parameters from a fitted game model

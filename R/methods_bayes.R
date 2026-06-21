@@ -219,28 +219,32 @@ plot.ddcm_bayes <- function(x, pars = NULL, type = "both", ...) {
     # Base R fallback
     np    <- length(pars)
     ncols <- if (type == "both") 2L else 1L
-    old_par <- graphics::par(mfrow = c(np, ncols), mar = c(3, 3, 2, 1))
+    col <- .ddcm_col()
+    old_par <- .ddcm_par_bump(mfrow = c(np, ncols), mar = c(3.5, 3.5, 2.5, 1))
     on.exit(graphics::par(old_par))
     for (nm in pars) {
       d <- draws[, nm]
       if (type %in% c("both", "trace")) {
-        graphics::plot(d, type = "l",
+        graphics::plot(d, type = "l", lwd = 1.2,
                        main = paste("Trace:", nm), ylab = nm, xlab = "Draw",
-                       col = "steelblue")
+                       col = col$primary)
+        .ddcm_panel_grid()
         if (!is.null(x$theta_mle) && !is.na(x$theta_mle[[nm]])) {
-          graphics::abline(h = x$theta_mle[[nm]], col = "firebrick", lty = 2)
+          graphics::abline(h = x$theta_mle[[nm]], col = col$secondary, lty = 2, lwd = 1.5)
         }
       }
       if (type %in% c("both", "density")) {
         den <- stats::density(d)
+        fill <- grDevices::adjustcolor(col$primary, 0.25)
         graphics::plot(den, main = paste("Posterior:", nm),
-                       xlab = nm, ylab = "Density", col = "steelblue",
+                       xlab = nm, ylab = "Density", col = col$primary,
                        lwd = 2)
-        graphics::polygon(den, col = grDevices::adjustcolor("steelblue", 0.3))
+        graphics::polygon(den, col = fill, border = NA)
+        graphics::lines(den, col = col$primary, lwd = 2)
         if (!is.null(x$theta_mle) && !is.na(x$theta_mle[[nm]])) {
-          graphics::abline(v = x$theta_mle[[nm]], col = "firebrick", lty = 2)
+          graphics::abline(v = x$theta_mle[[nm]], col = col$secondary, lty = 2, lwd = 1.5)
           graphics::legend("topright", legend = "MLE", lty = 2,
-                           col = "firebrick", bty = "n")
+                           col = col$secondary, bty = "n", cex = 0.85)
         }
       }
     }

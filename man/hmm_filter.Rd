@@ -16,35 +16,35 @@ hmm_filter(
 }
 \arguments{
 \item{obs_seq}{Integer vector, length T.  Observed state indices
-(1-indexed, as produced by [build_state_space()]).}
+(1-indexed, as produced by \code{\link[=build_state_space]{build_state_space()}}).}
 
 \item{act_seq}{Integer vector, length T.  Action indices (1-indexed,
-aligned with [estimate_transitions()] action levels).}
+aligned with \code{\link[=estimate_transitions]{estimate_transitions()}} action levels).}
 
 \item{ccp}{Numeric matrix, S × K.  Conditional choice probabilities
-[from bellman_operator() or nfxp_solve()].}
+(from \code{\link[=bellman_operator]{bellman_operator()}} or \code{\link[=nfxp_solve]{nfxp_solve()}}).}
 
-\item{P}{A `ddcm_transitions` object.}
+\item{P}{A \code{ddcm_transitions} object.}
 
-\item{obs_model}{A `"ddcm_hmm_obs"` object from [new_hmm_obs()].}
+\item{obs_model}{A \code{"ddcm_hmm_obs"} object from \code{\link[=new_hmm_obs]{new_hmm_obs()}}.}
 
-\item{init_dist}{Initial state distribution.  `"uniform"` (default),
-`"ergodic"` (stationary distribution of the CCP-mixed chain), or a
+\item{init_dist}{Initial state distribution.  \code{"uniform"} (default),
+\code{"ergodic"} (stationary distribution of the CCP-mixed chain), or a
 numeric probability vector of length S.}
 
-\item{engine}{`"auto"` (default), `"cpp"`, or `"r"`.  Controls whether
+\item{engine}{\code{"auto"} (default), \code{"cpp"}, or \code{"r"}.  Controls whether
 the C++/Armadillo acceleration is used.}
 }
 \value{
-An S3 object of class `"ddcm_hmm_filter"` with elements:
-  \describe{
-    \item{`alpha`}{S × T matrix of normalised forward probabilities —
-      the filtered state beliefs at each period.}
-    \item{`loglik`}{Scalar sequence log-likelihood.}
-    \item{`filtered_state`}{Integer vector, length T — the most probable
-      state at each period (mode of the filtered distribution).}
-    \item{`obs_seq`,`act_seq`}{The input sequences (1-indexed).}
-  }
+An S3 object of class \code{"ddcm_hmm_filter"} with elements:
+\describe{
+\item{\code{alpha}}{S × T matrix of normalised forward probabilities —
+the filtered state beliefs at each period.}
+\item{\code{loglik}}{Scalar sequence log-likelihood.}
+\item{\code{filtered_state}}{Integer vector, length T — the most probable
+state at each period (mode of the filtered distribution).}
+\item{\code{obs_seq},\code{act_seq}}{The input sequences (1-indexed).}
+}
 }
 \description{
 Runs the scaled forward algorithm to compute the filtered state probabilities
@@ -52,10 +52,10 @@ Runs the scaled forward algorithm to compute the filtered state probabilities
 }
 \details{
 The inputs are the structural model components at the current parameter
-estimates (`ccp`, `P`, the CCPs and transition matrices), together with an
-observation model (`obs_model`) that maps structural states to observed
+estimates (\code{ccp}, \code{P}, the CCPs and transition matrices), together with an
+observation model (\code{obs_model}) that maps structural states to observed
 emissions.
 }
 \seealso{
-[hmm_smoother()], [hmm_viterbi()], [ddcm_hmm()]
+\code{\link[=hmm_smoother]{hmm_smoother()}}, \code{\link[=hmm_viterbi]{hmm_viterbi()}}, \code{\link[=ddcm_hmm]{ddcm_hmm()}}
 }

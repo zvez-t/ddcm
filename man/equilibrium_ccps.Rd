@@ -7,7 +7,7 @@
 equilibrium_ccps(x)
 }
 \arguments{
-\item{x}{A `ddcm_game` object from [ddcm_game()].}
+\item{x}{A \code{ddcm_game} object from \code{\link[=ddcm_game]{ddcm_game()}}.}
 }
 \value{
 A named list of S × K numeric matrices, one per agent.

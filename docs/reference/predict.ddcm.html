@@ -9,7 +9,7 @@ function V(s) for a set of observations."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,18 +51,18 @@ function V(s) for a set of observations.</p>
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>A `"ddcm"` object.</p></dd>
+<dd><p>A <code>"ddcm"</code> object.</p></dd>
 
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
-<dd><p>Optional `data.frame` or `data.table` with the same state
-variables as the training data.  If `NULL` (default), in-sample
-predictions based on `object$state_ids` are returned.</p></dd>
+<dd><p>Optional <code>data.frame</code> or <code>data.table</code> with the same state
+variables as the training data.  If <code>NULL</code> (default), in-sample
+predictions based on <code>object$state_ids</code> are returned.</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>Character.  `"prob"` (default) returns an \(n \times K\)
-matrix of predicted choice probabilities.  `"value"` returns a length-n
+<dd><p>Character.  <code>"prob"</code> (default) returns an \(n \times K\)
+matrix of predicted choice probabilities.  <code>"value"</code> returns a length-n
 vector of state values V(s).</p></dd>
 
 
@@ -72,17 +72,18 @@ vector of state values V(s).</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>* `type = "prob"`: numeric matrix, rows = observations, columns = actions.
-  Column names are set to the original action levels.
-* `type = "value"`: numeric vector of length n.</p>
-    </div>
+
+<ul><li><p><code>type = "prob"</code>: numeric matrix, rows = observations, columns = actions.
+Column names are set to the original action levels.</p></li>
+<li><p><code>type = "value"</code>: numeric vector of length n.</p></li>
+</ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>For **finite-horizon** models, `newdata` must contain the time variable
+    <p>For <strong>finite-horizon</strong> models, <code>newdata</code> must contain the time variable
 specified in the formula so that the correct period-t CCP or value can be
 extracted.  If no time variable is found, period 1 is used with a warning.</p>
-<p>If `newdata` contains observations whose state variable values do not appear
-in the training state space, the corresponding rows contain `NA` and a
+<p>If <code>newdata</code> contains observations whose state variable values do not appear
+in the training state space, the corresponding rows contain <code>NA</code> and a
 warning is issued.</p>
     </div>
 

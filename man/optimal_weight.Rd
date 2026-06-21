@@ -15,9 +15,9 @@ optimal_weight(
 )
 }
 \arguments{
-\item{dt}{A `data.table` of observations.}
+\item{dt}{A \code{data.table} of observations.}
 
-\item{P}{A `ddcm_transitions` object.}
+\item{P}{A \code{ddcm_transitions} object.}
 
 \item{state_var}{Name of the integer state-id column.}
 
@@ -25,9 +25,9 @@ optimal_weight(
 
 \item{time_var}{Optional period column for Newey-West correction.}
 
-\item{id_var}{Optional unit identifier used with `time_var`.}
+\item{id_var}{Optional unit identifier used with \code{time_var}.}
 
-\item{bw}{Bartlett bandwidth; `NULL` (default) = auto.}
+\item{bw}{Bartlett bandwidth; \code{NULL} (default) = auto.}
 }
 \value{
 An \eqn{SK \times SK} optimal weight matrix.

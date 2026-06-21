@@ -7,12 +7,12 @@
 \method{summary}{ddcm_game}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_game"` object.}
+\item{object}{A \code{"ddcm_game"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-An object of class `"summary.ddcm_game"`, auto-printed as a table.
+An object of class \code{"summary.ddcm_game"}, auto-printed as a table.
 }
 \description{
 Summarise a fitted dynamic game model

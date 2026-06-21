@@ -35,82 +35,82 @@ select_n_types(
 )
 }
 \arguments{
-\item{data}{Panel data.  Passed to [ddcm_mixture()].}
+\item{data}{Panel data.  Passed to \code{\link[=ddcm_mixture]{ddcm_mixture()}}.}
 
-\item{formula}{Model formula.  Passed to [ddcm_mixture()].}
+\item{formula}{Model formula.  Passed to \code{\link[=ddcm_mixture]{ddcm_mixture()}}.}
 
-\item{util_fn}{Utility function.  Passed to [ddcm_mixture()].}
+\item{util_fn}{Utility function.  Passed to \code{\link[=ddcm_mixture]{ddcm_mixture()}}.}
 
 \item{theta_init_1type}{Numeric vector of starting utility values for a
-**single type**.  Replicated (with small Gaussian noise) for each
+\strong{single type}.  Replicated (with small Gaussian noise) for each
 additional type.}
 
-\item{beta}{Discount factor.  Passed to [ddcm_mixture()].}
+\item{beta}{Discount factor.  Passed to \code{\link[=ddcm_mixture]{ddcm_mixture()}}.}
 
-\item{id_var}{Panel unit identifier column.  Default `NULL`.}
+\item{id_var}{Panel unit identifier column.  Default \code{NULL}.}
 
-\item{P}{Optional `ddcm_transitions` object.  Default `NULL`.}
+\item{P}{Optional \code{ddcm_transitions} object.  Default \code{NULL}.}
 
 \item{gamma_init_1type}{Optional numeric vector of starting transition
-values for a single type, or `NULL`.}
+values for a single type, or \code{NULL}.}
 
-\item{transition_model}{Optional `"ddcm_transition_model"`.  Default `NULL`.}
+\item{transition_model}{Optional \code{"ddcm_transition_model"}.  Default \code{NULL}.}
 
 \item{shared}{Named list of shared parameter names.  Default
-`list()`.}
+\code{list()}.}
 
-\item{lower}{Lower bounds on theta.  Default `-Inf`.}
+\item{lower}{Lower bounds on theta.  Default \code{-Inf}.}
 
-\item{upper}{Upper bounds on theta.  Default `Inf`.}
+\item{upper}{Upper bounds on theta.  Default \code{Inf}.}
 
-\item{lower_gamma}{Lower bounds on gamma.  Default `-Inf`.}
+\item{lower_gamma}{Lower bounds on gamma.  Default \code{-Inf}.}
 
-\item{upper_gamma}{Upper bounds on gamma.  Default `Inf`.}
+\item{upper_gamma}{Upper bounds on gamma.  Default \code{Inf}.}
 
-\item{control}{`nlminb` control list.  Default `list()`.}
+\item{control}{\code{nlminb} control list.  Default \code{list()}.}
 
-\item{em_control}{EM control list.  Default `list()`.}
+\item{em_control}{EM control list.  Default \code{list()}.}
 
-\item{bellman_tol}{Bellman convergence tolerance.  Default `1e-10`.}
+\item{bellman_tol}{Bellman convergence tolerance.  Default \code{1e-10}.}
 
-\item{bellman_iter}{Maximum Bellman iterations.  Default `10000L`.}
+\item{bellman_iter}{Maximum Bellman iterations.  Default \code{10000L}.}
 
-\item{inner_algo}{Inner-loop algorithm.  Default `"auto"`.}
+\item{inner_algo}{Inner-loop algorithm.  Default \code{"auto"}.}
 
-\item{engine}{Compute engine.  Default `"auto"`.}
+\item{engine}{Compute engine.  Default \code{"auto"}.}
 
-\item{error_dist}{Error distribution.  Default `"ev1"`.}
+\item{error_dist}{Error distribution.  Default \code{"ev1"}.}
 
-\item{max_types}{Maximum number of types to consider.  Default `4L`.}
+\item{max_types}{Maximum number of types to consider.  Default \code{4L}.}
 
-\item{method}{`"mle"` or `"em"`.  Passed to [ddcm_mixture()].}
+\item{method}{\code{"mle"} or \code{"em"}.  Passed to \code{\link[=ddcm_mixture]{ddcm_mixture()}}.}
 
 \item{perturb_sd}{Standard deviation of Gaussian noise added to
-`theta_init_1type` when replicating starting values across types.
-Default `0.1`.}
+\code{theta_init_1type} when replicating starting values across types.
+Default \code{0.1}.}
 
-\item{seed}{Random seed for the perturbation.  Default `42L`.}
+\item{seed}{Random seed for the perturbation.  Default \code{42L}.}
 
-\item{verbose}{Logical.  Print progress.  Default `TRUE`.}
+\item{verbose}{Logical.  Print progress.  Default \code{TRUE}.}
 
-\item{...}{Additional arguments passed to [ddcm_mixture()].}
+\item{...}{Additional arguments passed to \code{\link[=ddcm_mixture]{ddcm_mixture()}}.}
 }
 \value{
-An object of class `"ddcm_type_selection"` with elements:
-  \describe{
-    \item{`fits`}{Named list of `"ddcm_mixture"` objects for K = 1 to
-      `max_types`.}
-    \item{`bic_table`}{`data.frame` with columns `n_types`, `loglik`,
-      `n_par`, `bic`, `aic`.}
-    \item{`best_n_types`}{The K minimising BIC.}
-    \item{`best_fit`}{The best-BIC `"ddcm_mixture"` object.}
-  }
+An object of class \code{"ddcm_type_selection"} with elements:
+\describe{
+\item{\code{fits}}{Named list of \code{"ddcm_mixture"} objects for K = 1 to
+\code{max_types}.}
+\item{\code{bic_table}}{\code{data.frame} with columns \code{n_types}, \code{loglik},
+\code{n_par}, \code{bic}, \code{aic}.}
+\item{\code{best_n_types}}{The K minimising BIC.}
+\item{\code{best_fit}}{The best-BIC \code{"ddcm_mixture"} object.}
+}
 }
 \description{
-Fits [ddcm_mixture()] for \eqn{K = 1, 2, \ldots,} `max_types` types and
+Fits \code{\link[=ddcm_mixture]{ddcm_mixture()}} for \eqn{K = 1, 2, \ldots,} \code{max_types} types and
 selects the number with the lowest BIC.  The fitted models for all K are
 returned for inspection.
 }
 \seealso{
-[ddcm_mixture()]
+\code{\link[=ddcm_mixture]{ddcm_mixture()}}
 }

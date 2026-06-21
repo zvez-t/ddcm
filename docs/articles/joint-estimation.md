@@ -285,22 +285,17 @@ print(results_num, row.names = FALSE)
 
 ------------------------------------------------------------------------
 
-## 7. Log-Likelihood and Information Criterion Comparison
+## 7. Log-Likelihood Comparison
 
-``` r
-cat(sprintf("Two-step log-likelihood : %.4f  (df = %d)\n",
-            logLik(fit_2step), attr(logLik(fit_2step), "df")))
-#> Two-step log-likelihood : -1787.3935  (df = 2)
-cat(sprintf("Joint    log-likelihood : %.4f  (df = %d)\n",
-            logLik(fit_joint), attr(logLik(fit_joint), "df")))
-#> Joint    log-likelihood : -4642.3257  (df = 6)
-cat(sprintf("Joint AIC advantage     : %.4f\n",
-            AIC(fit_2step) - AIC(fit_joint)))
-#> Joint AIC advantage     : -5717.8645
-```
+The **total** joint log-likelihood sums choice and transition components. It is
+**not** comparable to the two-step value (choice only). Compare the **choice**
+components instead.
 
-The joint log-likelihood is always $`\geq`$ the choice-only
-log-likelihood because it includes the extra transition information.
+When the transition model is correct, the joint and two-step **choice**
+log-likelihoods should be nearly equal at their respective optima. The total
+joint log-likelihood is more negative because it additionally penalises
+transition prediction errors — this does **not** mean the joint estimator fits
+choices worse.
 
 ------------------------------------------------------------------------
 

@@ -21,24 +21,24 @@ hmm_smoother(
 
 \item{ccp}{S × K matrix of conditional choice probabilities.}
 
-\item{P}{A `ddcm_transitions` object.}
+\item{P}{A \code{ddcm_transitions} object.}
 
-\item{obs_model}{A `"ddcm_hmm_obs"` object from [new_hmm_obs()].}
+\item{obs_model}{A \code{"ddcm_hmm_obs"} object from \code{\link[=new_hmm_obs]{new_hmm_obs()}}.}
 
-\item{init_dist}{Initial state distribution.  Default `"uniform"`.}
+\item{init_dist}{Initial state distribution.  Default \code{"uniform"}.}
 
-\item{engine}{`"auto"`, `"cpp"`, or `"r"`.}
+\item{engine}{\code{"auto"}, \code{"cpp"}, or \code{"r"}.}
 }
 \value{
-An S3 object of class `"ddcm_hmm_smoother"` with elements:
-  \describe{
-    \item{`gamma`}{S × T matrix of smoothed marginal state probabilities.}
-    \item{`alpha`}{S × T forward variables.}
-    \item{`beta`}{S × T backward variables.}
-    \item{`loglik`}{Scalar sequence log-likelihood.}
-    \item{`smoothed_state`}{Integer vector, length T — MAP state at each
-      period under the full-sequence posterior.}
-  }
+An S3 object of class \code{"ddcm_hmm_smoother"} with elements:
+\describe{
+\item{\code{gamma}}{S × T matrix of smoothed marginal state probabilities.}
+\item{\code{alpha}}{S × T forward variables.}
+\item{\code{beta}}{S × T backward variables.}
+\item{\code{loglik}}{Scalar sequence log-likelihood.}
+\item{\code{smoothed_state}}{Integer vector, length T — MAP state at each
+period under the full-sequence posterior.}
+}
 }
 \description{
 Combines the forward and backward passes to compute the smoothed marginal
@@ -46,5 +46,5 @@ state probabilities \eqn{P(s_t \mid y_{1:T}, a_{1:T}; \theta)} and the
 posterior state-pair probabilities.
 }
 \seealso{
-[hmm_filter()], [hmm_viterbi()], [ddcm_hmm()]
+\code{\link[=hmm_filter]{hmm_filter()}}, \code{\link[=hmm_viterbi]{hmm_viterbi()}}, \code{\link[=ddcm_hmm]{ddcm_hmm()}}
 }

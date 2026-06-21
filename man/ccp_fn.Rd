@@ -9,8 +9,8 @@ ccp_fn(v, error_dist = "ev1", ...)
 \arguments{
 \item{v}{Numeric matrix, S × K.}
 
-\item{error_dist}{Character scalar or list from [make_error_dist()].
-Default `"ev1"`.}
+\item{error_dist}{Character scalar or list from \code{\link[=make_error_dist]{make_error_dist()}}.
+Default \code{"ev1"}.}
 
 \item{...}{Additional arguments forwarded to the active back-end.}
 }
@@ -18,17 +18,18 @@ Default `"ev1"`.}
 Numeric matrix, S × K, with rows summing to 1.
 }
 \description{
-Computes \eqn{P(a \mid s; \theta)} for each state row of `v`, using the
+Computes \eqn{P(a \mid s; \theta)} for each state row of \code{v}, using the
 specified error distribution.
 }
 \details{
-| `error_dist` | Formula |
-|---|---|
-| `"ev1"` | Logit softmax (analytic) |
-| `"normal"` | Monte Carlo frequency estimator |
-| `"gev"` | Single-nest nested-logit formula (analytic) |
-| `"custom"` | User-supplied function in `error_dist$ccp_fn` |
+\tabular{ll}{
+   \code{error_dist} \tab Formula \cr
+   \code{"ev1"} \tab Logit softmax (analytic) \cr
+   \code{"normal"} \tab Monte Carlo frequency estimator \cr
+   \code{"gev"} \tab Single-nest nested-logit formula (analytic) \cr
+   \code{"custom"} \tab User-supplied function in \code{error_dist$ccp_fn} \cr
+}
 }
 \seealso{
-[emax_fn()], [make_error_dist()]
+\code{\link[=emax_fn]{emax_fn()}}, \code{\link[=make_error_dist]{make_error_dist()}}
 }

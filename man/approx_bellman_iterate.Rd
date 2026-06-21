@@ -18,42 +18,42 @@ approx_bellman_iterate(
 \arguments{
 \item{util}{Numeric matrix S × K.  Per-period utility.}
 
-\item{P}{A `ddcm_transitions` object.}
+\item{P}{A \code{ddcm_transitions} object.}
 
 \item{beta}{Discount factor.}
 
-\item{approx_vf}{Validated [check_approx_vf()] specification list.}
+\item{approx_vf}{Validated \code{check_approx_vf()} specification list.}
 
 \item{state_features}{Data frame with S rows giving the state features used
 as predictors for the approximator.}
 
 \item{V_init}{Optional starting value vector of length S.}
 
-\item{error_dist}{Error distribution spec (passed to [emax_fn()]).}
+\item{error_dist}{Error distribution spec (passed to \code{\link[=emax_fn]{emax_fn()}}).}
 
 \item{seed}{Integer random seed for sample-point selection.}
 }
 \value{
 A list with elements:
-  \describe{
-    \item{`V`}{Numeric vector of length S — the approximate value function
-      at all states.}
-    \item{`EV`}{S × K matrix of expected continuation values.}
-    \item{`ccp`}{S × K matrix of conditional choice probabilities.}
-    \item{`approximator`}{The fitted `"ddcm_vf_approx"` object.}
-    \item{`iter`}{Number of iterations.}
-    \item{`tol_achieved`}{Final sup-norm.}
-    \item{`converged`}{Logical.}
-  }
+\describe{
+\item{\code{V}}{Numeric vector of length S — the approximate value function
+at all states.}
+\item{\code{EV}}{S × K matrix of expected continuation values.}
+\item{\code{ccp}}{S × K matrix of conditional choice probabilities.}
+\item{\code{approximator}}{The fitted \code{"ddcm_vf_approx"} object.}
+\item{\code{iter}}{Number of iterations.}
+\item{\code{tol_achieved}}{Final sup-norm.}
+\item{\code{converged}}{Logical.}
+}
 }
 \description{
 Implements the fitted-value-function iteration loop:
 \enumerate{
-  \item Sample M ≤ S grid points from the state space.
-  \item Evaluate the exact Bellman operator at those M points.
-  \item Fit the approximator \eqn{\hat{V}_\phi} to the M (state, value) pairs.
-  \item Use \eqn{\hat{V}_\phi} to approximate \eqn{E[V(s') | s, a]} at **all** S states
-        for the next iteration.
-  \item Repeat until \eqn{\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty < \varepsilon}.
+\item Sample M ≤ S grid points from the state space.
+\item Evaluate the exact Bellman operator at those M points.
+\item Fit the approximator \eqn{\hat{V}_\phi} to the M (state, value) pairs.
+\item Use \eqn{\hat{V}_\phi} to approximate \eqn{E[V(s') | s, a]} at \strong{all} S states
+for the next iteration.
+\item Repeat until \eqn{\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty < \varepsilon}.
 }
 }

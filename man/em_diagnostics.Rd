@@ -10,28 +10,28 @@ em_diagnostics(object, ...)
 \method{em_diagnostics}{ddcm_mixture}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_mixture"` object.}
+\item{object}{A \code{"ddcm_mixture"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
 A named list with elements:
-  \describe{
-    \item{`theta_path`}{List of K matrices (n_iter \eqn{\times} p_theta)
-      recording per-type utility parameter values at each EM iteration.}
-    \item{`weight_path`}{n_iter \eqn{\times} K matrix of mixing weights.}
-    \item{`aitken_path`}{Numeric vector of Aitken \eqn{\ell_\infty}
-      estimates; `NA` for iterations with insufficient history.}
-    \item{`convergence_criteria`}{Named list: `ll_converged`,
-      `param_converged`, `weight_converged`, `aitken_converged`, `iter`.}
-  }
-  Returns `NULL` invisibly when the object was fitted with `method = "mle"`.
+\describe{
+\item{\code{theta_path}}{List of K matrices (n_iter \eqn{\times} p_theta)
+recording per-type utility parameter values at each EM iteration.}
+\item{\code{weight_path}}{n_iter \eqn{\times} K matrix of mixing weights.}
+\item{\code{aitken_path}}{Numeric vector of Aitken \eqn{\ell_\infty}
+estimates; \code{NA} for iterations with insufficient history.}
+\item{\code{convergence_criteria}}{Named list: \code{ll_converged},
+\code{param_converged}, \code{weight_converged}, \code{aitken_converged}, \code{iter}.}
+}
+Returns \code{NULL} invisibly when the object was fitted with \code{method = "mle"}.
 }
 \description{
 Returns the iteration-level diagnostic paths stored on a
-`"ddcm_mixture"` object fitted with `method = "em"`.  Returns `NULL`
+\code{"ddcm_mixture"} object fitted with \code{method = "em"}.  Returns \code{NULL}
 invisibly when the object was fitted with MLE.
 }
 \seealso{
-[ddcm_mixture()], [em_iterate()]
+\code{\link[=ddcm_mixture]{ddcm_mixture()}}, \code{\link[=em_iterate]{em_iterate()}}
 }

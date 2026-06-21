@@ -7,12 +7,12 @@
 \method{print}{ddcm_sbi}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_sbi"` object.}
+\item{x}{A \code{"ddcm_sbi"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Print a trained SBI model

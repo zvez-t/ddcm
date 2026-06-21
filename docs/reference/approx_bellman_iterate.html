@@ -3,16 +3,16 @@
 Sample M ≤ S grid points from the state space.
 Evaluate the exact Bellman operator at those M points.
 Fit the approximator \(\hat{V}_\phi\) to the M (state, value) pairs.
-Use \(\hat{V}_\phi\) to approximate \(E[V(s') | s, a]\) at **all** S states
-        for the next iteration.
+Use \(\hat{V}_\phi\) to approximate \(E[V(s') | s, a]\) at all S states
+for the next iteration.
 Repeat until \(\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty &amp;lt; \varepsilon\).
 
 "><meta property="og:description" content="Implements the fitted-value-function iteration loop:
 Sample M ≤ S grid points from the state space.
 Evaluate the exact Bellman operator at those M points.
 Fit the approximator \(\hat{V}_\phi\) to the M (state, value) pairs.
-Use \(\hat{V}_\phi\) to approximate \(E[V(s') | s, a]\) at **all** S states
-        for the next iteration.
+Use \(\hat{V}_\phi\) to approximate \(E[V(s') | s, a]\) at all S states
+for the next iteration.
 Repeat until \(\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty &amp;lt; \varepsilon\).
 
 "><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
@@ -23,7 +23,7 @@ Repeat until \(\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty &amp;lt; \varepsilon\)
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,8 +53,8 @@ Repeat until \(\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty &amp;lt; \varepsilon\)
     <p>Implements the fitted-value-function iteration loop:</p><ol><li><p>Sample M ≤ S grid points from the state space.</p></li>
 <li><p>Evaluate the exact Bellman operator at those M points.</p></li>
 <li><p>Fit the approximator \(\hat{V}_\phi\) to the M (state, value) pairs.</p></li>
-<li><p>Use \(\hat{V}_\phi\) to approximate \(E[V(s') | s, a]\) at **all** S states
-        for the next iteration.</p></li>
+<li><p>Use \(\hat{V}_\phi\) to approximate \(E[V(s') | s, a]\) at <strong>all</strong> S states
+for the next iteration.</p></li>
 <li><p>Repeat until \(\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty &lt; \varepsilon\).</p></li>
 </ol></div>
 
@@ -81,7 +81,7 @@ Repeat until \(\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty &amp;lt; \varepsilon\)
 
 
 <dt id="arg-p">P<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
-<dd><p>A `ddcm_transitions` object.</p></dd>
+<dd><p>A <code>ddcm_transitions</code> object.</p></dd>
 
 
 <dt id="arg-beta">beta<a class="anchor" aria-label="anchor" href="#arg-beta"></a></dt>
@@ -89,7 +89,7 @@ Repeat until \(\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty &amp;lt; \varepsilon\)
 
 
 <dt id="arg-approx-vf">approx_vf<a class="anchor" aria-label="anchor" href="#arg-approx-vf"></a></dt>
-<dd><p>Validated [check_approx_vf()] specification list.</p></dd>
+<dd><p>Validated <code>check_approx_vf()</code> specification list.</p></dd>
 
 
 <dt id="arg-state-features">state_features<a class="anchor" aria-label="anchor" href="#arg-state-features"></a></dt>
@@ -102,7 +102,7 @@ as predictors for the approximator.</p></dd>
 
 
 <dt id="arg-error-dist">error_dist<a class="anchor" aria-label="anchor" href="#arg-error-dist"></a></dt>
-<dd><p>Error distribution spec (passed to [emax_fn()]).</p></dd>
+<dd><p>Error distribution spec (passed to <code><a href="emax_fn.html">emax_fn()</a></code>).</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -111,26 +111,26 @@ as predictors for the approximator.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with elements:</p><dl><dt>`V`</dt>
+    <p>A list with elements:</p><dl><dt><code>V</code></dt>
 <dd><p>Numeric vector of length S — the approximate value function
-      at all states.</p></dd>
+at all states.</p></dd>
 
-    <dt>`EV`</dt>
+<dt><code>EV</code></dt>
 <dd><p>S × K matrix of expected continuation values.</p></dd>
 
-    <dt>`ccp`</dt>
+<dt><code>ccp</code></dt>
 <dd><p>S × K matrix of conditional choice probabilities.</p></dd>
 
-    <dt>`approximator`</dt>
-<dd><p>The fitted `"ddcm_vf_approx"` object.</p></dd>
+<dt><code>approximator</code></dt>
+<dd><p>The fitted <code>"ddcm_vf_approx"</code> object.</p></dd>
 
-    <dt>`iter`</dt>
+<dt><code>iter</code></dt>
 <dd><p>Number of iterations.</p></dd>
 
-    <dt>`tol_achieved`</dt>
+<dt><code>tol_achieved</code></dt>
 <dd><p>Final sup-norm.</p></dd>
 
-    <dt>`converged`</dt>
+<dt><code>converged</code></dt>
 <dd><p>Logical.</p></dd>
 
 

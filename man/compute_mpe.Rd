@@ -17,27 +17,27 @@ compute_mpe(
 \arguments{
 \item{theta_list}{Named list of per-agent parameter vectors.}
 
-\item{game}{A `ddcm_game_spec` from [new_game()].}
+\item{game}{A \code{ddcm_game_spec} from \code{\link[=new_game]{new_game()}}.}
 
-\item{agent_P}{Named list of per-agent `ddcm_transitions` objects.}
+\item{agent_P}{Named list of per-agent \code{ddcm_transitions} objects.}
 
 \item{n_states}{Integer vector (length N) or single integer.  Number of
 states per agent.}
 
 \item{ccp_init}{Optional named list of initial S × K CCP matrices.
-`NULL` (default) uses equal-probability initialisation.}
+\code{NULL} (default) uses equal-probability initialisation.}
 
-\item{tol}{Convergence tolerance (sup-norm).  Default `1e-8`.}
+\item{tol}{Convergence tolerance (sup-norm).  Default \code{1e-8}.}
 
-\item{max_iter}{Maximum iterations.  Default `500L`.}
+\item{max_iter}{Maximum iterations.  Default \code{500L}.}
 }
 \value{
 A named list with elements:
 \describe{
-  \item{`ccps`}{Named list of per-agent S × K CCP matrices.}
-  \item{`converged`}{Logical.}
-  \item{`iter`}{Number of iterations performed.}
-  \item{`max_dev`}{Supremum norm of the final CCP update.}
+\item{\code{ccps}}{Named list of per-agent S × K CCP matrices.}
+\item{\code{converged}}{Logical.}
+\item{\code{iter}}{Number of iterations performed.}
+\item{\code{max_dev}}{Supremum norm of the final CCP update.}
 }
 }
 \description{
@@ -46,7 +46,7 @@ converge.  At each iteration each agent solves its individual value function
 — treating the other agents' CCPs as fixed — and updates its own CCP to the
 implied best-response logit CCP.
 
-This function computes equilibrium CCPs given *known* payoff parameters
-(e.g. at the solution of NPPL or BBL).  It is calledly by
-[npl_game()] and [check_equilibrium()].
+This function computes equilibrium CCPs given \emph{known} payoff parameters
+(e.g. at the solution of NPPL or BBL).  It is called by
+\code{\link[=npl_game]{npl_game()}} and \code{\link[=check_equilibrium]{check_equilibrium()}}.
 }

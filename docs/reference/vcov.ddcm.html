@@ -13,7 +13,7 @@ no original data is needed."><meta property="og:image" content="https://zvez-t.g
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,7 +57,7 @@ no original data is needed.</p>
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>A `"ddcm"` object.</p></dd>
+<dd><p>A <code>"ddcm"</code> object.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -66,8 +66,8 @@ no original data is needed.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A \(p \times p\) named numeric matrix, or a matrix of `NA` with
-  a warning if the Hessian is singular or could not be computed.</p>
+    <p>A \(p \times p\) named numeric matrix, or a matrix of <code>NA</code> with
+a warning if the Hessian is singular or could not be computed.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -78,11 +78,10 @@ where \(J = \partial m(\hat\theta)/\partial\theta'\) is the numerical
 Jacobian of the model moments, \(W\) is the weight matrix used in
 estimation, and \(\Omega = \text{diag}(\hat{m}) - \hat{m}\hat{m}'\) is
 the multinomial variance of the empirical moments.</p>
-
 <p>The exact log-likelihood (Bellman-based) is used for all algorithms,
-including models originally estimated with `"ccp"`. Standard errors are
+including models originally estimated with <code>"ccp"</code>. Standard errors are
 therefore consistent and comparable with those from NFXP.</p>
-<p>For finite-horizon models, `time_ids` must be stored in the object; this
+<p>For finite-horizon models, <code>time_ids</code> must be stored in the object; this
 requires fitting with the current package version.</p>
     </div>
 

@@ -25,67 +25,67 @@ ccp_solve(
 )
 }
 \arguments{
-\item{dt}{A `data.frame` or `data.table`.}
+\item{dt}{A \code{data.frame} or \code{data.table}.}
 
-\item{P}{A `ddcm_transitions` object.}
+\item{P}{A \code{ddcm_transitions} object.}
 
-\item{util_fn}{Function `(theta, S, K) -> matrix(S, K)`.}
+\item{util_fn}{Function \verb{(theta, S, K) -> matrix(S, K)}.}
 
 \item{theta_init}{Numeric vector of starting values.}
 
 \item{beta}{Discount factor.}
 
-\item{state_var}{State index column name. Default `"state_id"`.}
+\item{state_var}{State index column name. Default \code{"state_id"}.}
 
 \item{action_var}{Observed choice column name.}
 
-\item{npl_iter}{Number of NPL outer iterations. Default `1L`
+\item{npl_iter}{Number of NPL outer iterations. Default \code{1L}
 (one-step CCP / Hotz-Miller).}
 
-\item{lower}{Lower bounds for [stats::nlminb()].}
+\item{lower}{Lower bounds for \code{\link[stats:nlminb]{stats::nlminb()}}.}
 
 \item{upper}{Upper bounds.}
 
-\item{control}{Control list for [stats::nlminb()].}
+\item{control}{Control list for \code{\link[stats:nlminb]{stats::nlminb()}}.}
 
-\item{policy_iterative}{Passed to [ccp_policy_value()].  `NULL` means
+\item{policy_iterative}{Passed to \code{ccp_policy_value()}.  \code{NULL} means
 auto (direct for S <= 500, iterative otherwise).}
 
-\item{engine}{Character.  Compute engine: `"auto"` (default), `"cpp"`, or
-`"r"`.  When C++ is active, the pseudo log-likelihood extraction inside
-each NPL iteration delegates to `ddcm_loglik_cpp()` for a speed gain
+\item{engine}{Character.  Compute engine: \code{"auto"} (default), \code{"cpp"}, or
+\code{"r"}.  When C++ is active, the pseudo log-likelihood extraction inside
+each NPL iteration delegates to \code{ddcm_loglik_cpp()} for a speed gain
 proportional to the number of observations.  The policy-value linear
-solve in [ccp_policy_value()] always uses the pure-R path via
-[Matrix::solve()].  See [bellman_operator()] for full details.}
+solve in \code{ccp_policy_value()} always uses the pure-R path via
+\code{\link[Matrix:solve]{Matrix::solve()}}.  See \code{\link[=bellman_operator]{bellman_operator()}} for full details.}
 
-\item{error_dist}{Character scalar or object from [make_error_dist()].
-Included for API consistency with [ddcm()] and [nfxp_solve()]. The CCP /
+\item{error_dist}{Character scalar or object from \code{\link[=make_error_dist]{make_error_dist()}}.
+Included for API consistency with \code{\link[=ddcm]{ddcm()}} and \code{\link[=nfxp_solve]{nfxp_solve()}}. The CCP /
 Hotz-Miller estimator is only valid under Type I EV errors, so any value
-other than `"ev1"` triggers an informative error.}
+other than \code{"ev1"} triggers an informative error.}
 
-\item{opts}{An optional [bellman_opts()] object providing defaults for
-`engine` and `error_dist`.  Explicit arguments take precedence.}
+\item{opts}{An optional \code{\link[=bellman_opts]{bellman_opts()}} object providing defaults for
+\code{engine} and \code{error_dist}.  Explicit arguments take precedence.}
 
 \item{approx_vf}{Optional named list enabling approximate value-function
-iteration inside the CCP pseudo-likelihood.  See [check_approx_vf()] for
-the specification.  Default `NULL` uses the standard CCP policy-value
+iteration inside the CCP pseudo-likelihood.  See \code{check_approx_vf()} for
+the specification.  Default \code{NULL} uses the standard CCP policy-value
 computation.}
 
 \item{state_features}{Data frame with one row per state giving the numeric
-features fed to the approximator when `approx_vf` is non-null.  Default
-`NULL`.}
+features fed to the approximator when \code{approx_vf} is non-null.  Default
+\code{NULL}.}
 }
 \value{
-An S3 object of class `"ddcm_ccp"` with elements:
+An S3 object of class \code{"ddcm_ccp"} with elements:
 \describe{
-  \item{`theta`}{Estimated parameter vector.}
-  \item{`loglik`}{Pseudo log-likelihood at the last iteration.}
-  \item{`V`}{Value function at convergence.}
-  \item{`ccp`}{S × K CCP matrix.}
-  \item{`ccp_init`}{Empirical CCP matrix used as starting point.}
-  \item{`npl_iter`}{Number of NPL iterations actually performed.}
-  \item{`optimizer`}{Raw [stats::nlminb()] output from the last iteration.}
-  \item{`converged`}{Logical.}
+\item{\code{theta}}{Estimated parameter vector.}
+\item{\code{loglik}}{Pseudo log-likelihood at the last iteration.}
+\item{\code{V}}{Value function at convergence.}
+\item{\code{ccp}}{S × K CCP matrix.}
+\item{\code{ccp_init}}{Empirical CCP matrix used as starting point.}
+\item{\code{npl_iter}}{Number of NPL iterations actually performed.}
+\item{\code{optimizer}}{Raw \code{\link[stats:nlminb]{stats::nlminb()}} output from the last iteration.}
+\item{\code{converged}}{Logical.}
 }
 }
 \description{
@@ -93,15 +93,15 @@ Implements the Nested Pseudo Likelihood (NPL) estimator of
 Aguirregabiria & Mira (2002).  Starting from empirical CCP estimates
 \eqn{\hat{P}^{(0)}(a \mid s)}, each NPL iteration:
 \enumerate{
-  \item Computes the value function \eqn{V(s;\hat{P}^{(r)})} via the
-    policy-value linear system.
-  \item Updates the CCP estimate by maximising the pseudo log-likelihood
-    \eqn{\ell(\theta; \hat{P}^{(r)})} with respect to \eqn{\theta}.
-  \item Sets \eqn{\hat{P}^{(r+1)}} to the logit CCP implied by the new
-    \eqn{\hat{\theta}^{(r)}}.
+\item Computes the value function \eqn{V(s;\hat{P}^{(r)})} via the
+policy-value linear system.
+\item Updates the CCP estimate by maximising the pseudo log-likelihood
+\eqn{\ell(\theta; \hat{P}^{(r)})} with respect to \eqn{\theta}.
+\item Sets \eqn{\hat{P}^{(r+1)}} to the logit CCP implied by the new
+\eqn{\hat{\theta}^{(r)}}.
 }
-Setting `npl_iter = 1` recovers the one-step CCP / Hotz-Miller estimator.
+Setting \code{npl_iter = 1} recovers the one-step CCP / Hotz-Miller estimator.
 }
 \seealso{
-[nfxp_solve()], [bellman_operator()], [estimate_transitions()]
+\code{\link[=nfxp_solve]{nfxp_solve()}}, \code{\link[=bellman_operator]{bellman_operator()}}, \code{\link[=estimate_transitions]{estimate_transitions()}}
 }

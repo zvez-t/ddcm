@@ -3,21 +3,21 @@
 \(p(\theta \mid \text{data}) \propto p(\text{data} \mid \theta)\,p(\theta)\)
 using one of two methods:
 
-  `"ijc"` (default)
+"ijc" (default)
 The Gibbs / Metropolis-Hastings algorithm of Imai, Jain &amp;amp; Ching (2009,
-    *Econometrica*).  At each MCMC step, the value function \(V\) is
-    advanced by **one** Bellman iteration (not iterated to convergence), then
-    \(\theta\) is drawn via random-walk MH treating the current \(V\) as
-    fixed.  The joint chain \((\theta^{(m)}, V^{(m)})\) is ergodic with
-    invariant distribution \(p(\theta, V \mid \text{data})\).  Requires no
-    optional dependencies and works with any `util_fn` specification.
+Econometrica).  At each MCMC step, the value function \(V\) is
+advanced by one Bellman iteration (not iterated to convergence), then
+\(\theta\) is drawn via random-walk MH treating the current \(V\) as
+fixed.  The joint chain \((\theta^{(m)}, V^{(m)})\) is ergodic with
+invariant distribution \(p(\theta, V \mid \text{data})\).  Requires no
+optional dependencies and works with any util_fn specification.
 
-  `"hmc"`
+"hmc"
 Hamiltonian Monte Carlo via Stan (rstan).  The Bellman fixed point
-    is embedded inside each Stan leapfrog step, with the iteration budget
-    controlled by `stan_control$bellman_iter` (default `500L`).  Better
-    mixing than IJC but more expensive per step.  Requires a formula-based
-    `util_fn` and rstan.
+is embedded inside each Stan leapfrog step, with the iteration budget
+controlled by stan_control$bellman_iter (default 500L).  Better
+mixing than IJC but more expensive per step.  Requires a formula-based
+util_fn and rstan.
 
 
 
@@ -25,21 +25,21 @@ Hamiltonian Monte Carlo via Stan (rstan).  The Bellman fixed point
 \(p(\theta \mid \text{data}) \propto p(\text{data} \mid \theta)\,p(\theta)\)
 using one of two methods:
 
-  `"ijc"` (default)
+"ijc" (default)
 The Gibbs / Metropolis-Hastings algorithm of Imai, Jain &amp;amp; Ching (2009,
-    *Econometrica*).  At each MCMC step, the value function \(V\) is
-    advanced by **one** Bellman iteration (not iterated to convergence), then
-    \(\theta\) is drawn via random-walk MH treating the current \(V\) as
-    fixed.  The joint chain \((\theta^{(m)}, V^{(m)})\) is ergodic with
-    invariant distribution \(p(\theta, V \mid \text{data})\).  Requires no
-    optional dependencies and works with any `util_fn` specification.
+Econometrica).  At each MCMC step, the value function \(V\) is
+advanced by one Bellman iteration (not iterated to convergence), then
+\(\theta\) is drawn via random-walk MH treating the current \(V\) as
+fixed.  The joint chain \((\theta^{(m)}, V^{(m)})\) is ergodic with
+invariant distribution \(p(\theta, V \mid \text{data})\).  Requires no
+optional dependencies and works with any util_fn specification.
 
-  `"hmc"`
+"hmc"
 Hamiltonian Monte Carlo via Stan (rstan).  The Bellman fixed point
-    is embedded inside each Stan leapfrog step, with the iteration budget
-    controlled by `stan_control$bellman_iter` (default `500L`).  Better
-    mixing than IJC but more expensive per step.  Requires a formula-based
-    `util_fn` and rstan.
+is embedded inside each Stan leapfrog step, with the iteration budget
+controlled by stan_control$bellman_iter (default 500L).  Better
+mixing than IJC but more expensive per step.  Requires a formula-based
+util_fn and rstan.
 
 
 
@@ -51,7 +51,7 @@ Hamiltonian Monte Carlo via Stan (rstan).  The Bellman fixed point
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,21 +81,21 @@ Hamiltonian Monte Carlo via Stan (rstan).  The Bellman fixed point
     <p>Draws from the posterior distribution
 \(p(\theta \mid \text{data}) \propto p(\text{data} \mid \theta)\,p(\theta)\)
 using one of two methods:</p>
-<dl><dt>`"ijc"` (default)</dt>
+<dl><dt><code>"ijc"</code> (default)</dt>
 <dd><p>The Gibbs / Metropolis-Hastings algorithm of Imai, Jain &amp; Ching (2009,
-    *Econometrica*).  At each MCMC step, the value function \(V\) is
-    advanced by **one** Bellman iteration (not iterated to convergence), then
-    \(\theta\) is drawn via random-walk MH treating the current \(V\) as
-    fixed.  The joint chain \((\theta^{(m)}, V^{(m)})\) is ergodic with
-    invariant distribution \(p(\theta, V \mid \text{data})\).  Requires no
-    optional dependencies and works with any `util_fn` specification.</p></dd>
+<em>Econometrica</em>).  At each MCMC step, the value function \(V\) is
+advanced by <strong>one</strong> Bellman iteration (not iterated to convergence), then
+\(\theta\) is drawn via random-walk MH treating the current \(V\) as
+fixed.  The joint chain \((\theta^{(m)}, V^{(m)})\) is ergodic with
+invariant distribution \(p(\theta, V \mid \text{data})\).  Requires no
+optional dependencies and works with any <code>util_fn</code> specification.</p></dd>
 
-  <dt>`"hmc"`</dt>
+<dt><code>"hmc"</code></dt>
 <dd><p>Hamiltonian Monte Carlo via Stan (<span class="pkg">rstan</span>).  The Bellman fixed point
-    is embedded inside each Stan leapfrog step, with the iteration budget
-    controlled by `stan_control$bellman_iter` (default `500L`).  Better
-    mixing than IJC but more expensive per step.  Requires a formula-based
-    `util_fn` and <span class="pkg">rstan</span>.</p></dd>
+is embedded inside each Stan leapfrog step, with the iteration budget
+controlled by <code>stan_control$bellman_iter</code> (default <code>500L</code>).  Better
+mixing than IJC but more expensive per step.  Requires a formula-based
+<code>util_fn</code> and <span class="pkg">rstan</span>.</p></dd>
 
 
 </dl></div>
@@ -130,18 +130,18 @@ using one of two methods:</p>
 
 
 <dl><dt id="arg-dt">dt<a class="anchor" aria-label="anchor" href="#arg-dt"></a></dt>
-<dd><p>A `data.frame` or `data.table` with state and action
+<dd><p>A <code>data.frame</code> or <code>data.table</code> with state and action
 columns.</p></dd>
 
 
 <dt id="arg-p">P<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
-<dd><p>A `"ddcm_transitions"` object from
-[estimate_transitions()].</p></dd>
+<dd><p>A <code>"ddcm_transitions"</code> object from
+<code><a href="estimate_transitions.html">estimate_transitions()</a></code>.</p></dd>
 
 
 <dt id="arg-util-fn">util_fn<a class="anchor" aria-label="anchor" href="#arg-util-fn"></a></dt>
-<dd><p>Utility function `(theta, S, K) -&gt; matrix(S, K)`, or a
-formula / list-of-formulas (required for `method = "hmc"`).</p></dd>
+<dd><p>Utility function <code>(theta, S, K) -&gt; matrix(S, K)</code>, or a
+formula / list-of-formulas (required for <code>method = "hmc"</code>).</p></dd>
 
 
 <dt id="arg-beta">beta<a class="anchor" aria-label="anchor" href="#arg-beta"></a></dt>
@@ -149,32 +149,32 @@ formula / list-of-formulas (required for `method = "hmc"`).</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>Character.  `"ijc"` (default) or `"hmc"`.</p></dd>
+<dd><p>Character.  <code>"ijc"</code> (default) or <code>"hmc"</code>.</p></dd>
 
 
 <dt id="arg-prior">prior<a class="anchor" aria-label="anchor" href="#arg-prior"></a></dt>
-<dd><p>A list of [make_prior()] objects.  Parameters not listed
-receive a weakly-informative `Normal(0, 10)` prior.  `NULL` uses the
+<dd><p>A list of <code><a href="make_prior.html">make_prior()</a></code> objects.  Parameters not listed
+receive a weakly-informative <code>Normal(0, 10)</code> prior.  <code>NULL</code> uses the
 default prior for all parameters.</p></dd>
 
 
 <dt id="arg-theta-init">theta_init<a class="anchor" aria-label="anchor" href="#arg-theta-init"></a></dt>
-<dd><p>Named numeric vector of starting values.  `NULL` runs
-[nfxp_solve()] with sensible defaults to obtain a warm start.</p></dd>
+<dd><p>Named numeric vector of starting values (required).
+Used both as the NFXP warm-start seed and as the initial MCMC state.</p></dd>
 
 
 <dt id="arg-n-iter">n_iter<a class="anchor" aria-label="anchor" href="#arg-n-iter"></a></dt>
 <dd><p>Number of post-warmup MCMC draws per chain.  Default
-`10000L`.</p></dd>
+<code>10000L</code>.</p></dd>
 
 
 <dt id="arg-n-warmup">n_warmup<a class="anchor" aria-label="anchor" href="#arg-n-warmup"></a></dt>
 <dd><p>Number of warmup draws per chain (discarded).  Default
-`1000L`.</p></dd>
+<code>1000L</code>.</p></dd>
 
 
 <dt id="arg-n-chains">n_chains<a class="anchor" aria-label="anchor" href="#arg-n-chains"></a></dt>
-<dd><p>Number of independent chains.  Default `4L`.</p></dd>
+<dd><p>Number of independent chains.  Default <code>4L</code>.</p></dd>
 
 
 <dt id="arg-lower-upper">lower, upper<a class="anchor" aria-label="anchor" href="#arg-lower-upper"></a></dt>
@@ -184,7 +184,7 @@ proposal (IJC only).</p></dd>
 
 <dt id="arg-state-var">state_var<a class="anchor" aria-label="anchor" href="#arg-state-var"></a></dt>
 <dd><p>Character scalar.  State index column.  Default
-`"state_id"`.</p></dd>
+<code>"state_id"</code>.</p></dd>
 
 
 <dt id="arg-action-var">action_var<a class="anchor" aria-label="anchor" href="#arg-action-var"></a></dt>
@@ -192,72 +192,72 @@ proposal (IJC only).</p></dd>
 
 
 <dt id="arg-horizon">horizon<a class="anchor" aria-label="anchor" href="#arg-horizon"></a></dt>
-<dd><p>`Inf` (default) for infinite-horizon models; a positive
+<dd><p><code>Inf</code> (default) for infinite-horizon models; a positive
 integer for finite-horizon (IJC only).</p></dd>
 
 
 <dt id="arg-opts">opts<a class="anchor" aria-label="anchor" href="#arg-opts"></a></dt>
-<dd><p>A [bellman_opts()] object.  Controls engine, error
+<dd><p>A <code><a href="bellman_opts.html">bellman_opts()</a></code> object.  Controls engine, error
 distribution, and algorithm for the IJC Bellman step.</p></dd>
 
 
 <dt id="arg-proposal-sd">proposal_sd<a class="anchor" aria-label="anchor" href="#arg-proposal-sd"></a></dt>
 <dd><p>Starting random-walk proposal standard deviation for
-`method = "ijc"`.  Adapted during warmup.  Default `0.1`.</p></dd>
+<code>method = "ijc"</code>.  Adapted during warmup.  Default <code>0.1</code>.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Integer random seed.  Default `42L`.</p></dd>
+<dd><p>Integer random seed.  Default <code>42L</code>.</p></dd>
 
 
 <dt id="arg-stan-control">stan_control<a class="anchor" aria-label="anchor" href="#arg-stan-control"></a></dt>
-<dd><p>Named list forwarded to `rstan::sampling()` for
-`method = "hmc"`.  Common keys: `adapt_delta` (default 0.8),
-`max_treedepth` (default 10), `refresh` (default 0), and
-`bellman_iter` (default `500L`) for the Stan-side Bellman iteration
+<dd><p>Named list forwarded to <code><a href="https://mc-stan.org/rstan/reference/stanmodel-method-sampling.html" class="external-link">rstan::sampling()</a></code> for
+<code>method = "hmc"</code>.  Common keys: <code>adapt_delta</code> (default 0.8),
+<code>max_treedepth</code> (default 10), <code>refresh</code> (default 0), and
+<code>bellman_iter</code> (default <code>500L</code>) for the Stan-side Bellman iteration
 budget.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class `"ddcm_bayes"` with elements:</p><dl><dt>`draws_theta`</dt>
+    <p>An S3 object of class <code>"ddcm_bayes"</code> with elements:</p><dl><dt><code>draws_theta</code></dt>
 <dd><p>Matrix of posterior draws, rows = draws, cols = params.</p></dd>
 
-  <dt>`prior`</dt>
-<dd><p>The resolved list of [make_prior()] objects.</p></dd>
+<dt><code>prior</code></dt>
+<dd><p>The resolved list of <code><a href="make_prior.html">make_prior()</a></code> objects.</p></dd>
 
-  <dt>`method`</dt>
-<dd><p>`"ijc"` or `"hmc"`.</p></dd>
+<dt><code>method</code></dt>
+<dd><p><code>"ijc"</code> or <code>"hmc"</code>.</p></dd>
 
-  <dt>`theta_mle`</dt>
+<dt><code>theta_mle</code></dt>
 <dd><p>MLE estimate from the warm-start NFXP solve.</p></dd>
 
-  <dt>`loglik_mle`</dt>
+<dt><code>loglik_mle</code></dt>
 <dd><p>Log-likelihood at the MLE.</p></dd>
 
-  <dt>`accept_rates`</dt>
+<dt><code>accept_rates</code></dt>
 <dd><p>Per-chain MH acceptance rates (IJC) or
-    NUTS acceptance statistics (HMC).</p></dd>
+NUTS acceptance statistics (HMC).</p></dd>
 
-  <dt>`n_chains`, `n_iter`, `n_warmup`</dt>
+<dt><code>n_chains</code>, <code>n_iter</code>, <code>n_warmup</code></dt>
 <dd><p>Sampling configuration.</p></dd>
 
-  <dt>`util_fn`, `P`, `beta`, `opts`</dt>
-<dd><p>Inputs for [as.ddcm.ddcm_bayes()].</p></dd>
+<dt><code>util_fn</code>, <code>P</code>, <code>beta</code>, <code>opts</code></dt>
+<dd><p>Inputs for <code><a href="as.ddcm.ddcm_bayes.html">as.ddcm.ddcm_bayes()</a></code>.</p></dd>
 
-  <dt>`fit_stan`</dt>
-<dd><p>Raw `rstan` fit object (HMC only).</p></dd>
+<dt><code>fit_stan</code></dt>
+<dd><p>Raw <code>rstan</code> fit object (HMC only).</p></dd>
 
 
 </dl></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Imai, S., Jain, N., &amp; Ching, A. (2009). Bayesian estimation of dynamic
-discrete choice models. *Econometrica*, 77(6), 1865–1899.</p>
+discrete choice models. <em>Econometrica</em>, 77(6), 1865–1899.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[make_prior()], [as.ddcm.ddcm_bayes()], [ddcm()], [nfxp_solve()]</p></div>
+    <div class="dont-index"><p><code><a href="make_prior.html">make_prior()</a></code>, <code><a href="as.ddcm.ddcm_bayes.html">as.ddcm.ddcm_bayes()</a></code>, <code><a href="ddcm.html">ddcm()</a></code>, <code><a href="nfxp_solve.html">nfxp_solve()</a></code></p></div>
     </div>
 
     <div class="section level2">

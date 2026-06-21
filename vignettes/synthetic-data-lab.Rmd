@@ -1,7 +1,6 @@
 ---
 title: "Generating Structural DGPs for Monte Carlo Evaluation"
 author: "ddcm package"
-date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -19,13 +18,18 @@ knitr::opts_chunk$set(
   comment    = "#>",
   fig.width  = 7,
   fig.height = 4.5,
+  fig.align  = "center",
+  fig.retina = 2,
+  dpi = 120,
   out.width  = "100%"
 )
 ```
 
 ```{r setup, message=FALSE}
 library(ddcm)
+library(data.table)
 library(Matrix)
+source(system.file("vignettes", "_plot_theme.R", package = "ddcm"))
 ```
 
 ## Overview
@@ -63,6 +67,8 @@ We work with a stylised bus-engine replacement model (Rust 1987):
 * **States** $s \in \{1, 2, 3, 4, 5\}$ — mileage accumulation bins.
 * **Actions** — `maintain` (mileage advances) or `replace` (engine reset to state 1).
 * **Utility**: $u(s, \text{maintain}) = \theta_{\text{cost}} \cdot s$,  $u(s, \text{replace}) = \theta_{\text{cost}} + \theta_{\text{RC}}$.
+* **Maintain transitions**: deterministic advance by one bin (other bus vignettes
+  sometimes use stochastic wear — always check the DGP block).
 
 ```{r build_dgp}
 S <- 5L   # number of states
@@ -133,14 +139,14 @@ replacement resets the engine).
 barplot(
   dgp$ccp[, "replace"],
   names.arg = paste0("s = ", seq_len(S)),
-  col       = "steelblue",
+  col       = .vgn_col$primary,
   border    = NA,
   ylim      = c(0, 1),
   main      = "P(replace | state) — optimal policy",
   ylab      = "P(replace | s)",
   xlab      = "Mileage state"
 )
-abline(h = c(0.25, 0.5, 0.75), col = "grey80", lty = 2)
+abline(h = c(0.25, 0.5, 0.75), col = .vgn_col$grid, lty = 2)
 ```
 
 ---
@@ -308,6 +314,36 @@ discount factor.
 plot(mc)
 ```
 
+### 7.1 Simulation guidelines and sample-size sensitivity
+
+When designing a Monte Carlo study, consider the following structural design parameters:
+- **`n_agents` and `n_periods`**: Determine sample size. Larger $N \times T$ reduces finite-sample variance. 
+- **`burn_in`**: Simulating structural transitions requires the underlying Markov chain to forget its initial values to match the true model ergodic distribution. Setting `burn_in = 50` discards the first 50 synthetic observations per agent, preserving the subsequent $T$ periods as structurally stable data. 
+- **`n_reps`**: A formal study requires at least $R = 1000$ to stabilize bias and RMSE estimates, though we use $30$ here for compilation speed.
+
+We compare **estimator dispersion** across two sample sizes by adjusting
+`n_agents` in separate `monte_carlo_study()` calls.  This is a sample-size
+sensitivity check (MC standard deviation of estimates), not a formal power
+calculation with size and rejection rates:
+
+```{r power_analysis, cache=FALSE, message=FALSE}
+# Power analysis: sweeping n_agents to track parameter variance reduction
+mc_small <- suppressMessages(monte_carlo_study(
+  dgp, n_reps = 30L, n_agents = 50L, n_periods = 60L, burn_in = 50L,
+  estimators = list(N_50 = list(algorithm = "nfxp")), seed = 123L, verbose = FALSE
+))
+mc_large <- suppressMessages(monte_carlo_study(
+  dgp, n_reps = 30L, n_agents = 300L, n_periods = 60L, burn_in = 50L,
+  estimators = list(N_300 = list(algorithm = "nfxp")), seed = 123L, verbose = FALSE
+))
+
+# Compare Standard Deviations (empirical standard errors)
+rbind(
+  N_50  = mc_small$results[, .(sd = sd(estimate)), by = param]$sd,
+  N_300 = mc_large$results[, .(sd = sd(estimate)), by = param]$sd
+)
+```
+
 ---
 
 ## 8. Misspecification Experiment: State Measurement Error
@@ -334,6 +370,10 @@ mc_noisy <- suppressMessages(
 )
 
 summary(mc_noisy)
+```
+
+```{r mc_misspec_plot, fig.cap="Biased sampling distributions due to state measurement error."}
+plot(mc_noisy)
 ```
 
 Compared to the clean-data results above, both estimators show systematically larger
@@ -503,14 +543,21 @@ print(round(err_compare, 4))
 
 cat("\nLog-likelihood comparison:\n")
 print(round(loglik_compare, 2))
+cat("\nMSL Convergence Status:\n")
+cat("Converged:", fit_msl$converged, "\n")
+cat("Optimizer Message:", fit_msl$optimizer$message, "\n")
 ```
 
-In a typical run, the separable NFXP fit distorts the structural coefficients
-to absorb the omitted correlation in the shocks, while MSL stays much closer to
-the true parameter vector and attains the better likelihood.  This is exactly
-the use case for the synthetic-data lab: generate from a known non-separable
-DGP, then verify that misspecified standard estimators break in the predicted
-direction while the correctly specified estimator succeeds.
+In a typical scenario with smoothed simulators, the separable NFXP fit distorts the 
+structural coefficients severely (e.g. reporting $cost \approx -0.49, RC \approx -3.89$) to absorb the omitted correlation 
+in the shocks, while a correctly specified estimator performs better. However, notice here that MSL is **stuck exactly at its starting values** 
+($cost = -0.08, RC = -0.80$) and actually attains a *worse* log-likelihood than the misspecified 
+model. Furthermore, the optimizer explicitly flags a false convergence. 
+
+Because the discrete `simulate_dgp` Monte Carlo calls induce step-functions in the choice probabilities, 
+the numerical gradients evaluated by `nlminb` at the initial values are identically zero, prompting the 
+optimizer to halt immediately. To correctly estimate non-separable models via simulation, one must either 
+drastically increase `n_sim_draws`, employ probability-smoothing kernels, or switch to a derivative-free optimizer.
 
 The same workflow extends naturally to serially correlated shocks
 (`process = "ar1"`) and persistent latent types
@@ -528,9 +575,9 @@ log-likelihood over all latent state paths using the **forward algorithm**.
 
 ### 10.1 Setup: data from the perturbed DGP
 
-We re-simulate from `dgp_meas_err` (20 % uniform measurement error, defined in
-Section 6) to get a dataset where both the true latent state and the noisy
-observed state are available for comparison.
+We re-simulate from `dgp_meas_err` (20 % adjacent-bin measurement error via
+`perturb_dgp()`, defined in Section 6) to get a dataset where both the true
+latent state and the noisy observed state are available for comparison.
 
 ```{r hmm_data, message=FALSE}
 # obs_state_id = noisy observed bin;  state_id = true latent bin
@@ -551,15 +598,20 @@ cat(sprintf("Fraction of obs with state discrepancy: %.1f%%\n",
 ### 10.2 Specifying the emission model
 
 The emission matrix $B$ is $S \times S$ row-stochastic:
-$B_{ij} = P(y_t = j \mid s_t = i)$.  For 20 % uniform measurement error over
-$S = 5$ states:
+$B_{ij} = P(y_t = j \mid s_t = i)$.  For 20 % **adjacent-bin** misrecording
+(shift $\pm 1$ with probability 0.20, matching `perturb_dgp()`):
 
-$$B_{ii} = 0.80,\quad B_{ij} = \frac{0.20}{S-1} = 0.05 \; (j \neq i)$$
+$$B_{ii} = 0.80 \text{ (interior)},\quad B_{i,i\pm 1} = 0.10$$
+
+with boundary states absorbing the censored shift mass ($B_{11} = B_{SS} = 0.90$).
 
 ```{r hmm_obs_model}
 mes   <- 0.20
-B_lab <- matrix(mes / (S - 1L), S, S)
-diag(B_lab) <- 1 - mes
+B_lab <- diag(1 - mes, S)
+B_lab[row(B_lab) - col(B_lab) == 1]  <- mes / 2
+B_lab[row(B_lab) - col(B_lab) == -1] <- mes / 2
+B_lab[1, 1]   <- 1 - mes / 2
+B_lab[S, S]   <- 1 - mes / 2
 stopifnot(all(abs(rowSums(B_lab) - 1) < 1e-10))
 
 obs_m_lab <- new_hmm_obs("matrix", emission = B_lab)
@@ -650,22 +702,31 @@ acc_smth <- mean(smth_lab$smoothed_state  == agent1_dt$state_id)
 cat(sprintf("Raw-obs  MAP accuracy : %.1f%%\n", 100 * acc_obs))
 cat(sprintf("Filter   MAP accuracy : %.1f%%\n", 100 * acc_filt))
 cat(sprintf("Smoother MAP accuracy : %.1f%%\n", 100 * acc_smth))
+```
 
+Notice that the **Filter MAP accuracy** often matches the Raw-obs accuracy (e.g. 80.0%). 
+Because the emission probability is large ($0.80$ on the diagonal), the contemporaneous observation often 
+dominates the forward prediction, leaving the sequential MAP estimate identical to the raw observation. 
+In contrast, the **Smoother** correctly leverages *future* observations to achieve higher accuracy. 
+*Note*: Despite the filter's point-estimates looking unchanged, the HMM log-likelihood integrates over 
+the full continuous probability simplex, recovering structural parameters effectively even when point MAP decoding fails to correct errors visually.
+
+```{r hmm_plot_figure}
 # Plot -----------------------------------------------------------------------
 perds <- seq_len(nrow(agent1_dt))
 plot(
-  perds, agent1_dt$state_id, type = "l", lwd = 2, col = "steelblue",
+  perds, agent1_dt$state_id, type = "l", lwd = 2, col = .vgn_col$primary,
   ylim = c(0.5, S + 0.5), xlab = "Period", ylab = "State",
   main = "Latent state recovery \u2014 agent 1"
 )
-lines(perds, agent1_dt$obs_state_id,  lty = 3, lwd = 1, col = "grey50")
-lines(perds, filt_lab$filtered_state, lty = 2, lwd = 2, col = "firebrick")
-lines(perds, smth_lab$smoothed_state, lty = 4, lwd = 2, col = "darkgreen")
+lines(perds, agent1_dt$obs_state_id,  lty = 3, lwd = 1, col = .vgn_col$obs)
+lines(perds, filt_lab$filtered_state, lty = 2, lwd = 2, col = .vgn_col$secondary)
+lines(perds, smth_lab$smoothed_state, lty = 4, lwd = 2, col = .vgn_col$smoother)
 legend(
   "topright", bty = "n",
   legend = c("True state", "Observed (noisy)", "Filter MAP", "Smoother MAP"),
   lty    = c(1, 3, 2, 4), lwd = c(2, 1, 2, 2),
-  col    = c("steelblue", "grey50", "firebrick", "darkgreen")
+  col    = c(.vgn_col$primary, .vgn_col$obs, .vgn_col$secondary, .vgn_col$smoother)
 )
 ```
 
@@ -675,48 +736,13 @@ replacement events where the state sequence resets to 1.
 
 ---
 
-## Summary
-
-The Structural Synthetic-Data Laboratory provides a clean, reproducible workflow
-for Monte Carlo estimator evaluation:
-
-```
-new_dgp()          → declare structural primitives
-  └─ solve_dgp()   → Bellman solve, policy, ergodic distribution
-       └─ simulate_dgp()         → synthetic agent-period panel
-            ├── perturb_dgp()    → inject assumption violations
-            └── monte_carlo_study() → repeated generate-and-estimate
-```
-
-Key takeaways from this vignette:
-
-1. The **ergodic initial distribution** correctly places agents in the long-run state
-   distribution from period 1, removing the need for a very long burn-in.
-2. **Well-specified NFXP and CCP** recover the true parameters with near-zero bias
-   at moderate sample sizes (200 agents × 60 periods).
-3. A **misspecified discount factor** inflates RMSE substantially, especially for the
-   replacement cost `RC` (which depends heavily on continuation values).
-4. **State measurement error** biases estimates for both NFXP and CCP, motivating
-   robust extensions with explicit measurement-error modelling.
-5. With **non-separable / correlated latent shocks**, separable estimators become
-  structurally misspecified, while `algorithm = "msl"` can recover the correct
-  model when supplied with the right shock process.
-6. When the state is **measured with error**, naive NFXP and CCP estimators
-   remain biased regardless of sample size.  **HMM filtering**
-   (`ddcm(obs_model = new_hmm_obs("matrix", emission = B))`) specifies the
-   emission noise explicitly and recovers consistent structural parameters via
-   the forward algorithm.  Post-estimation, `hmm_filter()` and `hmm_smoother()`
-   recover agent-level posterior beliefs over the latent state.
-
----
-
-## 7. Cross-Domain DGP Gallery
+## 11. Cross-Domain DGP Gallery
 
 The DGP machinery is not limited to maintenance models.  Below are minimal
 snippets showing how the same three functions (`new_dgp`, `solve_dgp`,
 `simulate_dgp`) express structurally different decision problems.
 
-### 7.1 Labor — McCall Job Search
+### 11.1 Labor — McCall Job Search
 
 Workers draw i.i.d. wage offers each period and decide whether to accept.
 
@@ -747,7 +773,7 @@ cat("Job-search panel:", nrow(dt_search), "agent-periods\n")
 cat("Accept rate:", round(mean(dt_search$action == "accept"), 3), "\n")
 ```
 
-### 7.2 IO — Entry/Exit with Mean-Reverting Demand
+### 11.2 IO — Entry/Exit with Mean-Reverting Demand
 
 Firms decide each period whether to operate in a local market, facing a fixed
 operating cost and mean-reverting demand shocks (calibrated to CBP restaurant
@@ -786,7 +812,7 @@ cat("IO panel:", nrow(dt_io), "market-periods\n")
 cat("Operating rate:", round(mean(dt_io$action == "operate"), 3), "\n")
 ```
 
-### 7.3 Energy — Heating Equipment Upgrade
+### 11.3 Energy — Heating Equipment Upgrade
 
 Households decide each period whether to upgrade ageing heating equipment,
 paying a capital cost but reducing future energy expenditure.  State = equipment
@@ -818,3 +844,40 @@ cat("Upgrade rate:", round(mean(dt_nrg$action == "upgrade"), 3), "\n")
 For full applications using real `cps_transitions_raw`, `cbp_entry_exit_raw`,
 and `recs_energy_raw` data, see the `domain-labor`, `domain-io`, and
 `domain-energy` vignettes.
+
+
+## Summary
+
+The Structural Synthetic-Data Laboratory provides a clean, reproducible workflow
+for Monte Carlo estimator evaluation:
+
+```
+new_dgp()          → declare structural primitives
+  └─ solve_dgp()   → Bellman solve, policy, ergodic distribution
+       └─ simulate_dgp()         → synthetic agent-period panel
+            ├── perturb_dgp()    → inject assumption violations
+            └── monte_carlo_study() → repeated generate-and-estimate
+```
+
+Key takeaways from this vignette:
+
+1. The **ergodic initial distribution** (`initial_dist = "ergodic"`) draws $s_1$
+   from the stationary distribution implied by the solved policy.  **`burn_in`**
+   still discards early simulated periods before recording — period 1 in the
+   output panel is post–burn-in, not the initial draw.
+2. **Well-specified NFXP and CCP** recover the true parameters with near-zero bias
+   at moderate sample sizes (200 agents × 60 periods).
+3. A **misspecified discount factor** inflates RMSE substantially, especially for the
+   replacement cost `RC` (which depends heavily on continuation values).
+4. **State measurement error** biases estimates for both NFXP and CCP, motivating
+   robust extensions with explicit measurement-error modelling.
+5. With **non-separable / correlated latent shocks**, separable estimators become
+  structurally misspecified.  `algorithm = "msl"` *can* recover the correct model
+  in principle, but Section 9.3 shows it may fail without enough simulation draws,
+  correct gradients, and careful optimisation — treat MSL as experimental here.
+6. When the state is **measured with error**, naive NFXP and CCP estimators
+   remain biased regardless of sample size.  **HMM filtering**
+   (`ddcm(obs_model = new_hmm_obs("matrix", emission = B))`) specifies the
+   emission noise explicitly and recovers consistent structural parameters via
+   the forward algorithm.  Post-estimation, `hmm_filter()` and `hmm_smoother()`
+   recover agent-level posterior beliefs over the latent state.

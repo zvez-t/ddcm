@@ -184,7 +184,7 @@ plot.ddcm_game <- function(x, ...) {
   agent_names <- x$agent_names
   N <- x$n_agents
 
-  old_par <- graphics::par(mfrow = c(1L, N))
+  old_par <- .ddcm_par_bump(mfrow = c(1L, N), mar = c(4.2, 4.2, 2.8, 1.2))
   on.exit(graphics::par(old_par), add = TRUE)
 
   for (nm in agent_names) {
@@ -196,13 +196,13 @@ plot.ddcm_game <- function(x, ...) {
       x    = seq_len(K_i),
       y    = seq_len(S_i),
       z    = t(ccp_i),
-      col  = grDevices::gray.colors(64L, start = 0.1, end = 0.95, rev = TRUE),
+      col  = .ddcm_heatmap_pal(64L, "grey"),
       xlab = "Action",
       ylab = "State",
-      main = paste0("CCP: agent '", nm, "'"),
+      main = paste0("CCPs: agent '", nm, "'"),
       ...
     )
-    graphics::box()
+    graphics::box(col = .ddcm_col()$grid)
   }
 
   invisible(x)

@@ -21,21 +21,21 @@ ddcm_control(
 
 \item{optimizer}{Named list passed to the outer optimiser.}
 
-\item{bellman}{Optional [bellman_opts()] object.}
+\item{bellman}{Optional \code{\link[=bellman_opts]{bellman_opts()}} object.}
 
-\item{mpec}{Optional [mpec_control()] object.}
+\item{mpec}{Optional \code{\link[=mpec_control]{mpec_control()}} object.}
 
-\item{smm}{Optional [smm_control()] object.}
+\item{smm}{Optional \code{\link[=smm_control]{smm_control()}} object.}
 
-\item{hmm}{Optional [hmm_control()] object.}
+\item{hmm}{Optional \code{\link[=hmm_control]{hmm_control()}} object.}
 
-\item{approx_vf}{Optional [approx_vf_control()] object or raw list.}
+\item{approx_vf}{Optional \code{\link[=approx_vf_control]{approx_vf_control()}} object or raw list.}
 }
 \value{
-A `"ddcm_control"` list.
+A \code{"ddcm_control"} list.
 }
 \description{
 Bundles high-level estimator settings without adding more arguments to
-[ddcm()].  Existing scalar arguments still work and override defaults; this
-object is an additive convenience accepted via `control = ddcm_control(...)`.
+\code{\link[=ddcm]{ddcm()}}.  Existing scalar arguments still work and override defaults; this
+object is an additive convenience accepted via \code{control = ddcm_control(...)}.
 }

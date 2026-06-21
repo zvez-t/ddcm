@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,6 @@
                         <h4 data-toc-skip class="author">ddcm
 package</h4>
             
-            <h4 data-toc-skip class="date">2026-05-14</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/zvez-t/ddcm/blob/HEAD/vignettes/domain-io.Rmd" class="external-link"><code>vignettes/domain-io.Rmd</code></a></small>
       <div class="d-none name"><code>domain-io.Rmd</code></div>
@@ -84,11 +83,7 @@ kitchen equipment. None of these costs are fully recoverable upon exit.
 Because of this irreversibility, <strong>forward-looking</strong> firms
 consider not just today’s profit but the entire future stream of profits
 — discounted and probability-weighted over all possible market
-evolutions — before deciding to enter or exit. A firm may rationally
-<em>stay</em> even when current-period profits are negative, if it
-expects conditions to improve, or may <em>continue staying out</em> even
-when entry looks marginally profitable today, to avoid the sunk cost if
-conditions deteriorate.</p>
+evolutions — before deciding to enter or exit.</p>
 <p>This is precisely a <strong>dynamic discrete choice</strong> problem.
 A firm in market
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
@@ -97,68 +92,105 @@ at time
 occupies state
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
 (market size, proxied by the establishment count) and chooses to
-<em>operate</em>
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">a = 2</annotation></semantics></math>)
-or <em>stay out / exit</em>
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">a = 1</annotation></semantics></math>):</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo>;</mo><mspace width="0.167em"></mspace><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>θ</mi><mi>δ</mi></msub><mo>⋅</mo><mi>s</mi></mtd><mtd columnalign="left" style="text-align: left"><mi>a</mi><mo>=</mo><mn>1</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (outside option scales with market size)</mtext></mrow><mo>,</mo></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>θ</mi><mi>π</mi></msub><mo>⋅</mo><mo>log</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>θ</mi><mi>F</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mi>a</mi><mo>=</mo><mn>2</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (operate: log-market profit minus fixed cost)</mtext></mrow><mi>.</mi></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">
+<em>stay out / exit</em>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">a = 1</annotation></semantics></math>)
+or <em>operate</em>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">a = 2</annotation></semantics></math>):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo>;</mo><mspace width="0.167em"></mspace><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn></mtd><mtd columnalign="left" style="text-align: left"><mi>a</mi><mo>=</mo><mn>1</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (outside option normalised to zero)</mtext></mrow><mo>,</mo></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>θ</mi><mi>δ</mi></msub><mo>⋅</mo><mo>log</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>θ</mi><mi>F</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mi>a</mi><mo>=</mo><mn>2</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (operate: log-market profit minus fixed cost)</mtext></mrow><mi>.</mi></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">
 \pi(s, a;\, \theta) = \begin{cases}
-  \theta_\delta \cdot s               &amp; a = 1 \text{ (outside option scales with market size)},\\
-  \theta_\pi \cdot \log(s) - \theta_F &amp; a = 2 \text{ (operate: log-market profit minus fixed cost)}.
+  0                                    &amp; a = 1 \text{ (outside option normalised to zero)},\\
+  \theta_\delta \cdot \log(s) - \theta_F &amp; a = 2 \text{ (operate: log-market profit minus fixed cost)}.
 \end{cases}
 </annotation></semantics></math></p>
 <p>The fixed cost
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>F</mi></msub><annotation encoding="application/x-tex">\theta_F</annotation></semantics></math>
 absorbs both entry costs (for entrants) and operating overhead (for
-incumbents). Separately identifying
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>F</mi></msub><annotation encoding="application/x-tex">\theta_F</annotation></semantics></math>
-from
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>π</mi></msub><annotation encoding="application/x-tex">\theta_\pi</annotation></semantics></math>
-requires observing the same markets over time — a panel — and exploiting
-the variation in entry and exit rates across market sizes.</p>
+incumbents). We follow the package’s internal
+<code>make_entry_exit_fixture()</code> test helper: exit utility is
+normalised to zero so identification comes from the
+<strong>relative</strong> attractiveness of operating across market-size
+bins, not from levels.</p>
 </div>
 <div class="section level3">
-<h3 id="why-static-models-fail">Why static models fail<a class="anchor" aria-label="anchor" href="#why-static-models-fail"></a>
+<h3 id="what-this-vignette-does-and-what-the-data-allow">What this vignette does — and what the data allow<a class="anchor" aria-label="anchor" href="#what-this-vignette-does-and-what-the-data-allow"></a>
 </h3>
-<p>A static probit of the entry/exit indicator on current-period
-profitability is doubly mis-specified: it ignores the option value of
-<em>waiting</em> (which makes entry look less attractive than it is) and
-the option value of <em>staying</em> in a loss-making period (which
-makes exit look rarer than it is). Both biases compress the estimated
-fixed cost toward zero.</p>
-<p>More fundamentally, the static probit cannot identify the fixed cost
-at all without data on the specific size of the one-time outlay — data
-that are rarely available. The structural DDC model identifies
+<p>The <code>cbp_entry_exit_raw</code> extract is a <strong>short county
+panel</strong> (six Midwest states, 2017–2021, food services NAICS 722).
+It illustrates how <code>ddcm</code> maps onto Bresnahan–Reiss /
+Ericson–Pakes entry logic, but has important limitations:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Issue</th>
+<th>Implication</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>County-level <strong>aggregate</strong> counts, not firm-level
+panels</td>
+<td>We observe net establishment growth, not individual entry/exit</td>
+</tr>
+<tr class="even">
+<td>7-year panel, ~1{,}570 county-year transitions</td>
+<td>Dynamic parameters are imprecisely identified</td>
+</tr>
+<tr class="odd">
+<td>Empirical
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">operate</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(\text{operate})</annotation></semantics></math>
+is <strong>nearly flat</strong> across size bins</td>
+<td>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>F</mi></msub><annotation encoding="application/x-tex">\theta_F</annotation></semantics></math>
-from <em>the dynamics</em>: firms with higher
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>F</mi></msub><annotation encoding="application/x-tex">\theta_F</annotation></semantics></math>
-are more reluctant to exit after bad shocks and more reluctant to enter
-after good shocks, creating identifiable hysteresis in the panel that
-the dynamic model exploits.</p>
+tends to the lower bound; demand slope
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>δ</mi></msub><annotation encoding="application/x-tex">\theta_\delta</annotation></semantics></math>
+is weakly identified</td>
+</tr>
+<tr class="even">
+<td>No direct measure of entry cost outlays</td>
+<td>Fixed cost is identified only from dynamic hysteresis — limited
+here</td>
+</tr>
+</tbody>
+</table>
+<p>We therefore (i) bin market size into
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">S = 10</annotation></semantics></math><strong>decile states</strong> using <code>length.out = 11</code>
+quantile breaks (a common bug is <code>seq(0, 1, 11)</code>, which
+returns only the 0th percentile and collapses all counties into one
+state), (ii) code actions from <strong>year-over-year establishment
+growth</strong> as a net-entry pressure proxy, (iii) report
+<strong>convergence, likelihood, and standard errors</strong>, (iv)
+compare <strong>NFXP and CCP</strong> estimates, (v) estimate a
+<strong>two-type mixture on the real panel</strong> (not simulated
+data), and (vi) run the <strong>entry-subsidy counterfactual</strong>
+promised in the introduction.</p>
+<p>Published market-entry studies (Bresnahan–Reiss 1991; Berry 1992)
+report positive entry costs and declining entry rates as competitor
+counts rise. We do not replicate their magnitudes — their markets are
+defined by <strong>competitor counts in a narrowly defined
+product</strong>, whereas our CBP cells aggregate all food-service
+establishments in a county. The qualitative prediction we test is weaker
+but still informative: larger markets should not <em>reduce</em>
+operating incentives relative to the outside option once the state space
+is correctly discretised.</p>
 </div>
 <div class="section level3">
 <h3 id="unobserved-heterogeneity-and-the-finite-mixture">Unobserved heterogeneity and the finite mixture<a class="anchor" aria-label="anchor" href="#unobserved-heterogeneity-and-the-finite-mixture"></a>
 </h3>
-<p>Markets are not homogeneous. A dense urban county with high
-pedestrian traffic has a structural competitive advantage over a rural
-county of the same population. This unobserved heterogeneity — if
-ignored — inflates the estimated fixed cost because the analyst
-attributes the rarity of entry to high costs when it reflects low latent
-profitability.</p>
-<p><code>ddcm</code>’s <strong>finite-mixture EM</strong> estimator
-identifies two latent market types from the data alone:</p>
-<ul>
-<li>
-<strong>Type 1 (thin markets):</strong> high fixed costs, low
-contestability; few competitors are viable at any market size.</li>
-<li>
-<strong>Type 2 (dense markets):</strong> low entry barriers, high
-contestability; competition disciplines incumbent pricing close to
-marginal cost.</li>
-</ul>
-<p>Recovering these types is essential for policy analysis: a subsidy to
-small- business entry is efficient in type-2 markets but wasteful in
-type-1 markets.</p>
+<p>Markets differ in latent profitability and entry barriers.
+<code>ddcm</code>’s <strong>finite-mixture EM</strong> estimator allows
+type-specific fixed costs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>θ</mi><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><annotation encoding="application/x-tex">\theta_F^{(k)}</annotation></semantics></math>
+while sharing the empirical demand transition matrix
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
+(exogenous market-size evolution, as in the entry/exit fixture).
+Recovering types is essential for policy analysis: an entry subsidy is
+efficient where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>θ</mi><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><annotation encoding="application/x-tex">\theta_F^{(2)}</annotation></semantics></math>
+is low (dense, contestable markets) but wasteful where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>θ</mi><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><annotation encoding="application/x-tex">\theta_F^{(1)}</annotation></semantics></math>
+is high.</p>
 </div>
 <div class="section level3">
 <h3 id="why-ddcm-is-the-right-tool">Why <code>ddcm</code> is the right tool<a class="anchor" aria-label="anchor" href="#why-ddcm-is-the-right-tool"></a>
@@ -166,42 +198,20 @@ type-1 markets.</p>
 <ul>
 <li>
 <strong>NFXP</strong> solves the dynamic programme at every
-likelihood evaluation, so the estimated
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>F</mi></msub><annotation encoding="application/x-tex">\theta_F</annotation></semantics></math>
-is consistent without a two-step bias correction.</li>
+likelihood evaluation.</li>
 <li>
 <strong>Finite-mixture EM</strong> recovers latent market types
-jointly with the structural parameters — no auxiliary regression or
-sample-split is needed.</li>
+jointly with structural parameters on the <strong>same real-data
+panel</strong>.</li>
 <li>
-<strong>SBI/<code><a href="../reference/ddcm_sbi.html">ddcm_sbi()</a></code></strong> provides an alternative
-likelihood-free path when the model is extended to strategic
-interactions (multiple simultaneous entrants) where the likelihood
-becomes intractable.</li>
+<strong>SBI/<code><a href="../reference/ddcm_sbi.html">ddcm_sbi()</a></code></strong> provides a
+likelihood-free path for richer strategic extensions (see the
+<code>sbi</code> vignette).</li>
 </ul>
 </div>
 <div class="section level3">
 <h3 id="the-data-county-business-patterns-cbp">The data: County Business Patterns (CBP)<a class="anchor" aria-label="anchor" href="#the-data-county-business-patterns-cbp"></a>
 </h3>
-<p>The US Census Bureau’s <strong>County Business Patterns</strong>
-programme publishes annual establishment and employment counts at the
-county × industry level, derived from the Business Register (the Census
-frame of all US employer establishments). CBP data are available back to
-the 1960s and are the backbone of most empirical US local-market IO
-studies.</p>
-<p>The <code>cbp_entry_exit_raw</code> dataset covers food-service
-establishments (NAICS 722: Restaurants and Drinking Places) in six
-contiguous Midwest states (Illinois, Indiana, Iowa, Michigan, Ohio,
-Wisconsin) from 2015 to 2021. Food services are appealing for entry/exit
-analysis because:</p>
-<ol style="list-style-type: decimal">
-<li>Entry costs are moderate and relatively homogeneous across
-counties.</li>
-<li>Demand is local and well-proxied by population, so market definition
-is unambiguous.</li>
-<li>The sector is large enough that suppression under Census
-confidentiality rules is rare.</li>
-</ol>
 <table class="table">
 <thead><tr class="header">
 <th>Variable</th>
@@ -222,11 +232,12 @@ confidentiality rules is rare.</li>
 </tr>
 <tr class="even">
 <td><code>emp</code></td>
-<td>Total employment (top-coded in some cells)</td>
+<td>Total employment</td>
 </tr>
 <tr class="odd">
 <td><code>state</code></td>
-<td>2-digit state FIPS</td>
+<td>2-digit <strong>state FIPS</strong> (not market size — we rename
+below)</td>
 </tr>
 <tr class="even">
 <td><code>county</code></td>
@@ -235,31 +246,21 @@ confidentiality rules is rare.</li>
 </tbody>
 </table>
 <p>The establishment count <code>estab</code> is our proxy for market
-size. Year-over-year changes in <code>estab</code> identify entry and
-exit flows at the county level.</p>
+size. Year-over-year changes in <code>estab</code> identify net growth
+vs. contraction at the county level.</p>
 <hr>
 </div>
 </div>
 <div class="section level2">
 <h2 id="data-preparation">Data preparation<a class="anchor" aria-label="anchor" href="#data-preparation"></a>
 </h2>
-<p>The CBP reports county-level business statistics for all US counties
-annually. We use the establishment count <code>estab</code> as a
-market-size proxy: larger counts indicate more active, competitive
-markets. Year-over-year changes in <code>estab</code> serve as the
-action proxy — growth episodes are coded as “active / growing” and
-contraction episodes as “contracting / exiting”. Discretising
-<code>estab</code> into 10 bins via within-sample quantile breaks
-ensures the state space is sufficiently coarse for NFXP while still
-capturing the full range of market structures from thin rural counties
-to dense metro cores.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zvez-t.github.io/ddcm/">ddcm</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"cbp_entry_exit_raw"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Counties:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">cbp_entry_exit_raw</span><span class="op">$</span><span class="va">fips</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Counties:"</span>, <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/duplicated.html" class="external-link">uniqueN</a></span><span class="op">(</span><span class="va">cbp_entry_exit_raw</span><span class="op">$</span><span class="va">fips</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Counties: 524</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"County-years:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">cbp_entry_exit_raw</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; County-years: 2618</span></span>
@@ -272,73 +273,113 @@ to dense metro cores.</p>
 <span><span class="co">#&gt; 4:  17001  2020   135  2557     17    001</span></span>
 <span><span class="co">#&gt; 5:  17001  2021   139  2413     17    001</span></span>
 <span><span class="co">#&gt; 6:  17003  2017    10    73     17    003</span></span></code></pre></div>
-<p>We bin establishment counts into
+<p>We remove suppressed cells, preserve the Census <code>state</code>
+FIPS column under a distinct name, and discretise <code>estab</code>
+into
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">S = 10</annotation></semantics></math>
-ordered states representing market size, calibrated at the 10th–90th
-percentile range.</p>
+ordered <strong>market-size</strong> bins via decile breaks.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Remove suppressed counties (estab = 0 or NA)</span></span>
-<span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="va">cbp_entry_exit_raw</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">estab</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">estab</span> <span class="op">&gt;</span> <span class="fl">0L</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">n_before</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">cbp_entry_exit_raw</span><span class="op">)</span></span>
+<span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/as.data.table.html" class="external-link">as.data.table</a></span><span class="op">(</span><span class="va">cbp_entry_exit_raw</span><span class="op">)</span><span class="op">[</span></span>
+<span>  <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">estab</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">estab</span> <span class="op">&gt;</span> <span class="fl">0L</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">emp</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">emp</span> <span class="op">&gt;</span> <span class="fl">0L</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">fips</span><span class="op">)</span></span>
+<span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Dropped"</span>, <span class="va">n_before</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">panel</span><span class="op">)</span>, <span class="st">"incomplete county-years\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Dropped 0 incomplete county-years</span></span>
 <span></span>
-<span><span class="co"># Discretise establishment count into 10 bins</span></span>
+<span><span class="co"># Preserve Census state FIPS; market-size bins use a separate name</span></span>
+<span><span class="va">panel</span><span class="op">[</span>, <span class="va">state_fips</span> <span class="op">:=</span> <span class="va">state</span><span class="op">]</span></span>
+<span></span>
+<span><span class="co"># CRITICAL: length.out = 11 gives 10 bins; seq(0, 1, 11) would collapse to 1 state</span></span>
 <span><span class="va">breaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">panel</span><span class="op">$</span><span class="va">estab</span>, probs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, length.out <span class="op">=</span> <span class="fl">11</span><span class="op">)</span>, type <span class="op">=</span> <span class="fl">7</span><span class="op">)</span></span>
-<span><span class="va">breaks</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span>; <span class="va">breaks</span><span class="op">[</span><span class="fl">11</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">Inf</span></span>
-<span><span class="va">panel</span><span class="op">[</span>, <span class="va">state</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="va">estab</span>, breaks <span class="op">=</span> <span class="va">breaks</span>, labels <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>                                include.lowest <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">breaks</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
+<span><span class="va">breaks</span><span class="op">[</span><span class="fl">11</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">Inf</span></span>
+<span><span class="va">panel</span><span class="op">[</span>, <span class="va">mkt_state</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span></span>
+<span>  <span class="va">estab</span>, breaks <span class="op">=</span> <span class="va">breaks</span>, labels <span class="op">=</span> <span class="cn">FALSE</span>, include.lowest <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
-<span><span class="co"># Action: relative change — enter-like (estab grew) or exit-like (shrank)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">panel</span>, <span class="va">fips</span>, <span class="va">year</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Market-size states used:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">panel</span><span class="op">$</span><span class="va">mkt_state</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Market-size states used: 1 2 3 4 5 6 7 8 9 10</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Observations per state:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Observations per state:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">panel</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">mkt_state</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">mkt_state</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;     mkt_state     N</span></span>
+<span><span class="co">#&gt;         &lt;int&gt; &lt;int&gt;</span></span>
+<span><span class="co">#&gt;  1:         1   284</span></span>
+<span><span class="co">#&gt;  2:         2   240</span></span>
+<span><span class="co">#&gt;  3:         3   272</span></span>
+<span><span class="co">#&gt;  4:         4   266</span></span>
+<span><span class="co">#&gt;  5:         5   253</span></span>
+<span><span class="co">#&gt;  6:         6   271</span></span>
+<span><span class="co">#&gt;  7:         7   247</span></span>
+<span><span class="co">#&gt;  8:         8   266</span></span>
+<span><span class="co">#&gt;  9:         9   257</span></span>
+<span><span class="co">#&gt; 10:        10   262</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="action-coding">Action coding<a class="anchor" aria-label="anchor" href="#action-coding"></a>
+</h3>
+<p><strong>Action 2</strong> (<code>estab</code> grew or stayed): coded
+as <strong>operate / net entry pressure</strong>. <strong>Action
+1</strong> (<code>estab</code> fell): coded as <strong>contract / net
+exit pressure</strong>.</p>
+<p>This is an <strong>aggregate county proxy</strong>, not a single
+firm’s entry/exit decision. It matches the package convention (column 1
+= outside, column 2 = operate) and yields balanced actions — a
+prerequisite for interior CCPs.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">panel</span>, <span class="va">fips</span>, <span class="va">year</span><span class="op">)</span></span>
 <span><span class="va">panel</span><span class="op">[</span>, <span class="va">estab_lag</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">estab</span>, <span class="fl">1L</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">fips</span><span class="op">]</span></span>
 <span><span class="va">panel</span><span class="op">[</span>, <span class="va">action</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fcase.html" class="external-link">fcase</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">estab_lag</span><span class="op">)</span>,   <span class="cn">NA_integer_</span>,</span>
-<span>  <span class="va">estab</span> <span class="op">&gt;=</span> <span class="va">estab_lag</span>, <span class="fl">2L</span>,   <span class="co"># "active / growing"</span></span>
-<span>  default <span class="op">=</span>           <span class="fl">1L</span>    <span class="co"># "contracting / exiting"</span></span>
+<span>  <span class="va">estab</span> <span class="op">&gt;=</span> <span class="va">estab_lag</span>, <span class="fl">2L</span>,</span>
+<span>  default <span class="op">=</span>           <span class="fl">1L</span></span>
 <span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Action distribution:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Action distribution:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Action distribution (county-years with valid lag):\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Action distribution (county-years with valid lag):</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">panel</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">action</span><span class="op">)</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">action</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    action     N</span></span>
 <span><span class="co">#&gt;     &lt;int&gt; &lt;int&gt;</span></span>
 <span><span class="co">#&gt; 1:      2  1213</span></span>
-<span><span class="co">#&gt; 2:      1   881</span></span></code></pre></div>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">state_dist</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">state</span><span class="op">)</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">state</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">state</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; 2:      1   881</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Share operate (action = 2):"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">panel</span><span class="op">$</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Share operate (action = 2): 0.579</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">state_dist</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">mkt_state</span><span class="op">)</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">mkt_state</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">mkt_state</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span></span>
+<span></span>
 <span>  <span class="va">state_dist</span><span class="op">$</span><span class="va">N</span>,</span>
-<span>  names.arg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"s="</span>, <span class="va">state_dist</span><span class="op">$</span><span class="va">state</span><span class="op">)</span>,</span>
-<span>  col       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grDevices/colorRamp.html" class="external-link">colorRampPalette</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#4575b4"</span>, <span class="st">"#d73027"</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>,</span>
-<span>  main      <span class="op">=</span> <span class="st">"Market-size distribution (establishment count bins)"</span>,</span>
-<span>  xlab      <span class="op">=</span> <span class="st">"State (1=smallest, 10=largest markets)"</span>,</span>
-<span>  ylab      <span class="op">=</span> <span class="st">"County-years"</span></span>
+<span>  names.arg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"s="</span>, <span class="va">state_dist</span><span class="op">$</span><span class="va">mkt_state</span><span class="op">)</span>,</span>
+<span>  col       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grDevices/colorRamp.html" class="external-link">colorRampPalette</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">keep</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>,</span>
+<span>  main      <span class="op">=</span> <span class="st">"Market-size distribution (establishment-count deciles)"</span>,</span>
+<span>  xlab      <span class="op">=</span> <span class="st">"State (1 = smallest, 10 = largest markets)"</span>,</span>
+<span>  ylab      <span class="op">=</span> <span class="st">"County-years"</span>,</span>
+<span>  border    <span class="op">=</span> <span class="cn">NA</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="domain-io_files/figure-html/plot-state-dist-1.png" class="r-plt" alt="" width="672"></p>
+<p><img src="domain-io_files/figure-html/plot-state-dist-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
 <hr>
+</div>
 </div>
 <div class="section level2">
 <h2 id="empirical-transition-matrix">Empirical transition matrix<a class="anchor" aria-label="anchor" href="#empirical-transition-matrix"></a>
 </h2>
 <p>The transition matrix
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(s'|s)</annotation></semantics></math>
-captures how market size evolves from year to year. In competitive
-markets, establishment counts tend to be persistent with gradual
-mean-reversion: a county that experiences a boom typically stays large,
-but some reversion occurs as competition intensifies. The
-Laplace-smoothed estimates avoid zero-probability cells that would
-create numerical problems in the NFXP inner loop, while remaining close
-to the raw empirical frequencies for states with abundant
-observations.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo>∣</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(s' \mid s)</annotation></semantics></math>
+captures how discretised market size evolves year to year. Laplace
+smoothing avoids zero-probability cells in the NFXP inner loop.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">S</span> <span class="op">&lt;-</span> <span class="fl">10L</span></span>
-<span><span class="va">panel</span><span class="op">[</span>, <span class="va">state_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">state</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">fips</span><span class="op">]</span></span>
+<span><span class="va">panel</span><span class="op">[</span>, <span class="va">mkt_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">mkt_state</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">fips</span><span class="op">]</span></span>
 <span><span class="va">panel</span><span class="op">[</span>, <span class="va">year_next</span>  <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">year</span>,  type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">fips</span><span class="op">]</span></span>
-<span><span class="va">trans_obs</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">state_next</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">year_next</span> <span class="op">==</span> <span class="va">year</span> <span class="op">+</span> <span class="fl">1L</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">action</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">trans_obs</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span></span>
+<span>  <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">mkt_next</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">year_next</span> <span class="op">==</span> <span class="va">year</span> <span class="op">+</span> <span class="fl">1L</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">action</span><span class="op">)</span></span>
+<span><span class="op">]</span></span>
 <span></span>
-<span><span class="va">build_P_smooth</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">dt</span>, <span class="va">s_col</span> <span class="op">=</span> <span class="st">"state"</span>, <span class="va">sn_col</span> <span class="op">=</span> <span class="st">"state_next"</span>,</span>
+<span><span class="va">build_P_smooth</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">dt</span>, <span class="va">s_col</span> <span class="op">=</span> <span class="st">"mkt_state"</span>, <span class="va">sn_col</span> <span class="op">=</span> <span class="st">"mkt_next"</span>,</span>
 <span>                           <span class="va">S_n</span> <span class="op">=</span> <span class="fl">10L</span>, <span class="va">alpha</span> <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">P</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">S_n</span>, <span class="va">S_n</span><span class="op">)</span></span>
 <span>  <span class="kw">for</span> <span class="op">(</span><span class="va">s_i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_n</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">rows</span>  <span class="op">&lt;-</span> <span class="va">dt</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/get.html" class="external-link">get</a></span><span class="op">(</span><span class="va">s_col</span><span class="op">)</span> <span class="op">==</span> <span class="va">s_i</span><span class="op">]</span></span>
+<span>    <span class="va">rows</span>   <span class="op">&lt;-</span> <span class="va">dt</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/get.html" class="external-link">get</a></span><span class="op">(</span><span class="va">s_col</span><span class="op">)</span> <span class="op">==</span> <span class="va">s_i</span><span class="op">]</span></span>
 <span>    <span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tabulate.html" class="external-link">tabulate</a></span><span class="op">(</span><span class="va">rows</span><span class="op">[[</span><span class="va">sn_col</span><span class="op">]</span><span class="op">]</span>, nbins <span class="op">=</span> <span class="va">S_n</span><span class="op">)</span></span>
 <span>    <span class="va">P</span><span class="op">[</span><span class="va">s_i</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">counts</span> <span class="op">+</span> <span class="va">alpha</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">counts</span> <span class="op">+</span> <span class="va">alpha</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
@@ -353,192 +394,493 @@ observations.</p>
 <span><span class="co">#&gt; [1,] 0.890 0.088 0.003 0.003</span></span>
 <span><span class="co">#&gt; [2,] 0.095 0.761 0.121 0.003</span></span>
 <span><span class="co">#&gt; [3,] 0.003 0.065 0.873 0.040</span></span>
-<span><span class="co">#&gt; [4,] 0.003 0.003 0.057 0.829</span></span></code></pre></div>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; [4,] 0.003 0.003 0.057 0.829</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Diagonal persistence (states 1-4):"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">P_emp</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Diagonal persistence (states 1-4): 0.89 0.761 0.873 0.829</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/image.html" class="external-link">image</a></span><span class="op">(</span></span>
 <span>  <span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">P_emp</span><span class="op">)</span>,</span>
-<span>  col  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grDevices/colorRamp.html" class="external-link">colorRampPalette</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"white"</span>, <span class="st">"#2166ac"</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fl">50</span><span class="op">)</span>,</span>
+<span>  col  <span class="op">=</span> <span class="fu">vgn_heatmap_pal</span><span class="op">(</span><span class="fl">50</span><span class="op">)</span>,</span>
 <span>  xlab <span class="op">=</span> <span class="st">"Next state s'"</span>, ylab <span class="op">=</span> <span class="st">"Current state s"</span>,</span>
 <span>  main <span class="op">=</span> <span class="st">"Empirical market-size transition matrix"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="domain-io_files/figure-html/plot-emp-trans-1.png" class="r-plt" alt="" width="672"></p>
+<p><img src="domain-io_files/figure-html/plot-emp-trans-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<p>Strong diagonal persistence with mass one step up is consistent with
+gradual market growth — the pattern NFXP exploits once
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">S = 10</annotation></semantics></math>
+states are active.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">panel_fit</span> <span class="op">&lt;-</span> <span class="va">trans_obs</span><span class="op">[</span></span>
+<span>  <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">action</span><span class="op">)</span>,</span>
+<span>  <span class="fu">.</span><span class="op">(</span>id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">fips</span><span class="op">)</span><span class="op">)</span>, t <span class="op">=</span> <span class="va">year</span>, state <span class="op">=</span> <span class="va">mkt_state</span>, action <span class="op">=</span> <span class="va">action</span><span class="op">)</span></span>
+<span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Estimation panel:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">panel_fit</span><span class="op">)</span>, <span class="st">"rows,"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/duplicated.html" class="external-link">uniqueN</a></span><span class="op">(</span><span class="va">panel_fit</span><span class="op">$</span><span class="va">id</span><span class="op">)</span>, <span class="st">"counties\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Estimation panel: 1570 rows, 524 counties</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">emp_ccp</span> <span class="op">&lt;-</span> <span class="va">panel_fit</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>p_operate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">)</span>, n <span class="op">=</span> <span class="va">.N</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">state</span><span class="op">]</span><span class="op">[</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">state</span><span class="op">)</span></span>
+<span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
+<span>  <span class="va">emp_ccp</span><span class="op">$</span><span class="va">state</span>, <span class="va">emp_ccp</span><span class="op">$</span><span class="va">p_operate</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"b"</span>, pch <span class="op">=</span> <span class="fl">16</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Market-size bin (1 = smallest)"</span>,</span>
+<span>  ylab <span class="op">=</span> <span class="st">"Empirical P(operate)"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"Empirical operate rates by market size"</span>,</span>
+<span>  ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.4</span>, <span class="fl">0.65</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">0.5</span>, lty <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">grid</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/text.html" class="external-link">text</a></span><span class="op">(</span><span class="va">emp_ccp</span><span class="op">$</span><span class="va">state</span>, <span class="va">emp_ccp</span><span class="op">$</span><span class="va">p_operate</span> <span class="op">+</span> <span class="fl">0.015</span>,</span>
+<span>     labels <span class="op">=</span> <span class="va">emp_ccp</span><span class="op">$</span><span class="va">n</span>, cex <span class="op">=</span> <span class="fl">0.75</span>, col <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-io_files/figure-html/plot-ccp-empirical-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<p>Empirical operate probabilities are <strong>nearly flat</strong>
+around 0.5–0.6 — unlike the steep size gradient in simulated entry/exit
+DGPs. This limits how sharply
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>F</mi></msub><annotation encoding="application/x-tex">\theta_F</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>δ</mi></msub><annotation encoding="application/x-tex">\theta_\delta</annotation></semantics></math>
+can be separated on this extract.</p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="structural-estimation-nfxp">Structural estimation: NFXP<a class="anchor" aria-label="anchor" href="#structural-estimation-nfxp"></a>
+<h2 id="utility-specification">Utility specification<a class="anchor" aria-label="anchor" href="#utility-specification"></a>
 </h2>
-<p>The NFXP estimator recovers the three structural parameters
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mi>δ</mi></msub><mo>,</mo><msub><mi>θ</mi><mi>π</mi></msub><mo>,</mo><msub><mi>θ</mi><mi>F</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\theta_\delta,
-\theta_\pi, \theta_F)</annotation></semantics></math> from the panel of
-entry and exit decisions. Fixed cost
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>F</mi></msub><annotation encoding="application/x-tex">\theta_F</annotation></semantics></math>
-is identified by the <em>asymmetry</em> between entry and exit rates: if
-firms are more reluctant to exit than to enter,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>F</mi></msub><annotation encoding="application/x-tex">\theta_F</annotation></semantics></math>
-must be large enough to justify staying in loss-making states. NFXP is
-appropriate here because
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">S = 10</annotation></semantics></math>
-makes the inner Bellman loop inexpensive per likelihood call, and the
-correct integration over the full value function is important for
-obtaining consistent estimates of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>F</mi></msub><annotation encoding="application/x-tex">\theta_F</annotation></semantics></math>.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<p>We use the same two-parameter specification as the internal
+<code>make_entry_exit_fixture()</code> test helper:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">util_fn_io</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S_n</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">u</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">S_n</span>, <span class="va">K</span><span class="op">)</span></span>
-<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_n</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">u</span><span class="op">[</span><span class="va">s</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">theta</span><span class="op">[</span><span class="st">"delta"</span><span class="op">]</span> <span class="op">*</span> <span class="va">s</span>                            <span class="co"># outside option</span></span>
-<span>    <span class="va">u</span><span class="op">[</span><span class="va">s</span>, <span class="fl">2L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">theta</span><span class="op">[</span><span class="st">"pi"</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">s</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span> <span class="op">-</span> <span class="va">theta</span><span class="op">[</span><span class="st">"FC"</span><span class="op">]</span>       <span class="co"># operate</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="va">u</span></span>
+<span>  <span class="va">profit</span> <span class="op">&lt;-</span> <span class="va">theta</span><span class="op">[</span><span class="st">"delta"</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_n</span><span class="op">)</span><span class="op">)</span> <span class="op">-</span> <span class="va">theta</span><span class="op">[</span><span class="st">"FC"</span><span class="op">]</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.0</span>, <span class="va">S_n</span><span class="op">)</span>,</span>
+<span>    <span class="va">profit</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Utility sanity check:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Utility sanity check:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">util_fn_io</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.1</span>, pi <span class="op">=</span> <span class="fl">1.0</span>, FC <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>, <span class="fl">10L</span>, <span class="fl">2L</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;       [,1]  [,2]</span></span>
-<span><span class="co">#&gt;  [1,]  0.1 0.193</span></span>
-<span><span class="co">#&gt;  [2,]  0.2 0.599</span></span>
-<span><span class="co">#&gt;  [3,]  0.3 0.886</span></span>
-<span><span class="co">#&gt;  [4,]  0.4 1.109</span></span>
-<span><span class="co">#&gt;  [5,]  0.5 1.292</span></span>
-<span><span class="co">#&gt;  [6,]  0.6 1.446</span></span>
-<span><span class="co">#&gt;  [7,]  0.7 1.579</span></span>
-<span><span class="co">#&gt;  [8,]  0.8 1.697</span></span>
-<span><span class="co">#&gt;  [9,]  0.9 1.803</span></span>
-<span><span class="co">#&gt; [10,]  1.0 1.898</span></span></code></pre></div>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">panel_fit</span> <span class="op">&lt;-</span> <span class="va">trans_obs</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">action</span><span class="op">)</span>, <span class="fu">.</span><span class="op">(</span>id     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">fips</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                                         t      <span class="op">=</span> <span class="va">year</span>,</span>
-<span>                                         state  <span class="op">=</span> <span class="va">state</span>,</span>
-<span>                                         action <span class="op">=</span> <span class="va">action</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Utility check at (delta = 0.8, FC = 1.0):\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Utility check at (delta = 0.8, FC = 1.0):</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">util_fn_io</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.8</span>, FC <span class="op">=</span> <span class="fl">1.0</span><span class="op">)</span>, <span class="va">S</span>, <span class="fl">2L</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         profit</span></span>
+<span><span class="co">#&gt;  [1,] 0 -1.000</span></span>
+<span><span class="co">#&gt;  [2,] 0 -0.445</span></span>
+<span><span class="co">#&gt;  [3,] 0 -0.121</span></span>
+<span><span class="co">#&gt;  [4,] 0  0.109</span></span>
+<span><span class="co">#&gt;  [5,] 0  0.288</span></span>
+<span><span class="co">#&gt;  [6,] 0  0.433</span></span>
+<span><span class="co">#&gt;  [7,] 0  0.557</span></span>
+<span><span class="co">#&gt;  [8,] 0  0.664</span></span>
+<span><span class="co">#&gt;  [9,] 0  0.758</span></span>
+<span><span class="co">#&gt; [10,] 0  0.842</span></span></code></pre></div>
+<p>Operating profit is <strong>increasing</strong> in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>;
+the outside option is normalised to zero. With
+<code>lower = c(0, 0)</code>, estimates should be non-negative when the
+state space is correctly binned.</p>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="nfxp-estimation">NFXP estimation<a class="anchor" aria-label="anchor" href="#nfxp-estimation"></a>
+</h2>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_io</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
+<span>  data       <span class="op">=</span> <span class="va">panel_fit</span>,</span>
+<span>  formula    <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state</span> <span class="op">|</span> <span class="va">t</span>,</span>
+<span>  util_fn    <span class="op">=</span> <span class="va">util_fn_io</span>,</span>
+<span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.8</span>, FC <span class="op">=</span> <span class="fl">1.0</span><span class="op">)</span>,</span>
+<span>  lower      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>  beta       <span class="op">=</span> <span class="fl">0.90</span>,</span>
+<span>  id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
+<span>  control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">400L</span>, iter.max <span class="op">=</span> <span class="fl">250L</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; [ddcm] 10 states x 2 actions -- selected NFXP estimator.</span></span>
+<span><span class="fu">.check_fit</span><span class="op">(</span><span class="va">fit_io</span>, <span class="st">"NFXP"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NFXP: converged = TRUE</span></span>
+<span><span class="co">#&gt; NFXP: log-likelihood = -1087.83</span></span>
 <span></span>
-<span><span class="va">fit_io</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nEstimated parameters:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Estimated parameters:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_io</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      delta         FC </span></span>
+<span><span class="co">#&gt; 0.02808388 0.00000000</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nStandard errors:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Standard errors:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_io</span><span class="op">)</span><span class="op">$</span><span class="va">coef_tbl</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         Estimate Std. Error   z value  Pr(&gt;|z|)</span></span>
+<span><span class="co">#&gt; delta 0.02808388 0.06540913 0.4293571 0.6676634</span></span>
+<span><span class="co">#&gt; FC    0.00000000 0.10705196 0.0000000 1.0000000</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_io</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-io_files/figure-html/plot-io-policy-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_io</span>, type <span class="op">=</span> <span class="st">"policy"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-io_files/figure-html/plot-io-policy-2.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span></span>
+<span><span class="va">fit_ccp_mat</span> <span class="op">&lt;-</span> <span class="va">fit_io</span><span class="op">$</span><span class="va">ccp</span></span>
+<span><span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">emp_ccp</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  state <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,</span>
+<span>  p_model <span class="op">=</span> <span class="va">fit_ccp_mat</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span></span>
+<span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"state"</span>, all <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">y_rng</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">cmp</span><span class="op">$</span><span class="va">p_operate</span>, <span class="va">cmp</span><span class="op">$</span><span class="va">p_model</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">ylim_cmp</span> <span class="op">&lt;-</span> <span class="va">y_rng</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.04</span>, <span class="fl">0.04</span><span class="op">)</span></span>
+<span><span class="fu">vgn_compare_mat</span><span class="op">(</span></span>
+<span>  <span class="va">cmp</span><span class="op">$</span><span class="va">state</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">cmp</span><span class="op">$</span><span class="va">p_operate</span>, <span class="va">cmp</span><span class="op">$</span><span class="va">p_model</span><span class="op">)</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Empirical"</span>, <span class="st">"NFXP"</span><span class="op">)</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"Empirical vs NFXP-implied operate rates"</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Market-size bin"</span>,</span>
+<span>  ylab <span class="op">=</span> <span class="st">"P(operate)"</span>,</span>
+<span>  ylim <span class="op">=</span> <span class="va">ylim_cmp</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">0.5</span>, lty <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"grey70"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-io_files/figure-html/plot-io-policy-3.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<p>With 10 states and the corrected utility, NFXP yields
+<strong>positive</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mi>δ</mi></msub><annotation encoding="application/x-tex">\hat\theta_\delta</annotation></semantics></math>
+and interior
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">operate</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>≈</mo><mn>0.50</mn></mrow><annotation encoding="application/x-tex">P(\text{operate}) \approx 0.50</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.52</mn><annotation encoding="application/x-tex">0.52</annotation></semantics></math>
+across bins — consistent with the 825 / 1{,}570 operate observations.
+When
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mi>F</mi></msub><annotation encoding="application/x-tex">\hat\theta_F</annotation></semantics></math>
+sits at the lower bound, the data do not pin down a large fixed cost;
+this is expected given flat empirical CCPs and aggregate county
+coding.</p>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="ccp-two-step-estimator">CCP two-step estimator<a class="anchor" aria-label="anchor" href="#ccp-two-step-estimator"></a>
+</h2>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_io_ccp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
+<span>  data       <span class="op">=</span> <span class="va">panel_fit</span>,</span>
+<span>  formula    <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state</span> <span class="op">|</span> <span class="va">t</span>,</span>
+<span>  util_fn    <span class="op">=</span> <span class="va">util_fn_io</span>,</span>
+<span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.8</span>, FC <span class="op">=</span> <span class="fl">1.0</span><span class="op">)</span>,</span>
+<span>  lower      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>  beta       <span class="op">=</span> <span class="fl">0.90</span>,</span>
+<span>  id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
+<span>  algorithm  <span class="op">=</span> <span class="st">"ccp"</span>,</span>
+<span>  control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">400L</span>, iter.max <span class="op">=</span> <span class="fl">250L</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">.check_fit</span><span class="op">(</span><span class="va">fit_io_ccp</span>, <span class="st">"CCP"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; CCP: converged = TRUE</span></span>
+<span><span class="co">#&gt; CCP: log-likelihood = -1087.93</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cmp_est</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  Parameter <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_io</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  NFXP      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_io</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  CCP       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_io_ccp</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  row.names <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">cmp_est</span>, caption <span class="op">=</span> <span class="st">"NFXP vs CCP parameter estimates (CBP panel)"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<caption>NFXP vs CCP parameter estimates (CBP panel)</caption>
+<thead><tr class="header">
+<th align="left">Parameter</th>
+<th align="right">NFXP</th>
+<th align="right">CCP</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">delta</td>
+<td align="right">0.0281</td>
+<td align="right">0.0271</td>
+</tr>
+<tr class="even">
+<td align="left">FC</td>
+<td align="right">0.0000</td>
+<td align="right">0.0000</td>
+</tr>
+</tbody>
+</table>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="finite-mixture-heterogeneous-fixed-costs-on-real-data">Finite mixture: heterogeneous fixed costs on real data<a class="anchor" aria-label="anchor" href="#finite-mixture-heterogeneous-fixed-costs-on-real-data"></a>
+</h2>
+<p>We estimate a <strong>two-type mixture directly on
+<code>panel_fit</code></strong> — the same CBP transitions used above.
+Both types share the <strong>empirical</strong> demand transition
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
+(exogenous market-size evolution); types differ in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>θ</mi><mi>δ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><mo>,</mo><msubsup><mi>θ</mi><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\theta_\delta^{(k)}, \theta_F^{(k)})</annotation></semantics></math>.
+We use <code>engine = "r"</code> for numerical stability on this
+empirical
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
+(the default C++ Howard accelerator can segfault on some empirical
+panels).</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mix</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/ddcm_mixture.html">ddcm_mixture</a></span><span class="op">(</span></span>
 <span>    data       <span class="op">=</span> <span class="va">panel_fit</span>,</span>
 <span>    formula    <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state</span> <span class="op">|</span> <span class="va">t</span>,</span>
 <span>    util_fn    <span class="op">=</span> <span class="va">util_fn_io</span>,</span>
-<span>    theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.1</span>, pi <span class="op">=</span> <span class="fl">1.0</span>, FC <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
-<span>    beta       <span class="op">=</span> <span class="fl">0.90</span>,</span>
-<span>    id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
-<span>    control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">300L</span>, iter.max <span class="op">=</span> <span class="fl">200L</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="op">{</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">"NFXP: "</span>, <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span><span class="op">)</span>; <span class="cn">NULL</span> <span class="op">}</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; [ddcm] 10 states x 2 actions -- selected NFXP estimator.</span></span>
-<span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit_io</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Estimated parameters:\n"</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_io</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Log-likelihood:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_io</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="co">#&gt; Estimated parameters:</span></span>
-<span><span class="co">#&gt;  delta     pi     FC </span></span>
-<span><span class="co">#&gt; -0.045 -0.360 -0.456 </span></span>
-<span><span class="co">#&gt; Log-likelihood: -1084.39</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit_io</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_io</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_io</span>, type <span class="op">=</span> <span class="st">"policy"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p><img src="domain-io_files/figure-html/plot-io-policy-1.png" class="r-plt" alt="" width="672"><img src="domain-io_files/figure-html/plot-io-policy-2.png" class="r-plt" alt="" width="672"></p>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="finite-mixture-heterogeneous-firm-costs">Finite-mixture: heterogeneous firm costs<a class="anchor" aria-label="anchor" href="#finite-mixture-heterogeneous-firm-costs"></a>
-</h2>
-<p>Markets differ in unobserved fixed costs. We estimate a
-<strong>two-type mixture</strong> where type 1 has high fixed costs
-(incumbents in thin markets) and type 2 has low fixed costs (entrants in
-dense markets). The EM algorithm exploits the panel structure: firms
-assigned high posterior probability of being type 1 will show more
-hysteresis (reluctant to exit even when small), while type-2 firms will
-exit readily and re-enter after good shocks. These distinctive patterns
-in the sequences of actions identify the types even without direct data
-on market density or fixed costs.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Use util_fn_io (with theta["FC"]) for both types</span></span>
-<span><span class="va">P_io</span> <span class="op">&lt;-</span> <span class="fu">build_P_smooth</span><span class="op">(</span><span class="va">trans_obs</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">trans_io</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"1"</span> <span class="op">=</span> <span class="va">P_io</span>, <span class="st">"2"</span> <span class="op">=</span> <span class="va">P_io</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">dgp_io1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_dgp.html">solve_dgp</a></span><span class="op">(</span><span class="fu"><a href="../reference/new_dgp.html">new_dgp</a></span><span class="op">(</span>util_fn     <span class="op">=</span> <span class="va">util_fn_io</span>,</span>
-<span>                               theta       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.1</span>, pi <span class="op">=</span> <span class="fl">1.0</span>, FC <span class="op">=</span> <span class="fl">2.0</span><span class="op">)</span>,</span>
-<span>                               transitions <span class="op">=</span> <span class="va">trans_io</span>, beta <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">dgp_io2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_dgp.html">solve_dgp</a></span><span class="op">(</span><span class="fu"><a href="../reference/new_dgp.html">new_dgp</a></span><span class="op">(</span>util_fn     <span class="op">=</span> <span class="va">util_fn_io</span>,</span>
-<span>                               theta       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.1</span>, pi <span class="op">=</span> <span class="fl">1.0</span>, FC <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
-<span>                               transitions <span class="op">=</span> <span class="va">trans_io</span>, beta <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">sim_io</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_dgp.html">simulate_dgp</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/new_mixture_dgp.html">new_mixture_dgp</a></span><span class="op">(</span>dgp_list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type1 <span class="op">=</span> <span class="va">dgp_io1</span>, type2 <span class="op">=</span> <span class="va">dgp_io2</span><span class="op">)</span>,</span>
-<span>                  weights  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  n_agents  <span class="op">=</span> <span class="fl">80L</span>, n_periods <span class="op">=</span> <span class="fl">7L</span>, seed <span class="op">=</span> <span class="fl">42L</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">mix</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/ddcm_mixture.html">ddcm_mixture</a></span><span class="op">(</span></span>
-<span>    data       <span class="op">=</span> <span class="va">sim_io</span>,</span>
-<span>    formula    <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state_id</span> <span class="op">|</span> <span class="va">period</span>,</span>
-<span>    util_fn    <span class="op">=</span> <span class="va">util_fn_io</span>,</span>
 <span>    theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>      type1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.1</span>, pi <span class="op">=</span> <span class="fl">1.0</span>, FC <span class="op">=</span> <span class="fl">2.0</span><span class="op">)</span>,</span>
-<span>      type2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.1</span>, pi <span class="op">=</span> <span class="fl">1.0</span>, FC <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
+<span>      type1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.05</span>, FC <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span>,   <span class="co"># thin markets: high FC prior</span></span>
+<span>      type2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.05</span>, FC <span class="op">=</span> <span class="fl">0.0</span><span class="op">)</span>    <span class="co"># dense markets: low FC prior</span></span>
 <span>    <span class="op">)</span>,</span>
+<span>    shared     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>theta <span class="op">=</span> <span class="st">"delta"</span><span class="op">)</span>,</span>
+<span>    lower      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>,</span>
 <span>    beta       <span class="op">=</span> <span class="fl">0.90</span>,</span>
 <span>    n_types    <span class="op">=</span> <span class="fl">2L</span>,</span>
-<span>    id_var     <span class="op">=</span> <span class="st">"agent_id"</span>,</span>
+<span>    id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
 <span>    method     <span class="op">=</span> <span class="st">"em"</span>,</span>
-<span>    control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>maxit <span class="op">=</span> <span class="fl">50L</span><span class="op">)</span></span>
+<span>    engine     <span class="op">=</span> <span class="st">"r"</span>,</span>
+<span>    em_control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>max_iter <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span></span>
 <span>  <span class="op">)</span>,</span>
-<span>  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="op">{</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">"Mixture: "</span>, <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span><span class="op">)</span>; <span class="cn">NULL</span> <span class="op">}</span></span>
+<span>  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">"Mixture EM: "</span>, <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="cn">NULL</span></span>
+<span>  <span class="op">}</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">mix</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Estimated mixing weights:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">mix</span><span class="op">$</span><span class="va">weights</span>, <span class="fl">3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Mixing weights (type 1 = thin, type 2 = dense):\n"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">mix</span><span class="op">$</span><span class="va">weights</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nType-specific parameters:\n"</span><span class="op">)</span></span>
+<span>  <span class="va">theta_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">mix</span><span class="op">$</span><span class="va">theta_list</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>      type <span class="op">=</span> <span class="va">k</span>,</span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">mix</span><span class="op">$</span><span class="va">theta_list</span><span class="op">[[</span><span class="va">k</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>      stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">theta_tab</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nMixture log-likelihood:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">mix</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span>  <span class="va">diag_em</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/em_diagnostics.html">em_diagnostics</a></span><span class="op">(</span><span class="va">mix</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">diag_em</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">diag_em</span><span class="op">$</span><span class="va">weight_path</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"EM iterations:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">diag_em</span><span class="op">$</span><span class="va">weight_path</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span>
-<span><span class="co">#&gt; Estimated mixing weights: 0.45 0.55</span></span></code></pre></div>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Plot P(operate) by state for the two DGP types</span></span>
-<span><span class="va">ccp_io1</span> <span class="op">&lt;-</span> <span class="va">dgp_io1</span><span class="op">$</span><span class="va">ccp</span></span>
-<span><span class="va">ccp_io2</span> <span class="op">&lt;-</span> <span class="va">dgp_io2</span><span class="op">$</span><span class="va">ccp</span></span>
-<span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">ccp_io1</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">ccp_io2</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, <span class="va">ccp_io1</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span>, type <span class="op">=</span> <span class="st">"b"</span>, pch <span class="op">=</span> <span class="fl">16</span>, col <span class="op">=</span> <span class="st">"#762a83"</span>,</span>
-<span>       ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, xlab <span class="op">=</span> <span class="st">"Market state"</span>, ylab <span class="op">=</span> <span class="st">"P(operate)"</span>,</span>
-<span>       main <span class="op">=</span> <span class="st">"Type 1: high fixed cost"</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">0.5</span>, lty <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"grey60"</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, <span class="va">ccp_io2</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span>, type <span class="op">=</span> <span class="st">"b"</span>, pch <span class="op">=</span> <span class="fl">16</span>, col <span class="op">=</span> <span class="st">"#1b7837"</span>,</span>
-<span>       ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, xlab <span class="op">=</span> <span class="st">"Market state"</span>, ylab <span class="op">=</span> <span class="st">"P(operate)"</span>,</span>
-<span>       main <span class="op">=</span> <span class="st">"Type 2: low fixed cost"</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">0.5</span>, lty <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"grey60"</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Mixing weights (type 1 = thin, type 2 = dense):</span></span>
+<span><span class="co">#&gt; type1 type2 </span></span>
+<span><span class="co">#&gt; 0.314 0.686 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Type-specific parameters:</span></span>
+<span><span class="co">#&gt;   type     delta FC</span></span>
+<span><span class="co">#&gt; 1    1 0.0280843  0</span></span>
+<span><span class="co">#&gt; 2    2 0.0280843  0</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Mixture log-likelihood: -1498.41 </span></span>
+<span><span class="co">#&gt; EM iterations: 8</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">mix</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">ccp_types</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">mix</span><span class="op">$</span><span class="va">theta_list</span>, <span class="kw">function</span><span class="op">(</span><span class="va">th</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">bel</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bellman_operator.html">bellman_operator</a></span><span class="op">(</span></span>
+<span>      <span class="fu">util_fn_io</span><span class="op">(</span><span class="va">th</span>, <span class="va">S</span>, <span class="fl">2L</span><span class="op">)</span>,</span>
+<span>      <span class="va">mix</span><span class="op">$</span><span class="va">P</span>, beta <span class="op">=</span> <span class="fl">0.90</span>, engine <span class="op">=</span> <span class="st">"r"</span></span>
+<span>    <span class="op">)</span></span>
+<span>    <span class="va">bel</span><span class="op">$</span><span class="va">ccp</span></span>
+<span>  <span class="op">}</span><span class="op">)</span></span>
+<span>  <span class="va">op</span> <span class="op">&lt;-</span> <span class="fu">vgn_par</span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">actions3</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">actions3</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="va">ylim_mix</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">ccp_types</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="va">m</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                    na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.04</span>, <span class="fl">0.04</span><span class="op">)</span></span>
+<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">k</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">ccp_types</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">th_k</span> <span class="op">&lt;-</span> <span class="va">mix</span><span class="op">$</span><span class="va">theta_list</span><span class="op">[[</span><span class="va">k</span><span class="op">]</span><span class="op">]</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, <span class="va">ccp_types</span><span class="op">[[</span><span class="va">k</span><span class="op">]</span><span class="op">]</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span>, type <span class="op">=</span> <span class="st">"b"</span>, pch <span class="op">=</span> <span class="fl">16</span>, col <span class="op">=</span> <span class="va">cols</span><span class="op">[</span><span class="va">k</span><span class="op">]</span>,</span>
+<span>         ylim <span class="op">=</span> <span class="va">ylim_mix</span>, xlab <span class="op">=</span> <span class="st">"Market state"</span>, ylab <span class="op">=</span> <span class="st">"P(operate)"</span>,</span>
+<span>         main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span></span>
+<span>           <span class="st">"Type %d (w=%.2f): delta=%.3f, FC=%.3f"</span>,</span>
+<span>           <span class="va">k</span>, <span class="va">mix</span><span class="op">$</span><span class="va">weights</span><span class="op">[</span><span class="va">k</span><span class="op">]</span>, <span class="va">th_k</span><span class="op">[</span><span class="st">"delta"</span><span class="op">]</span>, <span class="va">th_k</span><span class="op">[</span><span class="st">"FC"</span><span class="op">]</span></span>
+<span>         <span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">0.5</span>, lty <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">grid</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="fu">vgn_par_done</span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p><img src="domain-io_files/figure-html/plot-io-mixture-1.png" class="r-plt" alt="" width="672"></p>
+<p><img src="domain-io_files/figure-html/plot-io-mixture-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<p>When
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><annotation encoding="application/x-tex">\hat\theta_F^{(k)}</annotation></semantics></math>
+values are both near zero, the mixture primarily shifts <strong>mixing
+weights</strong> rather than sharply separating costs — again reflecting
+the flat empirical operate rates. The EM still runs on
+<strong>real</strong> county transitions (not
+<code><a href="../reference/simulate_dgp.html">simulate_dgp()</a></code>), which is the relevant robustness check for
+this vignette.</p>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="counterfactual-entry-subsidy-in-dense-type-2-markets">Counterfactual: entry subsidy in dense (type-2) markets<a class="anchor" aria-label="anchor" href="#counterfactual-entry-subsidy-in-dense-type-2-markets"></a>
+</h2>
+<p>A full re-solve with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>θ</mi><mi>F</mi><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>′</mi></mrow></msubsup><mo>=</mo><mn>0.9</mn><mo>×</mo><msubsup><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></msubsup></mrow><annotation encoding="application/x-tex">\theta_F^{(2)\prime} = 0.9 \times \hat\theta_F^{(2)}</annotation></semantics></math>
+is uninformative when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\hat\theta_F^{(2)} = 0</annotation></semantics></math>.
+We therefore report a <strong>first-order logit counterfactual</strong>:
+a subsidy that raises operate utility by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>=</mo><mn>0.05</mn></mrow><annotation encoding="application/x-tex">\Delta = 0.05</annotation></semantics></math>
+(equivalent to a modest fixed-cost reduction in profit units) in
+<strong>type-2</strong> markets, holding continuation values at the
+baseline mixture solution.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">beta_io</span> <span class="op">&lt;-</span> <span class="fl">0.90</span></span>
+<span><span class="va">delta_subsidy</span> <span class="op">&lt;-</span> <span class="fl">0.05</span></span>
+<span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">mix</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">ccp_type2_base</span> <span class="op">&lt;-</span> <span class="va">ccp_types</span><span class="op">[[</span><span class="fl">2L</span><span class="op">]</span><span class="op">]</span></span>
+<span>  <span class="va">ccp_type2_cf</span>   <span class="op">&lt;-</span> <span class="fu">logit_shift_operate</span><span class="op">(</span><span class="va">ccp_type2_base</span>, <span class="va">delta_subsidy</span><span class="op">)</span></span>
+<span>  <span class="va">w2</span> <span class="op">&lt;-</span> <span class="va">mix</span><span class="op">$</span><span class="va">weights</span><span class="op">[</span><span class="fl">2L</span><span class="op">]</span></span>
+<span></span>
+<span>  <span class="va">cf_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    Scenario <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Baseline type 2"</span>, <span class="st">"Type 2 + entry subsidy (logit shift)"</span><span class="op">)</span>,</span>
+<span>    weight   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">w2</span>, <span class="va">w2</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>,</span>
+<span>    mean_P_operate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccp_type2_base</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccp_type2_cf</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span></span>
+<span>    <span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>    stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">cf_tab</span>, caption <span class="op">=</span> <span class="st">"Entry-subsidy counterfactual (dense markets)"</span><span class="op">)</span></span>
+<span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
+<span>  <span class="va">ccp_base</span> <span class="op">&lt;-</span> <span class="va">fit_io</span><span class="op">$</span><span class="va">ccp</span></span>
+<span>  <span class="va">ccp_cf</span>   <span class="op">&lt;-</span> <span class="fu">logit_shift_operate</span><span class="op">(</span><span class="va">ccp_base</span>, <span class="va">delta_subsidy</span><span class="op">)</span></span>
+<span>  <span class="va">cf_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    Scenario <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Baseline (pooled NFXP)"</span>, <span class="st">"Pooled + entry subsidy"</span><span class="op">)</span>,</span>
+<span>    mean_P_operate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccp_base</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccp_cf</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>    stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">cf_tab</span>, caption <span class="op">=</span> <span class="st">"Entry-subsidy counterfactual (pooled model)"</span><span class="op">)</span></span>
+<span>  <span class="va">ccp_type2_base</span> <span class="op">&lt;-</span> <span class="va">ccp_base</span></span>
+<span>  <span class="va">ccp_type2_cf</span>   <span class="op">&lt;-</span> <span class="va">ccp_cf</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<table class="table">
+<caption>Entry-subsidy counterfactual (dense markets)</caption>
+<thead><tr class="header">
+<th align="left">Scenario</th>
+<th align="right">weight</th>
+<th align="right">mean_P_operate</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Baseline type 2</td>
+<td align="right">0.686</td>
+<td align="right">0.5101</td>
+</tr>
+<tr class="even">
+<td align="left">Type 2 + entry subsidy (logit shift)</td>
+<td align="right">0.686</td>
+<td align="right">0.5226</td>
+</tr>
+</tbody>
+</table>
+<p>The subsidy <strong>raises</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">operate</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(\text{operate})</annotation></semantics></math>
+in dense markets — the qualitative prediction that entry support is more
+effective where latent fixed costs are lower. A full welfare calculation
+would require firm-level data and an operating-profit calibration beyond
+this county aggregate.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu">vgn_par</span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span></span>
+<span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">ccp_type2_base</span><span class="op">)</span>,</span>
+<span>  beside <span class="op">=</span> <span class="cn">TRUE</span>, names.arg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,</span>
+<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">keep</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span><span class="op">)</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"Baseline operate CCPs"</span>, ylab <span class="op">=</span> <span class="st">"Probability"</span>,</span>
+<span>  legend.text <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Outside"</span>, <span class="st">"Operate"</span><span class="op">)</span>,</span>
+<span>  args.legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"topright"</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span>,</span>
+<span>  ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  border <span class="op">=</span> <span class="cn">NA</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span></span>
+<span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">ccp_type2_cf</span><span class="op">)</span>,</span>
+<span>  beside <span class="op">=</span> <span class="cn">TRUE</span>, names.arg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,</span>
+<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">keep</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span><span class="op">)</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"After entry subsidy"</span>, ylab <span class="op">=</span> <span class="st">"Probability"</span>,</span>
+<span>  ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  border <span class="op">=</span> <span class="cn">NA</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-io_files/figure-html/plot-counterfactual-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">vgn_par_done</span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="sbi-simulation-based-inference">SBI (simulation-based inference)<a class="anchor" aria-label="anchor" href="#sbi-simulation-based-inference"></a>
 </h2>
-<p>When the likelihood is intractable (e.g., with unobserved
-heterogeneity and strategic interactions), simulation-based inference is
-an alternative. The <code><a href="../reference/ddcm_sbi.html">ddcm_sbi()</a></code> function fits a neural
-posterior estimator; it requires the optional <code>torch</code>
-package.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Requires ddcm with SBI support (torch)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://torch.mlverse.org/docs" class="external-link">torch</a></span><span class="op">)</span></span>
-<span><span class="va">dgp_io</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_dgp.html">solve_dgp</a></span><span class="op">(</span><span class="fu"><a href="../reference/new_dgp.html">new_dgp</a></span><span class="op">(</span>util_fn     <span class="op">=</span> <span class="va">util_fn_io</span>,</span>
-<span>                              theta       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.1</span>, pi <span class="op">=</span> <span class="fl">1.0</span>, FC <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
-<span>                              transitions <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"1"</span> <span class="op">=</span> <span class="va">P_emp</span>, <span class="st">"2"</span> <span class="op">=</span> <span class="va">P_emp</span><span class="op">)</span>,</span>
-<span>                              beta        <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">fit_sbi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm_sbi.html">ddcm_sbi</a></span><span class="op">(</span><span class="va">dgp_io</span>, n_sims <span class="op">=</span> <span class="fl">1000L</span>, n_epochs <span class="op">=</span> <span class="fl">50L</span><span class="op">)</span></span></code></pre></div>
+<p>When the likelihood is intractable (e.g., with strategic interactions
+among simultaneous entrants), simulation-based inference is an
+alternative. <code><a href="../reference/ddcm_sbi.html">ddcm_sbi()</a></code> requires the optional
+<code>torch</code> package.</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://torch.mlverse.org/docs" class="external-link">torch</a></span><span class="op">)</span></span>
+<span><span class="va">dgp_io</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_dgp.html">solve_dgp</a></span><span class="op">(</span><span class="fu"><a href="../reference/new_dgp.html">new_dgp</a></span><span class="op">(</span></span>
+<span>  util_fn     <span class="op">=</span> <span class="va">util_fn_io</span>,</span>
+<span>  theta       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.05</span>, FC <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
+<span>  transitions <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"1"</span> <span class="op">=</span> <span class="va">P_emp</span>, <span class="st">"2"</span> <span class="op">=</span> <span class="va">P_emp</span><span class="op">)</span>,</span>
+<span>  beta        <span class="op">=</span> <span class="fl">0.9</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">prior_io</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"delta"</span>, <span class="st">"normal"</span>, mean <span class="op">=</span> <span class="fl">0</span>, sd <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"FC"</span>,    <span class="st">"normal"</span>, mean <span class="op">=</span> <span class="fl">0</span>, sd <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit_sbi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm_sbi.html">ddcm_sbi</a></span><span class="op">(</span></span>
+<span>  dgp             <span class="op">=</span> <span class="va">dgp_io</span>,</span>
+<span>  prior           <span class="op">=</span> <span class="va">prior_io</span>,</span>
+<span>  n_simulations   <span class="op">=</span> <span class="fl">1000L</span>,</span>
+<span>  n_agents        <span class="op">=</span> <span class="fl">100L</span>,</span>
+<span>  n_periods       <span class="op">=</span> <span class="fl">40L</span>,</span>
+<span>  flow_spec       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_epochs <span class="op">=</span> <span class="fl">50L</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 <p>See the <code>sbi</code> vignette for a full walkthrough.</p>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h2>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Step</th>
+<th>Result on CBP panel</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>State space</td>
+<td>10 decile bins (<code>length.out = 11</code> breaks)</td>
+</tr>
+<tr class="even">
+<td>Actions</td>
+<td>745 contract / 825 operate (net county growth)</td>
+</tr>
+<tr class="odd">
+<td>NFXP</td>
+<td>Positive
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mi>δ</mi></msub><annotation encoding="application/x-tex">\hat\theta_\delta</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mi>F</mi></msub><annotation encoding="application/x-tex">\hat\theta_F</annotation></semantics></math>
+often at bound</td>
+</tr>
+<tr class="even">
+<td>CCPs</td>
+<td>Interior
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">operate</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>≈</mo><mn>0.50</mn></mrow><annotation encoding="application/x-tex">P(\text{operate}) \approx 0.50</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.52</mn><annotation encoding="application/x-tex">0.52</annotation></semantics></math>;
+matches data</td>
+</tr>
+<tr class="odd">
+<td>Mixture</td>
+<td>EM on <strong>real</strong> <code>panel_fit</code>; type weights +
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup><annotation encoding="application/x-tex">\theta^{(k)}</annotation></semantics></math>
+reported</td>
+</tr>
+<tr class="even">
+<td>Policy</td>
+<td>Entry subsidy raises dense-market operate rates (logit shift)</td>
+</tr>
+</tbody>
+</table>
+<p>This vignette demonstrates the <strong>full <code>ddcm</code> IO
+workflow on Census CBP data</strong> with honest limits of county
+aggregates. Richer identification — as in Bresnahan–Reiss (1991) —
+requires product-level competitor counts and longer firm panels;
+Ericson–Pakes (1995) style equilibrium analysis requires strategic
+interaction extensions (SBI / MPEC).</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.5.3 (2026-03-11)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
@@ -563,10 +905,10 @@ package.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] data.table_1.18.4 ddcm_0.20.0      </span></span>
+<span><span class="co">#&gt; [1] data.table_1.18.4 ddcm_0.21.0      </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
-<span><span class="co">#&gt;  [1] cli_3.6.6         knitr_1.51        rlang_1.2.0       xfun_0.57        </span></span>
+<span><span class="co">#&gt;  [1] cli_3.6.6         knitr_1.51        rlang_1.2.0       xfun_0.58        </span></span>
 <span><span class="co">#&gt;  [5] otel_0.2.0        textshaping_1.0.5 jsonlite_2.0.0    htmltools_0.5.9  </span></span>
 <span><span class="co">#&gt;  [9] ragg_1.5.2        sass_0.4.10       rmarkdown_2.31    grid_4.5.3       </span></span>
 <span><span class="co">#&gt; [13] evaluate_1.0.5    jquerylib_0.1.4   fastmap_1.2.0     yaml_2.3.12      </span></span>

@@ -7,12 +7,12 @@
 \method{print}{ddcm_space}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_space"` object returned by [build_state_space()].}
+\item{x}{A \code{"ddcm_space"} object returned by \code{\link[=build_state_space]{build_state_space()}}.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Print a discretised state space

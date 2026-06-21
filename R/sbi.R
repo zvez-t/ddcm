@@ -399,12 +399,14 @@ ddcm_sbi <- function(dgp,
   flow_obj[["theta_scale"]] <- theta_scale
   flow_obj[["stats_scale"]] <- stats_scale
   flow_obj[["stat_names"]]  <- colnames(stats)
+  flow_obj[["state_r"]]     <- .sbi_state_dict_to_r(flow_obj)
 
   structure(
     list(
       flow             = flow_obj,
       prior            = prior,
       n_simulations    = nrow(thetas),
+      n_agents         = n_agents,
       n_params         = p_theta,
       param_names      = param_names,
       n_states         = simdata$n_states,
@@ -507,9 +509,10 @@ sbi_predict <- function(fit,
     fit$flow[["stats_scale"]][["sd"]]
 
   # ── Sample from the posterior ─────────────────────────────────────────────
+  flow      <- .sbi_flow_prepare(fit)
   torch     <- asNamespace("torch")
-  wrapper   <- fit$flow[["wrapper"]]
-  sample_fn <- fit$flow[["sample_fn"]]
+  wrapper   <- flow[["wrapper"]]
+  sample_fn <- flow[["sample_fn"]]
   wrapper$eval()
 
   stats_t <- torch$torch_tensor(
@@ -523,7 +526,7 @@ sbi_predict <- function(fit,
   draws_std_r <- as.matrix(draws_std$detach()$to(dtype = torch$torch_float()))
 
   # Unstandardise back to original parameter space
-  draws <- .sbi_scale_invert(draws_std_r, fit$flow[["theta_scale"]])
+  draws <- .sbi_scale_invert(draws_std_r, flow[["theta_scale"]])
 
   colnames(draws) <- fit$param_names
 

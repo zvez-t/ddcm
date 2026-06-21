@@ -431,7 +431,18 @@ dgp_io <- solve_dgp(new_dgp(util_fn     = util_fn_io,
                               theta       = c(delta = 0.1, pi = 1.0, FC = 0.5),
                               transitions = list("1" = P_emp, "2" = P_emp),
                               beta        = 0.9))
-fit_sbi <- ddcm_sbi(dgp_io, n_sims = 1000L, n_epochs = 50L)
+prior_io <- list(
+  make_prior("delta", "normal", mean = 0, sd = 1),
+  make_prior("FC",    "normal", mean = 0, sd = 1)
+)
+fit_sbi <- ddcm_sbi(
+  dgp             = dgp_io,
+  prior           = prior_io,
+  n_simulations   = 1000L,
+  n_agents        = 100L,
+  n_periods       = 40L,
+  flow_spec       = list(n_epochs = 50L)
+)
 ```
 
 See the `sbi` vignette for a full walkthrough.

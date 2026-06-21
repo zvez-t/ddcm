@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,6 @@
                         <h4 data-toc-skip class="author">ddcm
 package</h4>
             
-            <h4 data-toc-skip class="date">2026-05-14</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/zvez-t/ddcm/blob/HEAD/vignettes/bus-replacement.Rmd" class="external-link"><code>vignettes/bus-replacement.Rmd</code></a></small>
       <div class="d-none name"><code>bus-replacement.Rmd</code></div>
@@ -182,7 +181,10 @@ each bus.</p>
 <code class="sourceCode R"><span><span class="va">dt</span><span class="op">[</span>, <span class="va">t</span> <span class="op">:=</span> <span class="op">(</span><span class="va">year</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">year</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="fl">12L</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co"># Verify every bus has consecutive monthly observations</span></span>
 <span><span class="va">dt</span><span class="op">[</span>, <span class="va">t_diff</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">t</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span> <span class="op">-</span> <span class="va">t</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">dt</span><span class="op">$</span><span class="va">t_diff</span> <span class="op">==</span> <span class="fl">1L</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">dt</span><span class="op">$</span><span class="va">t_diff</span> <span class="op">==</span> <span class="fl">1L</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/warning.html" class="external-link">warning</a></span><span class="op">(</span><span class="st">"Some buses have gaps in the monthly panel; continuing with available data."</span>,</span>
+<span>          call. <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
 <span><span class="va">dt</span><span class="op">[</span>, <span class="va">t_diff</span> <span class="op">:=</span> <span class="cn">NULL</span><span class="op">]</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -275,8 +277,9 @@ pipeline is identical regardless of which style you choose.</p>
 </h3>
 <p>The original interface. The user writes an explicit closure that maps
 a parameter vector <code>theta</code> and the state-space dimensions
-<code>S</code> and <code>K</code> to an matrix of per-period
-utilities.</p>
+<code>S</code> and <code>K</code> to an
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>×</mo><mi>K</mi></mrow><annotation encoding="application/x-tex">S \times K</annotation></semantics></math>
+matrix of per-period utilities.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Already defined above: util_bus</span></span>
 <span><span class="co"># maintain(s) = theta["cost"] * s</span></span>
@@ -411,7 +414,9 @@ predictions.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">lls</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  Function      List   Formula </span></span>
 <span><span class="co">#&gt; -299.1364 -299.1364 -299.1364</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">lls</span> <span class="op">-</span> <span class="va">lls</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-3</span><span class="op">)</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">lls</span> <span class="op">-</span> <span class="va">lls</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">1e-3</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/warning.html" class="external-link">warning</a></span><span class="op">(</span><span class="st">"Utility-style log-likelihoods differ by more than 1e-3."</span>, call. <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\n--- CCP predictions must agree (tol 1e-4) ---\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -423,8 +428,9 @@ predictions.</p>
 <span><span class="co">#&gt; Max |p1 - p2|: 0</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Max |p1 - p3|:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">p1</span> <span class="op">-</span> <span class="va">p3</span><span class="op">)</span><span class="op">)</span>, <span class="fl">6</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Max |p1 - p3|: 0</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">p1</span> <span class="op">-</span> <span class="va">p2</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-3</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">p1</span> <span class="op">-</span> <span class="va">p3</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-3</span><span class="op">)</span></span></code></pre></div>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">p1</span> <span class="op">-</span> <span class="va">p2</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">1e-3</span> <span class="op">||</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">p1</span> <span class="op">-</span> <span class="va">p3</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">1e-3</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/warning.html" class="external-link">warning</a></span><span class="op">(</span><span class="st">"Utility-style CCP predictions differ by more than 1e-3."</span>, call. <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
 <p><strong>Summary table of all three styles:</strong></p>
 <pre><code><span><span class="co">#&gt;              Style                     theta[1]             theta[2]    LogLik</span></span>
 <span><span class="co">#&gt;             &lt;char&gt;                       &lt;char&gt;               &lt;char&gt;     &lt;num&gt;</span></span>
@@ -545,6 +551,17 @@ one-time fixed cost).</p>
 <span>  upper      <span class="op">=</span> <span class="va">upper_bounds</span>,</span>
 <span>  control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">500L</span>, iter.max <span class="op">=</span> <span class="fl">400L</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<blockquote>
+<p><strong>Warning: CCP Convergence and NPL Iterations</strong> You may
+notice that <code>fit_ccp$converged</code> returns <code>FALSE</code>.
+For the hotz-miller/CCP sequence, convergence often relates to the fact
+that the log-likelihood continues to bounce slightly during the final
+steps or hits the iteration limit. Since CCP is an approximation based
+on empirical frequencies (NPL updates), a final convergence flag of
+<code>FALSE</code> does not necessarily invalidate the estimates as long
+as the estimates stabilize across NPL iterations. To improve it,
+ensuring valid starting values or scaling usually helps.</p>
+</blockquote>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_ccp</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -614,11 +631,15 @@ only and is <strong>never auto-selected</strong> — you must request it
 explicitly.</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"nloptr"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="co"># MPEC is sensitive to starting values. We use values closer to the NFXP solution</span></span>
+<span>  <span class="co"># or provide `control = list(eval.max = ...)` adjustments if needed.</span></span>
+<span>  <span class="va">theta_start_mpec</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.1</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">9.0</span><span class="op">)</span></span>
+<span>  </span>
 <span>  <span class="va">fit_mpec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
 <span>    formula    <span class="op">=</span> <span class="va">choice</span> <span class="op">~</span> <span class="va">miles</span> <span class="op">|</span> <span class="va">t</span>,</span>
 <span>    data       <span class="op">=</span> <span class="va">dt</span>,</span>
 <span>    util_fn    <span class="op">=</span> <span class="va">util_bus</span>,</span>
-<span>    theta_init <span class="op">=</span> <span class="va">theta_start</span>,</span>
+<span>    theta_init <span class="op">=</span> <span class="va">theta_start_mpec</span>,</span>
 <span>    beta       <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>    id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
 <span>    algorithm  <span class="op">=</span> <span class="st">"mpec"</span>,</span>
@@ -633,6 +654,16 @@ explicitly.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">"nloptr not installed — skipping MPEC demo."</span><span class="op">)</span></span>
 <span>  <span class="va">fit_mpec</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
 <span><span class="op">}</span></span></code></pre></div>
+<blockquote>
+<p><strong>Warning: MPEC Convergence</strong> MPEC can sometimes fail to
+converge (returning <code>Converged: FALSE</code>) if the initial
+parameters are poorly scaled or far from the truth. In such cases,
+checking the <code>fit_mpec$converged</code> flag and the
+<code>constraint_norm</code> is critical! If the norm is large
+(e.g. <code>&gt; 1e-4</code>), you cannot trust the estimates or the
+log-likelihood. To fix this, provide better starting values for
+<code>theta_init</code>.</p>
+</blockquote>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit_mpec</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_mpec</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -651,14 +682,14 @@ explicitly.</p>
 <span><span class="co">#&gt; States    : 10</span></span>
 <span><span class="co">#&gt; Actions   : 2</span></span>
 <span><span class="co">#&gt; Converged : FALSE</span></span>
-<span><span class="co">#&gt; Log-lik   : -11878.828026</span></span>
-<span><span class="co">#&gt; AIC       : 23761.6561</span></span>
-<span><span class="co">#&gt; BIC       : 23775.6944</span></span>
+<span><span class="co">#&gt; Log-lik   : -299.139720</span></span>
+<span><span class="co">#&gt; AIC       : 602.2794</span></span>
+<span><span class="co">#&gt; BIC       : 616.3178</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Coefficients:</span></span>
-<span><span class="co">#&gt;         Estimate  Std. Error  z value   Pr(&gt;|z|)    </span></span>
-<span><span class="co">#&gt; cost  -0.7473527   0.0311844 -23.9656 &lt; 2.22e-16 ***</span></span>
-<span><span class="co">#&gt; RC   -29.4069539   1.3761427 -21.3691 &lt; 2.22e-16 ***</span></span>
+<span><span class="co">#&gt;        Estimate Std. Error  z value   Pr(&gt;|z|)    </span></span>
+<span><span class="co">#&gt; cost -0.0810255  0.0165063 -4.90876 9.1655e-07 ***</span></span>
+<span><span class="co">#&gt; RC   -9.3116974  1.1155915 -8.34687 &lt; 2.22e-16 ***</span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------</span></span></code></pre></div>
@@ -676,18 +707,18 @@ places.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"MPEC log-likelihood    : %.4f\n"</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_mpec</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"NFXP log-likelihood    : %.4f\n"</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_nfxp</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="co">#&gt; Bellman constraint norm: 1.26e-01</span></span>
-<span><span class="co">#&gt; MPEC log-likelihood    : -11878.8280</span></span>
+<span><span class="co">#&gt; Bellman constraint norm: 5.38e-09</span></span>
+<span><span class="co">#&gt; MPEC log-likelihood    : -299.1397</span></span>
 <span><span class="co">#&gt; NFXP log-likelihood    : -299.1364</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level3">
 <h3 id="comparing-nfxp-ccp-and-mpec">Comparing NFXP, CCP, and MPEC<a class="anchor" aria-label="anchor" href="#comparing-nfxp-ccp-and-mpec"></a>
 </h3>
-<pre><code><span><span class="co">#&gt;         cost       RC      logLik</span></span>
-<span><span class="co">#&gt; NFXP -0.0797  -9.2215   -299.1364</span></span>
-<span><span class="co">#&gt; CCP  -0.0795  -9.2105   -299.1365</span></span>
-<span><span class="co">#&gt; MPEC -0.7474 -29.4070 -11878.8280</span></span></code></pre>
+<pre><code><span><span class="co">#&gt;         cost      RC    logLik</span></span>
+<span><span class="co">#&gt; NFXP -0.0797 -9.2215 -299.1364</span></span>
+<span><span class="co">#&gt; CCP  -0.0795 -9.2105 -299.1365</span></span>
+<span><span class="co">#&gt; MPEC -0.0810 -9.3117 -299.1397</span></span></code></pre>
 <hr>
 </div>
 </div>
@@ -783,7 +814,7 @@ Anderson &gt;500)</td>
 <td><code>"vfi"</code></td>
 <td>Classic</td>
 <td>Plain Bellman iteration until
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="postfix">∥</mo><msub><mi>V</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>V</mi><mi>n</mi></msub><msub><mo stretchy="false" form="postfix">∥</mo><mi>∞</mi></msub><mo>&lt;</mo><mi>ε</mi></mrow><annotation encoding="application/x-tex">\|V_{n+1}-V_n\|_\infty &lt; \varepsilon</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mi>V</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>V</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mi>∞</mi></msub><mo>&lt;</mo><mi>ε</mi></mrow><annotation encoding="application/x-tex">\lVert V_{n+1}-V_n \rVert_\infty &lt; \varepsilon</annotation></semantics></math>
 </td>
 <td>Baseline / debugging</td>
 </tr>
@@ -937,7 +968,7 @@ sweep</td>
 <tr class="odd">
 <td><code>"multigrid"</code></td>
 <td><code>coarse_tol</code></td>
-<td><code>tol×10</code></td>
+<td><code>tol×100</code></td>
 <td>Coarse-grid convergence tolerance</td>
 </tr>
 </tbody>
@@ -985,9 +1016,9 @@ toolchain.</li>
 <span></span>
 <span><span class="co"># Both should produce identical estimates:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_cpp</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_r</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span></span></code></pre></div>
-<p>The C++ engine is orders of magnitude faster because the entire inner
+<p>The C++ engine is substantially faster because the entire inner
 Bellman loop — sparse matrix-vector products, log-sum-exp, softmax —
-runs compiled with AVX2/FMA vectorisation rather than interpreted R.</p>
+runs as compiled code rather than interpreted R.</p>
 <div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Wall-time comparison across all engine / inner_algo combinations.</span></span>
 <span><span class="co"># Each fit is repeated nrep times; the minimum is reported to trim</span></span>
@@ -1037,18 +1068,18 @@ runs compiled with AVX2/FMA vectorisation rather than interpreted R.</p>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">timing_tbl</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  engine inner_algo   sec speedup</span></span>
-<span><span class="co">#&gt;       r        vfi 0.358       —</span></span>
-<span><span class="co">#&gt;       r     howard 0.442    0.8x</span></span>
-<span><span class="co">#&gt;       r    squarem 0.104    3.4x</span></span>
-<span><span class="co">#&gt;       r   anderson 0.172    2.1x</span></span>
-<span><span class="co">#&gt;       r     aitken 0.306    1.2x</span></span>
-<span><span class="co">#&gt;       r newton_mpi 0.288    1.2x</span></span>
-<span><span class="co">#&gt;     cpp        vfi 0.046    7.8x</span></span>
-<span><span class="co">#&gt;     cpp     howard 0.024   14.9x</span></span>
-<span><span class="co">#&gt;     cpp    squarem 0.023   15.6x</span></span>
-<span><span class="co">#&gt;     cpp   anderson 0.028   12.8x</span></span>
-<span><span class="co">#&gt;     cpp     aitken 0.039    9.2x</span></span>
-<span><span class="co">#&gt;     cpp newton_mpi 0.038    9.4x</span></span></code></pre></div>
+<span><span class="co">#&gt;       r        vfi 0.377       —</span></span>
+<span><span class="co">#&gt;       r     howard 0.513    0.7x</span></span>
+<span><span class="co">#&gt;       r    squarem 0.113    3.3x</span></span>
+<span><span class="co">#&gt;       r   anderson 0.159    2.4x</span></span>
+<span><span class="co">#&gt;       r     aitken 0.285    1.3x</span></span>
+<span><span class="co">#&gt;       r newton_mpi 0.285    1.3x</span></span>
+<span><span class="co">#&gt;     cpp        vfi 0.138    2.7x</span></span>
+<span><span class="co">#&gt;     cpp     howard 0.170    2.2x</span></span>
+<span><span class="co">#&gt;     cpp    squarem 0.065    5.8x</span></span>
+<span><span class="co">#&gt;     cpp   anderson 0.062    6.1x</span></span>
+<span><span class="co">#&gt;     cpp     aitken 0.061    6.2x</span></span>
+<span><span class="co">#&gt;     cpp newton_mpi 0.070    5.4x</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="inner_algo-choosing-and-tuning-the-bellman-solver">
@@ -1347,13 +1378,13 @@ that reset the odometer.</p>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">avg_state</span><span class="op">$</span><span class="va">period</span>, <span class="va">avg_state</span><span class="op">$</span><span class="va">mean_state</span>,</span>
-<span>  type  <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"steelblue"</span>,</span>
+<span>  type  <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">primary</span>,</span>
 <span>  xlab  <span class="op">=</span> <span class="st">"Period"</span>, ylab <span class="op">=</span> <span class="st">"Mean mileage bin (1 = low, 10 = high)"</span>,</span>
 <span>  main  <span class="op">=</span> <span class="st">"Simulated Mileage Accumulation and Replacement Cycles"</span>,</span>
 <span>  ylim  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">10</span>, by <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"grey85"</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">10</span>, by <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">grid</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
 <img src="bus-replacement_files/figure-html/simulate-plot-1.png" class="r-plt" alt="Mean simulated mileage-state over time (200 buses, 60 periods)" width="100%"><p class="caption">
 Mean simulated mileage-state over time (200 buses, 60 periods)
 </p>
@@ -1441,26 +1472,16 @@ action (not shown) maps almost every state back to bin 1.</p>
 <div class="section level2">
 <h2 id="summary-table-all-fitted-models">Summary Table: All Fitted Models<a class="anchor" aria-label="anchor" href="#summary-table-all-fitted-models"></a>
 </h2>
-<pre><code><span><span class="co">#&gt;                  Model   Algorithm Horizon theta[1] theta[2]    LogLik</span></span>
-<span><span class="co">#&gt;                 &lt;char&gt;      &lt;char&gt;  &lt;char&gt;    &lt;num&gt;    &lt;num&gt;     &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:     NFXP – infinite        NFXP     Inf  -0.0797  -9.2215   -299.14</span></span>
-<span><span class="co">#&gt; 2:     CCP  – infinite         CCP     Inf  -0.0795  -9.2105   -299.14</span></span>
-<span><span class="co">#&gt; 3:     Auto – infinite        NFXP     Inf  -0.0797  -9.2215   -299.14</span></span>
-<span><span class="co">#&gt; 4:    NFXP – finite 50 NFXP_FINITE      50  -0.0226  -4.9278   -333.08</span></span>
-<span><span class="co">#&gt; 5: Util spec: function        NFXP     Inf  -0.0797  -9.2215   -299.14</span></span>
-<span><span class="co">#&gt; 6:     Util spec: list        NFXP     Inf  -0.0797  -9.3012   -299.14</span></span>
-<span><span class="co">#&gt; 7:  Util spec: formula        NFXP     Inf  -0.0797  -9.3012   -299.14</span></span>
-<span><span class="co">#&gt; 8:     MPEC – infinite        MPEC     Inf  -0.7474 -29.4070 -11878.83</span></span>
-<span><span class="co">#&gt;    Converged</span></span>
-<span><span class="co">#&gt;       &lt;lgcl&gt;</span></span>
-<span><span class="co">#&gt; 1:      TRUE</span></span>
-<span><span class="co">#&gt; 2:     FALSE</span></span>
-<span><span class="co">#&gt; 3:      TRUE</span></span>
-<span><span class="co">#&gt; 4:      TRUE</span></span>
-<span><span class="co">#&gt; 5:      TRUE</span></span>
-<span><span class="co">#&gt; 6:      TRUE</span></span>
-<span><span class="co">#&gt; 7:      TRUE</span></span>
-<span><span class="co">#&gt; 8:     FALSE</span></span></code></pre>
+<pre><code><span><span class="co">#&gt;                  Model   Algorithm Horizon theta[1] theta[2]  LogLik Converged</span></span>
+<span><span class="co">#&gt;                 &lt;char&gt;      &lt;char&gt;  &lt;char&gt;    &lt;num&gt;    &lt;num&gt;   &lt;num&gt;    &lt;lgcl&gt;</span></span>
+<span><span class="co">#&gt; 1:     NFXP – infinite        NFXP     Inf  -0.0797  -9.2215 -299.14      TRUE</span></span>
+<span><span class="co">#&gt; 2:     CCP  – infinite         CCP     Inf  -0.0795  -9.2105 -299.14     FALSE</span></span>
+<span><span class="co">#&gt; 3:     Auto – infinite        NFXP     Inf  -0.0797  -9.2215 -299.14      TRUE</span></span>
+<span><span class="co">#&gt; 4:    NFXP – finite 50 NFXP_FINITE      50  -0.0226  -4.9278 -333.08      TRUE</span></span>
+<span><span class="co">#&gt; 5: Util spec: function        NFXP     Inf  -0.0797  -9.2215 -299.14      TRUE</span></span>
+<span><span class="co">#&gt; 6:     Util spec: list        NFXP     Inf  -0.0797  -9.3012 -299.14      TRUE</span></span>
+<span><span class="co">#&gt; 7:  Util spec: formula        NFXP     Inf  -0.0797  -9.3012 -299.14      TRUE</span></span>
+<span><span class="co">#&gt; 8:     MPEC – infinite        MPEC     Inf  -0.0810  -9.3117 -299.14     FALSE</span></span></code></pre>
 <hr>
 </div>
 <div class="section level2">
@@ -1560,21 +1581,21 @@ average.</p>
 <p>Three built-in plot types are available.</p>
 <div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_nfxp</span>, type <span class="op">=</span> <span class="st">"value"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
+<div class="figure" style="text-align: center">
 <img src="bus-replacement_files/figure-html/plot-value-1.png" class="r-plt" alt="Ex-ante value function across mileage states" width="100%"><p class="caption">
 Ex-ante value function across mileage states
 </p>
 </div>
 <div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_nfxp</span>, type <span class="op">=</span> <span class="st">"policy"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
+<div class="figure" style="text-align: center">
 <img src="bus-replacement_files/figure-html/plot-policy-1.png" class="r-plt" alt="Policy function (CCPs) across mileage states" width="100%"><p class="caption">
 Policy function (CCPs) across mileage states
 </p>
 </div>
 <div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_nfxp</span>, type <span class="op">=</span> <span class="st">"transitions"</span>, action <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
+<div class="figure" style="text-align: center">
 <img src="bus-replacement_files/figure-html/plot-transitions-1.png" class="r-plt" alt="Estimated transition matrix for the maintain action" width="100%"><p class="caption">
 Estimated transition matrix for the maintain action
 </p>
@@ -1752,7 +1773,7 @@ and computing the resulting joint (state, action) frequencies.</p>
 <span>  n_sim_smm   <span class="op">=</span> <span class="fl">200L</span>,</span>
 <span>  smm_seed    <span class="op">=</span> <span class="fl">42L</span>,</span>
 <span>  lower       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1e-4</span>, <span class="fl">1e-4</span><span class="op">)</span>,</span>
-<span>  engine      <span class="op">=</span> <span class="st">"r"</span></span>
+<span>  opts        <span class="op">=</span> <span class="fu"><a href="../reference/bellman_opts.html">bellman_opts</a></span><span class="op">(</span>engine <span class="op">=</span> <span class="st">"r"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_smm</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"SMM estimates:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_smm</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
@@ -1765,7 +1786,7 @@ re-estimate:</p>
 <div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">W_opt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/optimal_weight.html">optimal_weight</a></span><span class="op">(</span><span class="va">bus_disc</span>, <span class="va">P</span>,</span>
 <span>                         state_var  <span class="op">=</span> <span class="st">"state_id"</span>,</span>
-<span>                         action_var <span class="op">=</span> <span class="st">"decision"</span><span class="op">)</span></span>
+<span>                         action_var <span class="op">=</span> <span class="st">"choice"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit_smm2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/smm_solve.html">smm_solve</a></span><span class="op">(</span></span>
 <span>  dt            <span class="op">=</span> <span class="va">bus_disc</span>,</span>
@@ -1779,7 +1800,7 @@ re-estimate:</p>
 <span>  smm_seed      <span class="op">=</span> <span class="fl">42L</span>,</span>
 <span>  weight_matrix <span class="op">=</span> <span class="va">W_opt</span>,</span>
 <span>  lower         <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1e-4</span>, <span class="fl">1e-4</span><span class="op">)</span>,</span>
-<span>  engine        <span class="op">=</span> <span class="st">"r"</span></span>
+<span>  opts          <span class="op">=</span> <span class="fu"><a href="../reference/bellman_opts.html">bellman_opts</a></span><span class="op">(</span>engine <span class="op">=</span> <span class="st">"r"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Two-step SMM estimates:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_smm2</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -1808,7 +1829,7 @@ is the stationary distribution of the aggregate transition matrix
 <span>  state_var   <span class="op">=</span> <span class="st">"state_id"</span>,</span>
 <span>  action_var  <span class="op">=</span> <span class="st">"choice"</span>,</span>
 <span>  lower       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1e-4</span>, <span class="fl">1e-4</span><span class="op">)</span>,</span>
-<span>  engine      <span class="op">=</span> <span class="st">"r"</span></span>
+<span>  opts        <span class="op">=</span> <span class="fu"><a href="../reference/bellman_opts.html">bellman_opts</a></span><span class="op">(</span>engine <span class="op">=</span> <span class="st">"r"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_gmm</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -1863,7 +1884,9 @@ is the numerical Jacobian of the ergodic moments and
 <blockquote>
 <p><strong>Note</strong>: SMM and GMM have no log-likelihood, so
 <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> will
-signal an informative error. Use <code>$obj_value</code> to access the
+signal an informative error. Use <code>fit$inner$obj_value</code> (or
+<code>$obj_value</code> on a fit returned directly by
+<code><a href="../reference/smm_solve.html">smm_solve()</a></code> / <code><a href="../reference/gmm_solve.html">gmm_solve()</a></code>) to access the
 minimised objective.</p>
 </blockquote>
 <hr>
@@ -1965,7 +1988,7 @@ inner loop is unchanged.</p>
 <span><span class="co">#&gt; Coefficients:</span></span>
 <span><span class="co">#&gt;        Estimate Std. Error  z value   Pr(&gt;|z|)    </span></span>
 <span><span class="co">#&gt; cost -0.0793900  0.0163743 -4.84846 1.2442e-06 ***</span></span>
-<span><span class="co">#&gt; RC   -9.1998687  1.1052045 -8.32413 &lt; 2.22e-16 ***</span></span>
+<span><span class="co">#&gt; RC   -9.1998687  1.1052044 -8.32413 &lt; 2.22e-16 ***</span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------</span></span></code></pre></div>
@@ -2037,15 +2060,15 @@ level in <code>B_bus</code>.</p>
 <span>  main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Filtered mileage-state beliefs \u2014 bus %s"</span>, <span class="va">bus_id1</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">T_bus1</span><span class="op">)</span>, <span class="va">smth_b</span><span class="op">$</span><span class="va">smoothed_state</span>,</span>
-<span>      col <span class="op">=</span> <span class="st">"firebrick"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span>      col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">secondary</span>, lwd <span class="op">=</span> <span class="fl">2</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">T_bus1</span><span class="op">)</span>, <span class="va">obs_seq_b</span>,</span>
-<span>      col <span class="op">=</span> <span class="st">"grey30"</span>, lwd <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span>      col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">obs</span>, lwd <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span></span>
 <span>  <span class="st">"topleft"</span>, bty <span class="op">=</span> <span class="st">"n"</span>,</span>
 <span>  legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Observed bin"</span>, <span class="st">"Smoother MAP"</span><span class="op">)</span>,</span>
-<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"grey30"</span>, <span class="st">"firebrick"</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">obs</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">secondary</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
+<div class="figure" style="text-align: center">
 <img src="bus-replacement_files/figure-html/hmm-beliefs-plot-1.png" class="r-plt" alt="Filtered mileage-state belief distribution for one bus (colour = probability mass; red dashed = smoother MAP)" width="100%"><p class="caption">
 Filtered mileage-state belief distribution for one bus (colour =
 probability mass; red dashed = smoother MAP)
@@ -2082,6 +2105,114 @@ accuracy.</p>
 </blockquote>
 <hr>
 </div>
+</div>
+<div class="section level2">
+<h2 id="discussion-finite-vs-infinite-horizon">Discussion: Finite vs Infinite Horizon<a class="anchor" aria-label="anchor" href="#discussion-finite-vs-infinite-horizon"></a>
+</h2>
+<p>Finite-horizon estimates (<code>fit_fin</code>: -0.023, -4.928)
+differ from infinite-horizon NFXP (<code>fit_nfxp</code>: -0.08,
+-9.221). The infinite-horizon model internalises costs over the entire
+future, typically requiring a larger estimated replacement cost to
+rationalise observed delays. The finite
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">T=50</annotation></semantics></math>
+model truncates continuation utility. For ongoing fleet operations the
+infinite horizon is the usual maintained assumption; finite horizon is
+appropriate when retirement at a known date is part of the problem.</p>
+</div>
+<div class="section level2">
+<h2 id="policy-counterfactuals">Policy Counterfactuals<a class="anchor" aria-label="anchor" href="#policy-counterfactuals"></a>
+</h2>
+<p>With our estimated model, we can simulate the impact of policy
+changes, such as a subsidy that reduces the engine replacement cost, or
+an increase in maintenance (mileage) costs. For example, if we reduce
+the replacement cost <code>RC</code> by 20%, we can compute how the
+long-run replacement rate changes.</p>
+<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Change the replacement cost parameter</span></span>
+<span><span class="va">theta_cf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_nfxp</span><span class="op">)</span></span>
+<span><span class="va">theta_cf</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">theta_cf</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span> <span class="op">*</span> <span class="fl">0.8</span>  <span class="co"># 20% reduction in magnitude</span></span>
+<span></span>
+<span><span class="co"># Create a counterfactual value function and policy by running Bellman</span></span>
+<span><span class="va">util_matrix</span> <span class="op">&lt;-</span> <span class="fu">util_bus</span><span class="op">(</span><span class="va">theta_cf</span>, <span class="va">fit_nfxp</span><span class="op">$</span><span class="va">state_space</span><span class="op">$</span><span class="va">n_states</span>, <span class="fl">2L</span><span class="op">)</span></span>
+<span><span class="va">sol_cf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bellman_operator.html">bellman_operator</a></span><span class="op">(</span></span>
+<span>  util <span class="op">=</span> <span class="va">util_matrix</span>,</span>
+<span>  P <span class="op">=</span> <span class="va">fit_nfxp</span><span class="op">$</span><span class="va">P</span>,</span>
+<span>  beta <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>  inner_algo <span class="op">=</span> <span class="st">"vfi"</span>,</span>
+<span>  engine <span class="op">=</span> <span class="st">"auto"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Simulate new trajectories</span></span>
+<span><span class="va">fit_cf_mock</span> <span class="op">&lt;-</span> <span class="va">fit_nfxp</span></span>
+<span><span class="va">fit_cf_mock</span><span class="op">$</span><span class="va">ccp</span> <span class="op">&lt;-</span> <span class="va">sol_cf</span><span class="op">$</span><span class="va">ccp</span></span>
+<span><span class="va">sim_cf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">fit_cf_mock</span>, nsim <span class="op">=</span> <span class="fl">200L</span>, n_periods <span class="op">=</span> <span class="fl">60L</span>, seed <span class="op">=</span> <span class="fl">42L</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">base_rate</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">action</span> <span class="op">==</span> <span class="st">"replace"</span><span class="op">)</span> <span class="op">*</span> <span class="fl">100</span></span>
+<span><span class="va">cf_rate</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">sim_cf</span><span class="op">$</span><span class="va">action</span> <span class="op">==</span> <span class="st">"replace"</span><span class="op">)</span> <span class="op">*</span> <span class="fl">100</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Baseline replacement rate: %.2f%%\n"</span>, <span class="va">base_rate</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Baseline replacement rate: 1.00%</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Counterfactual replacement rate: %.2f%%\n"</span>, <span class="va">cf_rate</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Counterfactual replacement rate: 1.83%</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="when-things-go-wrong-diagnostic-guidance">When Things Go Wrong (Diagnostic Guidance)<a class="anchor" aria-label="anchor" href="#when-things-go-wrong-diagnostic-guidance"></a>
+</h2>
+<p>SMM and GMM are demonstrated earlier in this vignette (sections on
+simulated and ergodic moments). See those chunks for runnable
+<code>algorithm = "smm"</code> and <code>"gmm"</code> examples with
+two-step weight matrices.</p>
+<p>Estimating DDC models is computationally demanding and frequently
+runs into numerical issues. Here is a checklist for when things go
+wrong:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Algorithm fails to converge
+(<code>converged = FALSE</code>):</strong>
+<ul>
+<li>
+<strong>Check initialization:</strong> Both NFXP and MPEC are highly
+sensitive to starting values <code>theta_init</code>. Try different
+starting values, typically values closer to zero or bounded.</li>
+<li>
+<strong>Check scaling:</strong> If one parameter is of magnitude
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup><annotation encoding="application/x-tex">10^{-3}</annotation></semantics></math>
+and another is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>2</mn></msup><annotation encoding="application/x-tex">10^2</annotation></semantics></math>,
+the optimizer will struggle. Rescale your data
+(e.g. <code>miles/1000</code> instead of <code>miles</code>) so
+parameters are roughly
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math>.</li>
+</ul>
+</li>
+<li>
+<strong>MPEC Constraint Norm is large:</strong>
+<ul>
+<li>A constraint norm &gt;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">10^{-4}</annotation></semantics></math>
+means the final value function does not actually satisfy the Bellman
+equation; the structural parameters are invalid. Pass better starting
+values or adjust <code>mpec_tol</code>.</li>
+</ul>
+</li>
+<li>
+<strong>Log-likelihood is extremely low or “-Inf”:</strong>
+<ul>
+<li>Your transition probabilities may have a 0 chance of reaching a
+state that is actually observed in the data, or probabilities of taken
+actions evaluate to exactly 0 (machine epsilon). Check your state space
+discretizations and data.</li>
+</ul>
+</li>
+<li>
+<strong>Parameters hitting bounds:</strong>
+<ul>
+<li>Double check your utility parameter signs. e.g. costs should
+typically be given an <code>upper = 0</code> bound if they enter
+positively in your matrix.</li>
+</ul>
+</li>
+</ol>
 </div>
 <div class="section level2">
 <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a>

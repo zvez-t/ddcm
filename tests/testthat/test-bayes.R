@@ -347,7 +347,7 @@ test_that("ddcm_bayes(method='hmc') errors on non-formula util_fn", {
 test_that("ddcm_bayes(method='hmc') produces draws matrix via rstan", {
   skip_if_no_hmc_runtime()
   # list-of-formulas util_fn: action "1" gets intercept, action "2" gets intercept only
-  util_hmc <- list("1" = ~ state_id, "2" = ~ 1)
+  util_hmc <- list("1" = ~ 0 + state_id, "2" = ~ 1)
   fit <- ddcm_bayes(
     dt           = dt2,
     P            = P2,

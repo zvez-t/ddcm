@@ -2,24 +2,26 @@
 % Please edit documentation in R/bayes.R
 \name{as.ddcm.ddcm_bayes}
 \alias{as.ddcm.ddcm_bayes}
-\title{Convert a Bayesian DDC fit to a point-estimate `"ddcm"` object}
+\title{Convert a Bayesian DDC fit to a point-estimate \code{"ddcm"} object}
 \usage{
 \method{as.ddcm}{ddcm_bayes}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_bayes"` object from [ddcm_bayes()].}
+\item{x}{A \code{"ddcm_bayes"} object from \code{\link[=ddcm_bayes]{ddcm_bayes()}}.}
 
 \item{...}{Ignored.}
 }
 \value{
-A list of class `c("ddcm_nfxp", "ddcm")`.
+A list of class \code{c("ddcm_nfxp", "ddcm")}.
 }
 \description{
 Extracts the posterior mean of \eqn{\theta}, solves the Bellman equation
 to full convergence at that point, and wraps the result as a
-`"ddcm_nfxp"`-like object.  All standard S3 methods (`predict()`,
-`simulate()`, `vcov()`, `coef()`, etc.) then work unchanged.
+\code{"ddcm_nfxp"}-like object.  Standard S3 methods such as \code{predict()} and
+\code{simulate()} work on the result; use \code{\link[=vcov.ddcm_bayes]{vcov.ddcm_bayes()}} for posterior
+uncertainty — \code{vcov()} on the converted object gives an MLE-style Hessian
+at the posterior mean.
 }
 \seealso{
-[ddcm_bayes()], [nfxp_solve()]
+\code{\link[=ddcm_bayes]{ddcm_bayes()}}, \code{\link[=nfxp_solve]{nfxp_solve()}}
 }

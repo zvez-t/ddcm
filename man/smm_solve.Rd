@@ -28,45 +28,45 @@ smm_solve(
 )
 }
 \arguments{
-\item{dt}{A `data.table` of observations.}
+\item{dt}{A \code{data.table} of observations.}
 
-\item{P}{A `ddcm_transitions` object.}
+\item{P}{A \code{ddcm_transitions} object.}
 
-\item{util_fn}{Utility function `function(theta, S, K)` returning an
+\item{util_fn}{Utility function \verb{function(theta, S, K)} returning an
 \eqn{S \times K} matrix.}
 
 \item{theta_init}{Numeric starting values.}
 
 \item{beta}{Discount factor.}
 
-\item{state_var}{Name of the state-id column (default `"state_id"`).}
+\item{state_var}{Name of the state-id column (default \code{"state_id"}).}
 
 \item{action_var}{Name of the action column.}
 
-\item{moments_fn}{Optional function `function(dt, P)` returning a named
-numeric moment vector from a `data.table`.  Default `NULL` uses joint
-(state, action) frequencies via [compute_moments()].}
+\item{moments_fn}{Optional function \verb{function(dt, P)} returning a named
+numeric moment vector from a \code{data.table}.  Default \code{NULL} uses joint
+(state, action) frequencies via \code{\link[=compute_moments]{compute_moments()}}.}
 
 \item{n_sim_smm}{Integer. Number of agents to simulate per candidate
-\eqn{\theta}.  Default `200L`.}
+\eqn{\theta}.  Default \code{200L}.}
 
 \item{weight_matrix}{Optional \eqn{(SK \times SK)} positive semi-definite
-weight matrix.  Default `NULL` uses the identity matrix.  Use
-[hac_weight()] or [optimal_weight()] to obtain the efficient weight.}
+weight matrix.  Default \code{NULL} uses the identity matrix.  Use
+\code{\link[=hac_weight]{hac_weight()}} or \code{\link[=optimal_weight]{optimal_weight()}} to obtain the efficient weight.}
 
 \item{smm_seed}{Integer random seed for the forward simulation.
-Default `42L`.}
+Default \code{42L}.}
 
-\item{lower, upper}{Numeric. Parameter bounds passed to `optim()` (L-BFGS-B).
-Default `±Inf` (unconstrained).}
+\item{lower, upper}{Numeric. Parameter bounds passed to \code{optim()} (L-BFGS-B).
+Default \verb{±Inf} (unconstrained).}
 
-\item{control}{Named list of control options for `optim()`.}
+\item{control}{Named list of control options for \code{optim()}.}
 
-\item{opts}{A [bellman_opts()] object bundling all Bellman tuning parameters
+\item{opts}{A \code{\link[=bellman_opts]{bellman_opts()}} object bundling all Bellman tuning parameters
 (tolerance, iterations, algorithm, engine, error distribution, etc.).
-See [bellman_opts()] for full documentation and defaults.}
+See \code{\link[=bellman_opts]{bellman_opts()}} for full documentation and defaults.}
 
-\item{error_sep}{Logical.  `FALSE` activates the non-separable Monte Carlo
+\item{error_sep}{Logical.  \code{FALSE} activates the non-separable Monte Carlo
 Bellman path.}
 
 \item{n_sim_draws}{Positive integer.  Simulation draws used by the
@@ -74,54 +74,54 @@ non-separable Bellman path.}
 
 \item{shock_process}{Optional shock-process specification.}
 
-\item{approx_vf}{Optional list produced by [check_approx_vf()] (or a raw
-spec that will be validated internally).  When non-`NULL`, the inner
+\item{approx_vf}{Optional list produced by \code{check_approx_vf()} (or a raw
+spec that will be validated internally).  When non-\code{NULL}, the inner
 Bellman fixed-point loop inside each objective evaluation is replaced by
-[approx_bellman_iterate()] using the supplied approximator settings.
-`state_features` must also be supplied.  Not compatible with
-`algorithm = "mpec"`.  Default `NULL` (exact VFI).}
+\code{\link[=approx_bellman_iterate]{approx_bellman_iterate()}} using the supplied approximator settings.
+\code{state_features} must also be supplied.  Not compatible with
+\code{algorithm = "mpec"}.  Default \code{NULL} (exact VFI).}
 
 \item{state_features}{Data frame with one row per state giving the features
-used by the approximator.  Required when `approx_vf` is non-`NULL`.
-Default `NULL`.}
+used by the approximator.  Required when \code{approx_vf} is non-\code{NULL}.
+Default \code{NULL}.}
 }
 \value{
-A `"ddcm_smm"` object — a list with elements:
+A \code{"ddcm_smm"} object — a list with elements:
 \describe{
-  \item{`theta`}{Estimated parameter vector.}
-  \item{`loglik`}{`NA_real_` (SMM has no likelihood).}
-  \item{`V`}{Value function vector at \eqn{\hat\theta}.}
-  \item{`ccp`}{Conditional choice probability matrix at \eqn{\hat\theta}.}
-  \item{`converged`}{Logical convergence flag.}
-  \item{`obj_value`}{Minimised SMM objective value.}
-  \item{`moments_hat`}{Empirical moment vector \eqn{\hat{m}}.}
-  \item{`moments_model`}{Model moment vector \eqn{m(\hat\theta)}.}
-  \item{`weight_matrix`}{Weight matrix \eqn{W} used.}
-  \item{`optimizer`}{Raw `optim` output.}
-  \item{`S`}{Number of states.}
-  \item{`K`}{Number of actions.}
-  \item{`n_sim_smm`}{Agents simulated per evaluation.}
-  \item{`smm_seed`}{Random seed used.}
+\item{\code{theta}}{Estimated parameter vector.}
+\item{\code{loglik}}{\code{NA_real_} (SMM has no likelihood).}
+\item{\code{V}}{Value function vector at \eqn{\hat\theta}.}
+\item{\code{ccp}}{Conditional choice probability matrix at \eqn{\hat\theta}.}
+\item{\code{converged}}{Logical convergence flag.}
+\item{\code{obj_value}}{Minimised SMM objective value.}
+\item{\code{moments_hat}}{Empirical moment vector \eqn{\hat{m}}.}
+\item{\code{moments_model}}{Model moment vector \eqn{m(\hat\theta)}.}
+\item{\code{weight_matrix}}{Weight matrix \eqn{W} used.}
+\item{\code{optimizer}}{Raw \code{optim} output.}
+\item{\code{S}}{Number of states.}
+\item{\code{K}}{Number of actions.}
+\item{\code{n_sim_smm}}{Agents simulated per evaluation.}
+\item{\code{smm_seed}}{Random seed used.}
 }
 }
 \description{
-Implements the **Simulated Method of Moments** (SMM) estimator for dynamic
+Implements the \strong{Simulated Method of Moments} (SMM) estimator for dynamic
 discrete choice models (McFadden 1989, Pakes & Pollard 1989).
 
 At each candidate parameter vector \eqn{\theta} the solver:
 \enumerate{
-  \item Solves the Bellman equation to obtain the optimal CCP
-        \eqn{P(a \mid s;\theta)}.
-  \item Simulates \eqn{R} agent paths of length \eqn{T} from the ergodic
-        distribution under those CCPs.
-  \item Computes simulated moments \eqn{m(\theta)} (joint state-action
-        frequencies from the simulated panel).
-  \item Returns the weighted distance
-        \eqn{[m(\theta) - \hat{m}]^\top W\, [m(\theta) - \hat{m}]}.
+\item Solves the Bellman equation to obtain the optimal CCP
+\eqn{P(a \mid s;\theta)}.
+\item Simulates \eqn{R} agent paths of length \eqn{T} from the ergodic
+distribution under those CCPs.
+\item Computes simulated moments \eqn{m(\theta)} (joint state-action
+frequencies from the simulated panel).
+\item Returns the weighted distance
+\eqn{[m(\theta) - \hat{m}]^\top W\, [m(\theta) - \hat{m}]}.
 }
 
-The outer optimiser is [stats::optim()] with the L-BFGS-B method.
+The outer optimiser is \code{\link[stats:optim]{stats::optim()}} with the L-BFGS-B method.
 }
 \seealso{
-[gmm_solve()], [compute_moments()], [hac_weight()], [ddcm()]
+\code{\link[=gmm_solve]{gmm_solve()}}, \code{\link[=compute_moments]{compute_moments()}}, \code{\link[=hac_weight]{hac_weight()}}, \code{\link[=ddcm]{ddcm()}}
 }

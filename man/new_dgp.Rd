@@ -20,62 +20,62 @@ new_dgp(
 }
 \arguments{
 \item{util_fn}{Per-period flow utility.  The same three specification styles
-accepted by [ddcm()] are supported:
+accepted by \code{\link[=ddcm]{ddcm()}} are supported:
 \describe{
-  \item{Function}{`function(theta, S, K)` returning an S x K numeric
-    matrix.  This is the most natural form for structural DGPs.}
-  \item{Formula}{A single formula (e.g. `~ 0 + state_id`).  Requires
-    `state_space` to be provided.}
-  \item{Named list of per-action formulas}{e.g.
-    `list(maintain = ~ 0 + state_id, replace = ~ 1)`.  Requires
-    `state_space`.}
+\item{Function}{\verb{function(theta, S, K)} returning an S x K numeric
+matrix.  This is the most natural form for structural DGPs.}
+\item{Formula}{A single formula (e.g. \code{~ 0 + state_id}).  Requires
+\code{state_space} to be provided.}
+\item{Named list of per-action formulas}{e.g.
+\code{list(maintain = ~ 0 + state_id, replace = ~ 1)}.  Requires
+\code{state_space}.}
 }}
 
 \item{theta}{Named numeric vector of structural parameters -- the "ground
 truth" used to generate data.}
 
-\item{transitions}{A `ddcm_transitions` object (as returned by
-[estimate_transitions()]) or a named list of \eqn{S \times S} matrices
+\item{transitions}{A \code{ddcm_transitions} object (as returned by
+\code{\link[=estimate_transitions]{estimate_transitions()}}) or a named list of \eqn{S \times S} matrices
 (sparse or dense), one per action.}
 
 \item{beta}{Discount factor in [0, 1).}
 
-\item{error_dist}{Character scalar or [make_error_dist()] object.  Controls
-the private-information shock distribution.  Default `"ev1"`.}
+\item{error_dist}{Character scalar or \code{\link[=make_error_dist]{make_error_dist()}} object.  Controls
+the private-information shock distribution.  Default \code{"ev1"}.}
 
-\item{initial_dist}{Initial-state distribution used by [simulate_dgp()].
-One of `"ergodic"` (default, draws from the CCP-induced stationary
-distribution), `"uniform"` (uniform over states), or a numeric
+\item{initial_dist}{Initial-state distribution used by \code{\link[=simulate_dgp]{simulate_dgp()}}.
+One of \code{"ergodic"} (default, draws from the CCP-induced stationary
+distribution), \code{"uniform"} (uniform over states), or a numeric
 probability vector of length S.}
 
 \item{obs_design}{Optional named list specifying an observation-layer
-transformation applied to latent trajectories when [simulate_dgp()] is
-called.  See [simulate_dgp()] for supported fields:
-`measurement_error`, `action_misclass`, `missing_rate`,
-`unmodelled_hetero`.}
+transformation applied to latent trajectories when \code{\link[=simulate_dgp]{simulate_dgp()}} is
+called.  See \code{\link[=simulate_dgp]{simulate_dgp()}} for supported fields:
+\code{measurement_error}, \code{action_misclass}, \code{missing_rate},
+\code{unmodelled_hetero}.}
 
-\item{error_sep}{Logical.  `TRUE` (default) assumes additive-separable
-utility.  `FALSE` activates the non-separable Monte Carlo Bellman path.}
+\item{error_sep}{Logical.  \code{TRUE} (default) assumes additive-separable
+utility.  \code{FALSE} activates the non-separable Monte Carlo Bellman path.}
 
 \item{n_sim_draws}{Positive integer.  Simulation draws used by the
-non-separable Bellman path.  Default `500L`.}
+non-separable Bellman path.  Default \code{500L}.}
 
 \item{shock_process}{Optional shock-process specification used when
-`error_sep = FALSE`.}
+\code{error_sep = FALSE}.}
 
-\item{state_space}{Optional list returned by [build_state_space()], required
-only when `util_fn` is a formula or named list of formulas.  When
-`util_fn` is a plain function, `state_space` is ignored.}
+\item{state_space}{Optional list returned by \code{\link[=build_state_space]{build_state_space()}}, required
+only when \code{util_fn} is a formula or named list of formulas.  When
+\code{util_fn} is a plain function, \code{state_space} is ignored.}
 }
 \value{
-An unsolved object of class `"ddcm_dgp"`.  Call [solve_dgp()] to
-  populate `$V`, `$ccp`, and `$stationary_dist`.
+An unsolved object of class \code{"ddcm_dgp"}.  Call \code{\link[=solve_dgp]{solve_dgp()}} to
+populate \verb{$V}, \verb{$ccp}, and \verb{$stationary_dist}.
 }
 \description{
 Creates a named, validated structural Data-Generating Process (DGP)
 specification from primitives: a utility function, true parameters,
-transition law, discount factor, and error distribution.  The DGP is *not*
-solved until [solve_dgp()] is called; this keeps construction cheap.
+transition law, discount factor, and error distribution.  The DGP is \emph{not}
+solved until \code{\link[=solve_dgp]{solve_dgp()}} is called; this keeps construction cheap.
 }
 \examples{
 \dontrun{
@@ -103,6 +103,6 @@ syn <- simulate_dgp(dgp, n_agents = 200, n_periods = 60)
 
 }
 \seealso{
-[solve_dgp()], [simulate_dgp()], [perturb_dgp()],
-  [monte_carlo_study()], [as_dgp()]
+\code{\link[=solve_dgp]{solve_dgp()}}, \code{\link[=simulate_dgp]{simulate_dgp()}}, \code{\link[=perturb_dgp]{perturb_dgp()}},
+\code{\link[=monte_carlo_study]{monte_carlo_study()}}, \code{\link[=as_dgp]{as_dgp()}}
 }

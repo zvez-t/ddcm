@@ -7,7 +7,7 @@
 \method{print}{ddcm_mixture}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_mixture"` object.}
+\item{x}{A \code{"ddcm_mixture"} object.}
 
 \item{...}{Ignored.}
 }

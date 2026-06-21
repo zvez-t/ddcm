@@ -14,15 +14,15 @@
 using namespace Rcpp;
 using namespace arma;
 
-
 static inline void maybe_check_interrupt(int iter) {
-  if ((iter & 63) != 0) return;
+  if ((iter & 63) != 0)
+    return;
 #ifdef _OPENMP
-  if (omp_in_parallel()) return;
+  if (omp_in_parallel())
+    return;
 #endif
   Rcpp::checkUserInterrupt();
 }
-
 
 //' Emax under Type I extreme-value (logit) errors — C++/Armadillo
 //'
@@ -49,7 +49,6 @@ NumericVector emax_ev1_cpp(NumericMatrix v) {
   return NumericVector(out.begin(), out.end());
 }
 
-
 //' Emax under normal errors — Monte Carlo simulation
 //'
 //' Estimates the integrated expected maximum utility for iid Normal(0, sigma^2)
@@ -72,19 +71,19 @@ NumericVector emax_ev1_cpp(NumericMatrix v) {
 //' @return Numeric vector of length S.
 //' @noRd
 // [[Rcpp::export]]
-NumericVector emax_normal_cpp(NumericMatrix v,
-                               int    R     = 500,
-                               double sigma = 1.0,
-                               int    seed  = 42) {
+NumericVector emax_normal_cpp(NumericMatrix v, int R = 500, double sigma = 1.0, int seed = 42) {
   // Set R's RNG seed so draws are reproducible across calls.
-  if (seed >= 0) { Rcpp::Function set_seed("set.seed"); set_seed(seed); }
+  if (seed >= 0) {
+    Rcpp::Function set_seed("set.seed");
+    set_seed(seed);
+  }
 
   int S = v.nrow(), K = v.ncol();
   arma::mat V(v.begin(), S, K, false);
 
   // Antithetic variates: generate R/2 base draws, then append their negatives.
   int R_half = R / 2;
-  int R_use  = R_half * 2;   // ensure even
+  int R_use = R_half * 2; // ensure even
   // Use R's rnorm() so that set.seed() controls reproducibility.
   Rcpp::NumericVector rv = Rcpp::rnorm(R_half * K, 0.0, sigma);
   arma::mat eps_base(rv.begin(), R_half, K);
@@ -105,7 +104,7 @@ NumericVector emax_normal_cpp(NumericMatrix v,
 #pragma omp parallel for schedule(static)
 #endif
     for (int s = lo; s < hi; ++s) {
-      arma::rowvec vs = V.row(s);   // 1 × K  (values for state s)
+      arma::rowvec vs = V.row(s); // 1 × K  (values for state s)
       double acc = 0.0;
       for (int r = 0; r < R_use; ++r) {
         acc += arma::max(vs + eps.row(r));
@@ -115,7 +114,6 @@ NumericVector emax_normal_cpp(NumericMatrix v,
   }
   return NumericVector(out.begin(), out.end());
 }
-
 
 //' Emax via general Monte Carlo from user-supplied draws
 //'
@@ -164,7 +162,6 @@ NumericVector emax_mc_cpp(NumericMatrix v, NumericMatrix draws) {
   return NumericVector(out.begin(), out.end());
 }
 
-
 //' Conditional choice probabilities under normal errors — Monte Carlo
 //'
 //' For each state s and action a estimates
@@ -181,17 +178,17 @@ NumericVector emax_mc_cpp(NumericMatrix v, NumericMatrix draws) {
 //' @return Numeric matrix, S × K, row-stochastic (rows sum to 1).
 //' @noRd
 // [[Rcpp::export]]
-NumericMatrix ccp_normal_cpp(NumericMatrix v,
-                              int    R     = 500,
-                              double sigma = 1.0,
-                              int    seed  = 42) {
-  if (seed >= 0) { Rcpp::Function set_seed("set.seed"); set_seed(seed); }
+NumericMatrix ccp_normal_cpp(NumericMatrix v, int R = 500, double sigma = 1.0, int seed = 42) {
+  if (seed >= 0) {
+    Rcpp::Function set_seed("set.seed");
+    set_seed(seed);
+  }
 
   int S = v.nrow(), K = v.ncol();
   arma::mat V(v.begin(), S, K, false);
 
   int R_half = R / 2;
-  int R_use  = R_half * 2;
+  int R_use = R_half * 2;
   Rcpp::NumericVector rv = Rcpp::rnorm(R_half * K, 0.0, sigma);
   arma::mat eps_base(rv.begin(), R_half, K);
   arma::mat eps = arma::join_cols(eps_base, -eps_base);
@@ -227,4 +224,3 @@ NumericMatrix ccp_normal_cpp(NumericMatrix v,
   }
   return result;
 }
-

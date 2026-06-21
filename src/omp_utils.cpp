@@ -23,11 +23,12 @@
 //' @param n Positive integer.  Number of threads.
 //' @return Invisibly returns the number of threads that will be used
 //'   (`n` when OpenMP is available, `1L` otherwise).
-//' @noRd
+//' @export
 // [[Rcpp::export]]
 int omp_set_threads(int n) {
 #ifdef _OPENMP
-  if (n < 1) n = 1;
+  if (n < 1)
+    n = 1;
   omp_set_num_threads(n);
   return n;
 #else
@@ -40,7 +41,7 @@ int omp_set_threads(int n) {
 //' Returns `omp_get_max_threads()` when compiled with OpenMP, otherwise `1L`.
 //'
 //' @return Integer scalar.
-//' @noRd
+//' @export
 // [[Rcpp::export]]
 int omp_get_threads() {
 #ifdef _OPENMP

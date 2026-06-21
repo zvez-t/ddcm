@@ -12,48 +12,50 @@ new_hmm_obs(
 )
 }
 \arguments{
-\item{type}{Character.  One of `"identity"` (default), `"matrix"`, or
-`"custom"`.}
+\item{type}{Character.  One of \code{"identity"} (default), \code{"matrix"}, or
+\code{"custom"}.}
 
-\item{emission}{For `type = "matrix"`: a numeric matrix with \eqn{S} rows
+\item{emission}{For \code{type = "matrix"}: a numeric matrix with \eqn{S} rows
 and \eqn{S_\text{obs}} columns.  Each row must sum to 1 (or will be
-normalised with a warning).  Row index is the *true* state; column index
-is the *observed* state.  Default `NULL`.}
+normalised with a warning).  Row index is the \emph{true} state; column index
+is the \emph{observed} state.  Default \code{NULL}.}
 
-\item{emission_fn}{For `type = "custom"`: a function
-`function(s, y, ...)` returning a non-negative probability scalar.
-Default `NULL`.}
+\item{emission_fn}{For \code{type = "custom"}: a function
+\verb{function(s, y, ...)} returning a non-negative probability scalar.
+Default \code{NULL}.}
 
-\item{n_obs_states}{For `type = "identity"` or `"matrix"`: the number of
-distinct observable states.  When `NULL` (default) it is inferred from
-`emission` (number of columns) or assumed equal to the structural state
+\item{n_obs_states}{For \code{type = "identity"} or \code{"matrix"}: the number of
+distinct observable states.  When \code{NULL} (default) it is inferred from
+\code{emission} (number of columns) or assumed equal to the structural state
 space size at solve time.}
 }
 \value{
-An S3 object of class `"ddcm_hmm_obs"` with fields:
-  \describe{
-    \item{`type`}{Character emission type.}
-    \item{`emission`}{Emission matrix or `NULL`.}
-    \item{`emission_fn`}{Emission function or `NULL`.}
-    \item{`n_obs_states`}{Integer number of observable states or `NULL`.}
-  }
+An S3 object of class \code{"ddcm_hmm_obs"} with fields:
+\describe{
+\item{\code{type}}{Character emission type.}
+\item{\code{emission}}{Emission matrix or \code{NULL}.}
+\item{\code{emission_fn}}{Emission function or \code{NULL}.}
+\item{\code{n_obs_states}}{Integer number of observable states or \code{NULL}.}
+}
 }
 \description{
-Returns a structured `"ddcm_hmm_obs"` object consumed by [ddcm_hmm()],
-[hmm_filter()], and related functions.  Three observation types are
+Returns a structured \code{"ddcm_hmm_obs"} object consumed by \code{\link[=ddcm_hmm]{ddcm_hmm()}},
+\code{\link[=hmm_filter]{hmm_filter()}}, and related functions.  Three observation types are
 supported:
 }
 \details{
-* **`"identity"`** — the observed and true state are the same (\eqn{y_t =
+\itemize{
+\item \strong{\code{"identity"}} — the observed and true state are the same (\eqn{y_t =
   s_t}).  Equivalent to perfect state measurement.  The HMM likelihood
-  collapses to the standard NFXP likelihood in this case.
-* **`"matrix"`** — the user supplies an \eqn{S \times S_\text{obs}}
-  **row-stochastic** matrix `emission` where `emission[s, y]` =
-  \eqn{P(\text{observe } y \mid \text{true state } s)}.  \eqn{S_\text{obs}}
-  may equal \eqn{S} (square matrix) or differ.
-* **`"custom"`** — the user supplies a function
-  `emission_fn(s, y, ...)` that returns a scalar probability.
-  Called for every (s, y) pair at every time step; a pure-R path only.
+collapses to the standard NFXP likelihood in this case.
+\item \strong{\code{"matrix"}} — the user supplies an \eqn{S \times S_\text{obs}}
+\strong{row-stochastic} matrix \code{emission} where \code{emission[s, y]} =
+\eqn{P(\text{observe } y \mid \text{true state } s)}.  \eqn{S_\text{obs}}
+may equal \eqn{S} (square matrix) or differ.
+\item \strong{\code{"custom"}} — the user supplies a function
+\code{emission_fn(s, y, ...)} that returns a scalar probability.
+Called for every (s, y) pair at every time step; a pure-R path only.
+}
 }
 \examples{
 # Identity emission (no noise)
@@ -66,5 +68,5 @@ obs_noisy <- new_hmm_obs("matrix", emission = E)
 
 }
 \seealso{
-[ddcm_hmm()], [hmm_filter()], [hmm_smoother()]
+\code{\link[=ddcm_hmm]{ddcm_hmm()}}, \code{\link[=hmm_filter]{hmm_filter()}}, \code{\link[=hmm_smoother]{hmm_smoother()}}
 }

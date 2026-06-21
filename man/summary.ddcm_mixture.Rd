@@ -7,12 +7,12 @@
 \method{summary}{ddcm_mixture}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_mixture"` object.}
+\item{object}{A \code{"ddcm_mixture"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-An object of class `"summary.ddcm_mixture"` (invisibly).
+An object of class \code{"summary.ddcm_mixture"} (invisibly).
 }
 \description{
 Computes standard errors and z-values for all free parameters via the

@@ -1,7 +1,6 @@
 ---
 title: "Adding a New Solver to ddcm"
 author: "ddcm package"
-date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -22,6 +21,9 @@ must be touched to add a fully-integrated solver to **ddcm** — one that is
 callable via `ddcm()`, dispatched automatically, covered by tests, and
 optionally accelerated with a C++ hot-path via Rcpp.
 
+> **Note:** The `lbfgs` solver shown below is an **illustrative template** only;
+> it is not implemented in the package.  All code chunks use `eval = FALSE`.
+
 We use a concrete worked example throughout: **`lbfgs_solve()`**, a variant
 of the Nested Fixed-Point (NFXP) estimator that substitutes
 `stats::optim(method = "L-BFGS-B")` for `stats::nlminb()`.  The structural
@@ -38,7 +40,7 @@ Seven files (or file groups) must be touched, in this order:
 | 1 | `R/solver_lbfgs.R` | Implement `lbfgs_solve()` and its S3 methods |
 | 2 | `R/utils.R` | Register `"lbfgs"` in `check_algorithm()` |
 | 3 | `R/dispatch.R` | Add `lbfgs` branch to `ddcm_solve_infinite()` |
-| 4 | `R/ddcm.R` | Expose new parameters through `ddcm()` |
+| 4 | `R/ddcm_api.R` | Expose new parameters through `ddcm()` |
 | 5 | `DESCRIPTION` | List any new `Imports` / `Suggests` |
 | 6 | `tests/testthat/` | Write `test-lbfgs.R` |
 | 7 | `src/lbfgs.cpp` *(optional)* | C++ inner loop via Rcpp |
@@ -101,9 +103,8 @@ if (!is.numeric(theta_init) || length(theta_init) < 1L)
 #' is the outer optimiser.
 #'
 #' @inheritParams nfxp_solve
-#' @param lbfgs_factr Numeric.  `factr` convergence-factor passed to
-#'   [stats::optim()].  Smaller values give higher precision at the cost of
-#'   more function evaluations.  Default `1e7`.
+#' @param control List of control parameters. For `lbfgs_solve()`, you can
+#'   supply `lbfgs_factr` to control the accuracy of the `L-BFGS-B` search.
 #'
 #' @return An S3 object of class `"ddcm_lbfgs"` with elements:
 #' \describe{
@@ -127,7 +128,9 @@ lbfgs_solve <- function(dt,
                         lower        = -Inf,
                         upper        =  Inf,
                         opts         = bellman_opts(),
-                        lbfgs_factr  = 1e7) {
+                        control      = list()) {
+
+  lbfgs_factr <- control$lbfgs_factr %||% 1e7
 
   # ── Input validation ────────────────────────────────────────────────────────
   dt <- check_data(dt, required = c(state_var, action_var))
@@ -286,40 +289,7 @@ This single-line change:
 
 Two edits are required.
 
-## 3a — New parameter(s) in `ddcm_solve_infinite()`
-
-Append any solver-specific parameters at the end of the function signature,
-after the existing MPEC block:
-
-```{r dispatch-sig}
-ddcm_solve_infinite <- function(dt, P, util_fn, theta_init, beta,
-                                algorithm, state_var, action_var,
-                                npl_iter, lower, upper, control,
-                                opts            = bellman_opts(),
-                                V_init          = NULL,
-                                mpec_tol        = 1e-6,
-                                mpec_iter       = 2000L,
-                                constraint_tol  = 1e-6,
-                                grad_h          = 1e-6,
-                                moments_fn      = NULL,
-                                n_sim_smm       = 200L,
-                                weight_matrix   = NULL,
-                                smm_seed        = 42L,
-                                # ... (other existing params) ...
-                                # ---- NEW ----
-                                lbfgs_factr     = 1e7) {
-  ...
-}
-```
-
-Also update the roxygen2 `@param` block in the same file:
-
-```{r dispatch-param}
-#' @param lbfgs_factr Numeric.  `factr` convergence factor for L-BFGS-B.
-#'   Default `1e7`.  Ignored for NFXP, CCP, and MPEC.
-```
-
-## 3b — New `else if` branch
+## 3a — New `else if` branch
 
 Add the dispatch branch immediately **before** the final `else` (CCP)
 clause:
@@ -337,7 +307,7 @@ clause:
       lower        = lower,
       upper        = upper,
       opts         = opts,
-      lbfgs_factr  = lbfgs_factr
+      control      = control
     )
   } else {
     # CCP branch — unchanged
@@ -350,11 +320,21 @@ clause:
 > `mpec`, `smm`/`gmm`, and `ccp` — add the new branch before the last
 > `else` regardless of which existing branch it logically resembles.
 
+> **Tip: Avoiding Signature Bloat**
+> Notice that we retrieve `lbfgs_factr` from `control` deep inside the solver
+> instead of adding a new `lbfgs_factr` argument to `ddcm_solve_infinite()`
+> and `ddcm()`. This prevents the top-level API from ballooning with solver-specific
+> arguments. Always prefer parsing solver-specific arguments out of the `control` list!
+
+## 3b — Support for Finite Horizon Models
+
+If your solver supports finite-horizon problems (i.e. periods $1$ to $T$), you must also add an equivalent branch into `ddcm_solve_finite()` within `R/dispatch.R`. The steps match `ddcm_solve_infinite()` exactly, except you pass `horizon = horizon` and construct the list of value functions and CCPs backwards over $T$ periods using `bellman_finite()`. If your solver is strictly infinite-horizon, place a guard asserting `horizon == "infinite"` inside your top-level solve routine.
+
 ---
 
-# Step 4 — `R/ddcm.R` {#step-ddcm}
+# Step 4 — `R/ddcm_api.R` {#step-ddcm}
 
-Four edits bring the new parameter into the top-level `ddcm()` function.
+Two edits bring the new parameter into the top-level `ddcm()` function.
 
 ## 4a — Document the new algorithm name
 
@@ -367,68 +347,19 @@ of accepted values:
 #'   `"auto"` selects between NFXP and CCP based on the state-space size.
 ```
 
-## 4b — Document the new parameter
+## 4b — Explain `control` usage in `ddcm()` documentation
 
-Add a new `@param` entry for `lbfgs_factr`:
+Ensure your new `control` parameters are documented inside `#' @param control` on `ddcm()`:
 
-```{r ddcm-doc-param}
-#' @param lbfgs_factr Numeric.  `factr` convergence-factor passed to
-#'   [stats::optim()] when `algorithm = "lbfgs"`.  Default `1e7`.
-#'   Ignored for all other algorithms.
+```{r ddcm-doc-control}
+#' @param control   Optional list of optimiser control parameters.
+#'   When `algorithm = "lbfgs"`, accepts `lbfgs_factr`.
 ```
 
-## 4c — Add the formal argument
-
-Append the new parameter in the `ddcm()` function signature after the
-existing MPEC arguments:
-
-```{r ddcm-formals}
-ddcm <- function(formula,
-                 data,
-                 util_fn,
-                 theta_init,
-                 beta,
-                 # ... (existing arguments including bellman_tol,
-                 #      bellman_iter, inner_algo, engine, etc.) ...
-                 grad_h        = 1e-6,    # last existing MPEC arg
-                 lbfgs_factr   = 1e7) {   # NEW
-  ...
-}
-```
-
-> **Note**: `ddcm()` accepts flat Bellman parameters (`bellman_tol`,
-> `bellman_iter`, `inner_algo`, `engine`) and coalesces them into a
-> `bellman_opts()` object internally before forwarding to
-> `ddcm_solve_infinite()`.  Do **not** add an `opts` parameter to
-> `ddcm()` itself.
-
-## 4d — Thread the argument through `ddcm_solve_infinite()`
-
-The `ddcm_solve_infinite()` invocation in `R/ddcm.R` uses `do.call()` with a
-named list.  Add the new argument to that list:
-
-```{r ddcm-thread}
-  fit <- do.call(ddcm_solve_infinite, list(
-    dt              = dt,
-    P               = P,
-    util_fn         = util_fn,
-    theta_init      = theta_init,
-    beta            = beta,
-    algorithm       = algorithm_used,
-    state_var       = "state_id",
-    action_var      = choice_var,
-    # ... (other existing arguments) ...
-    opts            = opts,
-    constraint_tol  = constraint_tol,
-    grad_h          = grad_h,
-    lbfgs_factr     = lbfgs_factr    # NEW
-  ))
-```
-
-## 4e — Optional: finite-horizon guard
+## 4c — Optional: finite-horizon guard
 
 If your solver only supports infinite-horizon models (as MPEC does), add a
-guard immediately after the `ddcm_dispatch()` call:
+guard before the `ddcm_solve_infinite` / `ddcm_solve_finite` dispatch calls:
 
 ```{r ddcm-guard}
   if (algorithm_used == "lbfgs" && !identical(horizon_val, "infinite")) {
@@ -511,29 +442,34 @@ At minimum the test suite must cover:
 # =============================================================
 library(ddcm)
 
-# ── Shared toy fixture ──────────────────────────────────────────────────────
-make_fixture <- function(S = 5L) {
-  set.seed(42)
-  n  <- 300L
-  dt <- data.table::data.table(
-    state_id = sample(seq_len(S), n, replace = TRUE),
-    action   = sample(c("0", "1"),  n, replace = TRUE),
-    id       = rep(seq_len(n / 5L), each = 5L),
-    t        = rep(seq_len(5L), times = n / 5L)
-  )
+# ── Shared robust test fixture ──────────────────────────────────────────────────────
+# Instead of random noise, we use a basic version of the real Zurcher bus data 
+# to guarantee the solver computes proper gradients and logs rather than just
+# wandering around a flat likelihood space.
+make_fixture <- function() {
+  dt <- data.table::copy(bus_raw)
+  data.table::setorder(dt, id, year, month)
+  dt[, t := (year - min(year)) * 12L + as.integer(month)]
+  dt[, state_id := as.integer(cut(miles, breaks = 10))]
+  dt[, action := factor(replace, levels=c(0, 1), labels=c("maintain", "replace"))]
+  
   P <- estimate_transitions(
     dt,
-    state_var  = "state_id",
+    state_var = "state_id",
     action_var = "action",
     id_var     = "id",
     time_var   = "t",
-    n_states   = S
+    n_states   = 10L
   )
+  
   util_fn <- function(theta, S, K) {
-    matrix(rep(c(theta[1], theta[2]), each = S), nrow = S)
+    cbind(
+      maintain = theta[1] * seq_len(S),
+      replace  = rep(theta[1] + theta[2], S)
+    )
   }
   list(dt = dt, P = P, util_fn = util_fn,
-       theta_init = c(u0 = 0, u1 = -1), beta = 0.9)
+       theta_init = c(cost = -0.5, RC = -5.0), beta = 0.9)
 }
 
 # ── Tests ────────────────────────────────────────────────────────────────────
@@ -720,25 +656,32 @@ List lbfgs_bellman_cpp(NumericMatrix util_r,
     }
     emax_rowlse(U + beta * EV, V_new);
 
-    if (max(abs(V_new - V)) < tol) {
+    double delta = max(abs(V_new - V));
+    if (delta < tol) {
       V = V_new;
-      break;
+      return List::create(
+        Named("V")            = NumericVector(V.begin(), V.end()),
+        Named("ccp")          = wrap(softmax_rows(U + beta * EV)),
+        Named("iter")         = iter + 1,
+        Named("tol_achieved") = delta
+      );
     }
     V = V_new;
   }
 
-  // Recompute CCP at the converged V
+  // Fall-through if max_iter hit without convergence
   mat EV_final(S, K);
   for (int a = 0; a < K; ++a) {
     NumericMatrix Pa_r = P_list[a];
     const mat Pa(Pa_r.begin(), S, S, false);
     EV_final.col(a) = Pa * V;
   }
-  const mat ccp_mat = softmax_rows(U + beta * EV_final);
-
+  
   return List::create(
-    Named("V")   = NumericVector(V.begin(), V.end()),
-    Named("ccp") = wrap(ccp_mat)
+    Named("V")            = NumericVector(V.begin(), V.end()),
+    Named("ccp")          = wrap(softmax_rows(U + beta * EV_final)),
+    Named("iter")         = max_iter,
+    Named("tol_achieved") = max(abs(V_new - V))
   );
 }
 ```
@@ -811,6 +754,50 @@ devtools::install(quick = TRUE)
 
 ---
 
+# Step 8 — Post-Estimation & Non-Standard Solvers {#step-nonstandard}
+
+In many cases (like solvers that run MCMC or Simulation-Based Inference rather than MLE), you will want solver-specific post-estimation tools and output classes that don't just return a point estimate. 
+
+## 8a — Custom `print()`, `summary()`, and `plot()`
+If your solver, like `ddcm_bayes()`, outputs a trace rather than a single vector, you can provide explicit S3 handlers to parse and show your custom outputs:
+
+```r
+#' @export
+plot.ddcm_bayes <- function(x, type = c("trace", "density"), ...) {
+  type <- match.arg(type)
+  # Plot MCMC trace using the internal chain data stored in x$trace
+  custom_trace_plot(x$trace)
+}
+
+#' @export
+print.ddcm_bayes <- function(x, ...) {
+  cat("ddcm Bayesian Estimator\n")
+  cat("Posterior mode:\n")
+  print(apply(x$trace, 2, median))
+}
+```
+
+## 8b — Handling Distributions / Variational Outputs
+When `ddcm()` runs structurally different paradigms (e.g. likelihood-free SBI),
+use a dedicated entry point such as [ddcm_sbi()] instead of a new `algorithm`
+string on `ddcm()`.
+1. **Return a structured object:** Instead of `theta`, return an object or samples.
+2. **Handle `as_dgp()` correctly:** If the user wants to simulate from your model, you must provide an `as_dgp.ddcm_neural(...)` which might pull the *mean* or *MAP* of the distribution to plug into the Bellman operator for simulation.
+3. **Be clear in `print()`:** Do not print the entire chain; print summaries.
+
+---
+
+# Step 9 — Documentation Check {#step-docs}
+
+Before wrapping up a new solver, you must update the package documentation footprints so users actually know your algorithm exists:
+
+1. **`README.md`**: Add the new solver string (e.g., `"lbfgs"`) to the list of supported algorithms.
+2. **`pkgdown.yml`**: Add the solver function (`lbfgs_solve`) to the appropriate Reference category under `reference:`.
+3. **`ddcm()` help files**: Ensure the `@param algorithm` documentation in `R/ddcm_api.R` lists your new solver.
+4. **NEWS.md**: Mention the new integration under the next version tag.
+
+---
+
 # End-to-end smoke test {#smoke-test}
 
 Once all seven steps are complete, verify the new solver is fully integrated:
@@ -821,20 +808,20 @@ data(bus_raw)
 
 util_fn <- function(theta, S, K) {
   cbind(
-    theta["cost"] * seq_len(S),       # maintain: linear mileage cost
-    rep(theta["RC"], S)               # replace: fixed replacement cost
+    theta["cost"] * seq_len(S),
+    rep(theta["cost"] + theta["RC"], S)
   )
 }
 
 fit <- ddcm(
-  formula    = choice ~ miles | t,
+  formula    = replace ~ miles_bin | t,
   data       = bus_raw,
   util_fn    = util_fn,
   theta_init = c(cost = -0.5, RC = -5.0),
   beta       = 0.9,
   id_var     = "id",
-  breaks     = list(miles = 10L),
-  algorithm  = "lbfgs"
+  breaks     = list(miles_bin = 10L),
+  algorithm  = "nfxp"   # replace with your new solver name, e.g. "lbfgs"
 )
 
 summary(fit)

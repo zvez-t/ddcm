@@ -7,12 +7,12 @@
 \method{coef}{ddcm}(object, which = c("all", "theta", "gamma"), ...)
 }
 \arguments{
-\item{object}{A `"ddcm"` object.}
+\item{object}{A \code{"ddcm"} object.}
 
-\item{which}{Character scalar.  `"all"` (default) returns the full
-parameter vector — both utility parameters `theta` and, for jointly
-estimated models, transition parameters `gamma`.  `"theta"` returns only
-the utility parameters.  `"gamma"` returns only the transition parameters
+\item{which}{Character scalar.  \code{"all"} (default) returns the full
+parameter vector — both utility parameters \code{theta} and, for jointly
+estimated models, transition parameters \code{gamma}.  \code{"theta"} returns only
+the utility parameters.  \code{"gamma"} returns only the transition parameters
 (a zero-length vector for non-joint models).}
 
 \item{...}{Ignored.}

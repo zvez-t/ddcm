@@ -7,12 +7,12 @@
 \method{print}{ddcm}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm"` object.}
+\item{x}{A \code{"ddcm"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Print a fitted DDC model

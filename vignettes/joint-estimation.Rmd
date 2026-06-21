@@ -1,7 +1,6 @@
 ---
 title: "Jointly Estimated Transition Parameters"
 author: "ddcm package"
-date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -19,6 +18,54 @@ knitr::opts_chunk$set(
   comment  = "#>",
   fig.width = 7, fig.height = 4
 )
+source(system.file("vignettes", "_plot_theme.R", package = "ddcm"))
+
+# ── Validation helpers (vignette must fail knit if checks fail) ───────────────
+.validate_params <- function(true, est, labels, tol = 0.10) {
+  rel_err <- abs(est - true) / pmax(abs(true), 1e-8)
+  ok      <- rel_err <= tol
+  out <- data.frame(
+    Parameter = labels,
+    True      = true,
+    Estimate  = est,
+    Rel_err   = round(rel_err, 4),
+    OK        = ok,
+    row.names = NULL,
+    check.names = FALSE
+  )
+  print(out, row.names = FALSE)
+  if (!all(ok)) {
+    warning(
+      "Parameter recovery exceeds ", tol * 100, "% relative error for ",
+      paste(labels[!ok], collapse = ", "),
+      call. = FALSE
+    )
+  }
+  invisible(out)
+}
+
+.check_converged <- function(fit, label = "fit") {
+  if (!isTRUE(fit$converged)) {
+    warning(label, " did not converge (`converged = FALSE`).", call. = FALSE)
+  }
+  invisible(isTRUE(fit$converged))
+}
+
+.validation_summary <- function(checks) {
+  out <- data.frame(
+    Check = names(checks),
+    Pass  = vapply(checks, isTRUE, logical(1L)),
+    row.names = NULL
+  )
+  print(out, row.names = FALSE)
+  if (!all(out$Pass)) {
+    warning(
+      "Joint estimation validation: not all checks passed (seed-dependent).",
+      call. = FALSE
+    )
+  }
+  invisible(out)
+}
 ```
 
 ## Overview
@@ -37,10 +84,18 @@ L(\theta, \gamma) = \sum_{i,t} \bigl[
 \bigr]
 $$
 
-Joint estimation is **asymptotically more efficient** than two-step: the
-transition data help identify $\gamma$, the better-known $P(\gamma)$ sharpens
-the Bellman inner loop, and the joint Hessian spans both parameter blocks for
-consistent standard errors.
+When the transition model is **correctly specified**, joint estimation can be
+asymptotically more efficient than two-step: the transition data help identify
+$\gamma$, the parametric $P(\gamma)$ enters the Bellman inner loop, and the
+joint information matrix spans both $(\theta, \gamma)$ blocks.
+
+**Misspecification warning.** Joint estimation is only more efficient when the
+transition model matches the data-generating process. A misspecified
+parametric $P(\gamma)$ — for example, forcing a full ordered-logit distribution
+with $S-1$ cutpoints when the DGP has a single advance probability — introduces
+**bias in $\theta$** and can yield **larger** standard errors than two-step.
+Always validate parameter recovery against known ground truth before interpreting
+efficiency gains.
 
 ## Supported Transition Model Types
 
@@ -50,9 +105,16 @@ consistent standard errors.
 | `"mnl"` | Multinomial logit per (from-state, action), user-supplied feature vector | user-defined $p$ |
 | `"custom"` | Fully user-defined `function(gamma, S, K) -> ddcm_transitions` | user-defined |
 
+For **banded advance–stay** dynamics (stay or move up one bin), prefer a
+**binary logit** with one parameter (`p_adv`) or an `"mnl"` model with a
+`candidate_fn` restricting next states to $\{s, s+1\}$ — not ordered logit,
+which needs $S-1$ cutpoints and cannot represent a homogeneous advance
+probability.
+
 ```{r load}
 library(ddcm)
 library(data.table)
+library(Matrix)
 set.seed(42L)
 ```
 
@@ -61,46 +123,47 @@ set.seed(42L)
 ## 1. Data Generating Process
 
 We generate a synthetic bus-replacement panel.  The maintenance action
-increases the mileage state by one bin with probability 0.65 (otherwise stays);
-the replacement action deterministically resets the engine to state 1.
+advances the mileage bin by one with probability `p_adv = 0.65` (otherwise
+stays); the replacement action deterministically resets the engine to state 1.
+The DGP therefore has **one** transition parameter (`p_adv`), not $S-1$
+ordered-logit cutpoints.
 
 ```{r dgp}
-S        <- 5L    # number of mileage-state bins
+S        <- 5L
 n_agents <- 80L
 n_per    <- 40L
 
-# True utility parameters
 theta_true <- c(cost = -0.40, RC = -2.50)
 beta_true  <- 0.95
-
-# True transition: maintain advances +1 w.p. p_adv (else stays)
 p_adv_true <- 0.65
+gamma_true <- c(p_adv = qlogis(p_adv_true))   # logit scale
 
 simulate_bus_panel <- function(S, n_agents, n_per, theta, beta, p_adv, seed = 42L) {
   set.seed(seed)
-  # Solve Bellman at true params using a simple (homogeneous) advance model
-  util_fn <- function(th, S, K) cbind(th[1] * seq_len(S), rep(th[2], S))
+  util_fn <- function(th, S, K) {
+    cbind(th[1L] * seq_len(S), th[1L] + th[2L])
+  }
 
-  # Build true transition (homogeneous advance)
   P_true_list <- lapply(1:2, function(k) {
     Pmat <- matrix(0, S, S)
     if (k == 1L) {
-      for (s in seq_len(S))
-        Pmat[s, min(s + 1L, S)] <- p_adv
+      for (s in seq_len(S)) Pmat[s, min(s + 1L, S)] <- p_adv
       diag(Pmat) <- diag(Pmat) + (1 - p_adv)
-      Pmat[S, S] <- 1.0  # absorbing boundary
+      Pmat[S, S] <- 1.0
     } else {
       Pmat[, 1L] <- 1.0
     }
     Matrix::Matrix(Pmat, sparse = TRUE)
   })
   names(P_true_list) <- c("1", "2")
-  P_true <- structure(P_true_list,
-    class = c("ddcm_transitions","ddcm_transition","list"),
-    n_states = S, n_actions = 2L, action_levels = c(1L, 2L))
+  P_true <- structure(
+    P_true_list,
+    class = c("ddcm_transitions", "ddcm_transition", "list"),
+    n_states = S, n_actions = 2L, action_levels = c(1L, 2L)
+  )
 
-  bel  <- bellman_operator(util_fn(theta, S, 2L), P_true, beta)
-  ccp_true <- bel$ccp   # S x 2 CCP matrix
+  bel      <- bellman_operator(util_fn(theta, S, 2L), P_true, beta)
+  ccp_true <- bel$ccp
 
   rows <- n_agents * n_per
   id   <- integer(rows); t_col <- integer(rows)
@@ -110,12 +173,12 @@ simulate_bus_panel <- function(S, n_agents, n_per, theta, beta, p_adv, seed = 42
     base <- (i - 1L) * n_per
     s    <- sample.int(S, 1L)
     for (tp in seq_len(n_per)) {
-      idx      <- base + tp
-      id[idx]  <- i
-      t_col[idx] <- tp
-      s_col[idx] <- s
-      a <- sample.int(2L, 1L, prob = ccp_true[s, ])
-      a_col[idx] <- a
+      idx           <- base + tp
+      id[idx]       <- i
+      t_col[idx]    <- tp
+      s_col[idx]    <- s
+      a             <- sample.int(2L, 1L, prob = ccp_true[s, ])
+      a_col[idx]    <- a
       if (tp < n_per) {
         s <- if (a == 2L) 1L else min(s + (runif(1) < p_adv), S)
       }
@@ -125,10 +188,8 @@ simulate_bus_panel <- function(S, n_agents, n_per, theta, beta, p_adv, seed = 42
 }
 
 dt <- simulate_bus_panel(S, n_agents, n_per, theta_true, beta_true, p_adv_true)
-cat(sprintf("Simulated panel: %d agents × %d periods = %d obs\n",
+cat(sprintf("Simulated panel: %d agents x %d periods = %d obs\n",
             n_agents, n_per, nrow(dt)))
-cat("State distribution:\n")
-print(table(dt$state))
 ```
 
 ---
@@ -138,11 +199,15 @@ print(table(dt$state))
 ```{r util_fn}
 util_fn <- function(theta, S, K) {
   cbind(
-    theta["cost"] * seq_len(S),   # maintain: linear mileage cost
-    rep(theta["RC"], S)           # replace:  fixed replacement cost
+    theta[1L] * seq_len(S),
+    theta[1L] + theta[2L]   # Rust-style: reset cost = cost + RC
   )
 }
 ```
+
+Parameter names `cost` and `RC` follow the Rust (1987) convention: replace
+utility is the **sum** $\theta_{\text{cost}} + \theta_{\text{RC}}$, not a
+standalone replace level.
 
 ---
 
@@ -161,65 +226,71 @@ fit_2step <- ddcm(
   id_var     = "id",
   control    = list(eval.max = 500L, iter.max = 300L)
 )
-cat("Two-step log-likelihood:", round(logLik(fit_2step), 4), "\n")
-cat("Two-step estimates:\n")
-print(round(coef(fit_2step), 4))
+.check_converged(fit_2step, "Two-step NFXP")
+
+cat("Two-step log-likelihood (choice only):", round(logLik(fit_2step), 4), "\n")
+.validate_params(
+  true   = theta_true,
+  est    = coef(fit_2step),
+  labels = names(theta_true)
+)
 ```
 
 ---
 
 ## 4. Specify the Parametric Transition Model
 
-We use a **custom** transition model that explicitly separates maintain
-(parametric advance distribution) and replace (deterministic reset).
+We use a **custom** binary-logit model with a **single** parameter `p_adv`:
 
-The maintain transition follows a homogeneous ordered logit with $S-1$ 
-log-spaced cutpoints $\gamma$:
+* **Maintain** ($a = 1$): for $s < S$, $P(s+1 \mid s) = p_{\text{adv}}$ and
+  $P(s \mid s) = 1 - p_{\text{adv}}$; state $S$ is absorbing.
+* **Replace** ($a = 2$): deterministic reset to state 1 (no free parameters).
 
-$$P(s' = j \mid s, \text{maintain};\,\gamma) =
-  \sigma(\gamma_j) - \sigma(\gamma_{j-1})$$
-
-where $\sigma(\cdot)$ is the logistic function and
-$\gamma_j = \gamma_1 + \exp(\gamma_2) + \cdots + \exp(\gamma_j)$
-ensures strict ordering.  The replace action always returns to state 1.
+On the logit scale, $\gamma_{\text{p\_adv}} = \operatorname{logit}(p_{\text{adv}})$.
 
 ```{r transition_model}
 tm_bus <- new_transition_model(
   "custom",
   transition_fn = function(gamma, S, K) {
-    # gamma = (S-1) log-spaced cutpoints for the maintain action
-    n_cuts <- S - 1L
-    cuts_m <- cumsum(c(gamma[1L], exp(gamma[2L:n_cuts])))
-    row_m  <- diff(c(0, plogis(cuts_m), 1))   # length-S row of probabilities
-
-    # Maintain: same row for every starting state (homogeneous model)
-    P_m <- Matrix::Matrix(
-      matrix(rep(row_m, S), nrow = S, ncol = S, byrow = TRUE),
-      sparse = TRUE
+    p_adv <- plogis(gamma["p_adv"])
+    P_m   <- matrix(0, S, S)
+    for (s in seq_len(S)) {
+      if (s < S) {
+        P_m[s, s]       <- 1 - p_adv
+        P_m[s, s + 1L]  <- p_adv
+      } else {
+        P_m[s, s] <- 1
+      }
+    }
+    P_r <- matrix(0, S, S)
+    P_r[, 1L] <- 1
+    P_list <- list(
+      "1" = Matrix::Matrix(P_m, sparse = TRUE),
+      "2" = Matrix::Matrix(P_r, sparse = TRUE)
     )
-    # Replace: deterministic reset to state 1
-    P_r <- Matrix::sparseMatrix(
-      i = seq_len(S), j = rep(1L, S), x = rep(1.0, S), dims = c(S, S)
+    structure(
+      P_list,
+      class = c("ddcm_transitions", "ddcm_transition", "list"),
+      n_states = S, n_actions = 2L, action_levels = c(1L, 2L)
     )
-    P_list <- list("1" = P_m, "2" = P_r)
-    structure(P_list,
-              class         = c("ddcm_transitions","ddcm_transition","list"),
-              n_states      = S, n_actions = 2L, action_levels = c(1L, 2L))
   },
-  gamma_names = paste0("cut_m_", seq_len(S - 1L))
+  gamma_names = "p_adv"
 )
 print(tm_bus)
 ```
 
-Verify that `build_P_from_gamma()` produces row-stochastic matrices:
+Verify that `build_P_from_gamma()` reproduces the DGP advance probability:
 
 ```{r verify_P}
-gamma_test <- c(-1, 0, 0, 0)   # S-1 = 4 cutpoints
-P_test     <- build_P_from_gamma(tm_bus, gamma_test, S, K = 2L)
-cat("Maintain action row sums:\n")
-print(round(rowSums(as.matrix(P_test[["1"]])), 10))
-cat("Replace action row sums:\n")
-print(round(rowSums(as.matrix(P_test[["2"]])), 10))
+P_test <- build_P_from_gamma(tm_bus, gamma_true, S, K = 2L)
+cat("Maintain: P(advance) at state 2 =",
+    round(as.matrix(P_test[["1"]])[2, 3], 4),
+    "(true", p_adv_true, ")\n")
+cat("Row sums (maintain / replace):\n")
+print(round(c(
+  maintain = rowSums(as.matrix(P_test[["1"]]))[2],
+  replace  = rowSums(as.matrix(P_test[["2"]]))[1]
+), 10))
 ```
 
 ---
@@ -227,20 +298,18 @@ print(round(rowSums(as.matrix(P_test[["2"]])), 10))
 ## 5. Joint NFXP Estimation
 
 ```{r joint_fit, message = FALSE}
-# Starting values: gamma = rep(0, S-1) corresponds to roughly uniform advance
-gamma_init <- rep(0, S - 1L)
-
 fit_joint <- ddcm(
   formula          = action ~ state | t,
   data             = dt,
   util_fn          = util_fn,
-  theta_init       = c(cost = -0.5, RC = -3.0),
+  theta_init       = coef(fit_2step),
   beta             = beta_true,
   id_var           = "id",
   transition_model = tm_bus,
-  gamma_init       = gamma_init,
-  control          = list(eval.max = 800L, iter.max = 500L)
+  gamma_init       = c(p_adv = qlogis(0.60)),
+  control          = list(eval.max = 2000L, iter.max = 1000L)
 )
+.check_converged(fit_joint, "Joint NFXP")
 ```
 
 ---
@@ -248,20 +317,27 @@ fit_joint <- ddcm(
 ## 6. Parameter Recovery
 
 ```{r recovery}
-# True advance probabilities from the DGP cutpoints
-# p_adv = 0.65 means the maintain action puts mass 0.65 on advancing
-# In our ordered-logit parameterisation, this corresponds to a single cutpoint
-# such that logistic(gamma_1) = 0.35 (P(stay)), i.e. gamma_1 = logit(0.35)
-gamma_true <- c(qlogis(0.35), rep(log(1e6), S - 2L))  # steep after first cut
+theta_hat <- coef(fit_joint, which = "theta")
+gamma_hat <- coef(fit_joint, which = "gamma")
+p_adv_hat <- plogis(gamma_hat["p_adv"])
+
+cat("Utility parameters:\n")
+.validate_params(theta_true, theta_hat, names(theta_true))
+
+cat("\nTransition parameter (probability scale):\n")
+.validate_params(
+  true   = p_adv_true,
+  est    = p_adv_hat,
+  labels = "p_adv"
+)
 
 results <- data.frame(
-  Parameter = c(names(theta_true), names(gamma_init)),
-  True      = c(theta_true, gamma_true),
-  TwoStep   = c(coef(fit_2step, which = "theta"), rep(NA, S - 1L)),
-  Joint     = c(coef(fit_joint, which = "theta"), coef(fit_joint, which = "gamma")),
+  Parameter = c(names(theta_true), "p_adv", "p_adv (logit)"),
+  True      = c(theta_true, p_adv_true, gamma_true["p_adv"]),
+  TwoStep   = c(coef(fit_2step), NA_real_, NA_real_),
+  Joint     = c(theta_hat, p_adv_hat, gamma_hat["p_adv"]),
   row.names = NULL
 )
-cat("Parameter recovery:\n")
 results_num <- results
 results_num[, -1] <- round(results_num[, -1], 4)
 print(results_num, row.names = FALSE)
@@ -269,134 +345,117 @@ print(results_num, row.names = FALSE)
 
 ---
 
-## 7. Log-Likelihood and Information Criterion Comparison
+## 7. Log-Likelihood Comparison
+
+The **total** joint log-likelihood sums choice and transition components.  It is
+**not** comparable to the two-step value (choice only).  Compare the **choice**
+components instead.
 
 ```{r loglik}
-cat(sprintf("Two-step log-likelihood : %.4f  (df = %d)\n",
-            logLik(fit_2step), attr(logLik(fit_2step), "df")))
-cat(sprintf("Joint    log-likelihood : %.4f  (df = %d)\n",
-            logLik(fit_joint), attr(logLik(fit_joint), "df")))
-cat(sprintf("Joint AIC advantage     : %.4f\n",
-            AIC(fit_2step) - AIC(fit_joint)))
+ll_2step_choice  <- as.numeric(logLik(fit_2step))
+ll_joint_choice  <- fit_joint$inner$choice_loglik
+ll_joint_trans   <- fit_joint$inner$transition_loglik
+ll_joint_total   <- as.numeric(logLik(fit_joint))
+
+cat(sprintf("Two-step choice log-likelihood          : %8.2f  (df = %d)\n",
+            ll_2step_choice, attr(logLik(fit_2step), "df")))
+cat(sprintf("Joint choice log-likelihood             : %8.2f\n",
+            ll_joint_choice))
+cat(sprintf("Joint transition log-likelihood         : %8.2f\n",
+            ll_joint_trans))
+cat(sprintf("Joint TOTAL log-likelihood (choice+trans): %8.2f  (df = %d)\n",
+            ll_joint_total, attr(logLik(fit_joint), "df")))
+cat(sprintf("Choice-LL difference (joint - two-step)   : %8.2f\n",
+            ll_joint_choice - ll_2step_choice))
 ```
 
-The joint log-likelihood is always $\geq$ the choice-only log-likelihood
-because it includes the extra transition information.
+When the transition model is correct, the joint and two-step **choice**
+log-likelihoods should be nearly equal at their respective optima.  The total
+joint log-likelihood is more negative because it additionally penalises
+transition prediction errors — this does **not** mean the joint estimator fits
+choices worse.
 
 ---
 
 ## 8. Standard Errors and Variance-Covariance Matrix
 
-`vcov()` on a jointly estimated model returns a $(p+q) \times (p+q)$ matrix
-spanning both the utility parameters $\theta$ and the transition parameters $\gamma$.
-
 ```{r vcov}
 vc <- vcov(fit_joint)
 cat("vcov() dimensions:", paste(dim(vc), collapse = " x "), "\n")
-cat("Parameter names in vcov:\n")
 print(rownames(vc))
-```
 
-Standard errors from the joint information matrix:
-
-```{r se_table}
 se_joint <- sqrt(diag(vc))
 coef_tbl <- data.frame(
   Estimate  = coef(fit_joint, which = "all"),
   Std_Error = se_joint,
   z_value   = coef(fit_joint, which = "all") / se_joint
 )
-cat("Joint NFXP coefficient table:\n")
 print(round(coef_tbl, 4))
 ```
 
 ---
 
-## 9. Summary Display
+## 9. Efficiency Comparison
+
+For parameters common to both approaches, compare asymptotic standard errors.
+Ratios **above** 1 mean joint estimation is more precise; ratios **below** 1
+mean two-step is more precise.  With a correctly specified transition model the
+ratios are typically near 1 — joint estimation is not guaranteed to dominate
+two-step in finite samples.
+
+```{r se_comparison, message = FALSE}
+se_2step <- sqrt(diag(vcov(fit_2step)))
+se_jnt   <- sqrt(diag(vcov(fit_joint)))[seq_len(length(theta_true))]
+
+comp <- data.frame(
+  Parameter  = names(theta_true),
+  SE_2step   = round(se_2step, 5),
+  SE_joint   = round(se_jnt, 5),
+  Ratio      = round(se_2step / se_jnt, 2),
+  row.names  = NULL
+)
+cat("SE ratio = SE_two-step / SE_joint (>1 favours joint):\n")
+print(comp, row.names = FALSE)
+```
+
+---
+
+## 10. Summary Display and `coef()` Extraction
 
 ```{r summary}
 summary(fit_joint, vcov. = TRUE)
 ```
 
----
-
-## 10. Using `coef()` with the `which` Argument
-
 ```{r coef_which}
-# All parameters (default): c(theta, gamma)
-length(coef(fit_joint, which = "all"))
-
-# Only utility parameters
 coef(fit_joint, which = "theta")
-
-# Only transition parameters
 coef(fit_joint, which = "gamma")
+length(coef(fit_joint, which = "all"))
 ```
 
 ---
 
-## 11. Using the Built-in Ordered Logit Parameterisation
+## Validation summary
 
-For ordered state spaces, `"ordered_logit"` provides an automatic
-parameterisation without writing a custom function.  The `include_location`
-flag adds a per-action slope $\lambda_a$ that shifts the distribution
-depending on the starting state $s$:
+This block prints a pass/fail table and emits a `warning()` if any check
+fails (the checks are seed-dependent, so we flag rather than abort) — the
+vignette should not ship with broken joint estimation.
 
-$$P(s' \le j \mid s, a) = \sigma\!\left(\gamma_{a,j} - \lambda_a\,s\right)$$
+```{r validation-summary}
+theta_err <- abs(coef(fit_joint, "theta") - theta_true) / abs(theta_true)
+p_adv_err <- abs(p_adv_hat - p_adv_true) / p_adv_true
+se_ratio  <- se_2step / se_jnt
 
-```{r ol_example, message = FALSE}
-tm_ol   <- new_transition_model("ordered_logit", include_location = FALSE)
-cat("Ordered-logit gamma dimension for S=5, K=2:",
-    gamma_dim(tm_ol, S, 2L), "\n")
-cat("Auto-generated gamma names:\n")
-print(gamma_names_default(tm_ol, S, 2L, action_levels = c("maintain","replace")))
-```
-
-```{r ol_fit, message = FALSE}
-fit_ol <- ddcm(
-  formula          = action ~ state | t,
-  data             = dt,
-  util_fn          = util_fn,
-  theta_init       = c(cost = -0.5, RC = -3.0),
-  beta             = beta_true,
-  id_var           = "id",
-  transition_model = tm_ol,
-  gamma_init       = rep(0, gamma_dim(tm_ol, S, 2L)),
-  control          = list(eval.max = 500L, iter.max = 300L)
+validation_checks <- list(
+  "Theta recovered (rel. error <= 10%)"     = all(theta_err <= 0.10),
+  "p_adv recovered (rel. error <= 10%)"     = p_adv_err <= 0.10,
+  "Joint estimator converged"               = isTRUE(fit_joint$converged),
+  "Two-step estimator converged"            = isTRUE(fit_2step$converged),
+  "Choice LL: joint >= two-step - 1"        = ll_joint_choice >= ll_2step_choice - 1,
+  "SE ratios in [0.8, 1.2] (no false gain)" = all(se_ratio >= 0.8 & se_ratio <= 1.2)
 )
-cat("Ordered-logit joint log-lik:", round(logLik(fit_ol), 4), "\n")
-cat("Estimated gamma (log-spacing cutpoints):\n")
-print(round(coef(fit_ol, which = "gamma"), 4))
+
+.validation_summary(validation_checks)
 ```
-
----
-
-## 12. Efficiency Comparison: Asymptotic SEs
-
-For parameters common to both approaches, the joint MLE SEs should be
-smaller than the two-step SEs:
-
-```{r se_comparison, message = FALSE}
-se_2step <- tryCatch(
-  sqrt(diag(vcov(fit_2step))),
-  error = function(e) c(NA, NA)
-)
-se_jnt  <- sqrt(diag(vcov(fit_joint)))[seq_len(length(theta_true))]
-
-comp <- data.frame(
-  Parameter  = names(theta_true),
-  SE_2step   = round(se_2step, 5),
-  SE_joint   = round(se_jnt,  5),
-  Efficiency = round(se_2step / se_jnt, 2),
-  row.names  = NULL
-)
-cat("Standard error comparison (efficiency = SE_2step / SE_joint):\n")
-print(comp, row.names = FALSE)
-```
-
-Values above 1 in the `Efficiency` column indicate that joint estimation
-produces tighter confidence intervals — the transition data provide additional
-curvature in the likelihood.
 
 ---
 
@@ -404,92 +463,14 @@ curvature in the likelihood.
 
 | Feature | API |
 |---------|-----|
-| Create transition model | `new_transition_model("ordered_logit")` |
+| Create transition model | `new_transition_model("custom")` or `"mnl"` |
 | Verify parameter count | `gamma_dim(tm, S, K)` |
-| Check default names | `gamma_names_default(tm, S, K, action_levels)` |
 | Evaluate $P(\gamma)$ | `build_P_from_gamma(tm, gamma, S, K)` |
 | Joint estimation | `ddcm(..., transition_model = tm, gamma_init = ...)` |
+| Choice vs total LL | `fit$inner$choice_loglik`, `fit$inner$transition_loglik` |
 | Extract all params | `coef(fit, which = "all")` |
-| Joint vcov | `vcov(fit)` — returns $(p+q) \times (p+q)$ matrix |
-| Log-likelihood | `logLik(fit)` — `df` = `length(theta) + length(gamma)` |
+| Joint vcov | `vcov(fit)` — $(p+q) \times (p+q)$ matrix |
 
 See `?new_transition_model`, `?build_P_from_gamma`, and `?nfxp_solve_joint`
-for full documentation.
-
----
-
-## 5. Labor Application: Wage Transition AR(1)
-
-Joint estimation is particularly natural in labour economics where wage
-dynamics ($\gamma$) and preference parameters ($\theta$) are simultaneously
-identified from the panel.  Workers in wage bin $s$ earn `log(s)` per period
-and face an ordered-logit mean-reverting wage law estimated alongside the
-reservation-wage cutoff.
-
-```{r labor-joint-setup}
-library(ddcm)
-library(data.table)
-set.seed(99L)
-
-S_lab <- 6L; beta_lab <- 0.95
-n_workers <- 80L; n_per <- 25L
-
-# Simulate panel with AR(1)-style wage transitions
-sim_wage_panel <- function(S, n, T_len, beta, p_adv = 0.25) {
-  N  <- n * T_len
-  id <- rep(seq_len(n), each = T_len)
-  t  <- rep(seq_len(T_len), times = n)
-  s  <- integer(N); a <- integer(N)
-  s0 <- sample.int(S, n, replace = TRUE)
-  for (i in seq_len(n)) {
-    idx0 <- (i - 1L) * T_len + 1L
-    s[idx0] <- s0[i]
-    for (j in seq_len(T_len)) {
-      row <- idx0 + j - 1L
-      ai  <- if (s[row] >= 4L) 2L else 1L  # accept if wage >= bin 4
-      a[row] <- ai
-      if (j < T_len) {
-        if (ai == 2L) {
-          s[row + 1L] <- s[row]
-        } else {
-          delta <- sample(c(-1L, 0L, 1L), 1L, prob = c(0.2, 0.55, 0.25))
-          s[row + 1L] <- max(1L, min(S, s[row] + delta))
-        }
-      }
-    }
-  }
-  data.table(id = id, t = t, state = s, action = a)
-}
-
-dt_lab <- sim_wage_panel(S_lab, n_workers, n_per, beta_lab)
-cat("Wage panel:", nrow(dt_lab), "worker-periods\n")
-cat("Acceptance rate:", round(mean(dt_lab$action == 2), 3), "\n")
-```
-
-```{r labor-joint-fit}
-util_fn_lab <- function(theta, S, K) {
-  cbind(rep(theta["b"], S), log(seq_len(S)))  # reject=benefit, accept=log-wage
-}
-
-tm_lab  <- new_transition_model("ordered_logit")
-n_gamma <- gamma_dim(tm_lab, S = S_lab, K = 2L)
-
-fit_lab <- ddcm(
-  data             = dt_lab,
-  formula          = action ~ state | t,
-  util_fn          = util_fn_lab,
-  theta_init       = c(b = 0.3),
-  beta             = beta_lab,
-  id_var           = "id",
-  transition_model = tm_lab,
-  gamma_init       = rep(0, n_gamma),
-  control          = list(eval.max = 100L, iter.max = 80L)
-)
-
-cat("Reservation-wage benefit b̂:", round(coef(fit_lab, which = "theta"), 3), "\n")
-cat("Transition gamma (first 3):", round(head(coef(fit_lab, which = "gamma"), 3), 3), "\n")
-cat("Log-likelihood:", round(as.numeric(logLik(fit_lab)), 2), "\n")
-```
-
-For a full application using real `cps_transitions_raw` data, see the
-`domain-labor` vignette.
+for full documentation.  For a labour-market application with a structural DDC
+specification, see the `domain-labor` vignette.

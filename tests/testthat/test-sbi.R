@@ -362,6 +362,32 @@ test_that("sbi_predict() returns a ddcm_sbi_samples matrix", {
   expect_equal(colnames(draws), c("cost", "RC"))
 })
 
+test_that("sbi_predict() restores torch runtime after saveRDS()", {
+  skip_if_no_torch_runtime()
+  dgp   <- make_bus_dgp(S = 5L)
+  prior <- make_bus_prior()
+
+  fit <- ddcm_sbi(
+    dgp           = dgp,
+    prior         = prior,
+    n_simulations = 20L,
+    n_agents      = 20L,
+    n_periods     = 15L,
+    burn_in       = 5L,
+    flow_spec     = list(type = "gaussian", h_dim = 16L, n_hidden = 1L,
+                         n_epochs = 10L),
+    seed          = 40L
+  )
+
+  obs <- simulate_dgp(dgp, n_agents = 50L, n_periods = 20L,
+                      burn_in = 10L, seed = 99L)
+
+  draws2 <- sbi_predict(fit_cached, obs, n_samples = 100L, seed = 41L)
+  expect_s3_class(draws2, "ddcm_sbi_samples")
+  expect_equal(dim(draws2), c(100L, 2L))
+  expect_true(all(is.finite(draws2)))
+})
+
 test_that("sbi_predict() posterior mean is in a reasonable range", {
   skip_if_no_torch_runtime()
   # Train on bus DGP; posterior mean should be in the support of the prior

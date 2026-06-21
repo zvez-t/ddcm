@@ -8,47 +8,47 @@ ddcm_parallel_plan(workers = 1L, r_plan = TRUE)
 }
 \arguments{
 \item{workers}{Positive integer.  Number of parallel workers.
-`1L` restores single-threaded execution (CRAN-safe default).
-The value is silently capped at `detectCores() - 1` to keep at least
+\code{1L} restores single-threaded execution (CRAN-safe default).
+The value is silently capped at \code{detectCores() - 1} to keep at least
 one core free for the OS and other processes.}
 
-\item{r_plan}{Logical.  If `TRUE` (default) and `workers > 1L`, call
-`future::plan("multisession", workers = workers)` so that
-`future_lapply()` calls use forked/async processes.  Set to `FALSE`
-to manage the `future` plan yourself (e.g. when using a cluster or
-when `future::plan()` has already been set).}
+\item{r_plan}{Logical.  If \code{TRUE} (default) and \code{workers > 1L}, call
+\code{future::plan("multisession", workers = workers)} so that
+\code{future_lapply()} calls use forked/async processes.  Set to \code{FALSE}
+to manage the \code{future} plan yourself (e.g. when using a cluster or
+when \code{future::plan()} has already been set).}
 }
 \value{
 Invisibly returns a named integer vector
-  `c(omp_threads = <n>, r_workers = <n>)` reporting the active settings
-  after the call.
+\verb{c(omp_threads = <n>, r_workers = <n>)} reporting the active settings
+after the call.
 }
 \description{
-Sets the number of worker threads used by `ddcm` at two levels:
+Sets the number of worker threads used by \code{ddcm} at two levels:
 }
 \details{
 \describe{
-  \item{C++ / OpenMP}{Controls row-parallel Bellman operators
-    (`emax_ev1_inplace`, `softmax_rows_inplace`, `policy_utility`,
-    `policy_eval_step`), the Monte Carlo Emax functions
-    (`emax_mc_cpp`, `emax_normal_cpp`, `ccp_normal_cpp`), and the
-    HMM panel log-likelihood (`hmm_panel_loglik_cpp`).}
-  \item{R / future.apply}{Controls type loops in the finite-mixture EM
-    (`ddcm_mixture()`), iteration loops in `monte_carlo_study()`,
-    simulation budget in `sbi_simulate()`, and agent loops in
-    `npl_game()`.}
+\item{C++ / OpenMP}{Controls row-parallel Bellman operators
+(\code{emax_ev1_inplace}, \code{softmax_rows_inplace}, \code{policy_utility},
+\code{policy_eval_step}), the Monte Carlo Emax functions
+(\code{emax_mc_cpp}, \code{emax_normal_cpp}, \code{ccp_normal_cpp}), and the
+HMM panel log-likelihood (\code{hmm_panel_loglik_cpp}).}
+\item{R / future.apply}{Controls type loops in the finite-mixture EM
+(\code{ddcm_mixture()}), iteration loops in \code{monte_carlo_study()},
+simulation budget in \code{sbi_simulate()}, and agent loops in
+\code{npl_game()}.}
 }
 
-The default everywhere is `workers = 1L` (single-threaded), which is
+The default everywhere is \code{workers = 1L} (single-threaded), which is
 fully CRAN-compatible and reproducible on all platforms.
 }
 \section{Thread safety}{
 
-C++ parallel regions use `#pragma omp parallel for` with `#ifdef _OPENMP`
+C++ parallel regions use \verb{#pragma omp parallel for} with \verb{#ifdef _OPENMP}
 guards; on platforms without OpenMP the regions execute serially and the
-function returns `1L` invisibly.  R-level parallelism uses
-`future.apply::future_lapply()` with `future::multisession` (or whatever
-plan the user has already configured via `future::plan()`).
+function returns \code{1L} invisibly.  R-level parallelism uses
+\code{future.apply::future_lapply()} with \code{future::multisession} (or whatever
+plan the user has already configured via \code{future::plan()}).
 }
 
 \examples{
@@ -57,5 +57,5 @@ ddcm_parallel_plan(workers = 1L, r_plan = FALSE)
 
 }
 \seealso{
-[omp_set_threads()], [omp_get_threads()]
+\code{\link[=omp_set_threads]{omp_set_threads()}}, \code{\link[=omp_get_threads]{omp_get_threads()}}
 }

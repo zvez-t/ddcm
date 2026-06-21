@@ -1,14 +1,13 @@
 ---
-title: "Dynamic Duopoly: Estimating Markov Perfect Equilibrium"
+title: "Dynamic Games: Independent Firms and Markov Perfect Equilibrium"
 author: "ddcm package"
-date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
     toc: true
     toc_depth: 3
     number_sections: true
 vignette: >
-  %\VignetteIndexEntry{Dynamic Duopoly: Estimating Markov Perfect Equilibrium}
+  %\VignetteIndexEntry{Dynamic Games: Independent Firms and Markov Perfect Equilibrium}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -19,8 +18,89 @@ knitr::opts_chunk$set(
   comment   = "#>",
   fig.width = 7,
   fig.height = 4.5,
+  fig.align = "center", fig.retina = 2, dpi = 120,
   out.width = "100%"
 )
+
+# ── Validation helpers ────────────────────────────────────────────────────────
+.check_converged <- function(fit, label = "fit", stop_on_fail = FALSE) {
+  ok <- isTRUE(fit$converged)
+  cat(sprintf("%s: converged = %s", label, ok))
+  if (!is.null(fit$npl_iter_done)) {
+    cat(sprintf("  (NPL iterations: %d)", fit$npl_iter_done))
+  }
+  cat("\n")
+  if (!ok) {
+    warning(label, " did not converge (`converged = FALSE`).", call. = FALSE)
+  }
+  invisible(ok)
+}
+
+.validate_theta <- function(true_list, est_list, tol = 0.20, label = "fit") {
+  rows <- lapply(names(true_list), function(nm) {
+    data.frame(
+      Agent    = nm,
+      True     = true_list[[nm]][1L],
+      Estimate = est_list[[nm]][1L],
+      row.names = NULL,
+      stringsAsFactors = FALSE
+    )
+  })
+  out <- do.call(rbind, rows)
+  out$Rel_err <- abs(out$Estimate - out$True) / pmax(abs(out$True), 1e-8)
+  out$OK <- out$Rel_err <= tol
+  out$Source <- label
+  print(out[, c("Agent", "True", "Estimate", "Rel_err", "OK")], row.names = FALSE)
+  if (!all(out$OK)) {
+    warning(
+      "Parameter recovery for ", label, " exceeds ", tol * 100,
+      "% relative error for ",
+      paste(out$Agent[!out$OK], collapse = ", "),
+      call. = FALSE
+    )
+  }
+  invisible(out)
+}
+
+.compare_ccps <- function(true_ccps, est_ccps, label = "fit", tol = 0.15) {
+  rows <- list()
+  for (nm in names(true_ccps)) {
+    diff <- abs(est_ccps[[nm]] - true_ccps[[nm]])
+    rows[[length(rows) + 1L]] <- data.frame(
+      Agent   = nm,
+      Max_abs = max(diff),
+      Mean_abs = mean(diff),
+      row.names = NULL
+    )
+  }
+  out <- do.call(rbind, rows)
+  out$OK <- out$Max_abs <= tol
+  out$Source <- label
+  print(out, row.names = FALSE)
+  if (!all(out$OK)) {
+    warning(
+      "CCP recovery for ", label, " exceeds max deviation ", tol,
+      " for ", paste(out$Agent[!out$OK], collapse = ", "),
+      call. = FALSE
+    )
+  }
+  invisible(out)
+}
+
+.empirical_ccp_from_data <- function(dt, state_var, action_var, S, acts = c(0L, 1L)) {
+  freq <- matrix(0.5, S, length(acts))
+  s_idx <- as.integer(dt[[state_var]])
+  a_idx <- match(dt[[action_var]], acts)
+  ok <- !is.na(s_idx) & !is.na(a_idx) & s_idx >= 1L & s_idx <= S
+  for (i in which(ok)) {
+    freq[s_idx[i], a_idx[i]] <- freq[s_idx[i], a_idx[i]] + 1.0
+  }
+  freq / rowSums(freq)
+}
+source(system.file("vignettes", "_plot_theme.R", package = "ddcm"))
+```
+
+```{r load}
 library(ddcm)
 library(data.table)
 set.seed(42L)
@@ -28,22 +108,29 @@ set.seed(42L)
 
 # Introduction
 
-The previous vignettes (`bus-replacement`, `joint-estimation`, etc.) all
-examine **single-agent** dynamic discrete choice (DDC) models where one
-decision-maker maximises a present-discounted pay-off in isolation.  Many
-real economic environments involve **strategic interaction**: firms decide
-whether to invest, enter, or exit knowing that their rivals face the same
-decision.
+The previous vignettes (`bus-replacement`, `joint-estimation`, etc.) examine
+**single-agent** dynamic discrete choice (DDC) models.  Many environments involve
+**strategic interaction**: firms decide whether to invest knowing rivals face
+similar incentives.
 
-**Extension 10** of `ddcm` introduces a multi-agent framework that allows
-estimation of such models as **Markov Perfect Equilibria** (MPE).  In an MPE
-each agent's strategy is a best response to the equilibrium strategies of all
-other agents, and strategies depend only on the payoff-relevant state — not on
-history.
+**Extension 10** of `ddcm` estimates multi-agent models as **Markov Perfect
+Equilibria** (MPE).  This vignette walks through a stylised **two-firm capacity
+investment game** using:
 
-This vignette walks through a stylised **two-firm capacity investment game**.
-The exposition follows Aguirregabiria & Mira (2007) for the NPL-game estimator
-and Bajari, Benkard & Levin (2007) for the BBL estimator.
+| Estimator | Reference | Role in this vignette |
+|-----------|-----------|------------------------|
+| NPL-game | Aguirregabiria & Mira (2007) | **Primary.** Iterative pseudo-likelihood; recovers payoff parameters when data come from an MPE. |
+| BBL | Bajari, Benkard & Levin (2007) | **Secondary.** One-step forward-simulation moments; faster but less precise here. |
+
+**Critical requirement.** Panel data must be drawn from policies that satisfy the
+structural model — not from arbitrary fixed choice probabilities.  We solve the
+MPE with `compute_mpe()` (equivalent to `solve_dgp()` for each independent
+firm) and
+simulate from the resulting CCPs.
+
+**Independent firms.** Each firm conditions only on its own capacity state; rival
+choices do not enter payoffs or transitions in this example.  The "game" wrapper
+handles two parallel single-agent DDC problems estimated jointly.
 
 ---
 
@@ -51,34 +138,26 @@ and Bajari, Benkard & Levin (2007) for the BBL estimator.
 
 ## The game
 
-Two firms ($i = 1, 2$) independently choose each period whether to invest
-($a^i_t = 1$) or not ($a^i_t = 0$).  Each firm has a private capacity state
-$s^i_t \in \{1, 2, 3, 4\}$ (low to high).
+Two firms ($i = 1, 2$) choose each period whether to invest ($a^i_t = 1$) or not
+($a^i_t = 0$).  Capacity state $s^i_t \in \{1, 2, 3, 4\}$.
 
 **Payoff function** (per firm, per period):
 
-$$u^i(s^i_t, a^i_t;\, \theta^i) = -\theta^i_1 \cdot a^i_t \cdot s^i_t + \varepsilon^i_t(a^i_t)$$
+$$u^i(s^i_t, a^i_t;\, \theta^i) = -\theta^i \cdot a^i_t \cdot s^i_t + \varepsilon^i_t(a^i_t)$$
 
-where $\varepsilon^i_t$ is an i.i.d. Type-I EV shock.  The term
-$-\theta^i_1 \cdot a^i_t \cdot s^i_t$ captures the idea that investment is
-more costly when capacity is already high.
+with i.i.d. Type-I EV shocks.  Investment is costlier at higher capacity states.
 
-**Transition**:
-
-- Action 0 (no invest): state stays the same.
-- Action 1 (invest): state resets to 1 (capacity rebuilt from scratch).
+**Transition**: no invest keeps the state; invest resets to state 1.
 
 **Equilibrium concept**: Markov Perfect Equilibrium — each firm's policy
-$\sigma^i(s^i)$ is a best response to the rival's policy, and agents condition
-only on their own state.
+$\sigma^i(s^i)$ is a best response given its own continuation problem (rivals
+do not enter this stylised specification).
 
 ---
 
-# Simulating a Game DGP
+# Solving and Simulating the MPE DGP
 
-We first simulate panel data from a known MPE to use as estimation input.
-
-## Transition matrices
+## Transitions and payoffs
 
 ```{r transitions}
 make_P <- function(S = 4L) {
@@ -97,28 +176,67 @@ make_P <- function(S = 4L) {
   )
 }
 
-S   <- 4L
-P_i <- make_P(S)
-```
-
-## Payoff function factory
-
-```{r payoff-fn}
-# u(s, a=0) = 0 (no investment cost)
-# u(s, a=1) = -theta * s  (investment cost scales with current capacity)
 make_payoff_fn <- function() {
   function(theta, S, K) {
     u       <- matrix(0.0, nrow = S, ncol = K)
-    u[, 1L] <- 0.0
     u[, 2L] <- -theta[1L] * seq_len(S)
     u
   }
 }
 
+S     <- 4L
+beta  <- 0.9
+P_i   <- make_P(S)
 payoff_fn <- make_payoff_fn()
+
+# True payoff parameters (stored for recovery checks)
+theta_true <- list(
+  firm1 = c(theta = 0.3),
+  firm2 = c(theta = 0.5)
+)
 ```
 
-## Simulate panel data from a known equilibrium
+## Equilibrium CCPs via `compute_mpe()`
+
+Do **not** hand-specify flat probabilities such as `matrix(c(0.65, 0.35), ...)`.
+Those are not best responses to the payoff function above and cannot validate
+estimation.  Instead, solve the MPE:
+
+```{r solve-mpe}
+game <- new_game(
+  n_agents    = 2L,
+  action_sets = list(firm1 = c(0L, 1L), firm2 = c(0L, 1L)),
+  payoff_fns  = list(firm1 = payoff_fn, firm2 = payoff_fn),
+  beta        = beta,
+  obs         = "full"
+)
+
+mpe_true <- compute_mpe(
+  theta_list = theta_true,
+  game       = game,
+  agent_P    = list(firm1 = P_i, firm2 = P_i),
+  n_states   = S,
+  tol        = 1e-8,
+  max_iter   = 500L
+)
+
+.check_converged(
+  list(converged = mpe_true$converged),
+  "MPE solver",
+  stop_on_fail = TRUE
+)
+
+cat("True MPE CCPs — Firm 1 (invest prob increases at low states):\n")
+print(round(mpe_true$ccps$firm1, 4L))
+cat("\nFirm 2:\n")
+print(round(mpe_true$ccps$firm2, 4L))
+```
+
+Investment probabilities are **state-dependent** (decreasing in $s$) because
+the cost term $-\theta \cdot s$ rises with capacity.  This is the object
+estimators must recover.
+
+## Simulate panel data from the MPE
 
 ```{r simulate-data}
 simulate_agent_panel <- function(seed, n_units, n_periods, S, P_list, ccp) {
@@ -140,52 +258,37 @@ simulate_agent_panel <- function(seed, n_units, n_periods, S, P_list, ccp) {
   data.table::rbindlist(rows)
 }
 
-# "True" equilibrium CCPs:
-#   Firm 1 invests with prob 0.35 regardless of state (theta_1 = 0.3)
-#   Firm 2 invests with prob 0.25 (theta_2 = 0.5)
-K    <- 2L
-ccp1 <- matrix(c(0.65, 0.35), nrow = S, ncol = K, byrow = FALSE)
-ccp2 <- matrix(c(0.75, 0.25), nrow = S, ncol = K, byrow = FALSE)
+n_units   <- 200L
+n_periods <- 40L
 
-dt1 <- simulate_agent_panel(42L,  80, 25, S, P_i, ccp1)
-dt2 <- simulate_agent_panel(142L, 80, 25, S, P_i, ccp2)
+dt1 <- simulate_agent_panel(42L,  n_units, n_periods, S, P_i, mpe_true$ccps$firm1)
+dt2 <- simulate_agent_panel(142L, n_units, n_periods, S, P_i, mpe_true$ccps$firm2)
 data.table::setnames(dt1, c("state", "action"), c("s1", "a1"))
 data.table::setnames(dt2, c("state", "action"), c("s2", "a2"))
 game_data <- merge(dt1, dt2, by = c("id", "t"))
-head(game_data)
+
+cat("Panel:", nrow(game_data), "obs on", length(unique(game_data$id)),
+    "markets x", n_periods, "periods\n")
 ```
 
-The panel has `r nrow(game_data)` observations on `r length(unique(game_data$id))` firms
-across `r length(unique(game_data$t))` periods each.
+Shared starting values (offset from truth to show sensitivity):
 
----
-
-# Specifying the Game
-
-We use `new_game()` to bundle the structural ingredients of the model.
-
-```{r new-game}
-game <- new_game(
-  n_agents    = 2L,
-  action_sets = list(firm1 = c(0L, 1L), firm2 = c(0L, 1L)),
-  payoff_fns  = list(firm1 = make_payoff_fn(), firm2 = make_payoff_fn()),
-  beta        = 0.9,
-  obs         = "full"
+```{r theta-init}
+theta_init <- list(
+  firm1 = c(theta = 0.1),
+  firm2 = c(theta = 0.1)
 )
-
-print(game)
+cat("theta_init:\n")
+print(theta_init)
 ```
 
 ---
 
 # NPL-Game Estimation
 
-The NPL-game estimator (Aguirregabiria & Mira 2007) iterates:
-
-1. Non-parametrically estimate CCPs from observed choices.
-2. For each firm in turn: holding all rivals' CCPs fixed, maximise the
-   pseudolikelihood over own payoff parameters and update own CCP.
-3. Repeat until convergence.
+The NPL-game estimator (Aguirregabiria & Mira 2007) alternates between
+non-parametric CCP updating and per-firm pseudo-likelihood maximisation.
+Use enough outer iterations and inspect `fit$converged` and `fit$npl_iter_done`.
 
 ```{r npl-game}
 fit_npl <- ddcm_game(
@@ -193,30 +296,64 @@ fit_npl <- ddcm_game(
   game              = game,
   agent_state_vars  = list(firm1 = "s1", firm2 = "s2"),
   agent_action_vars = list(firm1 = "a1", firm2 = "a2"),
-  theta_init        = list(firm1 = c(theta = 0.1), firm2 = c(theta = 0.1)),
+  theta_init        = theta_init,
   algorithm         = "npl_game",
-  npl_iter          = 5L,
+  npl_iter          = 15L,
   id_var            = "id",
   time_var          = "t"
 )
 
 print(fit_npl)
+.check_converged(fit_npl, "NPL-game")
 ```
 
-```{r npl-summary}
-summary(fit_npl)
+## Parameter and CCP recovery
+
+```{r npl-validation}
+.validate_theta(theta_true, coef(fit_npl), tol = 0.20, label = "NPL-game")
+
+ccps_npl <- equilibrium_ccps(fit_npl)
+.compare_ccps(mpe_true$ccps, ccps_npl, label = "NPL-game", tol = 0.15)
 ```
 
-The estimated parameters should be in the neighbourhood of the true values
-($\theta^1 \approx 0.3$, $\theta^2 \approx 0.5$) given the sample size.
+Compare estimated CCPs to **simulation truth** and **empirical frequencies**:
+
+```{r ccp-table}
+emp1 <- .empirical_ccp_from_data(game_data, "s1", "a1", S)
+emp2 <- .empirical_ccp_from_data(game_data, "s2", "a2", S)
+
+cat("Firm 1 — invest probability by state (column 2):\n")
+ccp_cmp <- data.frame(
+  state     = seq_len(S),
+  True_MPE  = mpe_true$ccps$firm1[, 2L],
+  NPL_est   = ccps_npl$firm1[, 2L],
+  Empirical = emp1[, 2L]
+)
+print(round(ccp_cmp, 4L), row.names = FALSE)
+```
+
+A low `check_equilibrium()` deviation confirms **internal consistency** of
+$(\hat\theta, \hat{\sigma})$ but does **not** by itself guarantee recovery of
+the DGP — always compare to the solved MPE above.
+
+```{r eq-check-npl}
+eq_npl <- check_equilibrium(fit_npl, tol = 1e-3)
+cat("NPL max deviation from best response:\n")
+print(round(eq_npl$max_dev, 6L))
+cat("Is MPE (numerical):", eq_npl$is_equilibrium, "\n")
+```
 
 ---
 
 # BBL Estimation
 
 The BBL estimator (Bajari, Benkard & Levin 2007) uses forward simulation to
-construct linear payoff moment conditions and solves via OLS.  It is
-non-iterative and computationally inexpensive, though less efficient than NPL.
+build moment conditions and solves in one step.  It is faster but typically
+noisier than NPL.
+
+**Starting values.** `theta_init` sets the parameter dimension; BBL does not
+iterate from it.  Use **non-degenerate** values and increase `n_sim` when
+estimates look unstable.
 
 ```{r bbl}
 fit_bbl <- ddcm_game(
@@ -224,39 +361,52 @@ fit_bbl <- ddcm_game(
   game              = game,
   agent_state_vars  = list(firm1 = "s1", firm2 = "s2"),
   agent_action_vars = list(firm1 = "a1", firm2 = "a2"),
-  theta_init        = list(firm1 = c(theta = 0.0), firm2 = c(theta = 0.0)),
+  theta_init        = theta_init,
   algorithm         = "bbl",
-  n_sim             = 300L,
+  n_sim             = 2000L,
   id_var            = "id",
   time_var          = "t",
   bbl_seed          = 99L
 )
 
 print(fit_bbl)
+cat("BBL converged flag:", fit_bbl$converged,
+    "(non-iterative — always TRUE; check parameter recovery instead)\n")
 ```
 
----
+BBL recovery is typically noisier than NPL in this example — report without
+a knit stop:
 
-# Equilibrium CCP Comparison
+```{r bbl-validation}
+bbl_cmp <- data.frame(
+  Agent = c("firm1", "firm2"),
+  True  = c(theta_true$firm1, theta_true$firm2),
+  BBL   = c(coef(fit_bbl)$firm1, coef(fit_bbl)$firm2),
+  row.names = NULL
+)
+bbl_cmp$Rel_err <- abs(bbl_cmp$BBL - bbl_cmp$True) / pmax(abs(bbl_cmp$True), 1e-8)
+print(bbl_cmp, row.names = FALSE)
+cat("\nBBL is approximate here; prefer NPL when both are available.\n")
 
-`equilibrium_ccps()` extracts the per-agent CCP matrices at the solution.
-`check_equilibrium()` verifies the best-response conditions.
-
-```{r ccps}
-ccps_npl <- equilibrium_ccps(fit_npl)
 ccps_bbl <- equilibrium_ccps(fit_bbl)
-
-cat("NPL — Firm 1 CCPs (rows = states, cols = actions):\n")
-round(ccps_npl$firm1, 3L)
-cat("\nBBL — Firm 1 CCPs:\n")
-round(ccps_bbl$firm1, 3L)
+.compare_ccps(mpe_true$ccps, ccps_bbl, label = "BBL", tol = 0.25)
 ```
 
-```{r eq-check}
-eq_npl <- check_equilibrium(fit_npl, tol = 1e-3)
-cat("NPL equilibrium check:\n")
-print(eq_npl$max_dev)
-cat("Is MPE:", eq_npl$is_equilibrium, "\n")
+```{r method-comparison}
+method_cmp <- data.frame(
+  Agent = c("firm1", "firm2"),
+  True  = c(theta_true$firm1, theta_true$firm2),
+  NPL   = c(coef(fit_npl)$firm1, coef(fit_npl)$firm2),
+  BBL   = c(coef(fit_bbl)$firm1, coef(fit_bbl)$firm2),
+  row.names = NULL
+)
+method_cmp$NPL_rel_err <- abs(method_cmp$NPL - method_cmp$True) /
+  pmax(abs(method_cmp$True), 1e-8)
+method_cmp$BBL_rel_err <- abs(method_cmp$BBL - method_cmp$True) /
+  pmax(abs(method_cmp$True), 1e-8)
+print(method_cmp, row.names = FALSE)
+cat("\nPrefer NPL when pseudo-likelihood iterations converge; use BBL for ",
+    "quick exploratory estimates or as a starting point for NPL.\n", sep = "")
 ```
 
 ---
@@ -267,78 +417,80 @@ cat("Is MPE:", eq_npl$is_equilibrium, "\n")
 plot(fit_npl)
 ```
 
-Each panel shows the S × K CCP matrix as a heatmap (darker = higher
-probability).  States run along the y-axis, actions along the x-axis.
+Each panel shows the $S \times K$ CCP matrix (darker = higher probability).
 
 ---
 
 # Counterfactual: Investment Subsidy for Firm 1
 
-What would happen if a policy maker offered Firm 1 a subsidy that reduces the
-effective investment cost by 50 %?  We re-solve the MPE under the modified
-payoff.
+Using **NPL estimates**, we re-solve the MPE when Firm 1's investment cost falls
+by 50% (policy subsidy).
 
 ```{r counterfactual}
-# Retrieve estimated theta for firm 1
-theta1_est <- coef(fit_npl, agent = "firm1")
-theta1_cf  <- theta1_est * 0.5   # 50% cost reduction
+theta1_cf <- coef(fit_npl, agent = "firm1") * 0.5
 
-# Counterfactual payoff function for firm 1
-cf_payoff_fn1 <- function(theta, S, K) {
-  u       <- matrix(0.0, nrow = S, ncol = K)
-  u[, 2L] <- -theta[1L] * seq_len(S)
-  u
-}
-
-# Build counterfactual game spec
-game_cf <- new_game(
-  n_agents    = 2L,
-  action_sets = list(firm1 = c(0L, 1L), firm2 = c(0L, 1L)),
-  payoff_fns  = list(
-    firm1 = cf_payoff_fn1,
-    firm2 = make_payoff_fn()
-  ),
-  beta = 0.9
+mpe_base <- compute_mpe(
+  theta_list = coef(fit_npl),
+  game       = game,
+  agent_P    = list(firm1 = P_i, firm2 = P_i),
+  n_states   = S
 )
 
-# Agent transition matrices (from the NPL fit)
-P_list <- fit_npl$agent_transitions
-
-# Compute MPE for counterfactual
 mpe_cf <- compute_mpe(
   theta_list = list(
     firm1 = theta1_cf,
     firm2 = coef(fit_npl, agent = "firm2")
   ),
-  game     = game_cf,
-  agent_P  = P_list,
-  n_states = S,
-  tol      = 1e-8,
-  max_iter = 500L
+  game     = game,
+  agent_P  = list(firm1 = P_i, firm2 = P_i),
+  n_states = S
 )
 
-cat("Counterfactual MPE converged:", mpe_cf$converged, "\n")
-cat("Firm 1 — average investment probability:\n")
-cat("  Baseline  :", round(mean(ccps_npl$firm1[, 2L]), 3L), "\n")
-cat("  Subsidy CF:", round(mean(mpe_cf$ccps$firm1[, 2L]), 3L), "\n")
-```
+.check_converged(
+  list(converged = mpe_cf$converged),
+  "Counterfactual MPE",
+  stop_on_fail = TRUE
+)
 
-As expected, the subsidy increases Firm 1's average investment probability.
+base_inv <- mean(mpe_base$ccps$firm1[, 2L])
+cf_inv   <- mean(mpe_cf$ccps$firm1[, 2L])
+
+cat("Firm 1 average investment probability:\n")
+cat("  Baseline (NPL theta):", round(base_inv, 4L), "\n")
+cat("  Subsidy counterfactual:", round(cf_inv, 4L), "\n")
+cat("  Absolute change:", round(cf_inv - base_inv, 4L), "\n")
+cat("  Relative change (%):", round(100 * (cf_inv - base_inv) / base_inv, 1L), "\n")
+
+if (abs(cf_inv - base_inv) < 0.01) {
+  warning("Counterfactual effect is small — estimation may not have fully recovered the DGP.",
+          call. = FALSE)
+}
+```
 
 ---
 
 # Summary
 
-This vignette demonstrated:
-
 | Step | Function |
 |------|----------|
 | Specify a game | `new_game()` |
-| Estimate with NPL-game | `ddcm_game(..., algorithm = "npl_game")` |
-| Estimate with BBL | `ddcm_game(..., algorithm = "bbl")` |
+| Solve MPE at known parameters | `compute_mpe()` |
+| Simulate panel data | Custom loop from equilibrium CCPs |
+| Estimate (recommended) | `ddcm_game(..., algorithm = "npl_game")` |
+| Estimate (fast alternative) | `ddcm_game(..., algorithm = "bbl")` |
 | Extract equilibrium CCPs | `equilibrium_ccps()` |
-| Verify MPE conditions | `check_equilibrium()` |
-| Counterfactual MPE | `compute_mpe()` |
+| Verify best-response consistency | `check_equilibrium()` |
+| Counterfactual MPE | `compute_mpe()` at perturbed $\theta$ |
+
+### Checklist before reporting game estimates
+
+1. Simulate (or observe) data from policies consistent with the structural model.
+2. Inspect `fit$converged` and NPL iteration count.
+3. Compare $\hat\theta$ and `equilibrium_ccps(fit)` to solved MPE truth.
+4. Do not trust `check_equilibrium()` alone — it validates fixed-point
+   consistency, not DGP recovery.
+5. Use informative `theta_init` for NPL; increase `npl_iter` if parameters drift.
+6. For BBL, increase `n_sim` and treat as approximate relative to NPL.
 
 ## References
 
@@ -346,3 +498,7 @@ This vignette demonstrated:
   Discrete Games." *Econometrica*, 75(1), 1–53.
 - Bajari, P., Benkard, C. L. & Levin, J. (2007). "Estimating Dynamic Models
   of Imperfect Competition." *Econometrica*, 75(5), 1331–1370.
+
+```{r sessioninfo}
+sessionInfo()
+```

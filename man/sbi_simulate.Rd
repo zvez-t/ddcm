@@ -19,54 +19,54 @@ sbi_simulate(
 )
 }
 \arguments{
-\item{dgp}{A `"ddcm_dgp"` object created by [new_dgp()].  May be solved or
-unsolved; [solve_dgp()] is called automatically for each sampled theta.}
+\item{dgp}{A \code{"ddcm_dgp"} object created by \code{\link[=new_dgp]{new_dgp()}}.  May be solved or
+unsolved; \code{\link[=solve_dgp]{solve_dgp()}} is called automatically for each sampled theta.}
 
-\item{prior}{A list of [make_prior()] objects, one per parameter.  Must
-cover every name in `names(dgp$theta)`.}
+\item{prior}{A list of \code{\link[=make_prior]{make_prior()}} objects, one per parameter.  Must
+cover every name in \code{names(dgp$theta)}.}
 
 \item{n_simulations}{Positive integer.  Number of (theta, data) pairs to draw.
-Default `500L`.}
+Default \code{500L}.}
 
 \item{n_agents}{Positive integer.  Agents per simulated panel.
-Default `200L`.}
+Default \code{200L}.}
 
 \item{n_periods}{Positive integer.  Periods per agent per simulation.
-Default `60L`.}
+Default \code{60L}.}
 
 \item{burn_in}{Non-negative integer.  Burn-in periods per agent.
-Default `50L`.}
+Default \code{50L}.}
 
 \item{summary_stats_fn}{Optional function with signature
-`function(dt, n_states, action_var, state_var, action_levels)` returning
-a numeric vector.  Defaults to [compute_summary_stats()].}
+\verb{function(dt, n_states, action_var, state_var, action_levels)} returning
+a numeric vector.  Defaults to \code{\link[=compute_summary_stats]{compute_summary_stats()}}.}
 
-\item{action_var}{Character scalar.  Action column name.  Default `"action"`.}
+\item{action_var}{Character scalar.  Action column name.  Default \code{"action"}.}
 
-\item{state_var}{Character scalar.  State column  name.  Default `"state_id"`.}
+\item{state_var}{Character scalar.  State column  name.  Default \code{"state_id"}.}
 
 \item{seed}{Optional integer seed for reproducibility.}
 
-\item{verbose}{Logical.  Print progress.  Default `FALSE`.}
+\item{verbose}{Logical.  Print progress.  Default \code{FALSE}.}
 }
 \value{
-An object of class `"ddcm_sbi_simdata"` with fields:
+An object of class \code{"ddcm_sbi_simdata"} with fields:
 \describe{
-  \item{`thetas`}{Numeric matrix \eqn{n_\text{sim} \times p} of sampled parameters.}
-  \item{`stats`}{Numeric matrix \eqn{n_\text{sim} \times d} of summary statistics.}
-  \item{`param_names`}{Names of the `p` parameters.}
-  \item{`n_states`}{Number of states.}
-  \item{`n_actions`}{Number of actions.}
-  \item{`action_levels`}{Action level labels.}
-  \item{`action_var`,`state_var`}{Column names used.}
+\item{\code{thetas}}{Numeric matrix \eqn{n_\text{sim} \times p} of sampled parameters.}
+\item{\code{stats}}{Numeric matrix \eqn{n_\text{sim} \times d} of summary statistics.}
+\item{\code{param_names}}{Names of the \code{p} parameters.}
+\item{\code{n_states}}{Number of states.}
+\item{\code{n_actions}}{Number of actions.}
+\item{\code{action_levels}}{Action level labels.}
+\item{\code{action_var},\code{state_var}}{Column names used.}
 }
 }
 \description{
-Draws `n_simulations` parameter vectors from the prior, re-solves the
+Draws \code{n_simulations} parameter vectors from the prior, re-solves the
 Bellman equation for each, simulates a synthetic panel, and computes
 summary statistics.  The resulting dataset is the training corpus for
-[ddcm_sbi()].
+\code{\link[=ddcm_sbi]{ddcm_sbi()}}.
 }
 \seealso{
-[ddcm_sbi()], [compute_summary_stats()]
+\code{\link[=ddcm_sbi]{ddcm_sbi()}}, \code{\link[=compute_summary_stats]{compute_summary_stats()}}
 }

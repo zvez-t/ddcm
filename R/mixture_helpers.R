@@ -14,13 +14,21 @@
 # Internal helpers (not exported):
 #   .unpack_mixture_par()  -- flat optimisation vector -> per-type param lists
 #   .pack_mixture_par()    -- per-type param lists + weights -> flat vector
-#   .mix_bounds()          -- construct joint lower/upper bound vectors
 #   .extract_obs_indices() -- pre-extract obs_s / obs_a / trans triples
 #   .build_type_bellman()  -- Bellman solve for a single type
 #   .mixture_free_params() -- count of free parameters
 
 
 # -- Individual log-likelihood -------------------------------------------------
+
+# rowsum() compresses when group IDs have gaps; pad to length n_indiv so
+# choice and transition components align by individual index.
+.rowsum_by_indiv <- function(x, group, n_indiv) {
+  present <- sort(unique(group))
+  out     <- rep(0, n_indiv)
+  out[present] <- as.numeric(rowsum(x, group, reorder = FALSE))
+  out
+}
 
 #' Vectorised per-individual log-likelihood contribution
 #'
@@ -68,8 +76,8 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
   }
 
   # Choice component
-  log_choice <- .safe_log(ccp[cbind(obs_s, obs_a)])
-  choice_ll_indiv <- as.numeric(rowsum(log_choice, group, reorder = FALSE))
+  log_choice      <- .safe_log(ccp[cbind(obs_s, obs_a)])
+  choice_ll_indiv <- .rowsum_by_indiv(log_choice, group, n_indiv)
 
   # Transition component (optional)
   if (!is.null(trans_from) && !is.null(P_dense) && length(trans_from) > 0L) {
@@ -85,7 +93,7 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
       log_tr[idx] <- log(pmax(Pk[cbind(trans_from[idx], trans_to[idx])],
                                .Machine$double.eps))
     }
-    trans_ll_indiv <- as.numeric(rowsum(log_tr, trans_group, reorder = FALSE))
+    trans_ll_indiv <- .rowsum_by_indiv(log_tr, trans_group, n_indiv)
     choice_ll_indiv + trans_ll_indiv
   } else {
     choice_ll_indiv
@@ -202,11 +210,7 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
   for (k in seq_len(K)) {
     offset <- free_theta_start + (k - 1L) * length(free_theta)
     idxs   <- offset + seq_along(free_theta) - 1L
-    par_names <- if (k == 1L) {
-      c(par_names, paste0(free_theta, "_t", k))
-    } else {
-      c(par_names, paste0(free_theta, "_t", k))
-    }
+    par_names <- c(par_names, paste0(free_theta, "_t", k))
   }
 
   # For each type, build the full theta index by interleaving shared + free slots
@@ -306,10 +310,8 @@ indiv_loglik <- function(ccp, P_dense, obs_s, obs_a, group, n_indiv,
     dt <- data.table::copy(dt)
     dt[, .tmp_id__ := 1L]
     id_var <- ".tmp_id__"
-    cleanup <- TRUE
   } else {
     dt <- data.table::copy(dt)
-    cleanup <- FALSE
   }
 
   # Sort

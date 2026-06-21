@@ -27,72 +27,72 @@ ddcm_bayes(
 )
 }
 \arguments{
-\item{dt}{A `data.frame` or `data.table` with state and action
+\item{dt}{A \code{data.frame} or \code{data.table} with state and action
 columns.}
 
-\item{P}{A `"ddcm_transitions"` object from
-[estimate_transitions()].}
+\item{P}{A \code{"ddcm_transitions"} object from
+\code{\link[=estimate_transitions]{estimate_transitions()}}.}
 
-\item{util_fn}{Utility function `(theta, S, K) -> matrix(S, K)`, or a
-formula / list-of-formulas (required for `method = "hmc"`).}
+\item{util_fn}{Utility function \verb{(theta, S, K) -> matrix(S, K)}, or a
+formula / list-of-formulas (required for \code{method = "hmc"}).}
 
 \item{beta}{Numeric scalar in \eqn{[0,1)}.  Discount factor.}
 
-\item{method}{Character.  `"ijc"` (default) or `"hmc"`.}
+\item{method}{Character.  \code{"ijc"} (default) or \code{"hmc"}.}
 
-\item{prior}{A list of [make_prior()] objects.  Parameters not listed
-receive a weakly-informative `Normal(0, 10)` prior.  `NULL` uses the
+\item{prior}{A list of \code{\link[=make_prior]{make_prior()}} objects.  Parameters not listed
+receive a weakly-informative \code{Normal(0, 10)} prior.  \code{NULL} uses the
 default prior for all parameters.}
 
-\item{theta_init}{Named numeric vector of starting values.  `NULL` runs
-[nfxp_solve()] with sensible defaults to obtain a warm start.}
+\item{theta_init}{Named numeric vector of starting values (required).
+Used both as the NFXP warm-start seed and as the initial MCMC state.}
 
 \item{n_iter}{Number of post-warmup MCMC draws per chain.  Default
-`10000L`.}
+\code{10000L}.}
 
 \item{n_warmup}{Number of warmup draws per chain (discarded).  Default
-`1000L`.}
+\code{1000L}.}
 
-\item{n_chains}{Number of independent chains.  Default `4L`.}
+\item{n_chains}{Number of independent chains.  Default \code{4L}.}
 
 \item{lower, upper}{Numeric bounds for \eqn{\theta}; used by the MH
 proposal (IJC only).}
 
 \item{state_var}{Character scalar.  State index column.  Default
-`"state_id"`.}
+\code{"state_id"}.}
 
 \item{action_var}{Character scalar.  Observed choice column.}
 
-\item{horizon}{`Inf` (default) for infinite-horizon models; a positive
+\item{horizon}{\code{Inf} (default) for infinite-horizon models; a positive
 integer for finite-horizon (IJC only).}
 
-\item{opts}{A [bellman_opts()] object.  Controls engine, error
+\item{opts}{A \code{\link[=bellman_opts]{bellman_opts()}} object.  Controls engine, error
 distribution, and algorithm for the IJC Bellman step.}
 
 \item{proposal_sd}{Starting random-walk proposal standard deviation for
-`method = "ijc"`.  Adapted during warmup.  Default `0.1`.}
+\code{method = "ijc"}.  Adapted during warmup.  Default \code{0.1}.}
 
-\item{seed}{Integer random seed.  Default `42L`.}
+\item{seed}{Integer random seed.  Default \code{42L}.}
 
-\item{stan_control}{Named list forwarded to `rstan::sampling()` for
-`method = "hmc"`.  Common keys: `adapt_delta` (default 0.8),
-`max_treedepth` (default 10), `refresh` (default 0), and
-`bellman_iter` (default `500L`) for the Stan-side Bellman iteration
+\item{stan_control}{Named list forwarded to \code{rstan::sampling()} for
+\code{method = "hmc"}.  Common keys: \code{adapt_delta} (default 0.8),
+\code{max_treedepth} (default 10), \code{refresh} (default 0), and
+\code{bellman_iter} (default \code{500L}) for the Stan-side Bellman iteration
 budget.}
 }
 \value{
-An S3 object of class `"ddcm_bayes"` with elements:
+An S3 object of class \code{"ddcm_bayes"} with elements:
 \describe{
-  \item{`draws_theta`}{Matrix of posterior draws, rows = draws, cols = params.}
-  \item{`prior`}{The resolved list of [make_prior()] objects.}
-  \item{`method`}{`"ijc"` or `"hmc"`.}
-  \item{`theta_mle`}{MLE estimate from the warm-start NFXP solve.}
-  \item{`loglik_mle`}{Log-likelihood at the MLE.}
-  \item{`accept_rates`}{Per-chain MH acceptance rates (IJC) or
-    NUTS acceptance statistics (HMC).}
-  \item{`n_chains`, `n_iter`, `n_warmup`}{Sampling configuration.}
-  \item{`util_fn`, `P`, `beta`, `opts`}{Inputs for [as.ddcm.ddcm_bayes()].}
-  \item{`fit_stan`}{Raw `rstan` fit object (HMC only).}
+\item{\code{draws_theta}}{Matrix of posterior draws, rows = draws, cols = params.}
+\item{\code{prior}}{The resolved list of \code{\link[=make_prior]{make_prior()}} objects.}
+\item{\code{method}}{\code{"ijc"} or \code{"hmc"}.}
+\item{\code{theta_mle}}{MLE estimate from the warm-start NFXP solve.}
+\item{\code{loglik_mle}}{Log-likelihood at the MLE.}
+\item{\code{accept_rates}}{Per-chain MH acceptance rates (IJC) or
+NUTS acceptance statistics (HMC).}
+\item{\code{n_chains}, \code{n_iter}, \code{n_warmup}}{Sampling configuration.}
+\item{\code{util_fn}, \code{P}, \code{beta}, \code{opts}}{Inputs for \code{\link[=as.ddcm.ddcm_bayes]{as.ddcm.ddcm_bayes()}}.}
+\item{\code{fit_stan}}{Raw \code{rstan} fit object (HMC only).}
 }
 }
 \description{
@@ -101,22 +101,22 @@ Draws from the posterior distribution
 using one of two methods:
 
 \describe{
-  \item{`"ijc"` (default)}{
-    The Gibbs / Metropolis-Hastings algorithm of Imai, Jain & Ching (2009,
-    *Econometrica*).  At each MCMC step, the value function \eqn{V} is
-    advanced by **one** Bellman iteration (not iterated to convergence), then
-    \eqn{\theta} is drawn via random-walk MH treating the current \eqn{V} as
-    fixed.  The joint chain \eqn{(\theta^{(m)}, V^{(m)})} is ergodic with
-    invariant distribution \eqn{p(\theta, V \mid \text{data})}.  Requires no
-    optional dependencies and works with any `util_fn` specification.
-  }
-  \item{`"hmc"`}{
-    Hamiltonian Monte Carlo via Stan (\pkg{rstan}).  The Bellman fixed point
-    is embedded inside each Stan leapfrog step, with the iteration budget
-    controlled by `stan_control$bellman_iter` (default `500L`).  Better
-    mixing than IJC but more expensive per step.  Requires a formula-based
-    `util_fn` and \pkg{rstan}.
-  }
+\item{\code{"ijc"} (default)}{
+The Gibbs / Metropolis-Hastings algorithm of Imai, Jain & Ching (2009,
+\emph{Econometrica}).  At each MCMC step, the value function \eqn{V} is
+advanced by \strong{one} Bellman iteration (not iterated to convergence), then
+\eqn{\theta} is drawn via random-walk MH treating the current \eqn{V} as
+fixed.  The joint chain \eqn{(\theta^{(m)}, V^{(m)})} is ergodic with
+invariant distribution \eqn{p(\theta, V \mid \text{data})}.  Requires no
+optional dependencies and works with any \code{util_fn} specification.
+}
+\item{\code{"hmc"}}{
+Hamiltonian Monte Carlo via Stan (\pkg{rstan}).  The Bellman fixed point
+is embedded inside each Stan leapfrog step, with the iteration budget
+controlled by \code{stan_control$bellman_iter} (default \code{500L}).  Better
+mixing than IJC but more expensive per step.  Requires a formula-based
+\code{util_fn} and \pkg{rstan}.
+}
 }
 }
 \examples{
@@ -139,8 +139,8 @@ as.ddcm(fit_bayes)
 }
 \references{
 Imai, S., Jain, N., & Ching, A. (2009). Bayesian estimation of dynamic
-discrete choice models. *Econometrica*, 77(6), 1865–1899.
+discrete choice models. \emph{Econometrica}, 77(6), 1865–1899.
 }
 \seealso{
-[make_prior()], [as.ddcm.ddcm_bayes()], [ddcm()], [nfxp_solve()]
+\code{\link[=make_prior]{make_prior()}}, \code{\link[=as.ddcm.ddcm_bayes]{as.ddcm.ddcm_bayes()}}, \code{\link[=ddcm]{ddcm()}}, \code{\link[=nfxp_solve]{nfxp_solve()}}
 }

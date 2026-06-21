@@ -8,25 +8,25 @@ with_ddcm_parallel_plan(workers = 1L, expr, r_plan = TRUE)
 }
 \arguments{
 \item{workers}{Positive integer.  Number of parallel workers.
-`1L` restores single-threaded execution (CRAN-safe default).
-The value is silently capped at `detectCores() - 1` to keep at least
+\code{1L} restores single-threaded execution (CRAN-safe default).
+The value is silently capped at \code{detectCores() - 1} to keep at least
 one core free for the OS and other processes.}
 
 \item{expr}{Expression to evaluate under the temporary parallel plan.}
 
-\item{r_plan}{Logical.  If `TRUE` (default) and `workers > 1L`, call
-`future::plan("multisession", workers = workers)` so that
-`future_lapply()` calls use forked/async processes.  Set to `FALSE`
-to manage the `future` plan yourself (e.g. when using a cluster or
-when `future::plan()` has already been set).}
+\item{r_plan}{Logical.  If \code{TRUE} (default) and \code{workers > 1L}, call
+\code{future::plan("multisession", workers = workers)} so that
+\code{future_lapply()} calls use forked/async processes.  Set to \code{FALSE}
+to manage the \code{future} plan yourself (e.g. when using a cluster or
+when \code{future::plan()} has already been set).}
 }
 \value{
-The value of `expr`.
+The value of \code{expr}.
 }
 \description{
-Evaluates `expr` with the same settings applied by [ddcm_parallel_plan()],
-then restores the previous `ddcm.workers` option, OpenMP thread count, and
-`future` plan on exit.
+Evaluates \code{expr} with the same settings applied by \code{\link[=ddcm_parallel_plan]{ddcm_parallel_plan()}},
+then restores the previous \code{ddcm.workers} option, OpenMP thread count, and
+\code{future} plan on exit.
 }
 \examples{
 with_ddcm_parallel_plan(1L, {

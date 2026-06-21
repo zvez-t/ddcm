@@ -24,65 +24,65 @@ nfxp_solve(
 )
 }
 \arguments{
-\item{dt}{A `data.frame` or `data.table` with columns
-`state_var` and `action_var`.}
+\item{dt}{A \code{data.frame} or \code{data.table} with columns
+\code{state_var} and \code{action_var}.}
 
-\item{P}{A `ddcm_transitions` object from [estimate_transitions()].}
+\item{P}{A \code{ddcm_transitions} object from \code{\link[=estimate_transitions]{estimate_transitions()}}.}
 
-\item{util_fn}{A function `(theta, S, K) -> matrix(S, K)` evaluating
-per-period utilities at the candidate parameter vector `theta`.}
+\item{util_fn}{A function \verb{(theta, S, K) -> matrix(S, K)} evaluating
+per-period utilities at the candidate parameter vector \code{theta}.}
 
 \item{theta_init}{Numeric vector.  Starting values for the optimizer.}
 
 \item{beta}{Numeric scalar in [0, 1).  Discount factor.}
 
 \item{state_var}{Character scalar.  State index column.  Default
-`"state_id"`.}
+\code{"state_id"}.}
 
 \item{action_var}{Character scalar.  Observed choice column.}
 
-\item{lower}{Numeric vector (or `-Inf`).  Lower bounds passed to
-[stats::nlminb()].}
+\item{lower}{Numeric vector (or \code{-Inf}).  Lower bounds passed to
+\code{\link[stats:nlminb]{stats::nlminb()}}.}
 
-\item{upper}{Numeric vector (or `+Inf`).  Upper bounds.}
+\item{upper}{Numeric vector (or \code{+Inf}).  Upper bounds.}
 
 \item{control}{Named list of control parameters forwarded to
-[stats::nlminb()].}
+\code{\link[stats:nlminb]{stats::nlminb()}}.}
 
-\item{opts}{A [bellman_opts()] object bundling all Bellman tuning parameters:
+\item{opts}{A \code{\link[=bellman_opts]{bellman_opts()}} object bundling all Bellman tuning parameters:
 convergence tolerance, maximum iterations, inner-loop algorithm, compute
-engine, error distribution, and algorithm-specific tuning (`m`, `k_eval`,
-`omega`, `frac`, `seed`, `n_coarse`, `coarse_tol`).
-See [bellman_opts()] for full documentation and defaults.}
+engine, error distribution, and algorithm-specific tuning (\code{m}, \code{k_eval},
+\code{omega}, \code{frac}, \code{seed}, \code{n_coarse}, \code{coarse_tol}).
+See \code{\link[=bellman_opts]{bellman_opts()}} for full documentation and defaults.}
 
-\item{error_sep}{Logical.  `TRUE` (default) assumes additive-separable
-utility.  `FALSE` activates the non-separable Maximum Simulated
+\item{error_sep}{Logical.  \code{TRUE} (default) assumes additive-separable
+utility.  \code{FALSE} activates the non-separable Maximum Simulated
 Likelihood path.}
 
 \item{n_sim_draws}{Positive integer.  Number of Monte Carlo draws used by
 the non-separable Bellman / MSL path.}
 
 \item{shock_process}{Optional shock-process specification passed to
-[draw_shocks()] when `error_sep = FALSE`.}
+\code{\link[=draw_shocks]{draw_shocks()}} when \code{error_sep = FALSE}.}
 
 \item{approx_vf}{Optional named list enabling approximate value-function
-iteration.  See [check_approx_vf()] and [approx_bellman_iterate()] for
-the full specification.  Default `NULL` uses exact Bellman iteration.}
+iteration.  See \code{check_approx_vf()} and \code{\link[=approx_bellman_iterate]{approx_bellman_iterate()}} for
+the full specification.  Default \code{NULL} uses exact Bellman iteration.}
 
 \item{state_features}{Data frame with one row per state (length S) giving
-the numeric features fed to the function approximator when `approx_vf`
-is non-null.  Default `NULL`.}
+the numeric features fed to the function approximator when \code{approx_vf}
+is non-null.  Default \code{NULL}.}
 }
 \value{
-An S3 object of class `"ddcm_nfxp"` with elements:
+An S3 object of class \code{"ddcm_nfxp"} with elements:
 \describe{
-  \item{`theta`}{Named numeric vector of estimated parameters.}
-  \item{`loglik`}{Scalar log-likelihood at the optimum.}
-  \item{`V`}{Converged value function (length S).}
-  \item{`ccp`}{S × K matrix of conditional choice probabilities.}
-  \item{`bellman`}{Full output of [bellman_operator()] at the optimum.}
-  \item{`optimizer`}{Raw [stats::nlminb()] output.}
-  \item{`converged`}{Logical — did both the inner and outer loops converge?}
+\item{\code{theta}}{Named numeric vector of estimated parameters.}
+\item{\code{loglik}}{Scalar log-likelihood at the optimum.}
+\item{\code{V}}{Converged value function (length S).}
+\item{\code{ccp}}{S × K matrix of conditional choice probabilities.}
+\item{\code{bellman}}{Full output of \code{\link[=bellman_operator]{bellman_operator()}} at the optimum.}
+\item{\code{optimizer}}{Raw \code{\link[stats:nlminb]{stats::nlminb()}} output.}
+\item{\code{converged}}{Logical — did both the inner and outer loops converge?}
 }
 }
 \description{
@@ -91,16 +91,16 @@ Maximises the conditional log-likelihood of observed discrete choices:
 where \eqn{P(a \mid s;\,\theta)} is the logit CCP implied by solving the
 Bellman fixed point at parameter \eqn{\theta}.
 
-The inner Bellman loop is solved with [bellman_operator()], which supports
+The inner Bellman loop is solved with \code{\link[=bellman_operator]{bellman_operator()}}, which supports
 both the pure-R reference implementation and the compiled C++ engine.
 }
 \section{Utility function convention}{
 
-`util_fn` must accept `(theta, S, K)` and return an **S × K** numeric
-matrix of per-period utilities, where `S = attr(P, "n_states")` and
-`K = attr(P, "n_actions")`.
+\code{util_fn} must accept \verb{(theta, S, K)} and return an \strong{S × K} numeric
+matrix of per-period utilities, where \code{S = attr(P, "n_states")} and
+\code{K = attr(P, "n_actions")}.
 }
 
 \seealso{
-[bellman_operator()], [ccp_solve()], [estimate_transitions()]
+\code{\link[=bellman_operator]{bellman_operator()}}, \code{\link[=ccp_solve]{ccp_solve()}}, \code{\link[=estimate_transitions]{estimate_transitions()}}
 }

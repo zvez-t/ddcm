@@ -7,33 +7,35 @@
 \method{predict}{ddcm}(object, newdata = NULL, type = c("prob", "value"), ...)
 }
 \arguments{
-\item{object}{A `"ddcm"` object.}
+\item{object}{A \code{"ddcm"} object.}
 
-\item{newdata}{Optional `data.frame` or `data.table` with the same state
-variables as the training data.  If `NULL` (default), in-sample
-predictions based on `object$state_ids` are returned.}
+\item{newdata}{Optional \code{data.frame} or \code{data.table} with the same state
+variables as the training data.  If \code{NULL} (default), in-sample
+predictions based on \code{object$state_ids} are returned.}
 
-\item{type}{Character.  `"prob"` (default) returns an \eqn{n \times K}
-matrix of predicted choice probabilities.  `"value"` returns a length-n
+\item{type}{Character.  \code{"prob"} (default) returns an \eqn{n \times K}
+matrix of predicted choice probabilities.  \code{"value"} returns a length-n
 vector of state values V(s).}
 
 \item{...}{Ignored.}
 }
 \value{
-* `type = "prob"`: numeric matrix, rows = observations, columns = actions.
-  Column names are set to the original action levels.
-* `type = "value"`: numeric vector of length n.
+\itemize{
+\item \code{type = "prob"}: numeric matrix, rows = observations, columns = actions.
+Column names are set to the original action levels.
+\item \code{type = "value"}: numeric vector of length n.
+}
 }
 \description{
 Returns either the conditional choice probabilities (CCPs) or the value
 function V(s) for a set of observations.
 }
 \details{
-For **finite-horizon** models, `newdata` must contain the time variable
+For \strong{finite-horizon} models, \code{newdata} must contain the time variable
 specified in the formula so that the correct period-t CCP or value can be
 extracted.  If no time variable is found, period 1 is used with a warning.
 
-If `newdata` contains observations whose state variable values do not appear
-in the training state space, the corresponding rows contain `NA` and a
+If \code{newdata} contains observations whose state variable values do not appear
+in the training state space, the corresponding rows contain \code{NA} and a
 warning is issued.
 }

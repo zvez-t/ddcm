@@ -7,12 +7,12 @@
 \method{summary}{ddcm_mc_study}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_mc_study"` object.}
+\item{object}{A \code{"ddcm_mc_study"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns a `data.table` with the summary statistics.
+Invisibly returns a \code{data.table} with the summary statistics.
 }
 \description{
 Computes and prints bias, root-mean-squared error (RMSE), mean absolute

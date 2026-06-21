@@ -15,24 +15,24 @@ hac_weight(
 )
 }
 \arguments{
-\item{dt}{A `data.table` of observations.}
+\item{dt}{A \code{data.table} of observations.}
 
-\item{P}{A `ddcm_transitions` object.}
+\item{P}{A \code{ddcm_transitions} object.}
 
-\item{state_var}{Name of the integer state-id column.  Default `"state_id"`.}
+\item{state_var}{Name of the integer state-id column.  Default \code{"state_id"}.}
 
 \item{action_var}{Name of the action column.}
 
 \item{time_var}{Optional character. Name of a period/time column for
-Newey-West autocorrelation correction.  `NULL` (default) uses the HC0
+Newey-West autocorrelation correction.  \code{NULL} (default) uses the HC0
 (cross-sectional) estimator.}
 
-\item{id_var}{Optional character. Unit identifier used with `time_var`
+\item{id_var}{Optional character. Unit identifier used with \code{time_var}
 so lag pairs are formed within unit rather than across repeated calendar
 periods from different units.}
 
 \item{bw}{Bandwidth for the Bartlett kernel (number of lags).
-Default `NULL` auto-selects as `floor(4 * (n/100)^(2/9))`.}
+Default \code{NULL} auto-selects as \code{floor(4 * (n/100)^(2/9))}.}
 }
 \value{
 An \eqn{SK \times SK} positive semi-definite numeric matrix.
@@ -46,11 +46,10 @@ pseudo-inverse of the heteroscedasticity-and-autocorrelation-consistent
 \details{
 For independent observations the long-run variance reduces to
 \eqn{\Omega = \text{diag}(\hat{m}) - \hat{m}\hat{m}'} (standard multinomial
-variance).  A Newey-West correction (Bartlett kernel, bandwidth `bw`) is
-applied for panel data when `time_var` is supplied.
+variance).  A Newey-West correction (Bartlett kernel, bandwidth \code{bw}) is
+applied for panel data when \code{time_var} is supplied.
 
-
-The returned matrix is the **weight matrix** \eqn{W = \hat\Omega^+}
+The returned matrix is the \strong{weight matrix} \eqn{W = \hat\Omega^+}
 (pseudoinverse), not the variance-covariance itself.  Pass it directly
-to `weight_matrix` in [smm_solve()] or [gmm_solve()].
+to \code{weight_matrix} in \code{\link[=smm_solve]{smm_solve()}} or \code{\link[=gmm_solve]{gmm_solve()}}.
 }

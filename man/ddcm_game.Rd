@@ -24,82 +24,82 @@ ddcm_game(
 )
 }
 \arguments{
-\item{data}{A `data.frame` or `data.table` with columns for each
-agent's state and action.  Must include a `time_var` for transition
-estimation and, when `id_var` is specified, a panel identifier.}
+\item{data}{A \code{data.frame} or \code{data.table} with columns for each
+agent's state and action.  Must include a \code{time_var} for transition
+estimation and, when \code{id_var} is specified, a panel identifier.}
 
-\item{game}{A `ddcm_game_spec` from [new_game()].}
+\item{game}{A \code{ddcm_game_spec} from \code{\link[=new_game]{new_game()}}.}
 
 \item{agent_state_vars}{Named list (one character vector per agent) giving
-state variable column names in `data`.}
+state variable column names in \code{data}.}
 
 \item{agent_action_vars}{Named list (one character scalar per agent) giving
-action column names in `data`.}
+action column names in \code{data}.}
 
 \item{theta_init}{Named list (one numeric vector per agent) of starting
-values for parameter optimisation.  Names must match `game$agent_names`.}
+values for parameter optimisation.  Names must match \code{game$agent_names}.}
 
-\item{algorithm}{Character.  `"npl_game"` (default) or `"bbl"`.}
+\item{algorithm}{Character.  \code{"npl_game"} (default) or \code{"bbl"}.}
 
 \item{npl_iter}{Positive integer.  Number of NPL outer iterations.
-Ignored for `"bbl"`.  Default `5L`.}
+Ignored for \code{"bbl"}.  Default \code{5L}.}
 
 \item{n_sim}{Positive integer.  Forward-simulation draws used by
-`"bbl"`.  Ignored for `"npl_game"`.  Default `500L`.}
+\code{"bbl"}.  Ignored for \code{"npl_game"}.  Default \code{500L}.}
 
-\item{id_var}{Character scalar or `NULL`.  Panel unit identifier.}
+\item{id_var}{Character scalar or \code{NULL}.  Panel unit identifier.}
 
-\item{time_var}{Character scalar or `NULL`.  Time index column.}
+\item{time_var}{Character scalar or \code{NULL}.  Time index column.}
 
 \item{lower}{Numeric vector or named list of per-agent lower bounds.
-Default `-Inf`.}
+Default \code{-Inf}.}
 
 \item{upper}{Numeric vector or named list of per-agent upper bounds.
-Default `+Inf`.}
+Default \code{+Inf}.}
 
-\item{control}{Named list of [stats::nlminb()] control parameters.}
+\item{control}{Named list of \code{\link[stats:nlminb]{stats::nlminb()}} control parameters.}
 
-\item{opts}{A [bellman_opts()] object; passed to the inner Bellman
+\item{opts}{A \code{\link[=bellman_opts]{bellman_opts()}} object; passed to the inner Bellman
 solver inside each agent's pseudo-likelihood.}
 
-\item{parallel}{Logical.  When `TRUE`, agents are solved in parallel
-using the `future` and `future.apply` packages (both must be installed).
-Default `FALSE`.}
+\item{parallel}{Logical.  When \code{TRUE}, agents are solved in parallel
+using the \code{future} and \code{future.apply} packages (both must be installed).
+Default \code{FALSE}.}
 
-\item{bbl_seed}{Integer random seed for `"bbl"` forward simulation.
-Default `42L`.}
+\item{bbl_seed}{Integer random seed for \code{"bbl"} forward simulation.
+Default \code{42L}.}
 }
 \value{
-A `ddcm_game` S3 object.  Key fields:
+A \code{ddcm_game} S3 object.  Key fields:
 \describe{
-  \item{`theta`}{Named list of per-agent parameter vectors.}
-  \item{`ccps`}{Named list of per-agent S × K CCP matrices.}
-  \item{`loglik`}{Numeric scalar — total pseudo-log-likelihood (NPL only).}
-  \item{`converged`}{Logical — did the equilibrium CCP iterations converge?}
-  \item{`game`}{The input `ddcm_game_spec`.}
-  \item{`algorithm`}{Character — `"npl_game"` or `"bbl"`.}
-  \item{`joint_state_space`}{The `ddcm_space` Cartesian-product state index.}
+\item{\code{theta}}{Named list of per-agent parameter vectors.}
+\item{\code{ccps}}{Named list of per-agent S × K CCP matrices.}
+\item{\code{loglik}}{Numeric scalar — total pseudo-log-likelihood (NPL only).}
+\item{\code{converged}}{Logical — did the equilibrium CCP iterations converge?}
+\item{\code{game}}{The input \code{ddcm_game_spec}.}
+\item{\code{algorithm}}{Character — \code{"npl_game"} or \code{"bbl"}.}
+\item{\code{joint_state_space}}{The \code{ddcm_space} Cartesian-product state index.}
 }
 }
 \description{
 Top-level estimator for N-player Markov Perfect Equilibrium (MPE) models.
 Dispatches to the NPL-game two-step estimator (Aguirregabiria & Mira, 2007)
 or the BBL linear regression estimator (Bajari, Benkard & Levin, 2007)
-depending on `algorithm`.
+depending on \code{algorithm}.
 }
 \section{Estimation algorithms}{
 
 \describe{
-  \item{`"npl_game"` (default)}{Two-step Nested Pseudo-Likelihood for
-    dynamic games.  Estimates per-agent CCPs non-parametrically from the
-    data, then maximises each agent's pseudo-likelihood holding the other
-    agents' CCPs fixed; iterates until all agents converge.}
-  \item{`"bbl"`}{Bajari-Benkard-Levin (2007) forward-simulation estimator.
-    Constructs linear moment conditions from forward-simulated payoffs and
-    solves via OLS.  Computationally cheaper; less efficient.}
+\item{\code{"npl_game"} (default)}{Two-step Nested Pseudo-Likelihood for
+dynamic games.  Estimates per-agent CCPs non-parametrically from the
+data, then maximises each agent's pseudo-likelihood holding the other
+agents' CCPs fixed; iterates until all agents converge.}
+\item{\code{"bbl"}}{Bajari-Benkard-Levin (2007) forward-simulation estimator.
+Constructs linear moment conditions from forward-simulated payoffs and
+solves via OLS.  Computationally cheaper; less efficient.}
 }
 }
 
 \seealso{
-[new_game()], [equilibrium_ccps()], [check_equilibrium()]
+\code{\link[=new_game]{new_game()}}, \code{\link[=equilibrium_ccps]{equilibrium_ccps()}}, \code{\link[=check_equilibrium]{check_equilibrium()}}
 }

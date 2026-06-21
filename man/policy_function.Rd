@@ -10,22 +10,26 @@ policy_function(object, ...)
 \method{policy_function}{ddcm}(object, type = c("stochastic", "deterministic"), ...)
 }
 \arguments{
-\item{object}{A `"ddcm"` object.}
+\item{object}{A \code{"ddcm"} object.}
 
 \item{...}{Additional arguments passed to methods.}
 
 \item{type}{Character.
-* `"stochastic"` (default) — returns the S \eqn{\times} K CCP matrix
-  (or a list of T matrices for finite horizon).
-* `"deterministic"` — returns a named character vector of length S giving
-  the highest-probability action label for each state (or a list of T
-  such vectors for finite horizon).}
+\itemize{
+\item \code{"stochastic"} (default) — returns the S \eqn{\times} K CCP matrix
+(or a list of T matrices for finite horizon).
+\item \code{"deterministic"} — returns a named character vector of length S giving
+the highest-probability action label for each state (or a list of T
+such vectors for finite horizon).
+}}
 }
 \value{
-See [policy_function.ddcm()].
+See \code{\link[=policy_function.ddcm]{policy_function.ddcm()}}.
 
-* `type = "stochastic"`: S \eqn{\times} K matrix or list of T matrices.
-* `type = "deterministic"`: Named character vector or list of T vectors.
+\itemize{
+\item \code{type = "stochastic"}: S \eqn{\times} K matrix or list of T matrices.
+\item \code{type = "deterministic"}: Named character vector or list of T vectors.
+}
 }
 \description{
 Returns either the full stochastic policy (conditional choice probabilities)

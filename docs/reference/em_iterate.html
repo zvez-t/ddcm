@@ -13,7 +13,7 @@ type-specific component likelihood has already been evaluated."><meta property="
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,40 +62,39 @@ type-specific component likelihood has already been evaluated.</p>
 
 
 <dl><dt id="arg-loglik-mat">loglik_mat<a class="anchor" aria-label="anchor" href="#arg-loglik-mat"></a></dt>
-<dd><p>Numeric matrix with `n_obs` rows and `n_types` columns.
-Entry `(i, g)` is the log-likelihood contribution of observation `i`
-under latent type `g`.</p></dd>
+<dd><p>Numeric matrix with <code>n_obs</code> rows and <code>n_types</code> columns.
+Entry <code>(i, g)</code> is the log-likelihood contribution of observation <code>i</code>
+under latent type <code>g</code>.</p></dd>
 
 
 <dt id="arg-weights-init">weights_init<a class="anchor" aria-label="anchor" href="#arg-weights-init"></a></dt>
 <dd><p>Optional numeric vector of initial mixture weights.
-Default `NULL` uses the uniform distribution.</p></dd>
+Default <code>NULL</code> uses the uniform distribution.</p></dd>
 
 
 <dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
-<dd><p>Positive integer.  Maximum EM iterations.  Default `200L`.</p></dd>
+<dd><p>Positive integer.  Maximum EM iterations.  Default <code>200L</code>.</p></dd>
 
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
 <dd><p>Numeric convergence tolerance on the sup-norm of the weight
-update.  Default `1e-8`.</p></dd>
+update.  Default <code>1e-8</code>.</p></dd>
 
 
 <dt id="arg-min-weight">min_weight<a class="anchor" aria-label="anchor" href="#arg-min-weight"></a></dt>
 <dd><p>Numeric floor applied to every weight before
-re-normalisation.  Default `1e-8`.</p></dd>
+re-normalisation.  Default <code>1e-8</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An object of class `"ddcm_em_types"` with elements:</p>
-<p>* `weights` – fitted mixture weights
-  * `posterior` – `n_obs x n_types` posterior responsibility matrix
-  * `loglik` – observed-data log-likelihood at the solution
-  * `path` – log-likelihood sequence across iterations
-  * `iter` – number of EM iterations
-  * `converged` – logical flag</p>
-    </div>
+    <p>An object of class <code>"ddcm_em_types"</code> with elements:</p><ul><li><p><code>weights</code> – fitted mixture weights</p></li>
+<li><p><code>posterior</code> – <code>n_obs x n_types</code> posterior responsibility matrix</p></li>
+<li><p><code>loglik</code> – observed-data log-likelihood at the solution</p></li>
+<li><p><code>path</code> – log-likelihood sequence across iterations</p></li>
+<li><p><code>iter</code> – number of EM iterations</p></li>
+<li><p><code>converged</code> – logical flag</p></li>
+</ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

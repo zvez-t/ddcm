@@ -5,25 +5,27 @@
 \alias{fdic_banks_raw}
 \title{FDIC Call Reports Community Bank Liquidity Panel (2016 Q1--2022 Q4)}
 \format{
-## `fdic_banks_raw`
+\subsection{\code{fdic_banks_raw}}{
+
 A data table and data frame with 3,360 rows and 7 columns
 (120 banks x 28 quarters):
 \describe{
-  \item{cert}{FDIC certificate number (integer bank identifier)}
-  \item{quarter}{End-of-quarter report date in YYYYMMDD format
-    (integer, e.g., 20160331 = 31 March 2016)}
-  \item{asset}{Total assets in $1,000s}
-  \item{securities}{Total investment securities in $1,000s
-    (liquid-asset proxy)}
-  \item{net_loans}{Net loans and leases in $1,000s}
-  \item{eqtot}{Total equity capital in $1,000s}
-  \item{ID}{FDIC composite row identifier (character,
-    format \dQuote{cert_YYYYMMDD})}
+\item{cert}{FDIC certificate number (integer bank identifier)}
+\item{quarter}{End-of-quarter report date in YYYYMMDD format
+(integer, e.g., 20160331 = 31 March 2016)}
+\item{asset}{Total assets in $1,000s}
+\item{securities}{Total investment securities in $1,000s
+(liquid-asset proxy)}
+\item{net_loans}{Net loans and leases in $1,000s}
+\item{eqtot}{Total equity capital in $1,000s}
+\item{ID}{FDIC composite row identifier (character,
+format \dQuote{cert_YYYYMMDD})}
+}
 }
 }
 \source{
 FDIC BankFind Suite API, public domain (12 U.S.C. section 1817).
-  <https://banks.data.fdic.gov/api/>
+\url{https://banks.data.fdic.gov/api/}
 }
 \usage{
 fdic_banks_raw
@@ -32,7 +34,7 @@ fdic_banks_raw
 Quarterly balance-sheet data for a balanced panel of 120 US community banks
 with total assets between $100 million and $500 million, sourced from the
 FDIC BankFind Suite API.  Covers 28 quarters from 2016 Q1 to 2022 Q4.
-Used in the `domain-banking` vignette to calibrate dynamic bank liquidity
+Used in the \code{domain-banking} vignette to calibrate dynamic bank liquidity
 management models.
 }
 \keyword{datasets}

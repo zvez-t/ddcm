@@ -28,50 +28,52 @@ draw_shocks(
 \item{n_actions}{Positive integer.  Number of actions / shock dimensions.}
 
 \item{n_periods}{Positive integer.  Number of time periods per draw path.
-Default `1L` returns current-period draws only.}
+Default \code{1L} returns current-period draws only.}
 
-\item{process}{Character.  One of `"iid"`, `"correlated"`, `"ar1"`,
-or `"latent_types"`.}
+\item{process}{Character.  One of \code{"iid"}, \code{"correlated"}, \code{"ar1"},
+or \code{"latent_types"}.}
 
-\item{dist}{Character.  Base innovation family: `"normal"` (default) or
-`"ev1"`.  Correlated and AR(1) processes currently require `"normal"`.}
+\item{dist}{Character.  Base innovation family: \code{"normal"} (default) or
+\code{"ev1"}.  Correlated and AR(1) processes currently require \code{"normal"}.}
 
-\item{sigma}{Positive numeric scale parameter.  Default `1.0`.}
+\item{sigma}{Positive numeric scale parameter.  Default \code{1.0}.}
 
 \item{rho}{Numeric scalar in (-1, 1).  AR(1) persistence parameter.
-Used when `process = "ar1"`.}
+Used when \code{process = "ar1"}.}
 
-\item{corr}{Optional `n_actions x n_actions` correlation matrix.  Used when
-`process = "correlated"` or `"ar1"`.}
+\item{corr}{Optional \verb{n_actions x n_actions} correlation matrix.  Used when
+\code{process = "correlated"} or \code{"ar1"}.}
 
 \item{type_weights}{Numeric vector of mixture weights.  Used when
-`process = "latent_types"`.}
+\code{process = "latent_types"}.}
 
 \item{type_means}{Numeric matrix with one row per latent type and one
-column per action.  Used when `process = "latent_types"`.}
+column per action.  Used when \code{process = "latent_types"}.}
 
 \item{type_sds}{Numeric vector of type-specific standard deviations.
-Length 1 or number of types.  Used when `process = "latent_types"`.}
+Length 1 or number of types.  Used when \code{process = "latent_types"}.}
 
 \item{antithetic}{Logical.  Use antithetic variates when possible.
-Default `TRUE`.}
+Default \code{TRUE}.}
 
 \item{quasi}{Logical.  Use a simple quasi-Monte Carlo quantile grid instead
-of pseudo-random draws.  Default `FALSE`.}
+of pseudo-random draws.  Default \code{FALSE}.}
 
 \item{seed}{Optional integer seed for reproducibility.}
 
-\item{return_types}{Logical.  When `TRUE`, latent-type draws attach the
+\item{return_types}{Logical.  When \code{TRUE}, latent-type draws attach the
 sampled type id vector as an attribute.}
 }
 \value{
-* If `n_periods = 1L`, a numeric matrix with `n_draws` rows and
-  `n_actions` columns.
-* Otherwise, a numeric array with dimensions
-  `c(n_draws, n_periods, n_actions)`.
+\itemize{
+\item If \code{n_periods = 1L}, a numeric matrix with \code{n_draws} rows and
+\code{n_actions} columns.
+\item Otherwise, a numeric array with dimensions
+\code{c(n_draws, n_periods, n_actions)}.
+}
 
-The return value carries attributes `shock_process` and, for latent-type
-draws when `return_types = TRUE`, `type_id`.
+The return value carries attributes \code{shock_process} and, for latent-type
+draws when \code{return_types = TRUE}, \code{type_id}.
 }
 \description{
 Generates latent shock draws for four common processes: iid shocks,

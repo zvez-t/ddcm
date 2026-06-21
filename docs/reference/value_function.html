@@ -11,7 +11,7 @@ fitted model."><meta property="og:image" content="https://zvez-t.github.io/ddcm/
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,7 +56,7 @@ fitted model.</p>
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>A `"ddcm"` object.</p></dd>
+<dd><p>A <code>"ddcm"</code> object.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -64,22 +64,22 @@ fitted model.</p>
 
 
 <dt id="arg-which">which<a class="anchor" aria-label="anchor" href="#arg-which"></a></dt>
-<dd><p>Character. `"ex_ante"` (default) returns the ex-ante value
+<dd><p>Character. <code>"ex_ante"</code> (default) returns the ex-ante value
 function \(V(s) = E_\varepsilon[\max_a v_a(s) + \varepsilon_a]\),
-which is the value stored directly in `object$V`.
-`"conditional"` returns the choice-specific value functions
+which is the value stored directly in <code>object$V</code>.
+<code>"conditional"</code> returns the choice-specific value functions
 \(V_k(s) = u_k(s) + \beta \sum_{s'} P_k(s,s')\,V(s')\).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>See [value_function.ddcm()].</p>
-<p>* `which = "ex_ante"` — numeric vector of length S (infinite horizon) or
-  S \(\times\) T matrix (finite horizon).
-* `which = "conditional"` — S \(\times\) K matrix with action labels as
-  column names (infinite horizon) or a list of T such matrices (finite
-  horizon).</p>
-    </div>
+    <p>See <code>value_function.ddcm()</code>.</p>
+<ul><li><p><code>which = "ex_ante"</code> — numeric vector of length S (infinite horizon) or
+S \(\times\) T matrix (finite horizon).</p></li>
+<li><p><code>which = "conditional"</code> — S \(\times\) K matrix with action labels as
+column names (infinite horizon) or a list of T such matrices (finite
+horizon).</p></li>
+</ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

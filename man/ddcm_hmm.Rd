@@ -17,43 +17,43 @@ ddcm_hmm(
 )
 }
 \arguments{
-\item{formula}{A formula of the form `choice ~ sv1 + sv2 | time_var`.
-The state variables on the right-hand side are interpreted as **observed**
+\item{formula}{A formula of the form \code{choice ~ sv1 + sv2 | time_var}.
+The state variables on the right-hand side are interpreted as \strong{observed}
 (possibly noisy) state variables.  The structural state space is built
 from these observations and the emission model maps structural states to
 observed ones.}
 
-\item{data}{A `data.frame` or `data.table`.}
+\item{data}{A \code{data.frame} or \code{data.table}.}
 
-\item{util_fn, theta_init, beta}{Standard [ddcm()] arguments.}
+\item{util_fn, theta_init, beta}{Standard \code{\link[=ddcm]{ddcm()}} arguments.}
 
-\item{obs_model}{A `"ddcm_hmm_obs"` object from [new_hmm_obs()].}
+\item{obs_model}{A \code{"ddcm_hmm_obs"} object from \code{\link[=new_hmm_obs]{new_hmm_obs()}}.}
 
 \item{id_var}{Character.  Agent/unit identifier column.  Required when the
 data contain multiple agents; used to group observation sequences.}
 
 \item{hmm_init_dist}{Initial state distribution for the forward algorithm.
-`"uniform"` (default), `"ergodic"`, or a numeric probability vector of
+\code{"uniform"} (default), \code{"ergodic"}, or a numeric probability vector of
 length S.}
 
-\item{...}{Additional arguments forwarded to [ddcm()] (e.g., `breaks`,
-`bellman_tol`, `inner_algo`, `engine`).}
+\item{...}{Additional arguments forwarded to \code{\link[=ddcm]{ddcm()}} (e.g., \code{breaks},
+\code{bellman_tol}, \code{inner_algo}, \code{engine}).}
 }
 \value{
-A fitted `"ddcm"` object with two additional fields:
-  \describe{
-    \item{`obs_model`}{The supplied observation model.}
-    \item{`belief_states`}{A list of S × T filtered belief matrices, one
-      per agent.}
-  }
+A fitted \code{"ddcm"} object with two additional fields:
+\describe{
+\item{\code{obs_model}}{The supplied observation model.}
+\item{\code{belief_states}}{A list of S × T filtered belief matrices, one
+per agent.}
+}
 }
 \description{
-Convenience wrapper around [ddcm()] that validates `obs_model`, restricts
-the algorithm to `"nfxp"` (the only estimator compatible with HMM
+Convenience wrapper around \code{\link[=ddcm]{ddcm()}} that validates \code{obs_model}, restricts
+the algorithm to \code{"nfxp"} (the only estimator compatible with HMM
 filtering), and passes all arguments through.
 }
 \details{
-When `obs_model` is provided, the outer log-likelihood is computed via the
+When \code{obs_model} is provided, the outer log-likelihood is computed via the
 HMM forward algorithm:
 \deqn{\ell(\theta) = \sum_i \log \prod_t \left[\sum_s b_t(s)\,
   P(a_{it} \mid s;\,\theta)\right]}
@@ -79,5 +79,5 @@ fit <- ddcm_hmm(
 
 }
 \seealso{
-[new_hmm_obs()], [hmm_filter()], [hmm_smoother()], [ddcm()]
+\code{\link[=new_hmm_obs]{new_hmm_obs()}}, \code{\link[=hmm_filter]{hmm_filter()}}, \code{\link[=hmm_smoother]{hmm_smoother()}}, \code{\link[=ddcm]{ddcm()}}
 }

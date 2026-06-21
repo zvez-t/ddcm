@@ -7,12 +7,12 @@
 \method{print}{ddcm_game}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_game"` object from [ddcm_game()].}
+\item{x}{A \code{"ddcm_game"} object from \code{\link[=ddcm_game]{ddcm_game()}}.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Print a fitted dynamic game model

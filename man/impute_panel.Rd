@@ -7,31 +7,31 @@
 impute_panel(dt, id_var, time_var, method = "linear")
 }
 \arguments{
-\item{dt}{A `data.frame` or `data.table`.}
+\item{dt}{A \code{data.frame} or \code{data.table}.}
 
 \item{id_var}{Character scalar: column name identifying panel units.}
 
 \item{time_var}{Character scalar: column name of the integer time index.}
 
-\item{method}{Interpolation method passed to [stats::approx()].
-Currently only `"linear"` is supported.}
+\item{method}{Interpolation method passed to \code{\link[stats:approx]{stats::approx()}}.
+Currently only \code{"linear"} is supported.}
 }
 \value{
-A balanced `data.table` with all (id, time) combinations present.
-  Newly inserted rows have `NA` for non-numeric columns and interpolated
-  values for numeric columns.
+A balanced \code{data.table} with all (id, time) combinations present.
+Newly inserted rows have \code{NA} for non-numeric columns and interpolated
+values for numeric columns.
 }
 \description{
 Detects gaps in the integer time sequence within each panel unit, inserts
 the missing rows, and linearly interpolates all numeric columns across the
-gaps using [stats::approx()] with `rule = 2` (constant extrapolation beyond
+gaps using \code{\link[stats:approx]{stats::approx()}} with \code{rule = 2} (constant extrapolation beyond
 the observed time range of each unit).
 
-Non-numeric columns receive `NA` for imputed rows and are not interpolated.
+Non-numeric columns receive \code{NA} for imputed rows and are not interpolated.
 }
 \section{Limitations}{
 
-Only integer-valued, unit-step (`step = 1`) time sequences are supported.
+Only integer-valued, unit-step (\code{step = 1}) time sequences are supported.
 Rescale other time variables to integers before calling this function.
 }
 

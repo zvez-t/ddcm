@@ -7,11 +7,11 @@
 check_transition_model(tm)
 }
 \arguments{
-\item{tm}{Object to validate.  Must be a `"ddcm_transition_model"` created
-by [new_transition_model()].}
+\item{tm}{Object to validate.  Must be a \code{"ddcm_transition_model"} created
+by \code{\link[=new_transition_model]{new_transition_model()}}.}
 }
 \value{
-Invisibly returns `tm` if valid; throws an error otherwise.
+Invisibly returns \code{tm} if valid; throws an error otherwise.
 }
 \description{
 Validate a parametric transition model specification

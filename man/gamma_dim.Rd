@@ -7,17 +7,17 @@
 gamma_dim(tm, S, K)
 }
 \arguments{
-\item{tm}{A `"ddcm_transition_model"` object.}
+\item{tm}{A \code{"ddcm_transition_model"} object.}
 
 \item{S}{Integer. Number of states.}
 
 \item{K}{Integer. Number of actions.}
 }
 \value{
-Integer scalar, or `NA_integer_` for `"custom"` models.
+Integer scalar, or \code{NA_integer_} for \code{"custom"} models.
 }
 \description{
 Returns the total number of \eqn{\gamma} parameters given the state-space
-dimensions `S` and `K`.  For `"custom"` models this is `NA` since the
+dimensions \code{S} and \code{K}.  For \code{"custom"} models this is \code{NA} since the
 dimension is not determined by the type alone.
 }

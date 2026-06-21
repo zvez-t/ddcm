@@ -41,8 +41,8 @@ howard_iterate_cpp <- function(P_list, util, V_init, beta, tol = 1e-10, max_iter
 #'
 #' Parses each S4 dgCMatrix slot exactly once and stores the resulting
 #' `arma::sp_mat` objects in a heap-allocated struct managed by an R external
-#' pointer.  Pass the returned object to [bellman_prebuilt_cpp()] or
-#' [howard_prebuilt_cpp()] to eliminate per-call S4 parsing overhead.
+#' pointer.  Pass the returned object to `bellman_prebuilt_cpp()` or
+#' `howard_prebuilt_cpp()` to eliminate per-call S4 parsing overhead.
 #'
 #' @param P_list R list of K dgCMatrix S x S transition matrices.
 #' @return An R external pointer wrapping the cached sp_mat collection.
@@ -53,14 +53,14 @@ pack_transitions_cpp <- function(P_list) {
 
 #' Bellman VFI using a pre-cached sp_mat collection
 #'
-#' Identical to [bellman_iterate_cpp()] but accepts the `XPtr` returned by
-#' [pack_transitions_cpp()], so the dgCMatrix S4 parse is skipped entirely.
+#' Identical to `bellman_iterate_cpp()` but accepts the `XPtr` returned by
+#' `pack_transitions_cpp()`, so the dgCMatrix S4 parse is skipped entirely.
 #'
-#' @param cache  External pointer from [pack_transitions_cpp()].
+#' @param cache  External pointer from `pack_transitions_cpp()`.
 #' @param util   Numeric matrix, S x K.
 #' @param V_init Numeric vector, length S.
-#' @param beta,tol,max_iter,warn Same as [bellman_iterate_cpp()].
-#' @return Same named list as [bellman_iterate_cpp()].
+#' @param beta,tol,max_iter,warn Same as `bellman_iterate_cpp()`.
+#' @return Same named list as `bellman_iterate_cpp()`.
 #' @noRd
 bellman_prebuilt_cpp <- function(cache, util, V_init, beta, tol = 1e-10, max_iter = 10000L, warn = TRUE) {
     .Call(`_ddcm_bellman_prebuilt_cpp`, cache, util, V_init, beta, tol, max_iter, warn)
@@ -68,9 +68,9 @@ bellman_prebuilt_cpp <- function(cache, util, V_init, beta, tol = 1e-10, max_ite
 
 #' Howard's PI using a pre-cached sp_mat collection
 #'
-#' @param cache  External pointer from [pack_transitions_cpp()].
-#' @param util,V_init,beta,tol,max_iter,warn Same as [howard_iterate_cpp()].
-#' @return Same named list as [howard_iterate_cpp()].
+#' @param cache  External pointer from `pack_transitions_cpp()`.
+#' @param util,V_init,beta,tol,max_iter,warn Same as `howard_iterate_cpp()`.
+#' @return Same named list as `howard_iterate_cpp()`.
 #' @noRd
 howard_prebuilt_cpp <- function(cache, util, V_init, beta, tol = 1e-10, max_iter = 500L, warn = TRUE) {
     .Call(`_ddcm_howard_prebuilt_cpp`, cache, util, V_init, beta, tol, max_iter, warn)
@@ -497,7 +497,7 @@ mpec_loglik_grad_V_cpp <- function(v_r, P_list, obs_state, obs_action, beta) {
 #' @param n Positive integer.  Number of threads.
 #' @return Invisibly returns the number of threads that will be used
 #'   (`n` when OpenMP is available, `1L` otherwise).
-#' @noRd
+#' @export
 omp_set_threads <- function(n) {
     .Call(`_ddcm_omp_set_threads`, n)
 }
@@ -507,7 +507,7 @@ omp_set_threads <- function(n) {
 #' Returns `omp_get_max_threads()` when compiled with OpenMP, otherwise `1L`.
 #'
 #' @return Integer scalar.
-#' @noRd
+#' @export
 omp_get_threads <- function() {
     .Call(`_ddcm_omp_get_threads`)
 }

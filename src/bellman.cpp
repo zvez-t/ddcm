@@ -31,19 +31,16 @@ using namespace arma;
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
 //' @noRd
 // [[Rcpp::export]]
-List bellman_iterate_cpp(List          P_list,
-                         NumericMatrix util,
-                         NumericVector V_init,
-                         double        beta,
-                         double        tol      = 1e-10,
-                         int           max_iter = 10000,
-                         bool          warn     = true) {
+List bellman_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta,
+                         double tol = 1e-10, int max_iter = 10000, bool warn = true) {
   const int S = util.nrow();
   const int K = util.ncol();
 
+  check_v_init_length(V_init, S);
+
   std::vector<sp_mat> P = transition_list_to_sp_mats(P_list, K);
 
-  const mat U(util.begin(), S, K, false);   // borrow R memory, no copy
+  const mat U(util.begin(), S, K, false); // borrow R memory, no copy
   vec V = as<vec>(V_init);
 
   // Pre-allocate once outside the loop
@@ -51,25 +48,29 @@ List bellman_iterate_cpp(List          P_list,
   mat v_mat(S, K);
   vec V_new(S);
 
-  bool   converged = false;
-  double delta     = R_PosInf;
-  int    iter      = 0;
+  bool converged = false;
+  double delta = R_PosInf;
+  int iter = 0;
 
   while (iter < max_iter) {
     ++iter;
-    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
+    if ((iter & 15) == 0)
+      Rcpp::checkUserInterrupt();
     compute_ev_cols(P, V, EV);
     combine_util_ev(U, EV, beta, v_mat);
     emax_ev1_inplace(v_mat, V_new);
     delta = max(abs(V_new - V));
-    V     = V_new;
-    if (delta < tol) { converged = true; break; }
+    V = V_new;
+    if (delta < tol) {
+      converged = true;
+      break;
+    }
   }
 
   if (!converged && warn) {
-    Rcpp::warning(
-      "bellman_iterate_cpp: did not converge after %d iterations. "
-      "Final sup-norm: %.4g.", max_iter, delta);
+    Rcpp::warning("bellman_iterate_cpp: did not converge after %d iterations. "
+                  "Final sup-norm: %.4g.",
+                  max_iter, delta);
   }
 
   // Recompute final EV/CCP only when convergence break was taken
@@ -81,16 +82,10 @@ List bellman_iterate_cpp(List          P_list,
   mat ccp(S, K);
   softmax_rows_inplace(v_mat, ccp);
 
-  return List::create(
-    Named("V")            = NumericVector(V.begin(), V.end()),
-    Named("EV")           = wrap(EV),
-    Named("ccp")          = wrap(ccp),
-    Named("iter")         = iter,
-    Named("tol_achieved") = delta,
-    Named("converged")    = converged
-  );
+  return List::create(Named("V") = NumericVector(V.begin(), V.end()), Named("EV") = wrap(EV),
+                      Named("ccp") = wrap(ccp), Named("iter") = iter, Named("tol_achieved") = delta,
+                      Named("converged") = converged);
 }
-
 
 // ── Exported: Howard's policy-function iteration ──────────────────────────────
 
@@ -112,15 +107,12 @@ List bellman_iterate_cpp(List          P_list,
 //' @return Named list: V, EV, ccp, iter, tol_achieved, converged.
 //' @noRd
 // [[Rcpp::export]]
-List howard_iterate_cpp(List          P_list,
-                        NumericMatrix util,
-                        NumericVector V_init,
-                        double        beta,
-                        double        tol      = 1e-10,
-                        int           max_iter = 500,
-                        bool          warn     = true) {
+List howard_iterate_cpp(List P_list, NumericMatrix util, NumericVector V_init, double beta,
+                        double tol = 1e-10, int max_iter = 500, bool warn = true) {
   const int S = util.nrow();
   const int K = util.ncol();
+
+  check_v_init_length(V_init, S);
 
   std::vector<sp_mat> P = transition_list_to_sp_mats(P_list, K);
 
@@ -131,7 +123,8 @@ List howard_iterate_cpp(List          P_list,
   const int policy_eval_steps = 20;
 
   sp_mat I_S(S, S);
-  if (use_exact_sparse_solve) I_S.eye();
+  if (use_exact_sparse_solve)
+    I_S.eye();
 
   mat EV(S, K);
   mat v_mat(S, K);
@@ -139,15 +132,16 @@ List howard_iterate_cpp(List          P_list,
   vec u_pi(S);
   vec V_new(S);
 
-  bool   converged = false;
-  double delta     = R_PosInf;
-  int    iter      = 0;
+  bool converged = false;
+  double delta = R_PosInf;
+  int iter = 0;
 
   vec V_eval(S);
 
   while (iter < max_iter) {
     ++iter;
-    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
+    if ((iter & 15) == 0)
+      Rcpp::checkUserInterrupt();
 
     // ── Step 1: policy improvement ───────────────────────────────────────────
     compute_ev_cols(P, V, EV);
@@ -160,14 +154,7 @@ List howard_iterate_cpp(List          P_list,
 
     // ── Step 3: policy evaluation ────────────────────────────────────────────
     if (use_exact_sparse_solve) {
-      sp_mat A(S, S);
-      for (int k = 0; k < K; k++) {
-        sp_mat Pk = P[k];
-        for (sp_mat::iterator it = Pk.begin(); it != Pk.end(); ++it) {
-          *it *= ccp((uword)it.row(), (uword)k);
-        }
-        A += Pk;
-      }
+      sp_mat A = policy_weighted_transition(P, ccp);
       sp_mat lhs = I_S - beta * A;
       bool ok = arma::spsolve(V_new, lhs, u_pi, "lapack");
       if (!ok) {
@@ -177,20 +164,24 @@ List howard_iterate_cpp(List          P_list,
       V_eval = V;
       for (int pe = 0; pe < policy_eval_steps; ++pe) {
         policy_eval_step(P, ccp, V_eval, beta, u_pi, EV, V_new);
-        if (max(abs(V_new - V_eval)) < std::max(1e-12, tol * 0.1)) break;
+        if (max(abs(V_new - V_eval)) < std::max(1e-12, tol * 0.1))
+          break;
         V_eval = V_new;
       }
     }
 
     delta = max(abs(V_new - V));
-    V     = V_new;
-    if (delta < tol) { converged = true; break; }
+    V = V_new;
+    if (delta < tol) {
+      converged = true;
+      break;
+    }
   }
 
   if (!converged && warn) {
-    Rcpp::warning(
-      "howard_iterate_cpp: did not converge after %d iterations. "
-      "Final sup-norm: %.4g.", max_iter, delta);
+    Rcpp::warning("howard_iterate_cpp: did not converge after %d iterations. "
+                  "Final sup-norm: %.4g.",
+                  max_iter, delta);
   }
 
   // Final EV and CCP at converged V
@@ -198,14 +189,9 @@ List howard_iterate_cpp(List          P_list,
   combine_util_ev(U, EV, beta, v_mat);
   softmax_rows_inplace(v_mat, ccp);
 
-  return List::create(
-    Named("V")            = NumericVector(V.begin(), V.end()),
-    Named("EV")           = wrap(EV),
-    Named("ccp")          = wrap(ccp),
-    Named("iter")         = iter,
-    Named("tol_achieved") = delta,
-    Named("converged")    = converged
-  );
+  return List::create(Named("V") = NumericVector(V.begin(), V.end()), Named("EV") = wrap(EV),
+                      Named("ccp") = wrap(ccp), Named("iter") = iter, Named("tol_achieved") = delta,
+                      Named("converged") = converged);
 }
 
 // ── Pre-built sp_mat cache via XPtr ──────────────────────────────────────────
@@ -217,13 +203,12 @@ List howard_iterate_cpp(List          P_list,
 // howard_prebuilt_cpp unwrap the XPtr and use the sp_mat objects directly --
 // zero S4 slot parsing, zero re-allocation per likelihood call.
 
-
 //' Convert a dgCMatrix list to a cached C++ sp_mat collection (XPtr)
 //'
 //' Parses each S4 dgCMatrix slot exactly once and stores the resulting
 //' `arma::sp_mat` objects in a heap-allocated struct managed by an R external
-//' pointer.  Pass the returned object to [bellman_prebuilt_cpp()] or
-//' [howard_prebuilt_cpp()] to eliminate per-call S4 parsing overhead.
+//' pointer.  Pass the returned object to `bellman_prebuilt_cpp()` or
+//' `howard_prebuilt_cpp()` to eliminate per-call S4 parsing overhead.
 //'
 //' @param P_list R list of K dgCMatrix S x S transition matrices.
 //' @return An R external pointer wrapping the cached sp_mat collection.
@@ -231,62 +216,63 @@ List howard_iterate_cpp(List          P_list,
 // [[Rcpp::export]]
 SEXP pack_transitions_cpp(List P_list) {
   const int K = P_list.size();
-  SpMatCache* cache = new SpMatCache(K);
+  SpMatCache *cache = new SpMatCache(K);
   cache->P = transition_list_to_sp_mats(P_list, K);
-  Rcpp::XPtr<SpMatCache> xptr(cache, true);   // true = delete on GC
+  Rcpp::XPtr<SpMatCache> xptr(cache, true); // true = delete on GC
   return xptr;
 }
-
 
 // ── Exported: VFI from XPtr cache (NFXP hot path) ────────────────────────────
 
 //' Bellman VFI using a pre-cached sp_mat collection
 //'
-//' Identical to [bellman_iterate_cpp()] but accepts the `XPtr` returned by
-//' [pack_transitions_cpp()], so the dgCMatrix S4 parse is skipped entirely.
+//' Identical to `bellman_iterate_cpp()` but accepts the `XPtr` returned by
+//' `pack_transitions_cpp()`, so the dgCMatrix S4 parse is skipped entirely.
 //'
-//' @param cache  External pointer from [pack_transitions_cpp()].
+//' @param cache  External pointer from `pack_transitions_cpp()`.
 //' @param util   Numeric matrix, S x K.
 //' @param V_init Numeric vector, length S.
-//' @param beta,tol,max_iter,warn Same as [bellman_iterate_cpp()].
-//' @return Same named list as [bellman_iterate_cpp()].
+//' @param beta,tol,max_iter,warn Same as `bellman_iterate_cpp()`.
+//' @return Same named list as `bellman_iterate_cpp()`.
 //' @noRd
 // [[Rcpp::export]]
-List bellman_prebuilt_cpp(SEXP          cache,
-                          NumericMatrix util,
-                          NumericVector V_init,
-                          double        beta,
-                          double        tol      = 1e-10,
-                          int           max_iter = 10000,
-                          bool          warn     = true) {
+List bellman_prebuilt_cpp(SEXP cache, NumericMatrix util, NumericVector V_init, double beta,
+                          double tol = 1e-10, int max_iter = 10000, bool warn = true) {
   Rcpp::XPtr<SpMatCache> xptr(cache);
-  const std::vector<sp_mat>& P = xptr->P;
+  const std::vector<sp_mat> &P = xptr->P;
   const int S = util.nrow();
   const int K = util.ncol();
+
+  check_v_init_length(V_init, S);
 
   const mat U(util.begin(), S, K, false);
   vec V = as<vec>(V_init);
 
   mat EV(S, K), v_mat(S, K);
   vec V_new(S);
-  bool   converged = false;
-  double delta     = R_PosInf;
-  int    iter      = 0;
+  bool converged = false;
+  double delta = R_PosInf;
+  int iter = 0;
 
   while (iter < max_iter) {
     ++iter;
-    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
+    if ((iter & 15) == 0)
+      Rcpp::checkUserInterrupt();
     compute_ev_cols(P, V, EV);
     combine_util_ev(U, EV, beta, v_mat);
     emax_ev1_inplace(v_mat, V_new);
     delta = max(abs(V_new - V));
-    V     = V_new;
-    if (delta < tol) { converged = true; break; }
+    V = V_new;
+    if (delta < tol) {
+      converged = true;
+      break;
+    }
   }
 
   if (!converged && warn)
     Rcpp::warning("bellman_prebuilt_cpp: did not converge after %d iterations. "
-                  "Final sup-norm: %.4g.", max_iter, delta);
+                  "Final sup-norm: %.4g.",
+                  max_iter, delta);
 
   if (converged) {
     compute_ev_cols(P, V, EV);
@@ -295,100 +281,88 @@ List bellman_prebuilt_cpp(SEXP          cache,
   mat ccp(S, K);
   softmax_rows_inplace(v_mat, ccp);
 
-  return List::create(
-    Named("V")            = NumericVector(V.begin(), V.end()),
-    Named("EV")           = wrap(EV),
-    Named("ccp")          = wrap(ccp),
-    Named("iter")         = iter,
-    Named("tol_achieved") = delta,
-    Named("converged")    = converged
-  );
+  return List::create(Named("V") = NumericVector(V.begin(), V.end()), Named("EV") = wrap(EV),
+                      Named("ccp") = wrap(ccp), Named("iter") = iter, Named("tol_achieved") = delta,
+                      Named("converged") = converged);
 }
-
 
 // ── Exported: Howard's PI from XPtr cache (NFXP hot path) ────────────────────
 
 //' Howard's PI using a pre-cached sp_mat collection
 //'
-//' @param cache  External pointer from [pack_transitions_cpp()].
-//' @param util,V_init,beta,tol,max_iter,warn Same as [howard_iterate_cpp()].
-//' @return Same named list as [howard_iterate_cpp()].
+//' @param cache  External pointer from `pack_transitions_cpp()`.
+//' @param util,V_init,beta,tol,max_iter,warn Same as `howard_iterate_cpp()`.
+//' @return Same named list as `howard_iterate_cpp()`.
 //' @noRd
 // [[Rcpp::export]]
-List howard_prebuilt_cpp(SEXP          cache,
-                         NumericMatrix util,
-                         NumericVector V_init,
-                         double        beta,
-                         double        tol      = 1e-10,
-                         int           max_iter = 500,
-                         bool          warn     = true) {
+List howard_prebuilt_cpp(SEXP cache, NumericMatrix util, NumericVector V_init, double beta,
+                         double tol = 1e-10, int max_iter = 500, bool warn = true) {
   Rcpp::XPtr<SpMatCache> xptr(cache);
-  const std::vector<sp_mat>& P = xptr->P;
+  const std::vector<sp_mat> &P = xptr->P;
   const int S = util.nrow();
   const int K = util.ncol();
+
+  check_v_init_length(V_init, S);
 
   const mat U(util.begin(), S, K, false);
   vec V = as<vec>(V_init);
 
   const bool use_exact_sparse_solve = (S <= 50);
-  const int  policy_eval_steps      = 20;
+  const int policy_eval_steps = 20;
 
   sp_mat I_S(S, S);
-  if (use_exact_sparse_solve) I_S.eye();
+  if (use_exact_sparse_solve)
+    I_S.eye();
 
   mat EV(S, K), v_mat(S, K), ccp(S, K);
   vec u_pi(S), V_new(S), V_eval(S);
-  bool   converged = false;
-  double delta     = R_PosInf;
-  int    iter      = 0;
+  bool converged = false;
+  double delta = R_PosInf;
+  int iter = 0;
 
   while (iter < max_iter) {
     ++iter;
-    if ((iter & 15) == 0) Rcpp::checkUserInterrupt();
+    if ((iter & 15) == 0)
+      Rcpp::checkUserInterrupt();
     compute_ev_cols(P, V, EV);
     combine_util_ev(U, EV, beta, v_mat);
     softmax_rows_inplace(v_mat, ccp);
     policy_utility(U, ccp, u_pi);
 
     if (use_exact_sparse_solve) {
-      sp_mat A(S, S);
-      for (int k = 0; k < K; ++k) {
-        sp_mat Pk = P[k];
-        for (sp_mat::iterator it = Pk.begin(); it != Pk.end(); ++it)
-          *it *= ccp((uword)it.row(), (uword)k);
-        A += Pk;
-      }
+      sp_mat A = policy_weighted_transition(P, ccp);
       sp_mat lhs = I_S - beta * A;
       bool ok = arma::spsolve(V_new, lhs, u_pi, "lapack");
-      if (!ok) policy_eval_step(P, ccp, V, beta, u_pi, EV, V_new);
+      if (!ok)
+        policy_eval_step(P, ccp, V, beta, u_pi, EV, V_new);
     } else {
       V_eval = V;
       for (int pe = 0; pe < policy_eval_steps; ++pe) {
         policy_eval_step(P, ccp, V_eval, beta, u_pi, EV, V_new);
-        if (max(abs(V_new - V_eval)) < std::max(1e-12, tol * 0.1)) break;
+        if (max(abs(V_new - V_eval)) < std::max(1e-12, tol * 0.1))
+          break;
         V_eval = V_new;
       }
     }
 
     delta = max(abs(V_new - V));
-    V     = V_new;
-    if (delta < tol) { converged = true; break; }
+    V = V_new;
+    if (delta < tol) {
+      converged = true;
+      break;
+    }
   }
 
   if (!converged && warn)
     Rcpp::warning("howard_prebuilt_cpp: did not converge after %d iterations. "
-                  "Final sup-norm: %.4g.", max_iter, delta);
+                  "Final sup-norm: %.4g.",
+                  max_iter, delta);
 
   compute_ev_cols(P, V, EV);
   combine_util_ev(U, EV, beta, v_mat);
   softmax_rows_inplace(v_mat, ccp);
 
-  return List::create(
-    Named("V")            = NumericVector(V.begin(), V.end()),
-    Named("EV")           = wrap(EV),
-    Named("ccp")          = wrap(ccp),
-    Named("iter")         = iter,
-    Named("tol_achieved") = delta,
-    Named("converged")    = converged
-  );
+  return List::create(Named("V") = NumericVector(V.begin(), V.end()), Named("EV") = wrap(EV),
+                      Named("ccp") = wrap(ccp), Named("iter") = iter, Named("tol_achieved") = delta,
+                      Named("converged") = converged);
 }

@@ -7,16 +7,16 @@
 \method{plot}{ddcm_bayes}(x, pars = NULL, type = "both", ...)
 }
 \arguments{
-\item{x}{A `"ddcm_bayes"` object.}
+\item{x}{A \code{"ddcm_bayes"} object.}
 
 \item{pars}{Character vector of parameter names to plot.  Default: all.}
 
-\item{type}{Character.  `"both"` (default), `"trace"`, or `"density"`.}
+\item{type}{Character.  \code{"both"} (default), \code{"trace"}, or \code{"density"}.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Produces a two-panel figure per parameter: the MCMC trace plot on the left

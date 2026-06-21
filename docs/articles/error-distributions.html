@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,6 @@
                         <h4 data-toc-skip class="author">ddcm
 package</h4>
             
-            <h4 data-toc-skip class="date">2026-05-14</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/zvez-t/ddcm/blob/HEAD/vignettes/error-distributions.Rmd" class="external-link"><code>vignettes/error-distributions.Rmd</code></a></small>
       <div class="d-none name"><code>error-distributions.Rmd</code></div>
@@ -79,7 +78,7 @@ choice probabilities (CCPs).</p>
 <p>However, the logit distribution imposes <strong>Independence of
 Irrelevant Alternatives (IIA)</strong>, which may be implausible in
 applications with many alternatives or strong substitution patterns. The
-<code>ddcm</code> package (v ≥ 0.8.0) lifts this restriction through the
+<code>ddcm</code> package lifts this restriction through the
 <code>error_dist</code> argument, supporting:</p>
 <table class="table">
 <colgroup>
@@ -129,46 +128,54 @@ distribution affects identification and fit.</p>
 </h2>
 <p>We generate a small synthetic dataset with <strong>5 mileage
 states</strong> and <strong>2 actions</strong> (maintain = 1, replace =
-2).</p>
+2) by explicitly simulating from a structural dynamic generative process
+(DGP) using the <code>as_dgp</code> mechanics.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2025</span><span class="op">)</span></span>
-<span><span class="va">S</span> <span class="op">&lt;-</span> <span class="fl">5L</span>; <span class="va">n_bus</span> <span class="op">&lt;-</span> <span class="fl">60L</span>; <span class="va">n_t</span> <span class="op">&lt;-</span> <span class="fl">25L</span></span>
-<span><span class="va">n</span>  <span class="op">&lt;-</span> <span class="va">n_bus</span> <span class="op">*</span> <span class="va">n_t</span></span>
+<span><span class="va">S</span> <span class="op">&lt;-</span> <span class="fl">5L</span></span>
+<span><span class="va">n_bus</span> <span class="op">&lt;-</span> <span class="fl">60L</span></span>
+<span><span class="va">n_t</span> <span class="op">&lt;-</span> <span class="fl">25L</span></span>
 <span></span>
-<span><span class="va">id</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_bus</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">n_t</span><span class="op">)</span></span>
-<span><span class="va">t_var</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_t</span><span class="op">)</span>, times <span class="op">=</span> <span class="va">n_bus</span><span class="op">)</span></span>
-<span><span class="va">state</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
-<span><span class="va">choice</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">n_bus</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">tt</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_t</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">idx</span>         <span class="op">&lt;-</span> <span class="op">(</span><span class="va">tt</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">*</span> <span class="va">n_bus</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_bus</span><span class="op">)</span></span>
-<span>  <span class="va">state</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span>  <span class="op">&lt;-</span> <span class="va">s</span></span>
-<span>  <span class="va">ch</span>          <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n_bus</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">s</span> <span class="op">/</span> <span class="va">S</span>, <span class="fl">0.85</span><span class="op">)</span>, <span class="fl">2L</span>, <span class="fl">1L</span><span class="op">)</span></span>
-<span>  <span class="va">choice</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">ch</span></span>
-<span>  <span class="va">s</span>           <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">ch</span> <span class="op">==</span> <span class="fl">2L</span>, <span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">s</span> <span class="op">+</span> <span class="fl">1L</span>, <span class="va">S</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">dt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span>bus_id <span class="op">=</span> <span class="va">id</span>, t <span class="op">=</span> <span class="va">t_var</span>, mileage_bin <span class="op">=</span> <span class="va">state</span>, choice <span class="op">=</span> <span class="va">choice</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">dt</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    bus_id     t mileage_bin choice</span></span>
-<span><span class="co">#&gt;     &lt;int&gt; &lt;int&gt;       &lt;int&gt;  &lt;int&gt;</span></span>
-<span><span class="co">#&gt; 1:      1     1           5      2</span></span>
-<span><span class="co">#&gt; 2:      1     2           4      2</span></span>
-<span><span class="co">#&gt; 3:      1     3           4      1</span></span>
-<span><span class="co">#&gt; 4:      1     4           2      1</span></span>
-<span><span class="co">#&gt; 5:      1     5           1      1</span></span>
-<span><span class="co">#&gt; 6:      1     6           3      1</span></span></code></pre></div>
-<p>The utility function has two parameters: a mileage running cost
-<code>cost</code> (&lt; 0) and a replacement cost <code>RC</code> (&lt;
-0).</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">util_fn</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="co"># 1. Define utility function</span></span>
+<span><span class="va">util_fn</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
 <span>    <span class="va">theta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,          <span class="co"># maintain: linear mileage cost</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">S</span><span class="op">)</span>     <span class="co"># replace: running cost + RC</span></span>
 <span>  <span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="co"># 2. Define structural transition matrices</span></span>
+<span><span class="va">P_maintain</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="op">(</span><span class="va">S</span><span class="op">-</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">P_maintain</span><span class="op">[</span><span class="va">s</span>, <span class="va">s</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0.3</span></span>
+<span>  <span class="va">P_maintain</span><span class="op">[</span><span class="va">s</span>, <span class="va">s</span><span class="op">+</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0.7</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">P_maintain</span><span class="op">[</span><span class="va">S</span>, <span class="va">S</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1.0</span></span>
+<span></span>
+<span><span class="va">P_replace</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
+<span><span class="va">P_replace</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1.0</span></span>
+<span><span class="va">P_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"1"</span> <span class="op">=</span> <span class="va">P_maintain</span>, <span class="st">"2"</span> <span class="op">=</span> <span class="va">P_replace</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># 3. Build structural DGP and simulate</span></span>
+<span><span class="va">dgp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/new_dgp.html">new_dgp</a></span><span class="op">(</span><span class="va">util_fn</span>, theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.05</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">1.0</span><span class="op">)</span>, </span>
+<span>               transitions <span class="op">=</span> <span class="va">P_list</span>, beta <span class="op">=</span> <span class="fl">0.9</span>, error_dist <span class="op">=</span> <span class="st">"ev1"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">sim_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_dgp.html">simulate_dgp</a></span><span class="op">(</span><span class="va">dgp</span>, n_agents <span class="op">=</span> <span class="va">n_bus</span>, n_periods <span class="op">=</span> <span class="va">n_t</span><span class="op">)</span></span>
+<span><span class="va">dt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/as.data.table.html" class="external-link">as.data.table</a></span><span class="op">(</span><span class="va">sim_data</span><span class="op">)</span></span>
+<span><span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setattr.html" class="external-link">setnames</a></span><span class="op">(</span><span class="va">dt</span>, </span>
+<span>  old <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"agent_id"</span>, <span class="st">"period"</span>, <span class="st">"obs_state_id"</span>, <span class="st">"obs_action"</span><span class="op">)</span>, </span>
+<span>  new <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bus_id"</span>, <span class="st">"t"</span>, <span class="st">"mileage_bin"</span>, <span class="st">"choice"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">dt</span><span class="op">[</span>, <span class="va">choice</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">choice</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">dt</span><span class="op">[</span>, <span class="va">mileage_bin</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">mileage_bin</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">dt</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    bus_id     t state_id action mileage_bin choice</span></span>
+<span><span class="co">#&gt;     &lt;int&gt; &lt;int&gt;    &lt;int&gt; &lt;char&gt;       &lt;int&gt;  &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:      1     1        2      2           2      2</span></span>
+<span><span class="co">#&gt; 2:      1     2        1      2           1      2</span></span>
+<span><span class="co">#&gt; 3:      1     3        1      2           1      2</span></span>
+<span><span class="co">#&gt; 4:      1     4        1      1           1      1</span></span>
+<span><span class="co">#&gt; 5:      1     5        2      2           2      2</span></span>
+<span><span class="co">#&gt; 6:      1     6        1      1           1      1</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
@@ -177,7 +184,7 @@ states</strong> and <strong>2 actions</strong> (maintain = 1, replace =
 <p>The standard <code><a href="../reference/ddcm.html">ddcm()</a></code> call uses
 <code>error_dist = "ev1"</code> (the default). All computations are
 analytic and can run on the compiled C++ path.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_ev1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
 <span>  formula    <span class="op">=</span> <span class="va">choice</span> <span class="op">~</span> <span class="va">mileage_bin</span> <span class="op">|</span> <span class="va">t</span>,</span>
 <span>  data       <span class="op">=</span> <span class="va">dt</span>,</span>
@@ -201,10 +208,10 @@ analytic and can run on the compiled C++ path.</p>
 <span><span class="co">#&gt;   States    : 5</span></span>
 <span><span class="co">#&gt;   N obs     : 1500</span></span>
 <span><span class="co">#&gt;   Converged : TRUE</span></span>
-<span><span class="co">#&gt;   Log-lik   : -885.8152</span></span>
+<span><span class="co">#&gt;   Log-lik   : -931.7579</span></span>
 <span><span class="co">#&gt;   Parameters:</span></span>
-<span><span class="co">#&gt;     cost                  -0.906215</span></span>
-<span><span class="co">#&gt;     RC                    -1.346564</span></span></code></pre></div>
+<span><span class="co">#&gt;     cost                  -0.045508</span></span>
+<span><span class="co">#&gt;     RC                    -0.952871</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
@@ -214,7 +221,14 @@ analytic and can run on the compiled C++ path.</p>
 private-information shocks (the <strong>probit</strong> DDC model). The
 Emax function is estimated via <strong>Monte Carlo simulation</strong>
 with antithetic variates.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<p><em>Note: Because the simulated Conditional Choice Probabilities
+(CCPs) for normal errors use a Monte Carlo argmax counting method, the
+objective function is a piecewise constant step-function. Attempting to
+use gradient-based estimators like <code>nfxp</code> will often fail
+because finite differences evaluate to zero. Therefore, we use Simulated
+Method of Moments (<code>algorithm = "smm"</code>) which relies on
+simulated paths to smooth the estimation.</em></p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_norm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
 <span>  formula    <span class="op">=</span> <span class="va">choice</span> <span class="op">~</span> <span class="va">mileage_bin</span> <span class="op">|</span> <span class="va">t</span>,</span>
 <span>  data       <span class="op">=</span> <span class="va">dt</span>,</span>
@@ -222,14 +236,16 @@ with antithetic variates.</p>
 <span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.05</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">1.0</span><span class="op">)</span>,</span>
 <span>  beta       <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>  id_var     <span class="op">=</span> <span class="st">"bus_id"</span>,</span>
-<span>  algorithm  <span class="op">=</span> <span class="st">"nfxp"</span>,</span>
+<span>  algorithm  <span class="op">=</span> <span class="st">"smm"</span>,</span>
 <span>  error_dist <span class="op">=</span> <span class="st">"normal"</span>,</span>
 <span>  control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">300L</span>, iter.max <span class="op">=</span> <span class="fl">200L</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning in stats::optim(par = theta_init, fn = smm_obj, method = "L-BFGS-B", :</span></span>
+<span><span class="co">#&gt; unknown names in control: eval.max, iter.max</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_norm</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;ddcm&gt; Dynamic Discrete Choice Model</span></span>
 <span><span class="co">#&gt;   Formula   : choice ~ mileage_bin | t</span></span>
-<span><span class="co">#&gt;   Algorithm : NFXP</span></span>
+<span><span class="co">#&gt;   Algorithm : SMM</span></span>
 <span><span class="co">#&gt;   Horizon   : infinite</span></span>
 <span><span class="co">#&gt;   Beta      : 0.9000</span></span>
 <span><span class="co">#&gt;   Engine    : cpp (specified: auto)</span></span>
@@ -238,13 +254,13 @@ with antithetic variates.</p>
 <span><span class="co">#&gt;   Error sep : TRUE</span></span>
 <span><span class="co">#&gt;   States    : 5</span></span>
 <span><span class="co">#&gt;   N obs     : 1500</span></span>
-<span><span class="co">#&gt;   Converged : TRUE</span></span>
-<span><span class="co">#&gt;   Log-lik   : -1092.6988</span></span>
+<span><span class="co">#&gt;   Converged : FALSE</span></span>
+<span><span class="co">#&gt;   Log-lik   : NA</span></span>
 <span><span class="co">#&gt;   Parameters:</span></span>
-<span><span class="co">#&gt;     cost                  -0.050000</span></span>
-<span><span class="co">#&gt;     RC                    -1.000000</span></span></code></pre></div>
+<span><span class="co">#&gt;     cost                  -0.041657</span></span>
+<span><span class="co">#&gt;     RC                    -0.877860</span></span></code></pre></div>
 <p>Note that <code>error_dist</code> is stored in the fitted object:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_norm</span><span class="op">$</span><span class="va">error_dist</span></span>
 <span><span class="co">#&gt; [1] "normal"</span></span></code></pre></div>
 <div class="section level3">
@@ -252,8 +268,22 @@ with antithetic variates.</p>
 </h3>
 <p>Use <code><a href="../reference/make_error_dist.html">make_error_dist()</a></code> to set the number of Monte Carlo
 draws <code>R</code> and the noise standard deviation
-<code>sigma</code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code>sigma</code>.</p>
+<p><strong>Guidelines for <code>R</code>:</strong> * <strong>Scaling
+with state space:</strong> If you have many actions or states, you need
+a proportionally larger <code>R</code>. A general rule is at least
+100-200 draws per alternative. * <strong>FD Gradients (<code>smm</code>
+/ <code>gmm</code>):</strong> Simulated estimators relying on numerical
+gradients need large <code>R</code> to ensure cutoffs evaluate smoothly.
+<code>R</code> is not rescaled for you — set it generously yourself.
+(Separately, the SMM solver does auto-scale its <em>simulation</em> draw
+count <code>n_sim_smm</code> with the panel size.) *
+<strong>Computational Cost:</strong> Since the Bellman step evaluates
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>×</mo><mi>R</mi></mrow><annotation encoding="application/x-tex">S \times R</annotation></semantics></math>
+samples every iteration, doubling <code>R</code> doubles the inner-loop
+runtime. To speed this up, ensure the package is compiled with OpenMP so
+C++ parallelizes the Monte Carlo expansion.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ed_norm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_error_dist.html">make_error_dist</a></span><span class="op">(</span><span class="st">"normal"</span>, sigma <span class="op">=</span> <span class="fl">1.0</span>, R <span class="op">=</span> <span class="fl">1000L</span>, seed <span class="op">=</span> <span class="fl">99L</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">ed_norm</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;ddcm_error_dist&gt;</span></span>
@@ -278,7 +308,7 @@ correlation and relaxes IIA.</p>
 <p>where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>≈</mo><mn>0.5772</mn></mrow><annotation encoding="application/x-tex">\gamma \approx 0.5772</annotation></semantics></math>
 is the Euler–Mascheroni constant.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ed_gev</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_error_dist.html">make_error_dist</a></span><span class="op">(</span><span class="st">"gev"</span>, lambda <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">ed_gev</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;ddcm_error_dist&gt;</span></span>
@@ -309,14 +339,14 @@ is the Euler–Mascheroni constant.</p>
 <span><span class="co">#&gt;   States    : 5</span></span>
 <span><span class="co">#&gt;   N obs     : 1500</span></span>
 <span><span class="co">#&gt;   Converged : TRUE</span></span>
-<span><span class="co">#&gt;   Log-lik   : -885.8152</span></span>
+<span><span class="co">#&gt;   Log-lik   : -931.7579</span></span>
 <span><span class="co">#&gt;   Parameters:</span></span>
-<span><span class="co">#&gt;     cost                  -0.634352</span></span>
-<span><span class="co">#&gt;     RC                    -0.942598</span></span></code></pre></div>
+<span><span class="co">#&gt;     cost                  -0.031856</span></span>
+<span><span class="co">#&gt;     RC                    -0.667009</span></span></code></pre></div>
 <div class="section level4">
 <h4 id="verifying-lambda-1-recovers-logit">Verifying lambda = 1 recovers logit<a class="anchor" aria-label="anchor" href="#verifying-lambda-1-recovers-logit"></a>
 </h4>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ed_gev1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_error_dist.html">make_error_dist</a></span><span class="op">(</span><span class="st">"gev"</span>, lambda <span class="op">=</span> <span class="fl">1.0</span><span class="op">)</span></span>
 <span><span class="va">v_test</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="op">-</span><span class="fl">0.3</span>, <span class="fl">1.2</span>, <span class="fl">0.8</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span></span>
@@ -334,12 +364,12 @@ is the Euler–Mascheroni constant.</p>
 <code>make_error_dist("custom", ...)</code>. For illustration, here is a
 <strong>Gumbel scale mixture</strong> that widens the tails relative to
 EV1:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Double-EV1: sigma = 1.5 scale factor applied before log-sum-exp</span></span>
 <span><span class="va">scale_emax</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">v</span>, <span class="va">sigma</span> <span class="op">=</span> <span class="fl">1.5</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">v_scaled</span> <span class="op">&lt;-</span> <span class="va">v</span> <span class="op">/</span> <span class="va">sigma</span></span>
 <span>  <span class="va">rm</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">v_scaled</span>, <span class="fl">1L</span>, <span class="va">max</span><span class="op">)</span></span>
-<span>  <span class="va">sigma</span> <span class="op">*</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">v_scaled</span> <span class="op">-</span> <span class="va">rm</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="va">rm</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.5772156649015329</span></span>
+<span>  <span class="va">sigma</span> <span class="op">*</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">v_scaled</span> <span class="op">-</span> <span class="va">rm</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="va">rm</span> <span class="op">+</span> <span class="fl">0.5772156649015329</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">scale_ccp</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">v</span>, <span class="va">sigma</span> <span class="op">=</span> <span class="fl">1.5</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">v_scaled</span> <span class="op">&lt;-</span> <span class="va">v</span> <span class="op">/</span> <span class="va">sigma</span></span>
@@ -354,7 +384,7 @@ EV1:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">ed_custom</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;ddcm_error_dist&gt;</span></span>
 <span><span class="co">#&gt;   Type  : custom</span></span></code></pre></div>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_custom</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
 <span>  formula    <span class="op">=</span> <span class="va">choice</span> <span class="op">~</span> <span class="va">mileage_bin</span> <span class="op">|</span> <span class="va">t</span>,</span>
 <span>  data       <span class="op">=</span> <span class="va">dt</span>,</span>
@@ -367,33 +397,99 @@ EV1:</p>
 <span>  control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">300L</span>, iter.max <span class="op">=</span> <span class="fl">200L</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_custom</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      cost        RC </span></span>
-<span><span class="co">#&gt; -1.359323 -2.019850</span></span></code></pre></div>
+<span><span class="co">#&gt;        cost          RC </span></span>
+<span><span class="co">#&gt; -0.06826318 -1.42930939</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="comparing-estimates-across-error-distributions">Comparing estimates across error distributions<a class="anchor" aria-label="anchor" href="#comparing-estimates-across-error-distributions"></a>
 </h2>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  model   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"EV1 (logit)"</span>, <span class="st">"Normal (probit)"</span>, <span class="st">"GEV λ=0.7"</span>, <span class="st">"Custom (σ=1.5)"</span><span class="op">)</span>,</span>
-<span>  cost    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_ev1</span><span class="op">)</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_norm</span><span class="op">)</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span>,</span>
-<span>              <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_gev</span><span class="op">)</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span>,  <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_custom</span><span class="op">)</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span><span class="op">)</span>,</span>
-<span>  RC      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_ev1</span><span class="op">)</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span>,   <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_norm</span><span class="op">)</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span>,</span>
-<span>              <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_gev</span><span class="op">)</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span>,    <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_custom</span><span class="op">)</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span><span class="op">)</span>,</span>
-<span>  loglik  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fit_ev1</span><span class="op">$</span><span class="va">loglik</span>, <span class="va">fit_norm</span><span class="op">$</span><span class="va">loglik</span>, <span class="va">fit_gev</span><span class="op">$</span><span class="va">loglik</span>, <span class="va">fit_custom</span><span class="op">$</span><span class="va">loglik</span><span class="op">)</span></span>
+<span>  model      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"EV1 (logit)"</span>, <span class="st">"Normal (probit)"</span>, <span class="st">"GEV λ=0.7"</span>, <span class="st">"Custom (σ=1.5)"</span><span class="op">)</span>,</span>
+<span>  cost       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_ev1</span><span class="op">)</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_norm</span><span class="op">)</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span>,</span>
+<span>                 <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_gev</span><span class="op">)</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span>,  <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_custom</span><span class="op">)</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>  RC         <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_ev1</span><span class="op">)</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span>,   <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_norm</span><span class="op">)</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span>,</span>
+<span>                 <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_gev</span><span class="op">)</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span>,    <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_custom</span><span class="op">)</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>  criterion  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"loglik = %.2f"</span>, <span class="va">fit_ev1</span><span class="op">$</span><span class="va">loglik</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"SMM obj = %.4f"</span>, <span class="va">fit_norm</span><span class="op">$</span><span class="va">inner</span><span class="op">$</span><span class="va">obj_value</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"loglik = %.2f"</span>, <span class="va">fit_gev</span><span class="op">$</span><span class="va">loglik</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"loglik = %.2f"</span>, <span class="va">fit_custom</span><span class="op">$</span><span class="va">loglik</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">results</span></span>
-<span><span class="co">#&gt;             model       cost         RC     loglik</span></span>
-<span><span class="co">#&gt; 1     EV1 (logit) -0.9062147 -1.3465641  -885.8152</span></span>
-<span><span class="co">#&gt; 2 Normal (probit) -0.0500000 -1.0000000 -1092.6988</span></span>
-<span><span class="co">#&gt; 3       GEV λ=0.7 -0.6343518 -0.9425975  -885.8152</span></span>
-<span><span class="co">#&gt; 4  Custom (σ=1.5) -1.3593232 -2.0198497  -885.8152</span></span></code></pre></div>
-<p>The point estimates differ across distributions because each implies
-a different <strong>error scale normalisation</strong>. Researchers
-should either fix the scale (e.g. <code>sigma = 1</code> for normal,
-<code>lambda = 1</code> for GEV) or impose an identifying restriction if
-comparing parameter magnitudes across specifications.</p>
+<span><span class="co">#&gt;             model        cost         RC        criterion</span></span>
+<span><span class="co">#&gt; 1     EV1 (logit) -0.04550841 -0.9528708 loglik = -931.76</span></span>
+<span><span class="co">#&gt; 2 Normal (probit) -0.04165732 -0.8778597 SMM obj = 0.0004</span></span>
+<span><span class="co">#&gt; 3       GEV λ=0.7 -0.03185587 -0.6670094 loglik = -931.76</span></span>
+<span><span class="co">#&gt; 4  Custom (σ=1.5) -0.06826318 -1.4293094 loglik = -931.76</span></span></code></pre></div>
+<p>The probit row reports the <strong>minimised SMM objective</strong>
+(<code>fit_norm$inner$obj_value</code>), not a log-likelihood — SMM has
+no likelihood. Do not compare that scalar to the MLE log-likelihoods in
+the EV1/GEV/Custom rows.</p>
+</div>
+<div class="section level2">
+<h2 id="scale-identification-and-error-distributions">Scale Identification and Error Distributions<a class="anchor" aria-label="anchor" href="#scale-identification-and-error-distributions"></a>
+</h2>
+<p>If you look closely at the results above, you will notice a striking
+pattern: the log-likelihoods for EV1, GEV, and the Custom distribution
+are completely identical. Furthermore, their point estimates are
+perfectly proportional to each other.</p>
+<p>In discrete choice models, the <strong>scale of utility is not
+identified</strong>. Because we only observe choices (which depend on
+the <em>difference</em> in utilities between alternatives mapping to the
+bounds of the error distribution), multiplying both utility and the
+error scale by a constant yields the exact same choice
+probabilities.</p>
+<ul>
+<li>
+<strong>EV1</strong>: Variance is fixed to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>π</mi><mn>2</mn></msup><mi>/</mi><mn>6</mn></mrow><annotation encoding="application/x-tex">\pi^2/6</annotation></semantics></math>.
+This establishes the baseline scale.</li>
+<li>
+<strong>Normal (Probit)</strong>: <code>sigma = 1.0</code> fixes the
+scale as a standard normal.</li>
+<li>
+<strong>GEV (Nested Logit)</strong>: In a single-nest model like
+ours (since we don’t declare structure isolating maintain vs replace),
+the correlation parameter <code>lambda</code> acts globally. A
+single-nest GEV is observationally equivalent to EV1 but with utilities
+scaled exactly by <code>lambda</code>! This is why <code>fit_gev</code>
+returns parameters exactly 0.70x the size of <code>fit_ev1</code>, with
+the identical likelihood.</li>
+<li>
+<strong>Custom</strong>: We explicitly scaled the base logit errors
+by a factor of 1.5, which scales the parameter estimates by 1.5,
+preserving identical choice evaluations.</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="visualizing-ccps">Visualizing CCPs<a class="anchor" aria-label="anchor" href="#visualizing-ccps"></a>
+</h2>
+<p>To see how the error distributions affect predictions outside of pure
+scale differences, we can extract the Conditional Choice Probabilities
+from the models. GEV and Custom here are purely scale shifts, so their
+CCPs mirror EV1 perfectly. But the <strong>Probit</strong> distribution
+imposes normal tails rather than Gumbel tails, changing substitution
+behaviour.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">s_seq</span> <span class="op">&lt;-</span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span></span>
+<span><span class="va">ccps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  State <span class="op">=</span> <span class="va">s_seq</span>,</span>
+<span>  EV1   <span class="op">=</span> <span class="va">fit_ev1</span><span class="op">$</span><span class="va">ccp</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>,</span>
+<span>  Norm  <span class="op">=</span> <span class="va">fit_norm</span><span class="op">$</span><span class="va">ccp</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ccps</span><span class="op">$</span><span class="va">State</span>, <span class="va">ccps</span><span class="op">$</span><span class="va">EV1</span>, type<span class="op">=</span><span class="st">"b"</span>, col<span class="op">=</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">primary</span>, pch<span class="op">=</span><span class="fl">19</span>, lwd<span class="op">=</span><span class="fl">2</span>, ylim<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>,<span class="fl">1</span><span class="op">)</span>,</span>
+<span>     xlab<span class="op">=</span><span class="st">"Mileage Bin"</span>, ylab<span class="op">=</span><span class="st">"Prob(Maintain)"</span>, main<span class="op">=</span><span class="st">"CCPs: EV1 vs Normal"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">ccps</span><span class="op">$</span><span class="va">State</span>, <span class="va">ccps</span><span class="op">$</span><span class="va">Norm</span>, type<span class="op">=</span><span class="st">"b"</span>, col<span class="op">=</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">secondary</span>, pch<span class="op">=</span><span class="fl">17</span>, lwd<span class="op">=</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"bottomleft"</span>, legend<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"EV1"</span>, <span class="st">"Normal (Probit)"</span><span class="op">)</span>, col<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">primary</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">secondary</span><span class="op">)</span>, pch<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">19</span>,<span class="fl">17</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="error-distributions_files/figure-html/ccp-visual-1.png" class="r-plt" alt="Comparison of Maintenance probabilities across states" width="100%"><p class="caption">
+Comparison of Maintenance probabilities across states
+</p>
+</div>
 <hr>
 </div>
 <div class="section level2">
@@ -423,9 +519,11 @@ error for other distributions:</p>
 </h2>
 <p>The <code>error_dist</code> argument gives full control over the
 private-information shock distribution with a single change at the
-<code><a href="../reference/ddcm.html">ddcm()</a></code> level. All solver paths (NFXP infinite- and
-finite-horizon) thread the distribution through every Bellman iteration
-automatically.</p>
+<code><a href="../reference/ddcm.html">ddcm()</a></code> level. For <strong>infinite-horizon NFXP</strong>,
+all distributions thread through every Bellman iteration (C++ for EV1;
+R/Monte Carlo for others). For <strong>finite-horizon</strong> models
+the C++ path is EV1-only; non-EV1 distributions use the R Bellman
+backend.</p>
 <table class="table">
 <colgroup>
 <col width="37%">
@@ -441,12 +539,17 @@ automatically.</p>
 <td>Keep <code>error_dist = "ev1"</code> (C++ path)</td>
 </tr>
 <tr class="even">
-<td>Relaxing IIA with K = 2</td>
-<td><code>make_error_dist("gev", lambda = 0.7)</code></td>
+<td>GEV scale reparameterisation (K = 2, single nest)</td>
+<td>
+<code>make_error_dist("gev", lambda = 0.7)</code> — does
+<strong>not</strong> relax IIA with one nest</td>
 </tr>
 <tr class="odd">
 <td>Probit for comparability</td>
-<td><code>make_error_dist("normal", R = 1000L)</code></td>
+<td>
+<code>make_error_dist("normal", R = 1000L)</code> with
+<code>algorithm = "smm"</code>
+</td>
 </tr>
 <tr class="even">
 <td>Fully custom shocks</td>
@@ -489,11 +592,11 @@ Econometrics.</li>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] data.table_1.18.4 ddcm_0.20.0      </span></span>
+<span><span class="co">#&gt; [1] data.table_1.18.4 ddcm_0.21.0      </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] vctrs_0.7.3       cli_3.6.6         knitr_1.51        rlang_1.2.0      </span></span>
-<span><span class="co">#&gt;  [5] xfun_0.57         otel_0.2.0        textshaping_1.0.5 jsonlite_2.0.0   </span></span>
+<span><span class="co">#&gt;  [5] xfun_0.58         otel_0.2.0        textshaping_1.0.5 jsonlite_2.0.0   </span></span>
 <span><span class="co">#&gt;  [9] glue_1.8.1        htmltools_0.5.9   ragg_1.5.2        sass_0.4.10      </span></span>
 <span><span class="co">#&gt; [13] rmarkdown_2.31    grid_4.5.3        evaluate_1.0.5    jquerylib_0.1.4  </span></span>
 <span><span class="co">#&gt; [17] fastmap_1.2.0     yaml_2.3.12       lifecycle_1.0.5   compiler_4.5.3   </span></span>

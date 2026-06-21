@@ -154,8 +154,8 @@ print.ddcm_prior <- function(x, ...) {
 #' @param prior      A list of [make_prior()] objects.  Parameters not listed
 #'   receive a weakly-informative `Normal(0, 10)` prior.  `NULL` uses the
 #'   default prior for all parameters.
-#' @param theta_init Named numeric vector of starting values.  `NULL` runs
-#'   [nfxp_solve()] with sensible defaults to obtain a warm start.
+#' @param theta_init Named numeric vector of starting values (required).
+#'   Used both as the NFXP warm-start seed and as the initial MCMC state.
 #' @param n_iter     Number of post-warmup MCMC draws per chain.  Default
 #'   `10000L`.
 #' @param n_warmup   Number of warmup draws per chain (discarded).  Default
@@ -482,8 +482,10 @@ as.ddcm <- function(x, ...) UseMethod("as.ddcm")
 #'
 #' Extracts the posterior mean of \eqn{\theta}, solves the Bellman equation
 #' to full convergence at that point, and wraps the result as a
-#' `"ddcm_nfxp"`-like object.  All standard S3 methods (`predict()`,
-#' `simulate()`, `vcov()`, `coef()`, etc.) then work unchanged.
+#' `"ddcm_nfxp"`-like object.  Standard S3 methods such as `predict()` and
+#' `simulate()` work on the result; use [vcov.ddcm_bayes()] for posterior
+#' uncertainty — `vcov()` on the converted object gives an MLE-style Hessian
+#' at the posterior mean.
 #'
 #' @param x   A `"ddcm_bayes"` object from [ddcm_bayes()].
 #' @param ... Ignored.

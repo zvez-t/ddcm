@@ -20,14 +20,11 @@
 using namespace Rcpp;
 using namespace arma;
 
-
 static inline void maybe_check_interrupt(int iter) {
-  if ((iter & 63) != 0) return;
+  if ((iter & 63) != 0)
+    return;
   Rcpp::checkUserInterrupt();
 }
-
-
-
 
 // ── Exported functions ────────────────────────────────────────────────────────
 
@@ -54,14 +51,12 @@ static inline void maybe_check_interrupt(int iter) {
 //'   \eqn{V - \mathcal{T}(V;\theta)}.
 //' @noRd
 // [[Rcpp::export]]
-NumericVector mpec_bellman_residual_cpp(NumericVector V_r,
-                                        NumericMatrix util_r,
-                                        List          P_list,
-                                        double        beta) {
+NumericVector mpec_bellman_residual_cpp(NumericVector V_r, NumericMatrix util_r, List P_list,
+                                        double beta) {
   const int S = V_r.size();
   const int K = util_r.ncol();
 
-  vec V(V_r.begin(), S, false);          // borrow R memory, no copy
+  vec V(V_r.begin(), S, false); // borrow R memory, no copy
   mat U(util_r.begin(), S, K, false);
 
   // EV(s, a) = sum_{s'} P_a(s, s') V(s')
@@ -69,7 +64,7 @@ NumericVector mpec_bellman_residual_cpp(NumericVector V_r,
   for (int a = 0; a < K; ++a) {
     maybe_check_interrupt(a);
     NumericMatrix Pa_r = P_list[a];
-    mat Pa(Pa_r.begin(), S, S, false);   // borrow
+    mat Pa(Pa_r.begin(), S, S, false); // borrow
     EV.col(a) = Pa * V;
   }
 
@@ -81,7 +76,6 @@ NumericVector mpec_bellman_residual_cpp(NumericVector V_r,
   vec resid = V - emax;
   return NumericVector(resid.begin(), resid.end());
 }
-
 
 //' Analytical gradient of the log-likelihood with respect to V (MPEC)
 //'
@@ -110,11 +104,8 @@ NumericVector mpec_bellman_residual_cpp(NumericVector V_r,
 //'   \eqn{\partial \ell / \partial V}.
 //' @noRd
 // [[Rcpp::export]]
-NumericVector mpec_loglik_grad_V_cpp(NumericMatrix v_r,
-                                     List          P_list,
-                                     IntegerVector obs_state,
-                                     IntegerVector obs_action,
-                                     double        beta) {
+NumericVector mpec_loglik_grad_V_cpp(NumericMatrix v_r, List P_list, IntegerVector obs_state,
+                                     IntegerVector obs_action, double beta) {
   const int S = v_r.nrow();
   const int K = v_r.ncol();
   const int N = obs_state.size();
@@ -133,7 +124,7 @@ NumericVector mpec_loglik_grad_V_cpp(NumericMatrix v_r,
     int s = obs_state[i] - 1;
     int a = obs_action[i] - 1;
     obs_count(s, a) += 1.0;
-    n_state[s]      += 1.0;
+    n_state[s] += 1.0;
   }
 
   // score(s, a) = C(s, a) - N(s) * CCP(a|s)

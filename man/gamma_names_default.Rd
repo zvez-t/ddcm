@@ -7,19 +7,19 @@
 gamma_names_default(tm, S, K, action_levels = seq_len(K))
 }
 \arguments{
-\item{tm}{A `"ddcm_transition_model"` object.}
+\item{tm}{A \code{"ddcm_transition_model"} object.}
 
 \item{S}{Integer. Number of states.}
 
 \item{K}{Integer. Number of actions.}
 
-\item{action_levels}{Character vector of length `K`.  Action labels.}
+\item{action_levels}{Character vector of length \code{K}.  Action labels.}
 }
 \value{
 Character vector.
 }
 \description{
 Auto-generates a character vector of parameter names for \eqn{\gamma}.
-For `"custom"` models the names stored in the object are returned, or
-`"gamma_1"`, `"gamma_2"`, \ldots are used as a fallback.
+For \code{"custom"} models the names stored in the object are returned, or
+\code{"gamma_1"}, \code{"gamma_2"}, \ldots are used as a fallback.
 }

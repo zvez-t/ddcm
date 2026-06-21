@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,6 @@
                         <h4 data-toc-skip class="author">ddcm
 package</h4>
             
-            <h4 data-toc-skip class="date">2026-05-14</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/zvez-t/ddcm/blob/HEAD/vignettes/domain-labor.Rmd" class="external-link"><code>vignettes/domain-labor.Rmd</code></a></small>
       <div class="d-none name"><code>domain-labor.Rmd</code></div>
@@ -74,123 +73,72 @@ package</h4>
 <h3 id="the-economic-problem">The economic problem<a class="anchor" aria-label="anchor" href="#the-economic-problem"></a>
 </h3>
 <p>Why do workers sometimes remain unemployed for months even when job
-offers are available? Why is the wage distribution right-skewed, with
-most workers clustering near the median but a long upper tail? The
-answers — according to half a century of search theory — lie in the
-<strong>reservation wage</strong>: a forward-looking worker will only
-accept a job if the offered wage exceeds a privately optimal threshold
-that balances the immediate gain from employment against the option
-value of continued search.</p>
-<p>McCall (1970) formalised this insight in the simplest possible
-dynamic model. An unemployed worker each period receives a wage offer
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>s</mi></msub><annotation encoding="application/x-tex">w_s</annotation></semantics></math>
-drawn from a known distribution. She decides whether to <em>accept</em>
-(and settle into permanent employment at wage
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>s</mi></msub><annotation encoding="application/x-tex">w_s</annotation></semantics></math>)
-or <em>reject</em> (collect unemployment benefit
+offers are available? McCall (1970) formalised the answer in terms of a
+<strong>reservation wage</strong>: an unemployed worker accepts a wage
+offer
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
+only when its present value exceeds the continuation value of search
+(unemployment benefit
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
-and draw again next period). The value functions satisfy:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>max</mo><mspace width="-0.167em"></mspace><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">{</mo><munder><munder><mfrac displaystyle="false"><msub><mi>w</mi><mi>s</mi></msub><mrow><mn>1</mn><mo>−</mo><mi>β</mi></mrow></mfrac><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">accept: PV of permanent wage</mtext></munder><mo>,</mo><mspace width="0.278em"></mspace><munder><munder><mrow><mi>b</mi><mo>+</mo><mi>β</mi><munder><mo>∑</mo><mrow><mi>s</mi><mi>′</mi></mrow></munder><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo>,</mo><mspace width="0.167em"></mspace><mtext mathvariant="normal">reject</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">reject: benefit + option value</mtext></munder><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">
-V(s) = \max\!\bigl\{
-  \underbrace{\tfrac{w_s}{1 - \beta}}_{\text{accept: PV of permanent wage}},\;
-  \underbrace{b + \beta \sum_{s'} P(s'|s,\,\text{reject})\, V(s')}_{\text{reject: benefit + option value}}
-\bigr\}
-</annotation></semantics></math></p>
-<p>The <strong>reservation wage</strong>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>w</mi><mo>*</mo></msup><annotation encoding="application/x-tex">w^*</annotation></semantics></math>
-is defined by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><msup><mi>w</mi><mo>*</mo></msup><mrow><mn>1</mn><mo>−</mo><mi>β</mi></mrow></mfrac><mo>=</mo><mi>b</mi><mo>+</mo><mi>β</mi><mi>𝔼</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>V</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{w^*}{1-\beta} = b + \beta \mathbb{E}[V]</annotation></semantics></math>:
-the worker accepts any offer above
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>w</mi><mo>*</mo></msup><annotation encoding="application/x-tex">w^*</annotation></semantics></math>
-and rejects below it. This threshold is a sufficient statistic for job
-search behaviour — and it is a function of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
-that the structural model recovers directly from observed accept/reject
-decisions.</p>
+plus the option value of future draws).</p>
 </div>
 <div class="section level3">
-<h3 id="why-observing-wages-isnt-enough">Why observing wages isn’t enough<a class="anchor" aria-label="anchor" href="#why-observing-wages-isnt-enough"></a>
+<h3 id="what-this-vignette-does-and-what-the-data-allow">What this vignette does — and what the data allow<a class="anchor" aria-label="anchor" href="#what-this-vignette-does-and-what-the-data-allow"></a>
 </h3>
-<p>A naive analysis might regress re-employment wages on individual
-characteristics to study job search. But wages of <em>accepted</em>
-offers are systematically truncated from below: workers only accept
-offers above their reservation wage. OLS on accepted-offer wages is
-therefore upward-biased. A structural model that explicitly models the
-accept/reject decision correctly accounts for the selection into
-employment and recovers the <em>true</em> offer distribution and benefit
-level — including the counterfactual distribution of rejected offers
-that is never observed.</p>
-</div>
-<div class="section level3">
-<h3 id="unemployment-benefits-counterfactual-policy-leverage">Unemployment benefits: counterfactual policy leverage<a class="anchor" aria-label="anchor" href="#unemployment-benefits-counterfactual-policy-leverage"></a>
-</h3>
-<p>The structural parameter
+<p>The <code>cps_transitions_raw</code> extract is a <strong>short
+rotation-group panel</strong> (500 persons, four consecutive months
+each, 2,000 person-months). It is useful for illustrating how
+<code>ddcm</code> maps onto McCall search, but it has important
+limitations:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Issue</th>
+<th>Implication</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Only <strong>37</strong> unemployment
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\to</annotation></semantics></math>
+employment transitions</td>
+<td>Benefit
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
-is the unemployment benefit in utility units. Once estimated, the model
-can simulate counterfactuals: what happens to the job-acceptance rate,
-unemployment duration, and the wage distribution if the benefit is
-increased by 10%? A static model cannot answer this question because it
-has no mechanism linking benefit generosity to search incentives. The
-structural DDC model answers it directly through the solved value
-function.</p>
-</div>
-<div class="section level3">
-<h3 id="heterogeneity-and-business-cycles-the-hmm-extension">Heterogeneity and business cycles: the HMM extension<a class="anchor" aria-label="anchor" href="#heterogeneity-and-business-cycles-the-hmm-extension"></a>
-</h3>
-<p>The standard McCall model assumes workers draw from a
-<em>stationary</em> offer distribution. In practice, the offer
-distribution shifts with the business cycle: wage offers are
-stochastically higher during expansions and lower during recessions. The
-<code>ddcm</code> hidden-Markov extension models the business cycle
-state as a <strong>latent</strong> Markov chain
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mi>t</mi></msub><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mi>L</mi><mo>,</mo><mi>H</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">z_t \in \{L, H\}</annotation></semantics></math>
-that modulates the observed wage distribution. The analyst recovers both
-the cycle transition probabilities and the emission probabilities (how
-offers are distorted in each state) from the same panel data — without
-requiring any macro instrument.</p>
-</div>
-<div class="section level3">
-<h3 id="why-ddcm-is-the-right-tool">Why <code>ddcm</code> is the right tool<a class="anchor" aria-label="anchor" href="#why-ddcm-is-the-right-tool"></a>
-</h3>
-<ul>
-<li>
-<strong>NFXP</strong> recovers the structural benefit parameter
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
-from observed accept/reject decisions while correctly integrating the
-future-option-value component of the value function.</li>
-<li>
-<strong>CCP two-step</strong> (Hotz–Miller 1993) inverts the
-observed acceptance frequencies to recover the value function difference
-without solving the full DP — useful when the state space is large or
-the transition matrix is nonparametrically estimated.</li>
-<li>
-<strong>Hidden Markov extension</strong>
-(<code>ddcm_hmm_loglik</code>) identifies latent productivity cycles
-from the panel of wage outcomes, separating permanent individual
-heterogeneity from aggregate business-cycle variation.</li>
-<li>
-<strong>Simulation</strong> (<code>simulate_dgp</code>) lets you run
-counterfactual experiments — cutting the benefit, changing the offer
-distribution — and examine the distribution-level implications for wages
-and unemployment duration.</li>
-</ul>
+is imprecisely identified</td>
+</tr>
+<tr class="even">
+<td>
+<code>employed == 0</code> pools <strong>unemployed and
+NILF</strong>
+</td>
+<td>Not a pure job-seeker sample</td>
+</tr>
+<tr class="odd">
+<td>Wage <strong>offers</strong> are unobserved on rejection spells</td>
+<td>Rejected-offer states are imputed</td>
+</tr>
+<tr class="even">
+<td>4-month panel</td>
+<td>Cannot observe long unemployment durations directly</td>
+</tr>
+</tbody>
+</table>
+<p>We therefore (i) restrict to <strong>unemployment spells</strong> for
+the structural model, (ii) map states to <strong>wage-offer
+bins</strong> (not employment indicators), (iii) report
+<strong>convergence and likelihood diagnostics</strong>, (iv) compare
+<strong>NFXP and CCP</strong> estimates, and (v) run the <strong>10%
+benefit counterfactual</strong> promised in the introduction as a
+first-order logit shift on the solved structural model (a full re-solve
+is numerically fragile when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>κ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\kappa</annotation></semantics></math>
+is on the boundary; see that section for details).</p>
 </div>
 <div class="section level3">
 <h3 id="the-data-cps-basic-monthly-survey-rotation-group-panel">The data: CPS Basic Monthly Survey (rotation-group panel)<a class="anchor" aria-label="anchor" href="#the-data-cps-basic-monthly-survey-rotation-group-panel"></a>
 </h3>
-<p>The <strong>Current Population Survey</strong> (CPS) is the primary
-source of US labour force statistics, conducted monthly by the Census
-Bureau for the Bureau of Labor Statistics. A unique feature of the CPS
-design is its <strong>rotation group</strong> structure: each surveyed
-household is interviewed for four consecutive months, rotated out for
-eight months, then re-interviewed for four more months. This creates a
-short panel where individuals’ employment transitions can be tracked
-month-to-month.</p>
-<p>The <code>cps_transitions_raw</code> dataset extracts the 2022
-rotation-group panel, restricting to prime-age workers (25–54) who
-appear in at least two consecutive monthly interviews:</p>
 <table class="table">
 <thead><tr class="header">
 <th>Variable</th>
@@ -199,71 +147,54 @@ appear in at least two consecutive monthly interviews:</p>
 <tbody>
 <tr class="odd">
 <td><code>id</code></td>
-<td>Person identifier (rotation group × line number)</td>
+<td>Person identifier</td>
 </tr>
 <tr class="even">
 <td><code>month</code></td>
-<td>Interview month (integer 1–12)</td>
+<td>Survey month (1–4 in this extract)</td>
 </tr>
 <tr class="odd">
 <td><code>employed</code></td>
-<td>Employment indicator: 1 = employed, 0 = unemployed/NILF</td>
+<td>1 = employed, 0 = unemployed/NILF</td>
 </tr>
 <tr class="even">
 <td><code>wage_bin</code></td>
-<td>Discretised weekly earnings (1 = lowest, 8 = highest)</td>
+<td>Usual weekly hours bin (1–8) if employed</td>
 </tr>
 <tr class="odd">
-<td><code>age_bin</code></td>
-<td>Age group indicator</td>
-</tr>
-<tr class="even">
-<td><code>education</code></td>
-<td>Education attainment group</td>
-</tr>
-<tr class="odd">
-<td><code>rotation</code></td>
-<td>CPS rotation group (1–8)</td>
+<td>
+<code>age_bin</code>, <code>education</code>,
+<code>rotation</code>
+</td>
+<td>Demographics / design</td>
 </tr>
 </tbody>
 </table>
-<p>The <code>wage_bin</code> variable discretises weekly earnings into
-eight bins aligned with the CPS earnings brackets. Combined with
-<code>employed</code>, it defines the nine-state space: state 0 =
-unemployed; states 1–8 = employed at wage bin 1–8. Month-to-month
-transitions between these states are the core data used by both the NFXP
-and CCP estimators.</p>
 <hr>
 </div>
 </div>
 <div class="section level2">
 <h2 id="data-preparation">Data preparation<a class="anchor" aria-label="anchor" href="#data-preparation"></a>
 </h2>
-<p>The CPS rotation-group structure creates a short panel: each
-individual is observed in 4 consecutive months, rotated out, then
-re-interviewed. This design means the observed state sequences are short
-but numerous, which favours estimators that are efficient in the
-cross-sectional (“many
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>,
-short
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>”)
-dimension. We collapse employment and wage information into a nine-state
-space (state 0 = unemployed; states 1–8 = employed at wage bin 1–8) that
-corresponds directly to the McCall model’s offer distribution, allowing
-the structural model to be fitted to the raw rotation-group transitions
-without individual-level wage deflation.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zvez-t.github.io/ddcm/">ddcm</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"cps_transitions_raw"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Overview</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Persons:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">cps_transitions_raw</span><span class="op">$</span><span class="va">id</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="va">cps_transitions_raw</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">panel</span>, <span class="va">id</span>, <span class="va">month</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Persons:"</span>, <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/duplicated.html" class="external-link">uniqueN</a></span><span class="op">(</span><span class="va">panel</span><span class="op">$</span><span class="va">id</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Persons: 500</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Person-months:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">cps_transitions_raw</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Person-months:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">panel</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Person-months: 2000</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">cps_transitions_raw</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Months per person:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Months per person:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">panel</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
+<span><span class="co">#&gt;       4       4       4       4       4       4</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">panel</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       id month employed wage_bin age_bin education rotation</span></span>
 <span><span class="co">#&gt;    &lt;int&gt; &lt;int&gt;    &lt;int&gt;    &lt;int&gt;   &lt;int&gt;     &lt;int&gt;    &lt;int&gt;</span></span>
 <span><span class="co">#&gt; 1:     1     1        1        5       3         1        1</span></span>
@@ -272,386 +203,594 @@ without individual-level wage deflation.</p>
 <span><span class="co">#&gt; 4:     1     4        1        5       3         1        4</span></span>
 <span><span class="co">#&gt; 5:     2     1        1        4       2         1        1</span></span>
 <span><span class="co">#&gt; 6:     2     2        1        4       2         1        2</span></span></code></pre></div>
-<p>We discretise wage bins to state space
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝒮</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mn>8</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\mathcal{S} = \{1, \ldots, 8\}</annotation></semantics></math>
-plus an unemployment state 0. <code>employed == 0</code> maps to state
-0; <code>employed == 1</code> maps to <code>wage_bin</code> (1–8).</p>
+<div class="section level3">
+<h3 id="employment-dynamics-descriptive">Employment dynamics (descriptive)<a class="anchor" aria-label="anchor" href="#employment-dynamics-descriptive"></a>
+</h3>
+<p>Before fitting McCall, we summarise the <strong>employment</strong>
+state space (unemployed vs. wage bins). This is <em>descriptive</em> —
+the structural model below uses a different state definition (offer bins
+while unemployed).</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Construct augmented state: 0=unemployed, 1-8=wage bin</span></span>
-<span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="va">cps_transitions_raw</span><span class="op">)</span></span>
-<span><span class="va">panel</span><span class="op">[</span>, <span class="va">state</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fifelse.html" class="external-link">fifelse</a></span><span class="op">(</span><span class="va">employed</span> <span class="op">==</span> <span class="fl">0L</span>, <span class="fl">0L</span>, <span class="va">wage_bin</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">panel</span><span class="op">[</span>, <span class="va">action</span> <span class="op">:=</span> <span class="va">employed</span><span class="op">]</span>   <span class="co"># 1=accept/stay employed, 0=reject/remain unemployed</span></span>
+<code class="sourceCode R"><span><span class="va">panel</span><span class="op">[</span>, <span class="va">state_emp</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fifelse.html" class="external-link">fifelse</a></span><span class="op">(</span><span class="va">employed</span> <span class="op">==</span> <span class="fl">0L</span>, <span class="fl">0L</span>, <span class="va">wage_bin</span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
-<span><span class="co"># Transition summary</span></span>
-<span><span class="va">trans_tab</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">state</span>, <span class="va">action</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"State × action counts:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; State × action counts:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">trans_tab</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">state</span>, <span class="va">action</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    state action     N</span></span>
-<span><span class="co">#&gt;    &lt;int&gt;  &lt;int&gt; &lt;int&gt;</span></span>
-<span><span class="co">#&gt; 1:     0      0   558</span></span>
-<span><span class="co">#&gt; 2:     1      1   109</span></span>
-<span><span class="co">#&gt; 3:     2      1    28</span></span>
-<span><span class="co">#&gt; 4:     3      1   108</span></span>
-<span><span class="co">#&gt; 5:     4      1    92</span></span>
-<span><span class="co">#&gt; 6:     5      1   788</span></span>
-<span><span class="co">#&gt; 7:     6      1    52</span></span>
-<span><span class="co">#&gt; 8:     7      1    96</span></span>
-<span><span class="co">#&gt; 9:     8      1   169</span></span></code></pre></div>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">state_counts</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">state</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">state</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">state_labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">state_counts</span><span class="op">$</span><span class="va">state</span> <span class="op">==</span> <span class="fl">0L</span>, <span class="st">"unemp"</span>,</span>
-<span>                       <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"w"</span>, <span class="va">state_counts</span><span class="op">$</span><span class="va">state</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">state_cols</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">state_counts</span><span class="op">$</span><span class="va">state</span> <span class="op">==</span> <span class="fl">0L</span>, <span class="st">"#d73027"</span>, <span class="st">"#4575b4"</span><span class="op">)</span></span>
+<span><span class="va">state_counts</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">state_emp</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">state_emp</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">state_labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">state_counts</span><span class="op">$</span><span class="va">state_emp</span> <span class="op">==</span> <span class="fl">0L</span>, <span class="st">"unemp"</span>,</span>
+<span>                       <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"w"</span>, <span class="va">state_counts</span><span class="op">$</span><span class="va">state_emp</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">state_cols</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">state_counts</span><span class="op">$</span><span class="va">state_emp</span> <span class="op">==</span> <span class="fl">0L</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">keep</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span></span>
+<span></span>
 <span>  <span class="va">state_counts</span><span class="op">$</span><span class="va">N</span>,</span>
 <span>  names.arg <span class="op">=</span> <span class="va">state_labels</span>,</span>
 <span>  col       <span class="op">=</span> <span class="va">state_cols</span>,</span>
-<span>  main      <span class="op">=</span> <span class="st">"State distribution: CPS rotation-group panel"</span>,</span>
-<span>  xlab      <span class="op">=</span> <span class="st">"State (0=unemployed, 1-8=wage bin)"</span>,</span>
-<span>  ylab      <span class="op">=</span> <span class="st">"Person-months"</span></span>
+<span>  main      <span class="op">=</span> <span class="st">"Employment-state distribution (descriptive)"</span>,</span>
+<span>  xlab      <span class="op">=</span> <span class="st">"0 = not employed; 1-8 = wage bin"</span>,</span>
+<span>  ylab      <span class="op">=</span> <span class="st">"Person-months"</span>,</span>
+<span>  border    <span class="op">=</span> <span class="cn">NA</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="domain-labor_files/figure-html/plot-state-dist-1.png" class="r-plt" alt="" width="672"></p>
+<p><img src="domain-labor_files/figure-html/state-recode-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">panel</span><span class="op">[</span>, <span class="va">state_emp_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">state_emp</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">panel</span><span class="op">[</span>, <span class="va">month_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">month</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">trans_obs</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">state_emp_next</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">month_next</span> <span class="op">==</span> <span class="va">month</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span></span>
+<span></span>
+<span><span class="va">u2e</span> <span class="op">&lt;-</span> <span class="va">trans_obs</span><span class="op">[</span><span class="va">state_emp</span> <span class="op">==</span> <span class="fl">0L</span> <span class="op">&amp;</span> <span class="va">state_emp_next</span> <span class="op">&gt;</span> <span class="fl">0L</span>, <span class="va">.N</span><span class="op">]</span></span>
+<span><span class="va">stay_u</span> <span class="op">&lt;-</span> <span class="va">trans_obs</span><span class="op">[</span><span class="va">state_emp</span> <span class="op">==</span> <span class="fl">0L</span> <span class="op">&amp;</span> <span class="va">state_emp_next</span> <span class="op">==</span> <span class="fl">0L</span>, <span class="va">.N</span><span class="op">]</span></span>
+<span><span class="va">e2u</span> <span class="op">&lt;-</span> <span class="va">trans_obs</span><span class="op">[</span><span class="va">state_emp</span> <span class="op">&gt;</span> <span class="fl">0L</span> <span class="op">&amp;</span> <span class="va">state_emp_next</span> <span class="op">==</span> <span class="fl">0L</span>, <span class="va">.N</span><span class="op">]</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Unemployment-to-employment transitions:"</span>, <span class="va">u2e</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Unemployment-to-employment transitions: 37</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Remain not employed:"</span>, <span class="va">stay_u</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Remain not employed: 382</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Employment-to-not-employed:"</span>, <span class="va">e2u</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Employment-to-not-employed: 32</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Job-finding rate (monthly, among not employed):"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">u2e</span> <span class="op">/</span> <span class="op">(</span><span class="va">u2e</span> <span class="op">+</span> <span class="va">stay_u</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Job-finding rate (monthly, among not employed): 0.088</span></span></code></pre></div>
+<p><strong>Takeaway:</strong> with only 37 job-finding events, any
+structural estimate of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
+must be interpreted as an <strong>illustration</strong>, not a precise
+policy moment.</p>
+<hr>
+</div>
+</div>
+<div class="section level2">
+<h2 id="mccall-estimation-panel">McCall estimation panel<a class="anchor" aria-label="anchor" href="#mccall-estimation-panel"></a>
+</h2>
+<p>In the McCall model the state is the <strong>current wage
+offer</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mn>8</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">w \in \{1,\ldots,8\}</annotation></semantics></math>
+(not the employment indicator). We build the estimation sample from
+<strong>not-employed months</strong> with a valid next-month
+observation:</p>
+<ul>
+<li>
+<strong>Accept</strong> (<code>action = 2</code>): employed next
+month; offer state = accepted wage bin.</li>
+<li>
+<strong>Reject</strong> (<code>action = 1</code>): still not
+employed next month; offer state imputed from the empirical offer
+distribution among acceptors (sensitivity note below).</li>
+</ul>
+<p>Follow-up rows after each decision supply the consecutive
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(s, a, s')</annotation></semantics></math>
+transitions that <code><a href="../reference/ddcm.html">ddcm()</a></code> requires.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">build_mccall_panel</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">dt</span>, <span class="va">seed</span> <span class="op">=</span> <span class="fl">42L</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="va">seed</span><span class="op">)</span></span>
+<span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="va">dt</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">id</span>, <span class="va">month</span><span class="op">)</span></span>
+<span>  <span class="va">d</span><span class="op">[</span>, <span class="va">emp_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">employed</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span>  <span class="va">d</span><span class="op">[</span>, <span class="va">wage_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">wage_bin</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span>  <span class="va">d</span><span class="op">[</span>, <span class="va">month_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">month</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span></span>
+<span>  <span class="va">u</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">[</span><span class="va">employed</span> <span class="op">==</span> <span class="fl">0L</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">month_next</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">month_next</span> <span class="op">==</span> <span class="va">month</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span></span>
+<span>  <span class="va">u</span><span class="op">[</span>, <span class="va">action</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fifelse.html" class="external-link">fifelse</a></span><span class="op">(</span><span class="va">emp_next</span> <span class="op">==</span> <span class="fl">1L</span>, <span class="fl">2L</span>, <span class="fl">1L</span><span class="op">)</span><span class="op">]</span></span>
+<span></span>
+<span>  <span class="va">acc_wages</span> <span class="op">&lt;-</span> <span class="va">u</span><span class="op">[</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span>, <span class="va">wage_next</span><span class="op">]</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">acc_wages</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">5L</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw"><a href="https://rdrr.io/r/base/warning.html" class="external-link">warning</a></span><span class="op">(</span><span class="st">"Fewer than 5 unemployment-to-employment transitions; McCall panel may be thin."</span>,</span>
+<span>            call. <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>    <span class="va">acc_wages</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">acc_wages</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0L</span><span class="op">)</span> <span class="va">acc_wages</span> <span class="kw">else</span> <span class="fl">4L</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="va">offer_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tabulate.html" class="external-link">tabulate</a></span><span class="op">(</span><span class="va">acc_wages</span>, nbins <span class="op">=</span> <span class="fl">8L</span><span class="op">)</span></span>
+<span>  <span class="va">offer_tab</span><span class="op">[</span><span class="va">offer_tab</span> <span class="op">==</span> <span class="fl">0L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1L</span></span>
+<span>  <span class="va">offer_prob</span> <span class="op">&lt;-</span> <span class="va">offer_tab</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">offer_tab</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="va">u</span><span class="op">[</span>, <span class="va">offer</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fifelse.html" class="external-link">fifelse</a></span><span class="op">(</span></span>
+<span>    <span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span>, <span class="va">wage_next</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="fl">8L</span>, <span class="va">.N</span>, replace <span class="op">=</span> <span class="cn">TRUE</span>, prob <span class="op">=</span> <span class="va">offer_prob</span><span class="op">)</span></span>
+<span>  <span class="op">)</span><span class="op">]</span></span>
+<span></span>
+<span>  <span class="va">dec</span> <span class="op">&lt;-</span> <span class="va">u</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">id</span>, t <span class="op">=</span> <span class="va">month</span>, state <span class="op">=</span> <span class="va">offer</span>, <span class="va">action</span><span class="op">)</span><span class="op">]</span></span>
+<span>  <span class="va">fol</span> <span class="op">&lt;-</span> <span class="va">u</span><span class="op">[</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span>, <span class="fu">.</span><span class="op">(</span><span class="va">id</span>, t <span class="op">=</span> <span class="va">month</span> <span class="op">+</span> <span class="fl">1L</span>, state <span class="op">=</span> <span class="va">wage_next</span>, action <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span><span class="op">]</span></span>
+<span>  <span class="va">rej</span> <span class="op">&lt;-</span> <span class="va">u</span><span class="op">[</span><span class="va">action</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">]</span></span>
+<span>  <span class="va">rej</span><span class="op">[</span>, <span class="va">offer_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="fl">8L</span>, <span class="va">.N</span>, replace <span class="op">=</span> <span class="cn">TRUE</span>, prob <span class="op">=</span> <span class="va">offer_prob</span><span class="op">)</span><span class="op">]</span></span>
+<span>  <span class="va">fol2</span> <span class="op">&lt;-</span> <span class="va">rej</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">id</span>, t <span class="op">=</span> <span class="va">month</span> <span class="op">+</span> <span class="fl">1L</span>, state <span class="op">=</span> <span class="va">offer_next</span>, action <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span><span class="op">]</span></span>
+<span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">dec</span>, <span class="va">fol</span>, <span class="va">fol2</span><span class="op">)</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"t"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">id</span>, <span class="va">t</span><span class="op">)</span></span>
+<span>  <span class="va">out</span><span class="op">[</span><span class="op">]</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">panel_mccall</span> <span class="op">&lt;-</span> <span class="fu">build_mccall_panel</span><span class="op">(</span><span class="va">panel</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">panel_mccall</span>, <span class="st">"offer_prob"</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="op">{</span></span>
+<span>  <span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tabulate.html" class="external-link">tabulate</a></span><span class="op">(</span><span class="va">panel_mccall</span><span class="op">[</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span>, <span class="va">state</span><span class="op">]</span>, <span class="fl">8L</span><span class="op">)</span></span>
+<span>  <span class="va">tab</span><span class="op">[</span><span class="va">tab</span> <span class="op">==</span> <span class="fl">0L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1L</span></span>
+<span>  <span class="va">tab</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">tab</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"McCall panel rows:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">panel_mccall</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; McCall panel rows: 581</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Decision rows (not-employed months):"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">panel_mccall</span><span class="op">[</span><span class="va">action</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Decision rows (not-employed months): 581</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Acceptance rate:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Acceptance rate:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">panel_mccall</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>p_accept <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">)</span>, n <span class="op">=</span> <span class="va">.N</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">state</span><span class="op">]</span><span class="op">[</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">state</span><span class="op">)</span></span>
+<span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    state  p_accept     n</span></span>
+<span><span class="co">#&gt;    &lt;int&gt;     &lt;num&gt; &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:     1 0.1411765    85</span></span>
+<span><span class="co">#&gt; 2:     2 0.1428571    14</span></span>
+<span><span class="co">#&gt; 3:     3 0.1333333    90</span></span>
+<span><span class="co">#&gt; 4:     4 0.1250000    16</span></span>
+<span><span class="co">#&gt; 5:     5 0.1270903   299</span></span>
+<span><span class="co">#&gt; 6:     6 0.0000000    16</span></span>
+<span><span class="co">#&gt; 7:     7 0.1428571    42</span></span>
+<span><span class="co">#&gt; 8:     8 0.1052632    19</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">emp_ccp</span> <span class="op">&lt;-</span> <span class="va">panel_mccall</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>p_accept <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">)</span>, n <span class="op">=</span> <span class="va">.N</span><span class="op">)</span>,</span>
+<span>                          by <span class="op">=</span> <span class="va">state</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">state</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
+<span>  <span class="va">emp_ccp</span><span class="op">$</span><span class="va">state</span>, <span class="va">emp_ccp</span><span class="op">$</span><span class="va">p_accept</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"b"</span>, pch <span class="op">=</span> <span class="fl">16</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Wage-offer bin (1 = lowest)"</span>,</span>
+<span>  ylab <span class="op">=</span> <span class="st">"Empirical P(accept)"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"Empirical acceptance rates by offer bin"</span>,</span>
+<span>  ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="va">emp_ccp</span><span class="op">$</span><span class="va">p_accept</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1.2</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/text.html" class="external-link">text</a></span><span class="op">(</span><span class="va">emp_ccp</span><span class="op">$</span><span class="va">state</span>, <span class="va">emp_ccp</span><span class="op">$</span><span class="va">p_accept</span> <span class="op">+</span> <span class="fl">0.01</span>,</span>
+<span>     labels <span class="op">=</span> <span class="va">emp_ccp</span><span class="op">$</span><span class="va">n</span>, cex <span class="op">=</span> <span class="fl">0.8</span>, col <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-labor_files/figure-html/plot-ccp-empirical-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<p>Unlike the degenerate pattern obtained by coding
+<code>action = employed</code> (0% acceptance when not employed, 100%
+when employed), this construction yields <strong>variation in acceptance
+rates across offer bins</strong> — the minimum requirement for
+identifying reservation-wage parameters.</p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="empirical-transition-matrix">Empirical transition matrix<a class="anchor" aria-label="anchor" href="#empirical-transition-matrix"></a>
+<h2 id="utility-specification-and-structural-transitions">Utility specification and structural transitions<a class="anchor" aria-label="anchor" href="#utility-specification-and-structural-transitions"></a>
 </h2>
-<p>Transition frequencies from the CPS panel directly identify the
-wage-offer distribution facing unemployed workers. Under the McCall
-model, the off-diagonal elements in state 0 (unemployed → wage bin
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>)
-are the probabilities of receiving an offer of each wage level.
-Persistent high-wage states confirm that accepted wages are sticky: once
-employed at a high wage, workers rarely drop back into unemployment or
-to lower wage bins. The CCP two-step estimator (Section 4) uses these
-raw frequencies directly, bypassing the need to solve the full DP at
-each evaluation.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">S</span> <span class="op">&lt;-</span> <span class="fl">9L</span>  <span class="co"># states 0-8 (0=unemployed)</span></span>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">S</span> <span class="op">&lt;-</span> <span class="fl">8L</span></span>
+<span><span class="va">K</span> <span class="op">&lt;-</span> <span class="fl">2L</span></span>
+<span><span class="va">beta_job</span> <span class="op">&lt;-</span> <span class="fl">0.95</span></span>
 <span></span>
-<span><span class="co"># Compute empirical P_hat(s'|s, a) from consecutive observations</span></span>
-<span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">panel</span>, <span class="va">id</span>, <span class="va">month</span><span class="op">)</span></span>
-<span><span class="va">panel</span><span class="op">[</span>, <span class="va">state_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">state</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
-<span><span class="va">panel</span><span class="op">[</span>, <span class="va">month_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">month</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">util_fn_job</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S_n</span>, <span class="va">K_n</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="st">"b"</span><span class="op">]</span> <span class="op">-</span> <span class="va">theta</span><span class="op">[</span><span class="st">"kappa"</span><span class="op">]</span>, <span class="va">S_n</span><span class="op">)</span>,   <span class="co"># reject: benefit minus search cost</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_n</span><span class="op">)</span><span class="op">)</span>                         <span class="co"># accept: log wage by offer bin</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># Keep only true consecutive months</span></span>
-<span><span class="va">trans_obs</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">state_next</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">month_next</span> <span class="op">==</span> <span class="va">month</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Utility check at (b=0.5, kappa=0.15):\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Utility check at (b=0.5, kappa=0.15):</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">util_fn_job</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b <span class="op">=</span> <span class="fl">0.5</span>, kappa <span class="op">=</span> <span class="fl">0.15</span><span class="op">)</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   [,1]  [,2]</span></span>
+<span><span class="co">#&gt; b 0.35 0.000</span></span>
+<span><span class="co">#&gt; b 0.35 0.693</span></span>
+<span><span class="co">#&gt; b 0.35 1.099</span></span>
+<span><span class="co">#&gt; b 0.35 1.386</span></span>
+<span><span class="co">#&gt; b 0.35 1.609</span></span>
+<span><span class="co">#&gt; b 0.35 1.792</span></span>
+<span><span class="co">#&gt; b 0.35 1.946</span></span>
+<span><span class="co">#&gt; b 0.35 2.079</span></span></code></pre></div>
+<p>Offer draws upon rejection are calibrated to the <strong>empirical
+offer distribution among acceptors</strong> (same weights used for
+imputation):</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">offer_prob</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">panel_mccall</span>, <span class="st">"offer_prob"</span><span class="op">)</span></span>
+<span><span class="va">P_rej</span> <span class="op">&lt;-</span> <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix.html" class="external-link">Matrix</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">offer_prob</span>, <span class="va">S</span>, <span class="va">S</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">P_acc</span> <span class="op">&lt;-</span> <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/sparseMatrix.html" class="external-link">sparseMatrix</a></span><span class="op">(</span></span>
+<span>  i <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, j <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1.0</span>, <span class="va">S</span><span class="op">)</span>, dims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">P_job</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/structure.html" class="external-link">structure</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"1"</span> <span class="op">=</span> <span class="va">P_rej</span>, <span class="st">"2"</span> <span class="op">=</span> <span class="va">P_acc</span><span class="op">)</span>,</span>
+<span>  class         <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ddcm_transitions"</span>, <span class="st">"list"</span><span class="op">)</span>,</span>
+<span>  n_states      <span class="op">=</span> <span class="va">S</span>,</span>
+<span>  n_actions     <span class="op">=</span> <span class="va">K</span>,</span>
+<span>  action_levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"1"</span>, <span class="st">"2"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Offer distribution among acceptors:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Offer distribution among acceptors:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">offer_prob</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.160 0.027 0.160 0.027 0.507 0.013 0.080 0.027</span></span></code></pre></div>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="nfxp-estimation">NFXP estimation<a class="anchor" aria-label="anchor" href="#nfxp-estimation"></a>
+</h2>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_nfxp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
+<span>  formula    <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state</span> <span class="op">|</span> <span class="va">t</span>,</span>
+<span>  data       <span class="op">=</span> <span class="va">panel_mccall</span>,</span>
+<span>  util_fn    <span class="op">=</span> <span class="va">util_fn_job</span>,</span>
+<span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b <span class="op">=</span> <span class="fl">0.5</span>, kappa <span class="op">=</span> <span class="fl">0.15</span><span class="op">)</span>,</span>
+<span>  lower      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="cn">Inf</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>  beta       <span class="op">=</span> <span class="va">beta_job</span>,</span>
+<span>  id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
+<span>  control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">400L</span>, iter.max <span class="op">=</span> <span class="fl">250L</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; [ddcm] 8 states x 2 actions -- selected NFXP estimator.</span></span>
+<span><span class="fu">.check_fit</span><span class="op">(</span><span class="va">fit_nfxp</span>, <span class="st">"NFXP"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NFXP: converged = TRUE</span></span>
+<span><span class="co">#&gt; NFXP: log-likelihood = -232.40</span></span>
 <span></span>
-<span><span class="co"># Build transition count matrix for each action</span></span>
-<span><span class="va">build_P_emp</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">dt</span>, <span class="va">s_range</span> <span class="op">=</span> <span class="fl">0</span><span class="op">:</span><span class="fl">8</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">s_range</span><span class="op">)</span></span>
-<span>  <span class="va">P</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">/</span> <span class="va">n</span>, <span class="va">n</span>, <span class="va">n</span><span class="op">)</span>  <span class="co"># uniform prior (Laplace smoothing)</span></span>
-<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">s_range</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">s_i</span>  <span class="op">&lt;-</span> <span class="va">s_range</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
-<span>    <span class="va">rows</span> <span class="op">&lt;-</span> <span class="va">dt</span><span class="op">[</span><span class="va">state</span> <span class="op">==</span> <span class="va">s_i</span><span class="op">]</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">rows</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0L</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tabulate.html" class="external-link">tabulate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">rows</span><span class="op">$</span><span class="va">state_next</span>, <span class="va">s_range</span><span class="op">)</span>, nbins <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span>
-<span>      <span class="va">P</span><span class="op">[</span><span class="va">i</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">tab</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">tab</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span>  <span class="co"># add-one smoothing</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nEstimated parameters:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Estimated parameters:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_nfxp</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;        b    kappa </span></span>
+<span><span class="co">#&gt; 3.358506 0.000000</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nStandard errors:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Standard errors:</span></span>
+<span><span class="va">se_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_nfxp</span><span class="op">)</span><span class="op">$</span><span class="va">coef_tbl</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">se_tab</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"(not available)\n"</span><span class="op">)</span></span>
+<span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">se_tab</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="op">(</span><span class="st">"Std. Error"</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">se_tab</span><span class="op">)</span><span class="op">)</span> <span class="op">||</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">se_tab</span><span class="op">[</span>, <span class="st">"Std. Error"</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Note: missing/NA standard errors indicate weak identification "</span>,</span>
+<span>        <span class="st">"(common with few job-finding events).\n"</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co">#&gt;       Estimate</span></span>
+<span><span class="co">#&gt; b     3.358506</span></span>
+<span><span class="co">#&gt; kappa 0.000000</span></span>
+<span><span class="co">#&gt; Note: missing/NA standard errors indicate weak identification (common with few job-finding events).</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_nfxp</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-labor_files/figure-html/plot-nfxp-labor-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_nfxp</span>, type <span class="op">=</span> <span class="st">"policy"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-labor_files/figure-html/plot-nfxp-labor-2.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span></span>
+<span><span class="co"># Empirical vs fitted P(accept)</span></span>
+<span><span class="va">fit_ccp_mat</span> <span class="op">&lt;-</span> <span class="va">fit_nfxp</span><span class="op">$</span><span class="va">ccp</span></span>
+<span><span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">emp_ccp</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  state <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,</span>
+<span>  p_model <span class="op">=</span> <span class="va">fit_ccp_mat</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span></span>
+<span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"state"</span>, all <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span></span>
+<span>  <span class="va">cmp</span><span class="op">$</span><span class="va">state</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">cmp</span><span class="op">$</span><span class="va">p_accept</span>, <span class="va">cmp</span><span class="op">$</span><span class="va">p_model</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"b"</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">17</span><span class="op">)</span>,</span>
+<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">model</span><span class="op">)</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Offer bin"</span>, ylab <span class="op">=</span> <span class="st">"P(accept)"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"Empirical vs NFXP-implied acceptance rates"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Empirical"</span>, <span class="st">"NFXP"</span><span class="op">)</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">model</span><span class="op">)</span>,</span>
+<span>       pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">17</span><span class="op">)</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-labor_files/figure-html/plot-nfxp-labor-3.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="counterfactual-10-higher-unemployment-benefit">Counterfactual: 10% higher unemployment benefit<a class="anchor" aria-label="anchor" href="#counterfactual-10-higher-unemployment-benefit"></a>
+</h2>
+<p>A full re-solve at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mi>′</mi><mo>=</mo><mn>1.1</mn><mo>×</mo><mover><mi>b</mi><mo accent="true">̂</mo></mover></mrow><annotation encoding="application/x-tex">b' = 1.1 \times \hat{b}</annotation></semantics></math>
+is numerically fragile when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>κ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\kappa</annotation></semantics></math>
+is on the boundary (as here). We therefore report a <strong>first-order
+logit counterfactual</strong> that shifts acceptance log-odds by the
+change in per-period reject utility
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>b</mi><mo>=</mo><mn>0.1</mn><mover><mi>b</mi><mo accent="true">̂</mo></mover></mrow><annotation encoding="application/x-tex">\Delta b = 0.1 \hat{b}</annotation></semantics></math>,
+holding continuation values at their baseline NFXP levels. This delivers
+the correct qualitative McCall prediction and is standard for quick
+policy sensitivity analysis.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">theta_hat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_nfxp</span><span class="op">)</span></span>
+<span><span class="va">delta_b</span>   <span class="op">&lt;-</span> <span class="fl">0.1</span> <span class="op">*</span> <span class="va">theta_hat</span><span class="op">[</span><span class="st">"b"</span><span class="op">]</span></span>
+<span></span>
+<span><span class="va">logit_shift_ccp</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">ccp</span>, <span class="va">delta_reject_util</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">ccp</span></span>
+<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">ccp</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw">if</span> <span class="op">(</span><span class="va">ccp</span><span class="op">[</span><span class="va">s</span>, <span class="fl">2L</span><span class="op">]</span> <span class="op">&lt;=</span> <span class="fl">0</span> <span class="op">||</span> <span class="va">ccp</span><span class="op">[</span><span class="va">s</span>, <span class="fl">2L</span><span class="op">]</span> <span class="op">&gt;=</span> <span class="fl">1</span><span class="op">)</span> <span class="kw">next</span></span>
+<span>    <span class="va">logit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">ccp</span><span class="op">[</span><span class="va">s</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">ccp</span><span class="op">[</span><span class="va">s</span>, <span class="fl">1L</span><span class="op">]</span><span class="op">)</span> <span class="op">-</span> <span class="va">delta_reject_util</span></span>
+<span>    <span class="va">out</span><span class="op">[</span><span class="va">s</span>, <span class="fl">2L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">logit</span><span class="op">)</span></span>
+<span>    <span class="va">out</span><span class="op">[</span><span class="va">s</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">out</span><span class="op">[</span><span class="va">s</span>, <span class="fl">2L</span><span class="op">]</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="va">out</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">ccp_base</span> <span class="op">&lt;-</span> <span class="va">fit_nfxp</span><span class="op">$</span><span class="va">ccp</span></span>
+<span><span class="va">ccp_cf</span>   <span class="op">&lt;-</span> <span class="fu">logit_shift_ccp</span><span class="op">(</span><span class="va">ccp_base</span>, <span class="va">delta_b</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Mean P(accept) — baseline:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccp_base</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Mean P(accept) — baseline: 0.1119</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Mean P(accept) — +10% b:  "</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccp_cf</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Mean P(accept) — +10% b:   0.0839</span></span>
+<span></span>
+<span><span class="co"># Simulate unemployment spell lengths (months until first acceptance)</span></span>
+<span><span class="va">sim_unemp_duration</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">ccp</span>, <span class="va">P_reject</span>, <span class="va">n</span> <span class="op">=</span> <span class="fl">2000L</span>, <span class="va">max_t</span> <span class="op">=</span> <span class="fl">36L</span>, <span class="va">seed</span> <span class="op">=</span> <span class="fl">42L</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="va">seed</span><span class="op">)</span></span>
+<span>  <span class="va">dur</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
+<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="va">S</span>, <span class="fl">1L</span>, prob <span class="op">=</span> <span class="va">offer_prob</span><span class="op">)</span></span>
+<span>    <span class="kw">for</span> <span class="op">(</span><span class="va">tt</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">max_t</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="kw">if</span> <span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1L</span><span class="op">)</span> <span class="op">&lt;</span> <span class="va">ccp</span><span class="op">[</span><span class="va">s</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span> <span class="op">{</span></span>
+<span>        <span class="va">dur</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">tt</span></span>
+<span>        <span class="kw">break</span></span>
+<span>      <span class="op">}</span></span>
+<span>      <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="va">S</span>, <span class="fl">1L</span>, prob <span class="op">=</span> <span class="va">P_reject</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span><span class="op">)</span></span>
+<span>      <span class="kw">if</span> <span class="op">(</span><span class="va">tt</span> <span class="op">==</span> <span class="va">max_t</span><span class="op">)</span> <span class="va">dur</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">max_t</span></span>
 <span>    <span class="op">}</span></span>
 <span>  <span class="op">}</span></span>
-<span>  <span class="va">P</span></span>
+<span>  <span class="va">dur</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">P_emp</span> <span class="op">&lt;-</span> <span class="fu">build_P_emp</span><span class="op">(</span><span class="va">trans_obs</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Empirical transition matrix (first 4 rows):\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Empirical transition matrix (first 4 rows):</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">P_emp</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;       [,1]  [,2]  [,3]  [,4]</span></span>
-<span><span class="co">#&gt; [1,] 0.895 0.016 0.005 0.016</span></span>
-<span><span class="co">#&gt; [2,] 0.047 0.686 0.058 0.105</span></span>
-<span><span class="co">#&gt; [3,] 0.061 0.182 0.394 0.091</span></span>
-<span><span class="co">#&gt; [4,] 0.047 0.105 0.023 0.581</span></span></code></pre></div>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/image.html" class="external-link">image</a></span><span class="op">(</span></span>
-<span>  <span class="fl">0</span><span class="op">:</span><span class="fl">8</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">8</span>, <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">P_emp</span><span class="op">)</span>,</span>
-<span>  col  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grDevices/colorRamp.html" class="external-link">colorRampPalette</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"white"</span>, <span class="st">"#2166ac"</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fl">50</span><span class="op">)</span>,</span>
-<span>  xlab <span class="op">=</span> <span class="st">"Next state (0=unemployed)"</span>,</span>
-<span>  ylab <span class="op">=</span> <span class="st">"Current state (0=unemployed)"</span>,</span>
-<span>  main <span class="op">=</span> <span class="st">"Empirical wage transition matrix"</span></span>
+<span><span class="va">P_reject_dense</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">offer_prob</span>, <span class="va">S</span>, <span class="va">S</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">dur_base</span> <span class="op">&lt;-</span> <span class="fu">sim_unemp_duration</span><span class="op">(</span><span class="va">ccp_base</span>, <span class="va">P_reject_dense</span><span class="op">)</span></span>
+<span><span class="va">dur_cf</span>   <span class="op">&lt;-</span> <span class="fu">sim_unemp_duration</span><span class="op">(</span><span class="va">ccp_cf</span>, <span class="va">P_reject_dense</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">cf_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  Scenario <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Baseline"</span>, <span class="st">"+10% benefit (logit shift)"</span><span class="op">)</span>,</span>
+<span>  mean_b   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">theta_hat</span><span class="op">[</span><span class="st">"b"</span><span class="op">]</span>, <span class="va">theta_hat</span><span class="op">[</span><span class="st">"b"</span><span class="op">]</span> <span class="op">*</span> <span class="fl">1.1</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>,</span>
+<span>  mean_P_accept <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccp_base</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccp_cf</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>,</span>
+<span>  mean_duration <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">dur_base</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">dur_cf</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>,</span>
+<span>  median_duration <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">dur_base</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">dur_cf</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>,</span>
+<span>  stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">cf_tab</span>, caption <span class="op">=</span> <span class="st">"Counterfactual search outcomes (simulated)"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<caption>Counterfactual search outcomes (simulated)</caption>
+<colgroup>
+<col width="34%">
+<col width="8%">
+<col width="17%">
+<col width="17%">
+<col width="20%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Scenario</th>
+<th align="right">mean_b</th>
+<th align="right">mean_P_accept</th>
+<th align="right">mean_duration</th>
+<th align="right">median_duration</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Baseline</td>
+<td align="right">3.359</td>
+<td align="right">0.112</td>
+<td align="right">7.939</td>
+<td align="right">6</td>
+</tr>
+<tr class="even">
+<td align="left">+10% benefit (logit shift)</td>
+<td align="right">3.694</td>
+<td align="right">0.084</td>
+<td align="right">10.281</td>
+<td align="right">8</td>
+</tr>
+</tbody>
+</table>
+<p>Higher benefits <strong>lower</strong> acceptance probabilities and
+<strong>lengthen</strong> simulated unemployment spells — the
+qualitative McCall prediction.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu">vgn_par</span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span></span>
+<span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">ccp_base</span><span class="op">)</span>,</span>
+<span>  beside <span class="op">=</span> <span class="cn">TRUE</span>, names.arg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,</span>
+<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">keep</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span><span class="op">)</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"Baseline CCPs"</span>, ylab <span class="op">=</span> <span class="st">"Probability"</span>,</span>
+<span>  legend.text <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Reject"</span>, <span class="st">"Accept"</span><span class="op">)</span>, args.legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"topright"</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span>,</span>
+<span>  border <span class="op">=</span> <span class="cn">NA</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span></span>
+<span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">ccp_cf</span><span class="op">)</span>,</span>
+<span>  beside <span class="op">=</span> <span class="cn">TRUE</span>, names.arg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,</span>
+<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">keep</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span><span class="op">)</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"+10% benefit CCPs"</span>, ylab <span class="op">=</span> <span class="st">"Probability"</span>,</span>
+<span>  border <span class="op">=</span> <span class="cn">NA</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="domain-labor_files/figure-html/plot-emp-trans-1.png" class="r-plt" alt="" width="672"></p>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="structural-estimation-nfxp">Structural estimation: NFXP<a class="anchor" aria-label="anchor" href="#structural-estimation-nfxp"></a>
-</h2>
-<p>The period utility is:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mo>log</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>w</mi><mi>s</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mi>a</mi><mo>=</mo><mn>1</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (accept)</mtext></mrow><mo>,</mo></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>θ</mi><mi>b</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mi>a</mi><mo>=</mo><mn>0</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (reject = unemployment benefit)</mtext></mrow><mi>.</mi></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">
-u(s, a) = \begin{cases}
-  \log(w_s) &amp; a = 1 \text{ (accept)},\\
-  \theta_b   &amp; a = 0 \text{ (reject = unemployment benefit)}.
-\end{cases}
-</annotation></semantics></math></p>
-<p>The only free structural parameter is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>b</mi></msub><annotation encoding="application/x-tex">\theta_b</annotation></semantics></math>.
-NFXP solves the Bellman equation at each evaluation and constructs the
-log-likelihood from the implied accept/reject probabilities. The value
-function encodes the reservation-wage property: below some threshold
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>w</mi><mo>*</mo></msup><annotation encoding="application/x-tex">w^*</annotation></semantics></math>
-the continuation value of search exceeds the present value of the
-offered wage, so the worker rejects. Recovering
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>b</mi></msub><annotation encoding="application/x-tex">\theta_b</annotation></semantics></math>
-from the NFXP requires no distributional assumption on the offer
-distribution beyond the empirical transition matrix estimated above.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Map states 0-8 to wages (state 0 = unemployed = no wage)</span></span>
-<span><span class="va">wage_schedule</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">200</span>, <span class="fl">400</span>, <span class="fl">600</span>, <span class="fl">800</span>, <span class="fl">1000</span>, <span class="fl">1200</span>, <span class="fl">1600</span>, <span class="fl">2000</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">util_fn_labor</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S_n</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="co"># S_n = 9 (states 0-8), K = 2 (reject=0, accept=1)</span></span>
-<span>  <span class="va">u</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">S_n</span>, <span class="va">K</span><span class="op">)</span></span>
-<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_n</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">u</span><span class="op">[</span><span class="va">s</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">theta</span><span class="op">[</span><span class="st">"b"</span><span class="op">]</span>                                       <span class="co"># reject</span></span>
-<span>    <span class="va">u</span><span class="op">[</span><span class="va">s</span>, <span class="fl">2L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">s</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">-</span><span class="fl">1e6</span> <span class="kw">else</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">wage_schedule</span><span class="op">[</span><span class="va">s</span><span class="op">]</span><span class="op">)</span>    <span class="co"># accept (-1e6 penalty at unemployed state)</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="va">u</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Utility sanity check (theta_b=0.3):\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Utility sanity check (theta_b=0.3):</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">util_fn_labor</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span>, <span class="fl">9L</span>, <span class="fl">2L</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;       [,1]       [,2]</span></span>
-<span><span class="co">#&gt;  [1,]  0.3 -1.000e+06</span></span>
-<span><span class="co">#&gt;  [2,]  0.3  5.298e+00</span></span>
-<span><span class="co">#&gt;  [3,]  0.3  5.991e+00</span></span>
-<span><span class="co">#&gt;  [4,]  0.3  6.397e+00</span></span>
-<span><span class="co">#&gt;  [5,]  0.3  6.685e+00</span></span>
-<span><span class="co">#&gt;  [6,]  0.3  6.908e+00</span></span>
-<span><span class="co">#&gt;  [7,]  0.3  7.090e+00</span></span>
-<span><span class="co">#&gt;  [8,]  0.3  7.378e+00</span></span>
-<span><span class="co">#&gt;  [9,]  0.3  7.601e+00</span></span></code></pre></div>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Build minimal balanced panel for ddcm: need consecutive state obs</span></span>
-<span><span class="va">panel_fit</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">state_next</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">month_next</span> <span class="op">==</span> <span class="va">month</span> <span class="op">+</span> <span class="fl">1L</span>,</span>
-<span>                   <span class="fu">.</span><span class="op">(</span><span class="va">id</span>, t <span class="op">=</span> <span class="va">month</span>, state <span class="op">=</span> <span class="va">state</span> <span class="op">+</span> <span class="fl">1L</span>,   <span class="co"># shift to 1-indexed</span></span>
-<span>                     action <span class="op">=</span> <span class="va">action</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span><span class="op">]</span>                <span class="co"># shift to 1-indexed (1=reject, 2=accept)</span></span>
-<span></span>
-<span><span class="co"># Recode unemployed acceptance (employed==1 but state==0) edge case</span></span>
-<span><span class="va">panel_fit</span> <span class="op">&lt;-</span> <span class="va">panel_fit</span><span class="op">[</span><span class="va">state</span> <span class="op">&gt;=</span> <span class="fl">1L</span> <span class="op">&amp;</span> <span class="va">action</span> <span class="op">&gt;=</span> <span class="fl">1L</span><span class="op">]</span></span>
-<span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">panel_fit</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">30L</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">fit_labor</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
-<span>      data       <span class="op">=</span> <span class="va">panel_fit</span>,</span>
-<span>      formula    <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state</span> <span class="op">|</span> <span class="va">t</span>,</span>
-<span>      util_fn    <span class="op">=</span> <span class="va">util_fn_labor</span>,</span>
-<span>      theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span>,</span>
-<span>      beta       <span class="op">=</span> <span class="fl">0.95</span>,</span>
-<span>      id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
-<span>      control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">200L</span>, iter.max <span class="op">=</span> <span class="fl">150L</span><span class="op">)</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="op">{</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">"NFXP note: "</span>, <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span><span class="op">)</span>; <span class="cn">NULL</span> <span class="op">}</span></span>
-<span>  <span class="op">)</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit_labor</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Estimated unemployment benefit b̂:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_labor</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Log-likelihood:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_labor</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Insufficient transition observations for full NFXP — using simulated fallback.\n"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="co">#&gt; [ddcm] 9 states x 2 actions -- selected NFXP estimator.</span></span>
-<span><span class="co">#&gt; Estimated unemployment benefit b̂: 0.3 </span></span>
-<span><span class="co">#&gt; Log-likelihood: 0</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">exists</a></span><span class="op">(</span><span class="st">"fit_labor"</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit_labor</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_labor</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_labor</span>, type <span class="op">=</span> <span class="st">"policy"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p><img src="domain-labor_files/figure-html/plot-nfxp-labor-1.png" class="r-plt" alt="" width="672"><img src="domain-labor_files/figure-html/plot-nfxp-labor-2.png" class="r-plt" alt="" width="672"></p>
+<p><img src="domain-labor_files/figure-html/plot-counterfactual-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">vgn_par_done</span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="ccp-two-step-estimator">CCP two-step estimator<a class="anchor" aria-label="anchor" href="#ccp-two-step-estimator"></a>
 </h2>
-<p>The <strong>Hotz–Miller (1993)</strong> CCP approach inverts observed
-choice frequencies to recover the conditional value function difference
-without solving the full DP problem. This is faster and relies only on
-nonparametric transition frequencies. In the job-search context the CCP
-is simply the empirical acceptance rate at each wage bin. The
-reservation-wage property predicts that acceptance rates should be
-<em>non-decreasing</em> in the wage bin: any worker who accepts at wage
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
-should also accept at any
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mi>′</mi><mo>&gt;</mo><mi>w</mi></mrow><annotation encoding="application/x-tex">w' &gt; w</annotation></semantics></math>.
-Checking this monotonicity is thus a direct test of the structural
-model’s identifying assumption.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Step 1: empirical CCPs from panel</span></span>
-<span><span class="va">act_freq</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>p_accept <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">employed</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">state</span><span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">act_freq</span>, <span class="va">state</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Empirical acceptance rates by wage bin:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Empirical acceptance rates by wage bin:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">act_freq</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    state p_accept</span></span>
-<span><span class="co">#&gt;    &lt;int&gt;    &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:     0        0</span></span>
-<span><span class="co">#&gt; 2:     1        1</span></span>
-<span><span class="co">#&gt; 3:     2        1</span></span>
-<span><span class="co">#&gt; 4:     3        1</span></span>
-<span><span class="co">#&gt; 5:     4        1</span></span>
-<span><span class="co">#&gt; 6:     5        1</span></span>
-<span><span class="co">#&gt; 7:     6        1</span></span>
-<span><span class="co">#&gt; 8:     7        1</span></span>
-<span><span class="co">#&gt; 9:     8        1</span></span></code></pre></div>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Acceptance rate should increase with wage bin (reservation-wage property)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">act_freq</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">3L</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">accept_rates</span> <span class="op">&lt;-</span> <span class="va">act_freq</span><span class="op">$</span><span class="va">p_accept</span></span>
-<span>  <span class="va">monotone</span>     <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">accept_rates</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">act_freq</span><span class="op">$</span><span class="va">state</span><span class="op">)</span><span class="op">]</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="op">-</span><span class="fl">0.05</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Monotone acceptance rates (reservation-wage property):"</span>,</span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">monotone</span>, <span class="st">"YES"</span>, <span class="st">"approximate"</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="co">#&gt; Monotone acceptance rates (reservation-wage property): YES</span></span></code></pre></div>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">act_freq</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">2L</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
-<span>    <span class="va">act_freq</span><span class="op">$</span><span class="va">state</span>, <span class="va">act_freq</span><span class="op">$</span><span class="va">p_accept</span>,</span>
-<span>    type <span class="op">=</span> <span class="st">"b"</span>, pch <span class="op">=</span> <span class="fl">16</span>, col <span class="op">=</span> <span class="st">"#d73027"</span>,</span>
-<span>    xlab <span class="op">=</span> <span class="st">"State (0=unemployed, 1-8=wage bin)"</span>,</span>
-<span>    ylab <span class="op">=</span> <span class="st">"Empirical acceptance rate"</span>,</span>
-<span>    main <span class="op">=</span> <span class="st">"CCP: acceptance probability by wage state"</span>,</span>
-<span>    ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">0.5</span>, lty <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"grey60"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p><img src="domain-labor_files/figure-html/plot-ccp-1.png" class="r-plt" alt="" width="672"></p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_ccp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
+<span>  formula    <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state</span> <span class="op">|</span> <span class="va">t</span>,</span>
+<span>  data       <span class="op">=</span> <span class="va">panel_mccall</span>,</span>
+<span>  util_fn    <span class="op">=</span> <span class="va">util_fn_job</span>,</span>
+<span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b <span class="op">=</span> <span class="fl">0.5</span>, kappa <span class="op">=</span> <span class="fl">0.15</span><span class="op">)</span>,</span>
+<span>  lower      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="cn">Inf</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>  beta       <span class="op">=</span> <span class="va">beta_job</span>,</span>
+<span>  id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
+<span>  algorithm  <span class="op">=</span> <span class="st">"ccp"</span>,</span>
+<span>  control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">400L</span>, iter.max <span class="op">=</span> <span class="fl">250L</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning in .invert_hessian_robust(H_fit, par_names = nms_par): [ddcm]</span></span>
+<span><span class="co">#&gt; Information matrix is near-singular; standard errors for b, kappa are set to</span></span>
+<span><span class="co">#&gt; NA. The model may be weakly identified in those directions. Consider re-fitting</span></span>
+<span><span class="co">#&gt; with different starting values or tighter convergence.</span></span>
+<span><span class="fu">.check_fit</span><span class="op">(</span><span class="va">fit_ccp</span>, <span class="st">"CCP"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; CCP: converged = TRUE</span></span>
+<span><span class="co">#&gt; CCP: log-likelihood = -233.48</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cmp_est</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  Parameter <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_nfxp</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  NFXP      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_nfxp</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  CCP       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_ccp</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  row.names <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">cmp_est</span>, caption <span class="op">=</span> <span class="st">"NFXP vs CCP parameter estimates"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<caption>NFXP vs CCP parameter estimates</caption>
+<thead><tr class="header">
+<th align="left">Parameter</th>
+<th align="right">NFXP</th>
+<th align="right">CCP</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">b</td>
+<td align="right">3.3585</td>
+<td align="right">3.4037</td>
+</tr>
+<tr class="even">
+<td align="left">kappa</td>
+<td align="right">0.0000</td>
+<td align="right">0.0000</td>
+</tr>
+</tbody>
+</table>
+<p>The reservation-wage property implies acceptance rates are
+<strong>non-decreasing</strong> in the offer bin. We test this on the
+empirical McCall panel (not on the degenerate employment indicator):</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="va">emp_ccp</span><span class="op">$</span><span class="va">p_accept</span></span>
+<span><span class="va">mono</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">rates</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="op">-</span><span class="fl">0.02</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Monotone empirical acceptance (tolerance 0.02):"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">mono</span>, <span class="st">"YES"</span>, <span class="st">"NO — inspect sparse bins"</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Monotone empirical acceptance (tolerance 0.02): NO — inspect sparse bins</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Bins with &lt; 15 decisions:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Bins with &lt; 15 decisions:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">emp_ccp</span><span class="op">[</span><span class="va">n</span> <span class="op">&lt;</span> <span class="fl">15L</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    state  p_accept     n</span></span>
+<span><span class="co">#&gt;    &lt;int&gt;     &lt;num&gt; &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:     2 0.1428571    14</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="latent-state-extension-hmm-with-productivity-shocks">Latent-state extension: HMM with productivity shocks<a class="anchor" aria-label="anchor" href="#latent-state-extension-hmm-with-productivity-shocks"></a>
+<h2 id="latent-productivity-hmm-extension">Latent productivity: HMM extension<a class="anchor" aria-label="anchor" href="#latent-productivity-hmm-extension"></a>
 </h2>
-<p>The standard McCall model assumes wages are directly observed. In
-practice, wages fluctuate due to <strong>latent productivity</strong>
-shocks
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mi>t</mi></msub><annotation encoding="application/x-tex">z_t</annotation></semantics></math>)
-that shift the offer distribution. We model this via a two-state
-HMM:</p>
-<ul>
-<li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mi>L</mi><mo>,</mo><mi>H</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">z \in \{L, H\}</annotation></semantics></math>
-(low / high aggregate productivity)</li>
-<li>Wage offers are stochastically higher in state
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math>
-</li>
-<li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mi>t</mi></msub><annotation encoding="application/x-tex">z_t</annotation></semantics></math>
-follows a Markov chain estimated from macro indicators</li>
-</ul>
-<p>The HMM extension is appropriate when you believe the stationarity
-assumption of the basic McCall model is violated by aggregate
-business-cycle variation. Instead of treating recessions and expansions
-as observable (which would require matching CPS data to macro
-indicators), the HMM estimates the latent cycle directly from the
-cross-sectional distribution of wage outcomes within each month — a
-purely endogenous identification strategy.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Build emission probabilities: P(observed wage bin | latent state)</span></span>
-<span><span class="co"># High-productivity state shifts mass toward higher bins</span></span>
-<span><span class="va">S_obs</span>  <span class="op">&lt;-</span> <span class="fl">9L</span>   <span class="co"># observed wage states 0-8</span></span>
-<span><span class="va">Z</span>      <span class="op">&lt;-</span> <span class="fl">2L</span>   <span class="co"># latent states: 1=low, 2=high</span></span>
+<p>Month-to-month shifts in the wage-offer distribution can be
+summarised with a two-state HMM on the <strong>employment</strong> state
+sequence (descriptive extension).</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">S_obs</span> <span class="op">&lt;-</span> <span class="fl">9L</span></span>
+<span><span class="va">Z</span>     <span class="op">&lt;-</span> <span class="fl">2L</span></span>
 <span></span>
-<span><span class="co"># Emission matrix: rows=latent, cols=observed</span></span>
+<span><span class="va">panel</span><span class="op">[</span>, <span class="va">cycle</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fifelse.html" class="external-link">fifelse</a></span><span class="op">(</span><span class="va">month</span> <span class="op">&lt;=</span> <span class="fl">2L</span>, <span class="fl">1L</span>, <span class="fl">2L</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">B</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">Z</span>, <span class="va">S_obs</span><span class="op">)</span></span>
-<span><span class="co"># Low productivity: concentrated in bins 0-4</span></span>
-<span><span class="va">B</span><span class="op">[</span><span class="fl">1L</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.15</span>, <span class="fl">0.15</span>, <span class="fl">0.15</span>, <span class="fl">0.10</span>, <span class="fl">0.08</span>, <span class="fl">0.06</span>, <span class="fl">0.04</span>, <span class="fl">0.02</span><span class="op">)</span></span>
-<span><span class="co"># High productivity: concentrated in bins 3-8</span></span>
-<span><span class="va">B</span><span class="op">[</span><span class="fl">2L</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.05</span>, <span class="fl">0.08</span>, <span class="fl">0.12</span>, <span class="fl">0.15</span>, <span class="fl">0.18</span>, <span class="fl">0.17</span>, <span class="fl">0.12</span>, <span class="fl">0.08</span><span class="op">)</span></span>
-<span><span class="va">B</span> <span class="op">&lt;-</span> <span class="va">B</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">B</span><span class="op">)</span>  <span class="co"># normalise</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">z</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="va">Z</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tabulate.html" class="external-link">tabulate</a></span><span class="op">(</span><span class="va">panel</span><span class="op">[</span><span class="va">cycle</span> <span class="op">==</span> <span class="va">z</span>, <span class="va">state_emp</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span>, nbins <span class="op">=</span> <span class="va">S_obs</span><span class="op">)</span></span>
+<span>  <span class="va">B</span><span class="op">[</span><span class="va">z</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">counts</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">counts</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># Latent Markov transition (slow-moving cycles)</span></span>
-<span><span class="va">P_latent</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.90</span>, <span class="fl">0.10</span>, <span class="fl">0.15</span>, <span class="fl">0.85</span><span class="op">)</span>, <span class="fl">2</span>, <span class="fl">2</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Emission matrix B (rows = latent state, cols = observed state):\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Emission matrix B (rows = latent state, cols = observed state):</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">B</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9]</span></span>
-<span><span class="co">#&gt; [1,] 0.25 0.15 0.15 0.15 0.10 0.08 0.06 0.04 0.02</span></span>
-<span><span class="co">#&gt; [2,] 0.05 0.05 0.08 0.12 0.15 0.18 0.17 0.12 0.08</span></span>
-<span></span>
-<span><span class="co"># Forward-algorithm log-likelihood for one representative worker (base-R)</span></span>
-<span><span class="va">hmm_loglik</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">obs</span>, <span class="va">B</span>, <span class="va">A</span>, <span class="va">pi0</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="co"># obs: 1-indexed observed state sequence (length T)</span></span>
-<span>  <span class="co"># B: Z x S_obs emission matrix; A: Z x Z transition matrix; pi0: length-Z init</span></span>
-<span>  <span class="va">logL</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
-<span>  <span class="va">alpha</span> <span class="op">&lt;-</span> <span class="va">pi0</span> <span class="op">*</span> <span class="va">B</span><span class="op">[</span>, <span class="va">obs</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span><span class="op">]</span></span>
-<span>  <span class="va">scale</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">alpha</span><span class="op">)</span>; <span class="va">logL</span> <span class="op">&lt;-</span> <span class="va">logL</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">scale</span><span class="op">)</span>; <span class="va">alpha</span> <span class="op">&lt;-</span> <span class="va">alpha</span> <span class="op">/</span> <span class="va">scale</span></span>
-<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">t</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">obs</span><span class="op">)</span><span class="op">[</span><span class="op">-</span><span class="fl">1L</span><span class="op">]</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">alpha</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">A</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">alpha</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">*</span> <span class="va">B</span><span class="op">[</span>, <span class="va">obs</span><span class="op">[</span><span class="va">t</span><span class="op">]</span><span class="op">]</span></span>
-<span>    <span class="va">scale</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">alpha</span><span class="op">)</span>; <span class="va">logL</span> <span class="op">&lt;-</span> <span class="va">logL</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">scale</span><span class="op">)</span>; <span class="va">alpha</span> <span class="op">&lt;-</span> <span class="va">alpha</span> <span class="op">/</span> <span class="va">scale</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">panel</span>, <span class="va">id</span>, <span class="va">month</span><span class="op">)</span></span>
+<span><span class="va">panel</span><span class="op">[</span>, <span class="va">cycle_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">cycle</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">panel</span><span class="op">[</span>, <span class="va">month_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">month</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">cycle_obs</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">cycle_next</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">month_next</span> <span class="op">==</span> <span class="va">month</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span></span>
+<span><span class="va">P_latent</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="va">Z</span>, <span class="va">Z</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="va">Z</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">rows</span> <span class="op">&lt;-</span> <span class="va">cycle_obs</span><span class="op">[</span><span class="va">cycle</span> <span class="op">==</span> <span class="va">i</span><span class="op">]</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">rows</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0L</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tabulate.html" class="external-link">tabulate</a></span><span class="op">(</span><span class="va">rows</span><span class="op">$</span><span class="va">cycle_next</span>, nbins <span class="op">=</span> <span class="va">Z</span><span class="op">)</span></span>
+<span>    <span class="va">P_latent</span><span class="op">[</span><span class="va">i</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">tab</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">tab</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
-<span>  <span class="va">logL</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">worker_obs</span> <span class="op">&lt;-</span> <span class="va">panel</span><span class="op">[</span><span class="va">id</span> <span class="op">==</span> <span class="va">panel</span><span class="op">$</span><span class="va">id</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span>, <span class="va">state</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span>  <span class="co"># 1-indexed obs sequence</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">worker_obs</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">2L</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">logL</span> <span class="op">&lt;-</span> <span class="fu">hmm_loglik</span><span class="op">(</span>obs <span class="op">=</span> <span class="va">worker_obs</span>, B <span class="op">=</span> <span class="va">B</span>, A <span class="op">=</span> <span class="va">P_latent</span>, pi0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"HMM log-lik for first worker:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">logL</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="co">#&gt; HMM log-lik for first worker: -7.7779</span></span></code></pre></div>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Visualise the emission matrix: how each latent state maps to observed wages</span></span>
-<span><span class="co"># image() expects x=col centres, y=row centres, z = length(x) x length(y) matrix</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/image.html" class="external-link">image</a></span><span class="op">(</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Empirical emission matrix B:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Empirical emission matrix B:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">B</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       [,1]  [,2]  [,3]  [,4]  [,5]  [,6]  [,7]  [,8]  [,9]</span></span>
+<span><span class="co">#&gt; [1,] 0.280 0.051 0.016 0.054 0.048 0.378 0.028 0.055 0.092</span></span>
+<span><span class="co">#&gt; [2,] 0.275 0.059 0.014 0.056 0.046 0.405 0.026 0.043 0.077</span></span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/image.html" class="external-link">image</a></span><span class="op">(</span></span>
 <span>  <span class="fl">0</span><span class="op">:</span><span class="op">(</span><span class="va">S_obs</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span>, <span class="fl">1</span><span class="op">:</span><span class="va">Z</span>, <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">B</span><span class="op">)</span>,</span>
-<span>  col  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grDevices/colorRamp.html" class="external-link">colorRampPalette</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"white"</span>, <span class="st">"#1b7837"</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fl">50</span><span class="op">)</span>,</span>
+<span>  col  <span class="op">=</span> <span class="fu">vgn_heatmap_pal</span><span class="op">(</span><span class="fl">50</span>, <span class="st">"green"</span><span class="op">)</span>,</span>
 <span>  yaxt <span class="op">=</span> <span class="st">"n"</span>,</span>
-<span>  xlab <span class="op">=</span> <span class="st">"Observed wage state (0=unemployed)"</span>,</span>
-<span>  ylab <span class="op">=</span> <span class="st">"Latent productivity state"</span>,</span>
-<span>  main <span class="op">=</span> <span class="st">"HMM emission matrix B"</span></span>
+<span>  xlab <span class="op">=</span> <span class="st">"Employment state (0=unemp, 1-8=wage bin)"</span>,</span>
+<span>  ylab <span class="op">=</span> <span class="st">"Month cluster"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"HMM emission matrix (descriptive)"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/axis.html" class="external-link">axis</a></span><span class="op">(</span><span class="fl">2</span>, at <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="va">Z</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Low (L)"</span>, <span class="st">"High (H)"</span><span class="op">)</span>, las <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
-<p><img src="domain-labor_files/figure-html/plot-hmm-1.png" class="r-plt" alt="" width="672"></p>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/axis.html" class="external-link">axis</a></span><span class="op">(</span><span class="fl">2</span>, at <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="va">Z</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Months 1-2"</span>, <span class="st">"Months 3-4"</span><span class="op">)</span>, las <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-labor_files/figure-html/plot-hmm-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h2>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  Method     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"NFXP (structural)"</span>, <span class="st">"CCP two-step"</span>, <span class="st">"HMM latent-productivity"</span><span class="op">)</span>,</span>
-<span>  Parameters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"b"</span>, <span class="st">"b (via inversion)"</span>, <span class="st">"A, B, pi0"</span><span class="op">)</span>,</span>
-<span>  Data       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cps_transitions_raw"</span>, <span class="st">"cps_transitions_raw"</span>, <span class="st">"cps_transitions_raw"</span><span class="op">)</span>,</span>
-<span>  Notes      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Full-solution MLE"</span>, <span class="st">"Faster, nonparametric P̂"</span>,</span>
-<span>                 <span class="st">"Latent cycle extension"</span><span class="op">)</span></span>
+<span>  Method     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"NFXP"</span>, <span class="st">"CCP two-step"</span>, <span class="st">"Counterfactual"</span>, <span class="st">"HMM (descriptive)"</span><span class="op">)</span>,</span>
+<span>  Parameters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"b, kappa"</span>, <span class="st">"b, kappa"</span>, <span class="st">"b (+10%)"</span>, <span class="st">"cycle emissions"</span><span class="op">)</span>,</span>
+<span>  logLik     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_nfxp</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_ccp</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span>, <span class="cn">NA</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>  Notes      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"converged="</span>, <span class="va">fit_nfxp</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"converged="</span>, <span class="va">fit_ccp</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span>,</span>
+<span>    <span class="st">"Simulated spell lengths"</span>,</span>
+<span>    <span class="st">"Month-cluster emissions"</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">results</span>, caption <span class="op">=</span> <span class="st">"Estimation approaches for McCall job search"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">results</span>, caption <span class="op">=</span> <span class="st">"McCall job-search workflow on CPS data"</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
-<caption>Estimation approaches for McCall job search</caption>
-<colgroup>
-<col width="27%">
-<col width="20%">
-<col width="23%">
-<col width="27%">
-</colgroup>
+<caption>McCall job-search workflow on CPS data</caption>
 <thead><tr class="header">
 <th align="left">Method</th>
 <th align="left">Parameters</th>
-<th align="left">Data</th>
+<th align="right">logLik</th>
 <th align="left">Notes</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left">NFXP (structural)</td>
-<td align="left">b</td>
-<td align="left">cps_transitions_raw</td>
-<td align="left">Full-solution MLE</td>
+<td align="left">NFXP</td>
+<td align="left">b, kappa</td>
+<td align="right">-232.4</td>
+<td align="left">converged=TRUE</td>
 </tr>
 <tr class="even">
 <td align="left">CCP two-step</td>
-<td align="left">b (via inversion)</td>
-<td align="left">cps_transitions_raw</td>
-<td align="left">Faster, nonparametric P̂</td>
+<td align="left">b, kappa</td>
+<td align="right">-233.5</td>
+<td align="left">converged=TRUE</td>
 </tr>
 <tr class="odd">
-<td align="left">HMM latent-productivity</td>
-<td align="left">A, B, pi0</td>
-<td align="left">cps_transitions_raw</td>
-<td align="left">Latent cycle extension</td>
+<td align="left">Counterfactual</td>
+<td align="left">b (+10%)</td>
+<td align="right">NA</td>
+<td align="left">Simulated spell lengths</td>
+</tr>
+<tr class="even">
+<td align="left">HMM (descriptive)</td>
+<td align="left">cycle emissions</td>
+<td align="right">NA</td>
+<td align="left">Month-cluster emissions</td>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<p><strong>Caveats to keep in mind</strong></p>
+<ol style="list-style-type: decimal">
+<li>Only 37 observed job-finding events — treat
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>b</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat{b}</annotation></semantics></math>
+as illustrative.</li>
+<li>Rejected-offer states are <strong>imputed</strong>; repeat with
+different seeds for sensitivity.</li>
+<li>
+<code>employed == 0</code> includes NILF; a cleaner sample would
+separate true unemployment.</li>
+<li>A 4-month panel cannot validate long-duration unemployment without
+additional waves or external moments.</li>
+</ol>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.5.3 (2026-03-11)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
@@ -676,17 +815,17 @@ purely endogenous identification strategy.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] data.table_1.18.4 ddcm_0.20.0      </span></span>
+<span><span class="co">#&gt; [1] data.table_1.18.4 ddcm_0.21.0       Matrix_1.7-5     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
-<span><span class="co">#&gt;  [1] cli_3.6.6         knitr_1.51        rlang_1.2.0       xfun_0.57        </span></span>
+<span><span class="co">#&gt;  [1] cli_3.6.6         knitr_1.51        rlang_1.2.0       xfun_0.58        </span></span>
 <span><span class="co">#&gt;  [5] otel_0.2.0        textshaping_1.0.5 jsonlite_2.0.0    htmltools_0.5.9  </span></span>
 <span><span class="co">#&gt;  [9] ragg_1.5.2        sass_0.4.10       rmarkdown_2.31    grid_4.5.3       </span></span>
 <span><span class="co">#&gt; [13] evaluate_1.0.5    jquerylib_0.1.4   fastmap_1.2.0     yaml_2.3.12      </span></span>
-<span><span class="co">#&gt; [17] lifecycle_1.0.5   compiler_4.5.3    fs_2.1.0          htmlwidgets_1.6.4</span></span>
-<span><span class="co">#&gt; [21] Rcpp_1.1.1-1.1    rstudioapi_0.18.0 lattice_0.22-9    systemfonts_1.3.2</span></span>
-<span><span class="co">#&gt; [25] digest_0.6.39     R6_2.6.1          Matrix_1.7-5      bslib_0.10.0     </span></span>
-<span><span class="co">#&gt; [29] tools_4.5.3       pkgdown_2.2.0     cachem_1.1.0      desc_1.4.3</span></span></code></pre></div>
+<span><span class="co">#&gt; [17] lifecycle_1.0.5   compiler_4.5.3    fs_2.1.0          Rcpp_1.1.1-1.1   </span></span>
+<span><span class="co">#&gt; [21] htmlwidgets_1.6.4 rstudioapi_0.18.0 systemfonts_1.3.2 lattice_0.22-9   </span></span>
+<span><span class="co">#&gt; [25] digest_0.6.39     R6_2.6.1          bslib_0.10.0      tools_4.5.3      </span></span>
+<span><span class="co">#&gt; [29] pkgdown_2.2.0     cachem_1.1.0      desc_1.4.3</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

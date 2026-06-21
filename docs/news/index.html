@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,66 @@
       <small>Source: <a href="https://github.com/zvez-t/ddcm/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.21.0" id="ddcm-0210">ddcm 0.21.0<a class="anchor" aria-label="anchor" href="#ddcm-0210"></a></h2>
+<div class="section level4">
+<h4 id="consistency-audit-exports-correctness-fixes-and-documentation-parity-0-21-0">Consistency audit: exports, correctness fixes, and documentation parity<a class="anchor" aria-label="anchor" href="#consistency-audit-exports-correctness-fixes-and-documentation-parity-0-21-0"></a></h4>
+<p>Minor release closing gaps between documentation, examples, and implementation after a full-package audit. Adds several previously internal entry points to the public API, hardens numerical edge cases, and refreshes all vignettes and help pages.</p>
+<div class="section level5">
+<h5 id="new-exports-0-21-0">New exports<a class="anchor" aria-label="anchor" href="#new-exports-0-21-0"></a></h5>
+<ul><li>
+<strong><code><a href="../reference/make_vf_approximator.html">make_vf_approximator()</a></code></strong> — build an unfitted value-function approximator (was internal; now documented and exported).</li>
+<li>
+<strong><code><a href="../reference/npl_game.html">npl_game()</a></code></strong> — standalone nested pseudo-likelihood estimator for dynamic games (previously <code>@noRd</code>).</li>
+<li>
+<strong><code><a href="../reference/omp_set_threads.html">omp_set_threads()</a></code></strong> / <strong><code><a href="../reference/omp_get_threads.html">omp_get_threads()</a></code></strong> — low-level OpenMP thread control for advanced users (wrappers around the compiled helpers).</li>
+</ul></div>
+<div class="section level5">
+<h5 id="bug-fixes-and-numerical-hardening-0-21-0">Bug fixes and numerical hardening<a class="anchor" aria-label="anchor" href="#bug-fixes-and-numerical-hardening-0-21-0"></a></h5>
+<ul><li>
+<strong><code><a href="../reference/plot.ddcm_game.html">plot.ddcm_game()</a></code></strong> — corrected CCP heatmap orientation for <code><a href="https://rdrr.io/r/graphics/image.html" class="external-link">image()</a></code> when the number of states differs from the number of actions.</li>
+<li>
+<strong><code><a href="../reference/indiv_loglik.html">indiv_loglik()</a></code></strong> — fixed per-individual log-likelihood when panel <code>group</code> IDs contain gaps (<code><a href="https://rdrr.io/r/base/rowsum.html" class="external-link">rowsum()</a></code> compression no longer mis-aligns choice and transition components).</li>
+<li>
+<strong><code>predict.ddcm_mixture(..., type = "prob")</code></strong> — uses each individual’s first observed state from <code>obs_info_cache</code> (with an explicit fallback warning when the cache is missing); respects <code>object$opts</code> in the Bellman inner loop.</li>
+<li>
+<strong><code><a href="../reference/logLik.ddcm.html">logLik.ddcm()</a></code></strong> — raises an informative error for SMM/GMM fits (no likelihood objective).</li>
+<li>
+<strong><code>bbl_estimate()</code></strong> — deviation payoffs now one-period deviate-then-follow- equilibrium paths (best over actions); scalar-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math> fallback when the homogeneous regression is degenerate.</li>
+<li>
+<strong>C++</strong> — added <code>check_v_init_length()</code> and <code>check_obs_indices()</code> guards; <code>#include "ddcm_internal.h"</code> in <code>loglik.cpp</code>; <code>policy_weighted_transition()</code> helper for read-only cached transitions; broader interrupt checks in simulation-heavy paths.</li>
+</ul></div>
+<div class="section level5">
+<h5 id="behaviour-and-api-clarifications-0-21-0">Behaviour and API clarifications<a class="anchor" aria-label="anchor" href="#behaviour-and-api-clarifications-0-21-0"></a></h5>
+<ul><li>
+<strong><code>approx_vf</code></strong> on <code><a href="../reference/ddcm.html">ddcm()</a></code> now documents support for <code>"nfxp"</code>, <code>"ccp"</code>, <code>"smm"</code>, <code>"gmm"</code>, and <code>"msl"</code>; explicitly rejected for <code>"mpec"</code>.</li>
+<li>
+<strong><code>new_game(obs = "hetero")</code></strong> emits a one-time warning — partial observability is reserved but not yet implemented in equilibrium solvers.</li>
+<li>
+<strong><code><a href="../reference/ddcm_bayes.html">ddcm_bayes()</a></code></strong> documentation: <code>theta_init</code> is required; clarified that posterior uncertainty comes from <strong><code><a href="../reference/vcov.ddcm_bayes.html">vcov.ddcm_bayes()</a></code></strong>, not <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> on an <code><a href="../reference/as.ddcm.html">as.ddcm()</a></code> conversion.</li>
+<li>
+<strong><code><a href="../reference/em_diagnostics.html">em_diagnostics.ddcm_mixture()</a></code></strong> now returns its result invisibly (standard S3 accessor pattern).</li>
+</ul></div>
+<div class="section level5">
+<h5 id="plotting-0-21-0">Plotting<a class="anchor" aria-label="anchor" href="#plotting-0-21-0"></a></h5>
+<ul><li>New internal theme module <strong><code>R/plot_theme.R</code></strong> (palette mirrored in <code>inst/vignettes/_plot_theme.R</code>) with shared colours, margins, heatmap palettes, and panel grids.</li>
+<li>Updated <strong><code><a href="../reference/plot.ddcm.html">plot.ddcm()</a></code></strong>, <strong><code><a href="../reference/plot.ddcm_bayes.html">plot.ddcm_bayes()</a></code></strong>, <strong><code><a href="../reference/plot.ddcm_sbi.html">plot.ddcm_sbi()</a></code></strong>, <strong><code><a href="../reference/plot.ddcm_game.html">plot.ddcm_game()</a></code></strong>, <strong><code><a href="../reference/plot.ddcm_mc_study.html">plot.ddcm_mc_study()</a></code></strong>, and <strong><code><a href="../reference/plot.ddcm_sim.html">plot.ddcm_sim()</a></code></strong> to use the unified theme.</li>
+</ul></div>
+<div class="section level5">
+<h5 id="documentation-vignettes-and-packaging-0-21-0">Documentation, vignettes, and packaging<a class="anchor" aria-label="anchor" href="#documentation-vignettes-and-packaging-0-21-0"></a></h5>
+<ul><li>Enabled <strong><code>Roxygen: list(markdown = TRUE)</code></strong>; regenerated all help pages with resolved cross-links (internal helpers use backtick formatting).</li>
+<li>Full audit of <strong>all 17 vignettes</strong>: corrected <code>summary()$coef_tbl</code>, <code>em_control$max_iter</code>, <code><a href="../reference/smm_solve.html">smm_solve()</a></code>/<code><a href="../reference/gmm_solve.html">gmm_solve()</a></code> <code>opts = bellman_opts()</code>, <code><a href="../reference/ddcm.html">ddcm()</a></code> <code>bellman_iter</code>, data-definition prose, and overstated validation claims; aligned README runnable examples (<code>util_bus</code>, HMM filter API, <code><a href="../reference/select_n_types.html">select_n_types()</a></code>, <code><a href="../reference/make_vf_approximator.html">make_vf_approximator()</a></code> signature).</li>
+<li>
+<strong><code>DESCRIPTION</code></strong> long-form text now mentions optional <strong><code>rstan</code></strong> HMC posterior sampling alongside existing SBI / torch support.</li>
+<li>Rebuilt <strong>pkgdown</strong> article HTML and figures under <code>docs/</code>.</li>
+</ul></div>
+<div class="section level5">
+<h5 id="tests-0-21-0">Tests<a class="anchor" aria-label="anchor" href="#tests-0-21-0"></a></h5>
+<ul><li>New regression tests for <strong><code><a href="../reference/plot.ddcm_game.html">plot.ddcm_game()</a></code></strong> with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>≠</mo><mi>K</mi></mrow><annotation encoding="application/x-tex">S \neq K</annotation></semantics></math> and <strong><code><a href="../reference/indiv_loglik.html">indiv_loglik()</a></code></strong> with gapped group IDs.</li>
+<li>HMC integration test utility formula corrected (<code>~ 0 + state_id</code>).</li>
+</ul><hr></div>
+</div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.20.0" id="ddcm-0200">ddcm 0.20.0<a class="anchor" aria-label="anchor" href="#ddcm-0200"></a></h2>
 <div class="section level4">
@@ -129,7 +189,7 @@
 <ul><li>
 <strong><code>ddcm_parallel_plan(workers, r_plan)</code></strong> — configure C++ OpenMP threads and R <code>future_lapply</code> workers in one call. <code>workers = 1L</code> (default) restores single-threaded, CRAN-compatible execution.</li>
 <li>
-<strong><code>omp_set_threads(n)</code></strong> / <strong><code>omp_get_threads()</code></strong> — low-level OpenMP thread control for advanced users (exposed via <code>Rcpp</code>).</li>
+<strong><code>omp_set_threads(n)</code></strong> / <strong><code><a href="../reference/omp_get_threads.html">omp_get_threads()</a></code></strong> — low-level OpenMP thread control for advanced users (exposed via <code>Rcpp</code>).</li>
 </ul></div>
 <div class="section level5">
 <h5 id="c-parallel-regions-openmp-0-18-0">C++ parallel regions (OpenMP)<a class="anchor" aria-label="anchor" href="#c-parallel-regions-openmp-0-18-0"></a></h5>
@@ -153,7 +213,7 @@
 <li>
 <strong><code><a href="../reference/sbi_simulate.html">sbi_simulate()</a></code></strong> — simulation budget.</li>
 <li>
-<strong><code>npl_game()</code></strong> — concurrent agent best-response evaluation.</li>
+<strong><code><a href="../reference/npl_game.html">npl_game()</a></code></strong> — concurrent agent best-response evaluation.</li>
 </ul></div>
 <div class="section level5">
 <h5 id="reproducibility-0-18-0">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility-0-18-0"></a></h5>
@@ -184,7 +244,7 @@
 <li>
 <strong><code><a href="../reference/compute_mpe.html">compute_mpe()</a></code></strong> — fixed-point iteration for equilibrium CCPs under a given parameter vector.</li>
 <li>
-<strong><code>npl_game()</code></strong> — Aguirregabiria–Mira style nested pseudo-likelihood estimator for dynamic games.</li>
+<strong><code><a href="../reference/npl_game.html">npl_game()</a></code></strong> — Aguirregabiria–Mira style nested pseudo-likelihood estimator for dynamic games.</li>
 <li>
 <strong><code>bbl_estimate()</code></strong> — Bajari–Benkard–Levin forward-simulation estimator.</li>
 <li>
@@ -340,7 +400,7 @@
 <ul><li>
 <strong><code><a href="../reference/approx_bellman_iterate.html">approx_bellman_iterate()</a></code></strong> — core approximate VFI loop. Accepts <code>util</code>, <code>P</code>, <code>beta</code>, an <code>approx_vf</code> spec list, and a <code>state_features</code> data frame; returns <code>V</code>, <code>EV</code>, <code>ccp</code>, and the fitted <code>approximator</code> object.</li>
 <li>
-<strong><code>make_vf_approximator()</code></strong> — builds an unfitted <code>"ddcm_vf_approx"</code> container for a given method and state-feature table.</li>
+<strong><code><a href="../reference/make_vf_approximator.html">make_vf_approximator()</a></code></strong> — builds an unfitted <code>"ddcm_vf_approx"</code> container for a given method and state-feature table.</li>
 <li>
 <strong><code><a href="../reference/predict_vf.html">predict_vf()</a></code></strong> — evaluates a fitted approximator at all states.</li>
 <li>

@@ -7,12 +7,12 @@
 \method{summary}{ddcm_dgp}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_dgp"` object.}
+\item{object}{A \code{"ddcm_dgp"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns a list with `$policy_summary`, `$stationary_dist`.
+Invisibly returns a list with \verb{$policy_summary}, \verb{$stationary_dist}.
 }
 \description{
 Summarise a structural DGP specification

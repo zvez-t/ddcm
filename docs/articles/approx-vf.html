@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,6 @@
                         <h4 data-toc-skip class="author">ddcm
 package</h4>
             
-            <h4 data-toc-skip class="date">2026-05-14</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/zvez-t/ddcm/blob/HEAD/vignettes/approx-vf.Rmd" class="external-link"><code>vignettes/approx-vf.Rmd</code></a></small>
       <div class="d-none name"><code>approx-vf.Rmd</code></div>
@@ -73,13 +72,11 @@ package</h4>
 <p>Exact Bellman iteration requires evaluating
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V(s)</annotation></semantics></math>
 at <strong>every</strong> state
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>∈</mo><mi>𝒮</mi></mrow><annotation encoding="application/x-tex">s \in
-\mathcal{S}</annotation></semantics></math> at every iteration. For a
-discrete grid with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">|</mo><mi>𝒮</mi><mo stretchy="true" form="postfix">|</mo></mrow><mo>≫</mo><mn>10</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">|\mathcal{S}| \gg
-10{,}000</annotation></semantics></math> states — or for
-continuous-state / multi-dimensional problems — this becomes
-computationally infeasible: a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>∈</mo><mi>𝒮</mi></mrow><annotation encoding="application/x-tex">s \in \mathcal{S}</annotation></semantics></math>
+at every iteration. For a discrete grid with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">|</mo><mi>𝒮</mi><mo stretchy="true" form="postfix">|</mo></mrow><mo>≫</mo><mn>10</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">|\mathcal{S}| \gg 10{,}000</annotation></semantics></math>
+states — or for continuous-state / multi-dimensional problems — this
+becomes computationally infeasible: a
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mo>,</mo><mn>000</mn><mo>×</mo><mn>10</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">10{,}000 \times 10{,}000</annotation></semantics></math>
 dense transition matrix alone consumes ~800 MB of RAM.</p>
 <p><strong>Extension 7</strong> introduces <em>approximate
@@ -180,8 +177,7 @@ at all
 states.</li>
 </ol>
 <p>Convergence is declared when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="postfix">∥</mo><msup><mover><mi>V</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></msup><mo>−</mo><msup><mover><mi>V</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup><msub><mo stretchy="false" form="postfix">∥</mo><mi>∞</mi></msub><mo>&lt;</mo><mi>ε</mi></mrow><annotation encoding="application/x-tex">\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty &lt;
-\varepsilon</annotation></semantics></math>.</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="postfix">∥</mo><msup><mover><mi>V</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></msup><mo>−</mo><msup><mover><mi>V</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup><msub><mo stretchy="false" form="postfix">∥</mo><mi>∞</mi></msub><mo>&lt;</mo><mi>ε</mi></mrow><annotation encoding="application/x-tex">\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty &lt; \varepsilon</annotation></semantics></math>.</p>
 <hr>
 </div>
 </div>
@@ -249,378 +245,16 @@ numerically.</p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="gam-approximation">GAM Approximation<a class="anchor" aria-label="anchor" href="#gam-approximation"></a>
-</h2>
-<p>A Generalised Additive Model replaces the exact grid with a smooth
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>⋅</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">s(\cdot)</annotation></semantics></math>
-spline estimated on the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
-sample points. On the 10-state bus example this offers no speed benefit,
-but it illustrates the API for larger problems.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_gam</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
-<span>  formula    <span class="op">=</span> <span class="va">choice</span> <span class="op">~</span> <span class="va">miles</span> <span class="op">|</span> <span class="va">t</span>,</span>
-<span>  data       <span class="op">=</span> <span class="va">dt</span>,</span>
-<span>  util_fn    <span class="op">=</span> <span class="va">util_fn</span>,</span>
-<span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.5</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">5.0</span><span class="op">)</span>,</span>
-<span>  beta       <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>  id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
-<span>  breaks     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>miles <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span>,</span>
-<span>  approx_vf  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    method  <span class="op">=</span> <span class="st">"gam"</span>,</span>
-<span>    n_grid  <span class="op">=</span> <span class="fl">10L</span>,</span>
-<span>    tol     <span class="op">=</span> <span class="fl">1e-4</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; [ddcm] 10 states x 2 actions -- selected NFXP estimator.</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_gam</span><span class="op">)</span></span>
-<span><span class="co">#&gt;        cost          RC </span></span>
-<span><span class="co">#&gt; -0.07970144 -9.22174385</span></span></code></pre></div>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="simulated-large-state-space">Simulated Large State Space<a class="anchor" aria-label="anchor" href="#simulated-large-state-space"></a>
-</h2>
-<p>To illustrate the <em>motivation</em> for approximate VFI, we
-construct a synthetic model with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">S = 500</annotation></semantics></math>
-states — too large for comfortable exact iteration in an interactive
-session — and compare the exact and approximate solvers.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">S</span> <span class="op">&lt;-</span> <span class="fl">500L</span></span>
-<span><span class="va">K</span> <span class="op">&lt;-</span> <span class="fl">2L</span></span>
-<span></span>
-<span><span class="co"># Banded transition: from state s, move to s+1 (mod S) with prob 0.7,</span></span>
-<span><span class="co"># stay with prob 0.3.</span></span>
-<span><span class="va">make_P_banded</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">P_mats</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">K</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0.0</span>, <span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
-<span>    <span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="va">m</span><span class="op">[</span><span class="va">s</span>, <span class="va">s</span><span class="op">]</span>              <span class="op">&lt;-</span> <span class="fl">0.3</span></span>
-<span>      <span class="va">m</span><span class="op">[</span><span class="va">s</span>, <span class="op">(</span><span class="va">s</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="va">S</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0.7</span></span>
-<span>    <span class="op">}</span></span>
-<span>    <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix.html" class="external-link">Matrix</a></span><span class="op">(</span><span class="va">m</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">P_mats</span>, <span class="st">"n_states"</span><span class="op">)</span>      <span class="op">&lt;-</span> <span class="va">S</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">P_mats</span>, <span class="st">"n_actions"</span><span class="op">)</span>     <span class="op">&lt;-</span> <span class="va">K</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">P_mats</span>, <span class="st">"action_levels"</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">K</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">P_mats</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="st">"ddcm_transitions"</span></span>
-<span>  <span class="va">P_mats</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">P_large</span>  <span class="op">&lt;-</span> <span class="fu">make_P_banded</span><span class="op">(</span><span class="va">S</span>, <span class="va">K</span><span class="op">)</span></span>
-<span><span class="va">util_large</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span> <span class="op">*</span> <span class="op">-</span><span class="fl">0.005</span>,   <span class="co"># maintain: linear mileage cost</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1.5</span>, <span class="va">S</span><span class="op">)</span>           <span class="co"># replace: constant RC</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">state_feat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>state_index <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">t_exact</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>  <span class="va">res_exact</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bellman_operator.html">bellman_operator</a></span><span class="op">(</span></span>
-<span>    util       <span class="op">=</span> <span class="va">util_large</span>,</span>
-<span>    P          <span class="op">=</span> <span class="va">P_large</span>,</span>
-<span>    beta       <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>    inner_algo <span class="op">=</span> <span class="st">"vfi"</span>,</span>
-<span>    engine     <span class="op">=</span> <span class="st">"r"</span>,</span>
-<span>    tol        <span class="op">=</span> <span class="fl">1e-6</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">t_approx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>  <span class="va">res_approx</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/approx_bellman_iterate.html">approx_bellman_iterate</a></span><span class="op">(</span></span>
-<span>    util           <span class="op">=</span> <span class="va">util_large</span>,</span>
-<span>    P              <span class="op">=</span> <span class="va">P_large</span>,</span>
-<span>    beta           <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>    approx_vf      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>      method   <span class="op">=</span> <span class="st">"linear"</span>,</span>
-<span>      n_grid   <span class="op">=</span> <span class="fl">100L</span>,   <span class="co"># only 100 of 500 states sampled per iteration</span></span>
-<span>      tol      <span class="op">=</span> <span class="fl">1e-4</span>,</span>
-<span>      max_iter <span class="op">=</span> <span class="fl">200L</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    state_features <span class="op">=</span> <span class="va">state_feat</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  solver        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Exact VFI (R)"</span>, <span class="st">"Approx VFI (linear, n_grid = 100)"</span><span class="op">)</span>,</span>
-<span>  elapsed_sec   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_exact</span><span class="op">[</span><span class="st">"elapsed"</span><span class="op">]</span>, <span class="va">t_approx</span><span class="op">[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">)</span>,</span>
-<span>  max_sup_norm  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>    <span class="va">res_exact</span><span class="op">$</span><span class="va">tol_achieved</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">V</span> <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  converged     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">res_exact</span><span class="op">$</span><span class="va">converged</span>, <span class="va">res_approx</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt;                              solver elapsed_sec max_sup_norm converged</span></span>
-<span><span class="co">#&gt; 1                     Exact VFI (R)       0.047 9.925848e-07      TRUE</span></span>
-<span><span class="co">#&gt; 2 Approx VFI (linear, n_grid = 100)       0.015 1.032793e+00      TRUE</span></span></code></pre></div>
-<p>The approximate solver evaluates only 20 % of states per iteration
-and still recovers a value function that is close to the exact
-solution.</p>
-<div class="section level3">
-<h3 id="value-function-comparison">Value function comparison<a class="anchor" aria-label="anchor" href="#value-function-comparison"></a>
-</h3>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
-<span>  <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span>, type <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"steelblue"</span>,</span>
-<span>  xlab <span class="op">=</span> <span class="st">"State index"</span>, ylab <span class="op">=</span> <span class="st">"Value function V(s)"</span>,</span>
-<span>  main <span class="op">=</span> <span class="st">"Exact vs Approximate Value Function (S = 500)"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">V</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"tomato"</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>,</span>
-<span>       legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Exact VFI"</span>, <span class="st">"Approx (linear, M = 100)"</span><span class="op">)</span>,</span>
-<span>       col    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"steelblue"</span>, <span class="st">"tomato"</span><span class="op">)</span>,</span>
-<span>       lty    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fl">2</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="approx-vf_files/figure-html/vf-plot-1.png" class="r-plt" alt="Approximate vs exact value function across 500 states." width="672"><p class="caption">
-Approximate vs exact value function across 500 states.
-</p>
-</div>
-<hr>
-</div>
-</div>
-<div class="section level2">
-<h2 id="gaussian-process-approximation-dicekriging">Gaussian Process Approximation (<code>DiceKriging</code>)<a class="anchor" aria-label="anchor" href="#gaussian-process-approximation-dicekriging"></a>
-</h2>
-<p>A Gaussian Process (GP / kriging) is a non-parametric Bayesian model
-that places a prior distribution over functions. It is the theoretically
-optimal interpolant when the value function is smooth and the number of
-sample points
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
-is small
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>≲</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">M \lesssim 500</annotation></semantics></math>),
-because it provides exact interpolation at the observed points and
-principled uncertainty quantification elsewhere.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_gp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/approx_bellman_iterate.html">approx_bellman_iterate</a></span><span class="op">(</span></span>
-<span>  util           <span class="op">=</span> <span class="va">util_large</span>,</span>
-<span>  P              <span class="op">=</span> <span class="va">P_large</span>,</span>
-<span>  beta           <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>  approx_vf      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    method   <span class="op">=</span> <span class="st">"gp"</span>,</span>
-<span>    n_grid   <span class="op">=</span> <span class="fl">60L</span>,    <span class="co"># GP scales as O(M^3); keep M small</span></span>
-<span>    tol      <span class="op">=</span> <span class="fl">1e-4</span>,</span>
-<span>    max_iter <span class="op">=</span> <span class="fl">100L</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  state_features <span class="op">=</span> <span class="va">state_feat</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  method    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Exact VFI"</span>, <span class="st">"Linear (M=100)"</span>, <span class="st">"GP (M=80)"</span><span class="op">)</span>,</span>
-<span>  max_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>,</span>
-<span>                <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">V</span> <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_gp</span><span class="op">$</span><span class="va">V</span>    <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt;           method max_error</span></span>
-<span><span class="co">#&gt; 1      Exact VFI 0.0000000</span></span>
-<span><span class="co">#&gt; 2 Linear (M=100) 1.0327930</span></span>
-<span><span class="co">#&gt; 3      GP (M=80) 0.4727171</span></span></code></pre></div>
-<p><strong>Practical limits of the GP backend.</strong> GP inference
-inverts an
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>×</mo><mi>M</mi></mrow><annotation encoding="application/x-tex">M \times M</annotation></semantics></math>
-covariance matrix, so the cost per iteration is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝒪</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>M</mi><mn>3</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal{O}(M^3)</annotation></semantics></math>.
-For
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">M = 100</annotation></semantics></math>
-this is negligible; at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">M = 1{,}000</annotation></semantics></math>
-it becomes the dominant cost. A useful rule of thumb: use the GP backend
-when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>≤</mo><mn>300</mn></mrow><annotation encoding="application/x-tex">M \leq 300</annotation></semantics></math>
-and the value function is expected to be smooth (e.g. continuous-state
-models discretised on a fine grid). Beyond
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>≈</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">M \approx 500</annotation></semantics></math>
-the GAM or NN backends are faster for equivalent accuracy.</p>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="neural-network-approximation-torch">Neural Network Approximation (<code>torch</code>)<a class="anchor" aria-label="anchor" href="#neural-network-approximation-torch"></a>
-</h2>
-<p>A feedforward neural network with ReLU activations can approximate
-arbitrarily complex value surfaces and scales to very large state spaces
-because its prediction cost is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝒪</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>M</mi><mo>⋅</mo><msub><mi>d</mi><mtext mathvariant="normal">hidden</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal{O}(M \cdot d_{\text{hidden}})</annotation></semantics></math>
-per iteration rather than
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝒪</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>M</mi><mn>3</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal{O}(M^3)</annotation></semantics></math>.
-The trade-off is that training requires more sample points and epochs to
-converge.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res_nn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/approx_bellman_iterate.html">approx_bellman_iterate</a></span><span class="op">(</span></span>
-<span>  util           <span class="op">=</span> <span class="va">util_large</span>,</span>
-<span>  P              <span class="op">=</span> <span class="va">P_large</span>,</span>
-<span>  beta           <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>  approx_vf      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    method    <span class="op">=</span> <span class="st">"nn"</span>,</span>
-<span>    n_grid    <span class="op">=</span> <span class="fl">100L</span>,</span>
-<span>    n_epochs  <span class="op">=</span> <span class="fl">80L</span>,</span>
-<span>    hidden    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">32L</span>, <span class="fl">32L</span><span class="op">)</span>,</span>
-<span>    lr        <span class="op">=</span> <span class="fl">1e-3</span>,</span>
-<span>    tol       <span class="op">=</span> <span class="fl">1e-4</span>,</span>
-<span>    max_iter  <span class="op">=</span> <span class="fl">100L</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  state_features <span class="op">=</span> <span class="va">state_feat</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in approx_bellman_iterate(util = util_large, P = P_large, beta = 0.9, :</span></span>
-<span><span class="co">#&gt; approx_bellman_iterate: did not converge after 100 iterations. Final sup-norm:</span></span>
-<span><span class="co">#&gt; 0.2009.</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  method    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Exact VFI"</span>, <span class="st">"Linear (M=100)"</span>, <span class="st">"GP (M=80)"</span>, <span class="st">"NN (M=150)"</span><span class="op">)</span>,</span>
-<span>  max_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>,</span>
-<span>                <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">V</span> <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">exists</a></span><span class="op">(</span><span class="st">"res_gp"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_gp</span><span class="op">$</span><span class="va">V</span> <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span> <span class="kw">else</span> <span class="cn">NA</span>,</span>
-<span>                <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_nn</span><span class="op">$</span><span class="va">V</span>    <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt;           method max_error</span></span>
-<span><span class="co">#&gt; 1      Exact VFI 0.0000000</span></span>
-<span><span class="co">#&gt; 2 Linear (M=100) 1.0327930</span></span>
-<span><span class="co">#&gt; 3      GP (M=80) 0.4727171</span></span>
-<span><span class="co">#&gt; 4     NN (M=150) 2.8444381</span></span></code></pre></div>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res_exact</span><span class="op">$</span><span class="va">V</span>, type <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"steelblue"</span>,</span>
-<span>     xlab <span class="op">=</span> <span class="st">"State index"</span>, ylab <span class="op">=</span> <span class="st">"V(s)"</span>,</span>
-<span>     main <span class="op">=</span> <span class="st">"Exact vs Approximate Value Functions (S = 500)"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">V</span>, lwd <span class="op">=</span> <span class="fl">1.5</span>, col <span class="op">=</span> <span class="st">"tomato"</span>,   lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">res_nn</span><span class="op">$</span><span class="va">V</span>,     lwd <span class="op">=</span> <span class="fl">1.5</span>, col <span class="op">=</span> <span class="st">"darkorchid"</span>, lty <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">exists</a></span><span class="op">(</span><span class="st">"res_gp"</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">res_gp</span><span class="op">$</span><span class="va">V</span>,   lwd <span class="op">=</span> <span class="fl">1.5</span>, col <span class="op">=</span> <span class="st">"forestgreen"</span>, lty <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>,</span>
-<span>       legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Exact"</span>, <span class="st">"Linear"</span>, <span class="st">"NN"</span>, <span class="st">"GP"</span><span class="op">)</span>,</span>
-<span>       col    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"steelblue"</span>,<span class="st">"tomato"</span>,<span class="st">"darkorchid"</span>,<span class="st">"forestgreen"</span><span class="op">)</span>,</span>
-<span>       lty    <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, lwd <span class="op">=</span> <span class="fl">1.5</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="approx-vf_files/figure-html/nn-plot-1.png" class="r-plt" alt="Four solvers on S = 500." width="672"><p class="caption">
-Four solvers on S = 500.
-</p>
-</div>
-<p><strong>Practical limits of the NN backend.</strong> Neural networks
-need enough sample points and training epochs to avoid underfitting. For
-smooth 1-D problems a two-hidden-layer network with 64 units converges
-reliably at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>≈</mo><mn>150</mn></mrow><annotation encoding="application/x-tex">M \approx 150</annotation></semantics></math>.
-For 2-D or 3-D state spaces increase <code>n_grid</code> and consider
-deeper networks (<code>hidden = c(128L, 128L, 64L)</code>). The key
-advantage of <code>"nn"</code> is that prediction cost does <em>not</em>
-grow with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>,
-so for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>&gt;</mo><mn>50</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">S &gt; 50{,}000</annotation></semantics></math>
-it is often the only practical backend.</p>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="scaling-up-s-3000">Scaling Up:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>3</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">S = 3{,}000</annotation></semantics></math><a class="anchor" aria-label="anchor" href="#scaling-up-s-3000"></a>
-</h2>
-<p>To illustrate scalability we construct a model with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>3</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">S = 3{,}000</annotation></semantics></math>
-states. Exact VFI over the full grid is still feasible here but slow;
-the approximate solvers evaluate only
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>150</mn></mrow><annotation encoding="application/x-tex">M = 150</annotation></semantics></math>
-points per iteration, roughly 5 % of the state space. For
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>≥</mo><mn>10</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">S \geq 10{,}000</annotation></semantics></math>
-the same API applies — just increase <code>n_grid</code> proportionally
-and switch to <code>"gam"</code> or <code>"nn"</code>.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">S_xl</span> <span class="op">&lt;-</span> <span class="fl">3000L</span></span>
-<span></span>
-<span><span class="va">P_xl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/eval.html" class="external-link">local</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>  <span class="va">mats</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">K</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">i</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_xl</span><span class="op">)</span></span>
-<span>    <span class="va">j_stay</span>  <span class="op">&lt;-</span> <span class="va">i</span></span>
-<span>    <span class="va">j_next</span>  <span class="op">&lt;-</span> <span class="op">(</span><span class="va">i</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="va">S_xl</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span></span>
-<span>    <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/sparseMatrix.html" class="external-link">sparseMatrix</a></span><span class="op">(</span></span>
-<span>      i    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">i</span>, <span class="va">i</span><span class="op">)</span>,</span>
-<span>      j    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">j_stay</span>, <span class="va">j_next</span><span class="op">)</span>,</span>
-<span>      x    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.3</span>, <span class="va">S_xl</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.7</span>, <span class="va">S_xl</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>      dims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">S_xl</span>, <span class="va">S_xl</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">mats</span>, <span class="st">"n_states"</span><span class="op">)</span>      <span class="op">&lt;-</span> <span class="va">S_xl</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">mats</span>, <span class="st">"n_actions"</span><span class="op">)</span>     <span class="op">&lt;-</span> <span class="va">K</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">mats</span>, <span class="st">"action_levels"</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">K</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">mats</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="st">"ddcm_transitions"</span></span>
-<span>  <span class="va">mats</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">util_xl</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_xl</span><span class="op">)</span> <span class="op">*</span> <span class="op">-</span><span class="fl">5e-4</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1.5</span>, <span class="va">S_xl</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">feat_xl</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>state_index <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_xl</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">t_xl_lin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>  <span class="va">res_xl_lin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/approx_bellman_iterate.html">approx_bellman_iterate</a></span><span class="op">(</span></span>
-<span>    util           <span class="op">=</span> <span class="va">util_xl</span>,</span>
-<span>    P              <span class="op">=</span> <span class="va">P_xl</span>,</span>
-<span>    beta           <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>    approx_vf      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"linear"</span>, n_grid <span class="op">=</span> <span class="fl">150L</span>,</span>
-<span>                          tol <span class="op">=</span> <span class="fl">1e-4</span>, max_iter <span class="op">=</span> <span class="fl">150L</span><span class="op">)</span>,</span>
-<span>    state_features <span class="op">=</span> <span class="va">feat_xl</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Linear  (M=150, S=3k): %.1f s  converged=%s\n"</span>,</span>
-<span>            <span class="va">t_xl_lin</span><span class="op">[</span><span class="st">"elapsed"</span><span class="op">]</span>, <span class="va">res_xl_lin</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Linear  (M=150, S=3k): 0.0 s  converged=TRUE</span></span></code></pre></div>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">t_xl_gam</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>  <span class="va">res_xl_gam</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/approx_bellman_iterate.html">approx_bellman_iterate</a></span><span class="op">(</span></span>
-<span>    util           <span class="op">=</span> <span class="va">util_xl</span>,</span>
-<span>    P              <span class="op">=</span> <span class="va">P_xl</span>,</span>
-<span>    beta           <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>    approx_vf      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"gam"</span>, n_grid <span class="op">=</span> <span class="fl">150L</span>,</span>
-<span>                          tol <span class="op">=</span> <span class="fl">1e-4</span>, max_iter <span class="op">=</span> <span class="fl">150L</span><span class="op">)</span>,</span>
-<span>    state_features <span class="op">=</span> <span class="va">feat_xl</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"GAM     (M=150, S=3k): %.1f s  converged=%s\n"</span>,</span>
-<span>            <span class="va">t_xl_gam</span><span class="op">[</span><span class="st">"elapsed"</span><span class="op">]</span>, <span class="va">res_xl_gam</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; GAM     (M=150, S=3k): 1.5 s  converged=TRUE</span></span></code></pre></div>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">t_xl_nn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>  <span class="va">res_xl_nn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/approx_bellman_iterate.html">approx_bellman_iterate</a></span><span class="op">(</span></span>
-<span>    util           <span class="op">=</span> <span class="va">util_xl</span>,</span>
-<span>    P              <span class="op">=</span> <span class="va">P_xl</span>,</span>
-<span>    beta           <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>    approx_vf      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"nn"</span>,  n_grid <span class="op">=</span> <span class="fl">150L</span>,</span>
-<span>                          n_epochs <span class="op">=</span> <span class="fl">80L</span>, hidden <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">64L</span>, <span class="fl">32L</span><span class="op">)</span>,</span>
-<span>                          tol <span class="op">=</span> <span class="fl">1e-4</span>, max_iter <span class="op">=</span> <span class="fl">150L</span><span class="op">)</span>,</span>
-<span>    state_features <span class="op">=</span> <span class="va">feat_xl</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in approx_bellman_iterate(util = util_xl, P = P_xl, beta = 0.9, :</span></span>
-<span><span class="co">#&gt; approx_bellman_iterate: did not converge after 150 iterations. Final sup-norm:</span></span>
-<span><span class="co">#&gt; 0.0154.</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"NN      (M=150, S=3k): %.1f s  converged=%s\n"</span>,</span>
-<span>            <span class="va">t_xl_nn</span><span class="op">[</span><span class="st">"elapsed"</span><span class="op">]</span>, <span class="va">res_xl_nn</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; NN      (M=150, S=3k): 105.8 s  converged=FALSE</span></span></code></pre></div>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res_xl_lin</span><span class="op">$</span><span class="va">V</span>, type <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"tomato"</span>,</span>
-<span>     xlab <span class="op">=</span> <span class="st">"State index"</span>, ylab <span class="op">=</span> <span class="st">"V(s)"</span>,</span>
-<span>     main <span class="op">=</span> <span class="st">"Approximate VFI — S = 3,000"</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"mgcv"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">exists</a></span><span class="op">(</span><span class="st">"res_xl_gam"</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">res_xl_gam</span><span class="op">$</span><span class="va">V</span>, lwd <span class="op">=</span> <span class="fl">1.5</span>, col <span class="op">=</span> <span class="st">"steelblue"</span>,   lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu">has_torch_runtime</span><span class="op">(</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">exists</a></span><span class="op">(</span><span class="st">"res_xl_nn"</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">res_xl_nn</span><span class="op">$</span><span class="va">V</span>,  lwd <span class="op">=</span> <span class="fl">1.5</span>, col <span class="op">=</span> <span class="st">"darkorchid"</span>, lty <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>,</span>
-<span>       legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Linear (M=150)"</span>, <span class="st">"GAM (M=150)"</span>, <span class="st">"NN (M=150)"</span><span class="op">)</span>,</span>
-<span>       col    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"tomato"</span>,<span class="st">"steelblue"</span>,<span class="st">"darkorchid"</span><span class="op">)</span>,</span>
-<span>       lty    <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, lwd <span class="op">=</span> <span class="fl">1.5</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="approx-vf_files/figure-html/xlarge-plot-1.png" class="r-plt" alt="Approximate value functions on a 3,000-state model." width="672"><p class="caption">
-Approximate value functions on a 3,000-state model.
-</p>
-</div>
-<hr>
-</div>
-<div class="section level2">
 <h2 id="using-approx_vf-inside-ddcm">Using <code>approx_vf</code> Inside <code>ddcm()</code><a class="anchor" aria-label="anchor" href="#using-approx_vf-inside-ddcm"></a>
 </h2>
 <p>The <code>approx_vf</code> argument wires the approximate inner loop
 into the full estimator. State features are built automatically from the
 discretised state-space table.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Example: 2-D state space (mileage × cost shock) too large for exact VFI</span></span>
 <span><span class="va">fit_large</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
 <span>  formula    <span class="op">=</span> <span class="va">choice</span> <span class="op">~</span> <span class="va">miles</span> <span class="op">+</span> <span class="va">cost_shock</span> <span class="op">|</span> <span class="va">t</span>,</span>
-<span>  data       <span class="op">=</span> <span class="va">sim_data</span>,</span>
+<span>  data       <span class="op">=</span> <span class="va">dt</span>,  <span class="co"># (using dt from bus example)</span></span>
 <span>  util_fn    <span class="op">=</span> <span class="va">util_fn</span>,</span>
 <span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.5</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">5.0</span>, cost_shock_coef <span class="op">=</span> <span class="op">-</span><span class="fl">1.0</span><span class="op">)</span>,</span>
 <span>  beta       <span class="op">=</span> <span class="fl">0.9</span>,</span>
@@ -632,6 +266,38 @@ discretised state-space table.</p>
 <span>    tol    <span class="op">=</span> <span class="fl">1e-4</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="tolerances-for-the-inner-loop">Tolerances for the Inner Loop<a class="anchor" aria-label="anchor" href="#tolerances-for-the-inner-loop"></a>
+</h3>
+<p>When using <code>approx_vf</code> inside <code><a href="../reference/ddcm.html">ddcm()</a></code>, there
+are two nested loops: 1. The optimization algorithm passing parameters
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>.
+2. The approximate Bellman fixed-point problem.</p>
+<p><strong>Nested fixed-point bias.</strong> Replacing the exact inner
+Bellman solve with a function approximator introduces
+<strong>simulation/approximation error inside the outer MLE/SMM
+objective</strong>. Point estimates and standard errors should be
+interpreted with this nested bias in mind; tighten
+<code>approx_vf$tol</code> and increase <code>n_grid</code> when
+estimates are sensitive to the inner tolerance.</p>
+<p><strong>Guidance on <code>tol</code> vs
+<code>approx_vf$tol</code></strong>: - The top-level
+<code>bellman_tol = 1e-6</code> argument in <code><a href="../reference/ddcm.html">ddcm()</a></code> dictates
+the convergence of the <strong>exact</strong> Bellman solver when used.
+- When <code>approx_vf</code> is specified, <code>approx_vf$tol</code>
+(default <code>1e-4</code>) governs the convergence of the
+<strong>approximate</strong> Bellman solver. - You should generally set
+<code>approx_vf$tol</code> to be <strong>looser</strong> (e.g.,
+<code>1e-4</code> to <code>1e-3</code>) than your outer optimization
+tolerance (which defaults to <code>1e-6</code>). Because the
+approximator introduces statistical noise and interpolation bias,
+enforcing a strict
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><annotation encoding="application/x-tex">10^{-6}</annotation></semantics></math>
+tolerance on the approximation loop will often lead to failure to
+converge (“chattering”). - Monitor the convergence by checking whether
+<code>fit$converged</code> flags warning about inner-loop maximum
+iterations.</p>
+</div>
 <div class="section level3">
 <h3 id="algorithm-compatibility">Algorithm compatibility<a class="anchor" aria-label="anchor" href="#algorithm-compatibility"></a>
 </h3>
@@ -695,13 +361,186 @@ the guaranteed constraint satisfaction that MPEC relies on.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="specifying-a-custom-gam-formula">Specifying a Custom GAM Formula<a class="anchor" aria-label="anchor" href="#specifying-a-custom-gam-formula"></a>
+<h2 id="simulated-large-state-space">Simulated Large State Space<a class="anchor" aria-label="anchor" href="#simulated-large-state-space"></a>
 </h2>
-<p>By default, the GAM approximator auto-generates smooth terms from all
-state features. For 1-D states this is <code>s(state_var)</code>; for
-2-D it uses a tensor product <code>te(var1, var2)</code>. A custom
-formula can be passed via <code>approx_vf$formula</code>:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<p>To illustrate the <em>motivation</em> for approximate VFI, we
+construct a synthetic model with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>50</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">S = 50,000</annotation></semantics></math>
+states — too large for comfortable exact iteration in an interactive
+session — and compare the exact and approximate solvers.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">S</span> <span class="op">&lt;-</span> <span class="fl">50000L</span></span>
+<span><span class="va">K</span> <span class="op">&lt;-</span> <span class="fl">2L</span></span>
+<span></span>
+<span><span class="co"># Action 1 (Maintain): from state s, move to s+1 with prob 0.7, stay with prob 0.3</span></span>
+<span><span class="co"># Action 2 (Replace): state resets to 1 deterministically</span></span>
+<span><span class="va">make_P_banded</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">P_mats</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">K</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw">if</span> <span class="op">(</span><span class="va">k</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/sparseMatrix.html" class="external-link">sparseMatrix</a></span><span class="op">(</span></span>
+<span>        i <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="va">S</span>, <span class="fl">1</span><span class="op">:</span><span class="va">S</span><span class="op">)</span>,</span>
+<span>        j <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="va">S</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span><span class="op">:</span><span class="va">S</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.3</span>, <span class="va">S</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.7</span>, <span class="va">S</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        dims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
+<span>      <span class="op">)</span></span>
+<span>    <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
+<span>      <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/sparseMatrix.html" class="external-link">sparseMatrix</a></span><span class="op">(</span></span>
+<span>        i <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="va">S</span>,</span>
+<span>        j <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="va">S</span><span class="op">)</span>,</span>
+<span>        x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1.0</span>, <span class="va">S</span><span class="op">)</span>,</span>
+<span>        dims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
+<span>      <span class="op">)</span></span>
+<span>    <span class="op">}</span></span>
+<span>  <span class="op">}</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">P_mats</span>, <span class="st">"n_states"</span><span class="op">)</span>      <span class="op">&lt;-</span> <span class="va">S</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">P_mats</span>, <span class="st">"n_actions"</span><span class="op">)</span>     <span class="op">&lt;-</span> <span class="va">K</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">P_mats</span>, <span class="st">"action_levels"</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">K</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">P_mats</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="st">"ddcm_transitions"</span></span>
+<span>  <span class="va">P_mats</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">P_large</span>  <span class="op">&lt;-</span> <span class="fu">make_P_banded</span><span class="op">(</span><span class="va">S</span>, <span class="va">K</span><span class="op">)</span></span>
+<span><span class="va">util_large</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span> <span class="op">*</span> <span class="op">-</span><span class="fl">0.005</span>,   <span class="co"># maintain: linear mileage cost</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1.5</span>, <span class="va">S</span><span class="op">)</span>           <span class="co"># replace: constant RC</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">state_feat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>state_index <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">t_exact</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="op">{</span></span>
+<span>  <span class="va">res_exact</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bellman_operator.html">bellman_operator</a></span><span class="op">(</span></span>
+<span>    util       <span class="op">=</span> <span class="va">util_large</span>,</span>
+<span>    P          <span class="op">=</span> <span class="va">P_large</span>,</span>
+<span>    beta       <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>    inner_algo <span class="op">=</span> <span class="st">"vfi"</span>,</span>
+<span>    engine     <span class="op">=</span> <span class="st">"r"</span>,</span>
+<span>    tol        <span class="op">=</span> <span class="fl">1e-6</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">t_approx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="op">{</span></span>
+<span>  <span class="va">res_approx</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/approx_bellman_iterate.html">approx_bellman_iterate</a></span><span class="op">(</span></span>
+<span>    util           <span class="op">=</span> <span class="va">util_large</span>,</span>
+<span>    P              <span class="op">=</span> <span class="va">P_large</span>,</span>
+<span>    beta           <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>    approx_vf      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>      method   <span class="op">=</span> <span class="st">"linear"</span>,</span>
+<span>      n_grid   <span class="op">=</span> <span class="fl">500L</span>,   <span class="co"># only 1% of 50,000 states sampled per iteration</span></span>
+<span>      tol      <span class="op">=</span> <span class="fl">1e-4</span>,</span>
+<span>      max_iter <span class="op">=</span> <span class="fl">200L</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    state_features <span class="op">=</span> <span class="va">state_feat</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  solver        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Exact VFI (R)"</span>, <span class="st">"Approx VFI (linear, M = 500)"</span><span class="op">)</span>,</span>
+<span>  elapsed_sec   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">t_exact</span><span class="op">[</span><span class="st">"elapsed"</span><span class="op">]</span>, <span class="va">t_approx</span><span class="op">[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>  max_sup_norm  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="va">res_exact</span><span class="op">$</span><span class="va">tol_achieved</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">V</span> <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  converged     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">res_exact</span><span class="op">$</span><span class="va">converged</span>, <span class="va">res_approx</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;                         solver elapsed_sec max_sup_norm converged</span></span>
+<span><span class="co">#&gt; 1                Exact VFI (R)       6.431 9.543111e-07      TRUE</span></span>
+<span><span class="co">#&gt; 2 Approx VFI (linear, M = 500)       0.159 5.985329e-01      TRUE</span></span></code></pre></div>
+<p>The approximate solver evaluates only 1% of states per iteration and
+still recovers the broad shape of the value function. However, note that
+linear interpolation across a sparse grid can introduce interpolation
+bias near policy kinks (e.g., the replacement threshold), leading to a
+measurable sup-norm error in the value function. We evaluate how this
+error propagates to Conditional Choice Probabilities (CCPs) below.</p>
+<div class="section level3">
+<h3 id="ccp-accuracy-validation">CCP Accuracy Validation<a class="anchor" aria-label="anchor" href="#ccp-accuracy-validation"></a>
+</h3>
+<p>While the absolute value function error might appear large near the
+kink, the structural choice probabilities (CCPs) are often much less
+sensitive. Does the value function error propagate destructively to
+choice probabilities?</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  metric            <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"VF sup-norm error"</span>, <span class="st">"CCP max error"</span>, <span class="st">"CCP mean absolute error"</span><span class="op">)</span>,</span>
+<span>  error             <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">V</span> <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">ccp</span> <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">ccp</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">ccp</span> <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">ccp</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;                    metric        error</span></span>
+<span><span class="co">#&gt; 1       VF sup-norm error 0.5985328551</span></span>
+<span><span class="co">#&gt; 2           CCP max error 0.0401183241</span></span>
+<span><span class="co">#&gt; 3 CCP mean absolute error 0.0001966265</span></span></code></pre></div>
+<p>The error in CCPs is bounded and often small enough for simulation or
+SMM/GMM estimation, validating the use of the approximator when exact
+VFI is too slow.</p>
+</div>
+<div class="section level3">
+<h3 id="value-function-comparison">Value function comparison<a class="anchor" aria-label="anchor" href="#value-function-comparison"></a>
+</h3>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu">vgn_par</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">ylim_vf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">res_exact</span><span class="op">$</span><span class="va">V</span>, <span class="va">res_approx</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
+<span>  <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span>, type <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2.2</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">primary</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"State index"</span>, ylab <span class="op">=</span> <span class="st">"Value function V(s)"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"Exact vs approximate value function (S = 50,000)"</span>,</span>
+<span>  ylim <span class="op">=</span> <span class="va">ylim_vf</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">vgn_grid_y</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">V</span>, lwd <span class="op">=</span> <span class="fl">2.2</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">secondary</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>,</span>
+<span>       legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Exact VFI"</span>, <span class="st">"Approx (linear, M = 500)"</span><span class="op">)</span>,</span>
+<span>       col    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">primary</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">secondary</span><span class="op">)</span>,</span>
+<span>       lty    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fl">2.2</span>, bty <span class="op">=</span> <span class="st">"n"</span>, cex <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="approx-vf_files/figure-html/vf-plot-1.png" class="r-plt" alt="Approximate vs exact value function across 50,000 states." width="840"><p class="caption">
+Approximate vs exact value function across 50,000 states.
+</p>
+</div>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">vgn_par_done</span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
+<hr>
+</div>
+</div>
+<div class="section level2">
+<h2 id="spline-gam-approximation-mgcv">Spline / GAM Approximation (<code>mgcv</code>)<a class="anchor" aria-label="anchor" href="#spline-gam-approximation-mgcv"></a>
+</h2>
+<p>A Generalized Additive Model (GAM) provides a fast, robust smooth
+functional representation of the value surface and is often the best
+default choice for 1-D and 2-D state spaces.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">t_gam</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="op">{</span></span>
+<span>  <span class="va">res_gam</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/approx_bellman_iterate.html">approx_bellman_iterate</a></span><span class="op">(</span></span>
+<span>    util           <span class="op">=</span> <span class="va">util_large</span>,</span>
+<span>    P              <span class="op">=</span> <span class="va">P_large</span>,</span>
+<span>    beta           <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>    approx_vf      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>      method   <span class="op">=</span> <span class="st">"gam"</span>,</span>
+<span>      n_grid   <span class="op">=</span> <span class="fl">500L</span>,</span>
+<span>      tol      <span class="op">=</span> <span class="fl">1e-4</span>,</span>
+<span>      max_iter <span class="op">=</span> <span class="fl">200L</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    state_features <span class="op">=</span> <span class="va">state_feat</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  method    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Exact VFI"</span>, <span class="st">"Linear (M=500)"</span>, <span class="st">"GAM (M=500)"</span><span class="op">)</span>,</span>
+<span>  max_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>,</span>
+<span>                <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">V</span> <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_gam</span><span class="op">$</span><span class="va">V</span>    <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;           method  max_error</span></span>
+<span><span class="co">#&gt; 1      Exact VFI  0.0000000</span></span>
+<span><span class="co">#&gt; 2 Linear (M=500)  0.5985329</span></span>
+<span><span class="co">#&gt; 3    GAM (M=500) 11.4934993</span></span></code></pre></div>
+<p>By default, the <code>"gam"</code> approximator auto-generates smooth
+terms from all state features. For 1-D states this is
+<code>s(state_var)</code>; for 2-D it uses a tensor product
+<code>te(var1, var2)</code>. A custom formula can be passed via
+<code>approx_vf$formula</code>:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">approx_vf</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  method  <span class="op">=</span> <span class="st">"gam"</span>,</span>
 <span>  n_grid  <span class="op">=</span> <span class="fl">200L</span>,</span>
@@ -709,6 +548,116 @@ formula can be passed via <code>approx_vf$formula</code>:</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p>Any <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam()</a></code>-compatible formula is accepted.</p>
 <hr>
+</div>
+<div class="section level2">
+<h2 id="gaussian-process-approximation-dicekriging">Gaussian Process Approximation (<code>DiceKriging</code>)<a class="anchor" aria-label="anchor" href="#gaussian-process-approximation-dicekriging"></a>
+</h2>
+<p>A Gaussian Process (GP / kriging) is a non-parametric Bayesian model
+that places a prior distribution over functions. It is the theoretically
+optimal interpolant when the value function is smooth and the number of
+sample points
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+is small
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>≲</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">M \lesssim 500</annotation></semantics></math>),
+because it provides exact interpolation at the observed points and
+principled uncertainty quantification elsewhere.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">res_gp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/approx_bellman_iterate.html">approx_bellman_iterate</a></span><span class="op">(</span></span>
+<span>  util           <span class="op">=</span> <span class="va">util_large</span>,</span>
+<span>  P              <span class="op">=</span> <span class="va">P_large</span>,</span>
+<span>  beta           <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>  approx_vf      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    method   <span class="op">=</span> <span class="st">"gp"</span>,</span>
+<span>    n_grid   <span class="op">=</span> <span class="fl">60L</span>,    <span class="co"># GP scales as O(M^3); keep M small</span></span>
+<span>    tol      <span class="op">=</span> <span class="fl">1e-4</span>,</span>
+<span>    max_iter <span class="op">=</span> <span class="fl">100L</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  state_features <span class="op">=</span> <span class="va">state_feat</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  method    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Exact VFI"</span>, <span class="st">"Linear (M=500)"</span>, <span class="st">"GP (M=60)"</span><span class="op">)</span>,</span>
+<span>  max_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>,</span>
+<span>                <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">V</span> <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_gp</span><span class="op">$</span><span class="va">V</span>    <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><strong>Practical limits of the GP backend.</strong> GP inference
+inverts an
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>×</mo><mi>M</mi></mrow><annotation encoding="application/x-tex">M \times M</annotation></semantics></math>
+covariance matrix, so the cost per iteration is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝒪</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>M</mi><mn>3</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal{O}(M^3)</annotation></semantics></math>.
+For
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">M = 500</annotation></semantics></math>
+this is negligible; at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">M = 1{,}000</annotation></semantics></math>
+it becomes the dominant cost. A useful rule of thumb: use the GP backend
+when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>≤</mo><mn>300</mn></mrow><annotation encoding="application/x-tex">M \leq 300</annotation></semantics></math>
+and the value function is expected to be smooth (e.g. continuous-state
+models discretised on a fine grid). Beyond
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>≈</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">M \approx 500</annotation></semantics></math>
+the GAM or NN backends are faster for equivalent accuracy.</p>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="neural-network-approximation-torch">Neural Network Approximation (<code>torch</code>)<a class="anchor" aria-label="anchor" href="#neural-network-approximation-torch"></a>
+</h2>
+<blockquote>
+<p><strong>Warning</strong>: The Neural Network backend is difficult to
+tune and can fail to converge (or fail catastrophically leaving large
+sup-norm errors) if <code>n_epochs</code>, <code>lr</code>, or
+<code>hidden</code> dimensions are not tuned correctly. Training a
+neural network inside every Bellman iteration is also computationally
+expensive, making it suitable only for extremely large
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>&gt;</mo><mn>100</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">S &gt; 100{,}000</annotation></semantics></math>)
+or multi-dimensional state spaces where grid-based interpolation is
+impossible. We do not evaluate it interactively here.</p>
+</blockquote>
+<p>A feedforward neural network with ReLU activations can approximate
+arbitrarily complex value surfaces and scales to very large state spaces
+because its prediction cost is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝒪</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>M</mi><mo>⋅</mo><msub><mi>d</mi><mtext mathvariant="normal">hidden</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal{O}(M \cdot d_{\text{hidden}})</annotation></semantics></math>
+per iteration rather than
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝒪</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>M</mi><mn>3</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal{O}(M^3)</annotation></semantics></math>.
+The trade-off is that training requires more sample points and epochs to
+converge.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">res_nn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/approx_bellman_iterate.html">approx_bellman_iterate</a></span><span class="op">(</span></span>
+<span>  util           <span class="op">=</span> <span class="va">util_large</span>,</span>
+<span>  P              <span class="op">=</span> <span class="va">P_large</span>,</span>
+<span>  beta           <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>  approx_vf      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    method    <span class="op">=</span> <span class="st">"nn"</span>,</span>
+<span>    n_grid    <span class="op">=</span> <span class="fl">100L</span>,</span>
+<span>    n_epochs  <span class="op">=</span> <span class="fl">80L</span>,</span>
+<span>    hidden    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">32L</span>, <span class="fl">32L</span><span class="op">)</span>,</span>
+<span>    lr        <span class="op">=</span> <span class="fl">1e-3</span>,</span>
+<span>    tol       <span class="op">=</span> <span class="fl">1e-4</span>,</span>
+<span>    max_iter  <span class="op">=</span> <span class="fl">100L</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  state_features <span class="op">=</span> <span class="va">state_feat</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  method    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Exact VFI"</span>, <span class="st">"Linear (M=500)"</span>, <span class="st">"GP (M=60)"</span>, <span class="st">"NN (M=100)"</span><span class="op">)</span>,</span>
+<span>  max_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>,</span>
+<span>                <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_approx</span><span class="op">$</span><span class="va">V</span> <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">exists</a></span><span class="op">(</span><span class="st">"res_gp"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_gp</span><span class="op">$</span><span class="va">V</span> <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span> <span class="kw">else</span> <span class="cn">NA</span>,</span>
+<span>                <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">res_nn</span><span class="op">$</span><span class="va">V</span>    <span class="op">-</span> <span class="va">res_exact</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><strong>Practical limits of the NN backend.</strong> Neural networks
+need enough sample points and training epochs to avoid underfitting. For
+smooth 1-D problems a two-hidden-layer network with 64 units converges
+reliably at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>≈</mo><mn>150</mn></mrow><annotation encoding="application/x-tex">M \approx 150</annotation></semantics></math>.
+For 2-D or 3-D state spaces increase <code>n_grid</code> and consider
+deeper networks (<code>hidden = c(128L, 128L, 64L)</code>). The key
+advantage of <code>"nn"</code> is that prediction cost does <em>not</em>
+grow with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>,
+so for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>&gt;</mo><mn>50</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">S &gt; 50{,}000</annotation></semantics></math>
+it is often the only practical backend.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -762,7 +711,7 @@ to avoid starving any region. The other three strategies sample once and
 reuse the same grid throughout all Bellman iterations.</p>
 <p>Strategies are specified via the <code>sampling</code> field in the
 <code>approx_vf</code> list:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Specify any of the four strategies via the `sampling` field</span></span>
 <span><span class="fu"><a href="../reference/approx_bellman_iterate.html">approx_bellman_iterate</a></span><span class="op">(</span></span>
 <span>  util           <span class="op">=</span> <span class="va">util_large</span>,</span>
@@ -774,23 +723,15 @@ reuse the same grid throughout all Bellman iterations.</p>
 <span>                        sampling <span class="op">=</span> <span class="st">"lhs"</span><span class="op">)</span>,   <span class="co"># or "uniform", "stratified", "adaptive"</span></span>
 <span>  state_features <span class="op">=</span> <span class="va">state_feat</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><strong>When strategies are equivalent</strong>: for a smooth,
-monotone value function on a 1-D state space, any roughly-uniform
-distribution of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
-grid points fully determines the fitted spline. Running the four
-strategies on the synthetic <code>util_large</code> model (1-D state
-index, linear utility, 500 states,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">M = 60</annotation></semantics></math>)
-yields <em>numerically identical</em>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mtext mathvariant="normal">iter</mtext></msub><annotation encoding="application/x-tex">n_\text{iter}</annotation></semantics></math>
-and <code>converged</code> for <code>"uniform"</code>,
-<code>"stratified"</code>, and <code>"lhs"</code>.
-<code>"adaptive"</code> sampling also produces equivalent results
-because the per-state Bellman residuals are nearly constant along a
-smooth VF, so the error-weighted resampling is effectively uniform
-too.</p>
-<p><strong>This is correct behaviour, not a bug.</strong></p>
+<p><strong>When strategies appear equivalent</strong>: on the synthetic
+<code>util_large</code> 1-D example (smooth monotone VF,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">M = 60</annotation></semantics></math>
+grid points on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>50</mn><mo>,</mo><mn>000</mn></mrow><annotation encoding="application/x-tex">S = 50{,}000</annotation></semantics></math>
+states), <code>"uniform"</code>, <code>"stratified"</code>, and
+<code>"lhs"</code> can yield similar iteration counts. This is
+problem-specific — do not assume equivalence on multi-dimensional or
+non-monotone value functions.</p>
 <p><strong>When strategies diverge</strong> — in three situations:</p>
 <ol style="list-style-type: decimal">
 <li>

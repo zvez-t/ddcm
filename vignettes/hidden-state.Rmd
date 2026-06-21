@@ -1,7 +1,6 @@
 ---
 title: "DDC with Latent States: HMM Filtering"
 author: "ddcm package"
-date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -19,8 +18,10 @@ knitr::opts_chunk$set(
   comment   = "#>",
   fig.width = 7,
   fig.height = 4.5,
+  fig.align = "center", fig.retina = 2, dpi = 120,
   out.width = "100%"
 )
+source(system.file("vignettes", "_plot_theme.R", package = "ddcm"))
 ```
 
 # Overview
@@ -64,9 +65,10 @@ where $E$ is an $S \times S$ row-stochastic emission matrix.  When $E = I_S$
 (identity) the state is perfectly observed and the HMM likelihood collapses to
 the standard NFXP likelihood.
 
-The agent solves the infinite-horizon problem
+Under EV1 shocks the agent solves the infinite-horizon problem via the
+**expected value function** (log-sum formulation used in estimation):
 
-$$V(s) = \max_a \Bigl\{u_a(s;\theta) + \beta \sum_{s'} P_a(s,s')\,V(s')\Bigr\}$$
+$$EV(s) = \log\sum_a \exp\left\{u_a(s;\theta) + \beta \sum_{s'} P_a(s,s')\,EV(s')\right\}$$
 
 The econometrician, however, only sees $(y_t, a_t)$ and must integrate out
 $s_t$.
@@ -79,9 +81,7 @@ The recursion is
 
 $$\alpha_1(s) \propto \pi(s)\,E(s, y_1)\,P(a_1 \mid s;\theta)$$
 
-$$\alpha_t(s') \propto
-  \Bigl[\sum_s P_{a_{t-1}}(s, s')\,\alpha_{t-1}(s)\Bigr]
-  E(s', y_t)\,P(a_t \mid s';\theta)$$
+$$\alpha_t(s') \propto \left[\sum_s P_{a_{t-1}}(s, s')\,\alpha_{t-1}(s)\right] E(s', y_t)\,P(a_t \mid s';\theta)$$
 
 and the sequence log-likelihood is $\log p(\{y_t, a_t\}) = \sum_t \log c_t$,
 where $c_t$ is the normalisation constant at step $t$.
@@ -92,8 +92,9 @@ where $c_t$ is the normalisation constant at step $t$.
 
 We build a 5-state bus model and simulate 60 agents, each observed for 25
 periods.  The mileage state is observed with 80 % accuracy: the true state is
-reported correctly with probability 0.8 and misreported to a uniform adjacent
-state with probability 0.2.
+reported correctly with probability 0.8 and misreported to an **adjacent**
+state with probability 0.2 (split equally between $s-1$ and $s+1$, censored at
+the boundaries).
 
 ```{r dgp}
 set.seed(42)
@@ -131,9 +132,11 @@ print(round(ccp_true, 3))
 ```
 
 ```{r emit}
-# Emission matrix: 80% accurate diagonal + 20% uniform noise
-E <- 0.8 * diag(S) + 0.2 / S * matrix(1, S, S)
-E <- E / rowSums(E)    # row-normalise (already is 1, but safe)
+# Emission matrix: 80% correct + 10% each to adjacent bins
+E <- diag(0.8, S)
+E[row(E) - col(E) == 1]  <- 0.1
+E[row(E) - col(E) == -1] <- 0.1
+E[1, 1] <- 0.9; E[S, S] <- 0.9
 cat("Emission matrix E:\n")
 print(round(E, 3))
 ```
@@ -182,8 +185,8 @@ print(obs_model)
 ## Estimation with `ddcm_hmm()`
 
 `ddcm_hmm()` is a convenience wrapper around `ddcm()` that forces
-`algorithm = "nfxp"` and passes the observation model through the pipeline to
-`nfxp_solve_hmm()`.
+`algorithm = "nfxp"` and passes the observation model through the HMM
+likelihood pipeline.
 
 ```{r fit, cache=TRUE}
 fit_hmm <- ddcm_hmm(
@@ -199,6 +202,21 @@ fit_hmm <- ddcm_hmm(
   bellman_tol   = 1e-8,
   bellman_iter  = 3000L
 )
+```
+
+The `hmm_init_dist` argument controls the prior over the initial latent state $s_1$. Supported options include:
+
+* `"uniform"`: Equal probability $1/S$ for all states.
+* `"ergodic"`: The stationary distribution of the Markov chain implied by the CCPs.
+* A numeric vector of length $S$: A custom user-specified prior.
+
+Like most latent-variable gradient optimizations, HMM estimation is non-convex and potentially highly sensitive to starting values. It is highly recommended to test alternative `theta_init` vectors to diagnose local optima. We can inspect the convergence properties explicitly:
+
+```{r diagnose-converge}
+opt <- fit_hmm$inner$optimizer
+cat("Algorithm Converged:", fit_hmm$converged, "\n")
+cat("Outer iter:", opt$iter, "\n")
+cat("Message:", opt$message, "\n")
 ```
 
 ```{r fit-summary}
@@ -249,15 +267,15 @@ true_s   <- dt[id == 1L]$true_state
 filt_s   <- filt$filtered_state
 
 # Simple base-R visualisation
-old_par <- par(mar = c(4, 4, 2, 1))
+old_par <- vgn_par(mar = c(4.2, 4.2, 2.8, 1.2))
 plot(periods, true_s, type = "l", lwd = 2,
      ylim = c(0.5, S + 0.5), ylab = "State", xlab = "Period",
      main = "True vs filtered state (agent 1)",
-     col  = "steelblue")
-lines(periods, filt_s, lty = 2, lwd = 2, col = "firebrick")
+     col  = .vgn_col$primary)
+lines(periods, filt_s, lty = 2, lwd = 2, col = .vgn_col$secondary)
 legend("topright", legend = c("True", "MAP filtered"),
-       lty = c(1, 2), col = c("steelblue", "firebrick"), lwd = 2)
-par(old_par)
+       lty = c(1, 2), col = c(.vgn_col$primary, .vgn_col$secondary), lwd = 2)
+vgn_par_done(old_par)
 ```
 
 ## Smoothed state probabilities
@@ -280,6 +298,8 @@ cat(sprintf("Filter MAP accuracy : %.1f%%\n", 100 * acc_filter))
 cat(sprintf("Smoother MAP accuracy: %.1f%%\n", 100 * acc_smooth))
 ```
 
+Notice that for this specific high emission probability ($0.80$ on the diagonal), the smoother's MAP point estimates are often identical to the filter's. The contemporaneous observation dominates the forward and backward predictions, leaving the sequential MAP estimate visibly unchanged. However, the exact continuous probability over states (the full belief simplex) is objectively sharper under the smoother than the filter, even if the argmax point-estimate does not move.
+
 ## Viterbi most probable path
 
 `hmm_viterbi()` finds the single joint MAP state sequence
@@ -295,6 +315,8 @@ cat("True path          :\n", true_s, "\n")
 acc_vit <- mean(vit$path == true_s)
 cat(sprintf("Viterbi MAP accuracy: %.1f%%\n", 100 * acc_vit))
 ```
+
+Notice that the Viterbi MAP accuracy (e.g. $76\%$) is often strictly lower than the period-by-period filter accuracy ($80\%$). The Viterbi decoder exhibits a known limitation: under an uninformative joint prior like `hmm_init_dist = "uniform"`, the very first state prediction is severely exposed to the initial observation noise. If the first observation is noisy, Viterbi may start in the wrong state (e.g., predicting state 5 when the true state is 1), causing an accumulated cascade of sequence errors until the path legally synchronises with the structural transitions.
 
 # Belief-weighted predictions
 
@@ -354,52 +376,24 @@ cat("Standard NFXP log-lik:", fit_nfxp$loglik,   "\n")
 cat("Difference           :", fit_hmm_id$loglik - fit_nfxp$loglik, "\n")
 ```
 
-The small difference is due to the initial-state prior $\pi(s)$: the HMM
-log-likelihood includes the term $\log P(y_1, a_1 \mid s_1)$ integrated over
-the uniform prior, whereas the standard NFXP conditions on the observed
-$s_1$.
+The exact difference of $\approx -96.6$ points is mathematically expected and stems from the initial-state prior $\pi(s)$ under the HMM. Because $N = 60$ agents begin with a uniform prior $1/S = 1/5$, the HMM log-likelihood incorporates a likelihood expectation term of exactly $60 \times \log(0.2) \approx -96.57$. The standard NFXP conditions directly on the observed $s_1$ and skips this term.
 
-# Summary
-
-| Feature | Function |
-|---|---|
-| Specify emission model | `new_hmm_obs(type, emission)` |
-| Estimate with HMM likelihood | `ddcm_hmm(formula, data, ..., obs_model)` |
-| Forward filter | `hmm_filter(obs_seq, act_seq, ccp, P, obs_model)` |
-| Forward-backward smoother | `hmm_smoother(obs_seq, act_seq, ccp, P, obs_model)` |
-| Viterbi MAP decoder | `hmm_viterbi(obs_seq, act_seq, ccp, P, obs_model)` |
-| Belief-weighted prediction | `predict(fit, type = "prob")` |
-| Panel log-likelihood | `hmm_loglik(panel_data, ccp, P, emit, init)` |
-
-All HMM functions dispatch to fast C++/Armadillo implementations when the
-package is compiled with Rcpp; a pure-R fallback is always available via
-`engine = "r"`.
-
-# References
-
-* Rust, J. (1987). Optimal replacement of GMC bus engines: An empirical model
-  of Harold Zurcher. *Econometrica*, 55(5), 999–1033.
-* Rabiner, L. R. (1989). A tutorial on hidden Markov models and selected
-  applications in speech recognition. *Proceedings of the IEEE*, 77(2),
-  257–286.
-* Arcidiacono, P., & Miller, R. A. (2011). Conditional choice probability
-  estimation of dynamic discrete choice models with unobserved heterogeneity.
-  *Econometrica*, 79(6), 1823–1867.
-
----
-
-# 5. Labor Application: Latent Productivity and Job Search
+# Labor Application: Latent Productivity and Job Search
 
 In labour economics, a worker's true productivity is latent — only wages (a
 noisy signal) are observable.  This section maps the HMM framework onto a
 McCall (1970) job search setting where the econometrician observes a discrete
-wage bin $y_t$ rather than the worker's true marketability index $s_t$.
+ordered signal $y_t$ rather than the worker's true marketability index $s_t$. We use
+real data from the package: `cps_transitions_raw`.  (Here `wage_bin` is the
+CPS *usual-weekly-hours* bin; we use it purely as a stylized ordered signal of
+the latent marketability state, not as a literal wage measure.)
 
 ```{r labor-hmm-setup}
 library(ddcm)
 library(Matrix)
 library(data.table)
 
+data("cps_transitions_raw", package = "ddcm")
 S_lab <- 6L; K_lab <- 2L; beta_lab <- 0.95
 
 # Reject → uniform re-draw; Accept → absorbing at current marketability
@@ -424,33 +418,60 @@ print(round(ccp_lab[, 2L], 3))
 ```
 
 ```{r labor-hmm-filter}
-# Noisy wage observation: true productivity → observed wage bin with noise
-E_lab <- 0.65 * diag(S_lab) + 0.35 / S_lab * matrix(1, S_lab, S_lab)
-E_lab <- E_lab / rowSums(E_lab)
+# We use a tri-diagonal emission structure appropriate for ordered categorical states 
+# with censored boundaries (wage bins).
+E_lab <- diag(0.8, S_lab)
+E_lab[row(E_lab) - col(E_lab) == 1] <- 0.1
+E_lab[row(E_lab) - col(E_lab) == -1] <- 0.1
+E_lab[1, 1] <- 0.9; E_lab[S_lab, S_lab] <- 0.9
+
 obs_lab  <- new_hmm_obs("matrix", emission = E_lab)
 obs_perf <- new_hmm_obs("identity")
 init_lab <- rep(1 / S_lab, S_lab)
 
-# Simulate a worker for 15 periods
-set.seed(7L)
-s_t <- 3L; obs_seq <- act_seq <- integer(15L)
-for (tt in 1:15) {
-  obs_seq[tt] <- sample.int(S_lab, 1L, prob = E_lab[s_t, ])
-  a_t <- sample.int(K_lab, 1L, prob = ccp_lab[s_t, ])
-  act_seq[tt] <- a_t
-  s_t <- if (a_t == 2L) s_t else sample.int(S_lab, 1L)
-}
+# Extract a real worker from the CPS dataset who transitions between wage bins 4 and 5 
+# while remaining continuously employed (an impossible transition under P_acc_lab).
+agent_cps <- cps_transitions_raw[id == 2L]
+obs_seq   <- as.integer(agent_cps$wage_bin)
+act_seq   <- as.integer(agent_cps$employed) + 1L
 
 ll_perf  <- hmm_filter(obs_seq, act_seq, ccp_lab, P_lab, obs_perf,
                         init_dist = init_lab)$loglik
 ll_noisy <- hmm_filter(obs_seq, act_seq, ccp_lab, P_lab, obs_lab,
                         init_dist = init_lab)$loglik
-cat("Log-lik (perfect obs):", round(ll_perf,  3), "\n")
-cat("Log-lik (noisy wage) :", round(ll_noisy, 3), "\n")
-cat("Observation uncertainty penalty:", round(ll_noisy - ll_perf, 3), "\n")
+cat("Log-lik (perfect obs model):", round(ll_perf,  3), "\n")
+cat("Log-lik (noisy wage model) :", round(ll_noisy, 3), "\n")
 ```
 
-The penalty from wage misclassification quantifies the information loss from
-observing the market wage (a noisy signal) rather than true productivity.
-For a full application using real `cps_transitions_raw` panel data, see the
-`domain-labor` vignette.
+The massive reduction in log-likelihood for the perfect observation model isn't just an "uncertainty penalty"—it reflects that running a standard perfect-state filter on noisy data is essentially incompatible with what is observed. Because the worker remains employed (`act_seq = 2`), their productivity state cannot legitimately change under `P_acc_lab`. The identity observation model interprets the observed wage-bin fluctuation as an impossible structural transition and drives the likelihood to a near-degenerate (extremely small) value rather than failing outright. The noisy observation model correctly maps this to categorical misclassification (measurement) error around a stable latent state.
+
+
+# Computational Cost and Scalability
+
+While HMM filtering robustly addresses measurement error, it comes with a strict computational penalty. The forward algorithm scales at $\mathcal{O}(T \times S^2)$ per agent for each evaluation of the log-likelihood (due to the dense matrix-vector product required to mix the prior and emission distributions across all $S$ states). Standard NFXP evaluates log-likelihoods in $\mathcal{O}(T)$ by querying the exact $S \times K$ state-choice matrix row. Thus, structural HMMs are best suited for smaller state-spaces or require custom sparse emission restrictions for viability in massive structural domains. 
+
+# Summary
+
+| Feature | Function |
+|---|---|
+| Specify emission model | `new_hmm_obs(type, emission)` |
+| Estimate with HMM likelihood | `ddcm_hmm(formula, data, ..., obs_model)` |
+| Forward filter | `hmm_filter(obs_seq, act_seq, ccp, P, obs_model)` |
+| Forward-backward smoother | `hmm_smoother(obs_seq, act_seq, ccp, P, obs_model)` |
+| Viterbi MAP decoder | `hmm_viterbi(obs_seq, act_seq, ccp, P, obs_model)` |
+| Belief-weighted prediction | `predict(fit, type = "prob")` |
+
+All HMM functions dispatch to fast C++/Armadillo implementations when the
+package is compiled with Rcpp; a pure-R fallback is always available via
+`engine = "r"`.
+
+# References
+
+* Rust, J. (1987). Optimal replacement of GMC bus engines: An empirical model
+  of Harold Zurcher. *Econometrica*, 55(5), 999–1033.
+* Rabiner, L. R. (1989). A tutorial on hidden Markov models and selected
+  applications in speech recognition. *Proceedings of the IEEE*, 77(2),
+  257–286.
+* Arcidiacono, P., & Miller, R. A. (2011). Conditional choice probability
+  estimation of dynamic discrete choice models with unobserved heterogeneity.
+  *Econometrica*, 79(6), 1823–1867.

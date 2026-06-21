@@ -22,60 +22,60 @@ bellman_opts(
 }
 \arguments{
 \item{tol}{Convergence tolerance on the sup-norm \eqn{\|V^{(n+1)} -
-V^{(n)}\|_\infty}.  Default `1e-10`.}
+V^{(n)}\|_\infty}.  Default \code{1e-10}.}
 
-\item{max_iter}{Maximum number of Bellman iterations.  Default `10000L`.}
+\item{max_iter}{Maximum number of Bellman iterations.  Default \code{10000L}.}
 
-\item{inner_algo}{Inner-loop algorithm.  One of `"auto"` (default, picks
-the best method by state-space size), `"vfi"`, `"howard"`, `"aitken"`,
-`"steffensen"`, `"squarem"`, `"anderson"`, `"epsilon"`, `"newton_mpi"`,
-`"sor"`, `"randomized"`, `"multigrid"`, or `"concave_monotone"`.
-See [bellman_operator()] for details.}
+\item{inner_algo}{Inner-loop algorithm.  One of \code{"auto"} (default, picks
+the best method by state-space size), \code{"vfi"}, \code{"howard"}, \code{"aitken"},
+\code{"steffensen"}, \code{"squarem"}, \code{"anderson"}, \code{"epsilon"}, \code{"newton_mpi"},
+\code{"sor"}, \code{"randomized"}, \code{"multigrid"}, or \code{"concave_monotone"}.
+See \code{\link[=bellman_operator]{bellman_operator()}} for details.}
 
-\item{engine}{Compute engine.  One of `"auto"` (default), `"cpp"`,
-or `"r"`.}
+\item{engine}{Compute engine.  One of \code{"auto"} (default), \code{"cpp"},
+or \code{"r"}.}
 
 \item{error_dist}{Error distribution for the private-information shock.
-Supported character values: `"ev1"` (default), `"normal"`, `"gev"`,
-`"custom"`.  Can also be an object from [make_error_dist()].}
+Supported character values: \code{"ev1"} (default), \code{"normal"}, \code{"gev"},
+\code{"custom"}.  Can also be an object from \code{\link[=make_error_dist]{make_error_dist()}}.}
 
 \item{m}{Anderson-mixing window size (number of past iterates).
-Used when `inner_algo = "anderson"`.  Default `5L`.}
+Used when \code{inner_algo = "anderson"}.  Default \code{5L}.}
 
 \item{k_eval}{Policy-evaluation steps per Newton-MPI improvement sweep.
-Used when `inner_algo = "newton_mpi"`.  Default `20L`.}
+Used when \code{inner_algo = "newton_mpi"}.  Default \code{20L}.}
 
 \item{omega}{Successive-over-relaxation parameter in \eqn{(0, 2)}.
-Used when `inner_algo = "sor"`.  Default `1.5`.}
+Used when \code{inner_algo = "sor"}.  Default \code{1.5}.}
 
 \item{frac}{Fraction of states updated per asynchronous sweep.
-Used when `inner_algo = "randomized"`.  Default `0.3`.}
+Used when \code{inner_algo = "randomized"}.  Default \code{0.3}.}
 
 \item{seed}{Random seed for the randomized async sweep.  Used when
-`inner_algo = "randomized"`.  Default `42L`.}
+\code{inner_algo = "randomized"}.  Default \code{42L}.}
 
 \item{n_coarse}{Number of coarse state groups for the multigrid warm
-start.  Used when `inner_algo = "multigrid"`.
-Default `NULL` (auto-sized to `max(2, min(S/5, 20))`).}
+start.  Used when \code{inner_algo = "multigrid"}.
+Default \code{NULL} (auto-sized to \code{max(2, min(S/5, 20))}).}
 
 \item{coarse_tol}{Convergence tolerance for the coarse-grid sub-problem.
-Used when `inner_algo = "multigrid"`.
-Default `NULL` (auto-set to `tol * 100`).}
+Used when \code{inner_algo = "multigrid"}.
+Default \code{NULL} (auto-set to \code{tol * 100}).}
 }
 \value{
-A list of class `"bellman_opts"` containing the validated
-  parameters.
+A list of class \code{"bellman_opts"} containing the validated
+parameters.
 }
 \description{
 Bundles the 12 Bellman-operator tuning parameters into a single validated
-list.  Pass the returned object to any function that accepts an `opts`
-argument (e.g. [ddcm()], [nfxp_solve()], [bellman_operator()]).
+list.  Pass the returned object to any function that accepts an \code{opts}
+argument (e.g. \code{\link[=ddcm]{ddcm()}}, \code{\link[=nfxp_solve]{nfxp_solve()}}, \code{\link[=bellman_operator]{bellman_operator()}}).
 }
 \details{
-When `opts` is supplied together with individual named arguments the
-**individual argument takes precedence** over the corresponding field in
-`opts`.  This lets callers override a single option while inheriting the
-rest from a shared `bellman_opts()` object.
+When \code{opts} is supplied together with individual named arguments the
+\strong{individual argument takes precedence} over the corresponding field in
+\code{opts}.  This lets callers override a single option while inheriting the
+rest from a shared \code{bellman_opts()} object.
 }
 \examples{
 # Default options
@@ -87,5 +87,5 @@ opts_tight <- bellman_opts(tol = 1e-12, inner_algo = "howard")
 
 }
 \seealso{
-[bellman_operator()], [ddcm()], [nfxp_solve()]
+\code{\link[=bellman_operator]{bellman_operator()}}, \code{\link[=ddcm]{ddcm()}}, \code{\link[=nfxp_solve]{nfxp_solve()}}
 }

@@ -248,6 +248,40 @@ test_that("indiv_loglik() with P_dense adds transition component", {
   expect_true(all(is.finite(ll_v)))
 })
 
+test_that("indiv_loglik() pads rowsum when group IDs have gaps", {
+  ccp   <- matrix(0.5, 4L, 2L)
+  P_dense <- list(matrix(0.25, 4, 4), matrix(0.25, 4, 4))
+  n_indiv <- 3L
+
+  obs_s <- as.integer(c(1L, 2L, 3L))
+  obs_a <- as.integer(c(1L, 2L, 1L))
+  group <- as.integer(c(1L, 2L, 3L))
+
+  # Individual 3 has a choice observation but no transition row.
+  trans_from  <- as.integer(c(1L, 2L))
+  trans_act   <- as.integer(c(1L, 2L))
+  trans_to    <- as.integer(c(2L, 3L))
+  trans_group <- as.integer(c(1L, 2L))
+
+  expect_warning(
+    ll <- indiv_loglik(
+      ccp         = ccp,
+      P_dense     = P_dense,
+      obs_s       = obs_s,
+      obs_a       = obs_a,
+      group       = group,
+      n_indiv     = n_indiv,
+      trans_from  = trans_from,
+      trans_act   = trans_act,
+      trans_to    = trans_to,
+      trans_group = trans_group
+    ),
+    NA
+  )
+  expect_length(ll, n_indiv)
+  expect_true(all(is.finite(ll)))
+})
+
 
 # ---- 7. indiv_loglik() validates inputs -------------------------------------
 

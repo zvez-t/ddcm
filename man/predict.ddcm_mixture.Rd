@@ -7,21 +7,23 @@
 \method{predict}{ddcm_mixture}(object, newdata = NULL, type = c("posterior", "prob"), ...)
 }
 \arguments{
-\item{object}{A `"ddcm_mixture"` object.}
+\item{object}{A \code{"ddcm_mixture"} object.}
 
 \item{newdata}{Optional.  Not currently used; predictions are in-sample.}
 
-\item{type}{Character.  `"posterior"` (default) returns the \eqn{N_i
+\item{type}{Character.  \code{"posterior"} (default) returns the \eqn{N_i
 \times K} matrix of posterior type probabilities (the E-step output).
-`"prob"` returns average predicted choice probabilities for each
+\code{"prob"} returns average predicted choice probabilities for each
 individual (posterior-weighted sum of type-specific CCPs).}
 
 \item{...}{Ignored.}
 }
 \value{
-* `type = "posterior"`: N_i - K numeric matrix with row names equal to
-    the agent identifiers and column names equal to `object$type_labels`.
-  * `type = "prob"`: N_i - K_actions matrix of posterior-weighted CCPs.
+\itemize{
+\item \code{type = "posterior"}: N_i - K numeric matrix with row names equal to
+the agent identifiers and column names equal to \code{object$type_labels}.
+\item \code{type = "prob"}: N_i - K_actions matrix of posterior-weighted CCPs.
+}
 }
 \description{
 Predict from a finite-mixture DDC model

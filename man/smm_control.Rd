@@ -21,10 +21,10 @@ smm_control(
 
 \item{seed}{Simulation seed.}
 
-\item{optimizer}{Named list passed to [stats::optim()].}
+\item{optimizer}{Named list passed to \code{\link[stats:optim]{stats::optim()}}.}
 }
 \value{
-A `"smm_control"` list.
+A \code{"smm_control"} list.
 }
 \description{
 Create SMM/GMM controls

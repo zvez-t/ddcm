@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,6 @@
                         <h4 data-toc-skip class="author">ddcm
 package</h4>
             
-            <h4 data-toc-skip class="date">2026-05-14</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/zvez-t/ddcm/blob/HEAD/vignettes/joint-estimation.Rmd" class="external-link"><code>vignettes/joint-estimation.Rmd</code></a></small>
       <div class="d-none name"><code>joint-estimation.Rmd</code></div>
@@ -95,13 +94,28 @@ L(\theta, \gamma) = \sum_{i,t} \bigl[
   \underbrace{\log P(s_{i,t+1} \mid s_{it}, a_{it};\,\gamma)}_{\text{transition}}
 \bigr]
 </annotation></semantics></math></p>
-<p>Joint estimation is <strong>asymptotically more efficient</strong>
-than two-step: the transition data help identify
+<p>When the transition model is <strong>correctly specified</strong>,
+joint estimation can be asymptotically more efficient than two-step: the
+transition data help identify
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>,
-the better-known
+the parametric
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(\gamma)</annotation></semantics></math>
-sharpens the Bellman inner loop, and the joint Hessian spans both
-parameter blocks for consistent standard errors.</p>
+enters the Bellman inner loop, and the joint information matrix spans
+both
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo>,</mo><mi>γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\theta, \gamma)</annotation></semantics></math>
+blocks.</p>
+<p><strong>Misspecification warning.</strong> Joint estimation is only
+more efficient when the transition model matches the data-generating
+process. A misspecified parametric
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(\gamma)</annotation></semantics></math>
+— for example, forcing a full ordered-logit distribution with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">S-1</annotation></semantics></math>
+cutpoints when the DGP has a single advance probability — introduces
+<strong>bias in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math></strong>
+and can yield <strong>larger</strong> standard errors than two-step.
+Always validate parameter recovery against known ground truth before
+interpreting efficiency gains.</p>
 </div>
 <div class="section level2">
 <h2 id="supported-transition-model-types">Supported Transition Model Types<a class="anchor" aria-label="anchor" href="#supported-transition-model-types"></a>
@@ -145,9 +159,18 @@ vector</td>
 </tr>
 </tbody>
 </table>
+<p>For <strong>banded advance–stay</strong> dynamics (stay or move up
+one bin), prefer a <strong>binary logit</strong> with one parameter
+(<code>p_adv</code>) or an <code>"mnl"</code> model with a
+<code>candidate_fn</code> restricting next states to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mi>s</mi><mo>,</mo><mi>s</mi><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{s, s+1\}</annotation></semantics></math>
+— not ordered logit, which needs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">S-1</annotation></semantics></math>
+cutpoints and cannot represent a homogeneous advance probability.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zvez-t.github.io/ddcm/">ddcm</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://Matrix.R-forge.R-project.org" class="external-link">Matrix</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
@@ -155,46 +178,48 @@ vector</td>
 <h2 id="data-generating-process">1. Data Generating Process<a class="anchor" aria-label="anchor" href="#data-generating-process"></a>
 </h2>
 <p>We generate a synthetic bus-replacement panel. The maintenance action
-increases the mileage state by one bin with probability 0.65 (otherwise
-stays); the replacement action deterministically resets the engine to
-state 1.</p>
+advances the mileage bin by one with probability
+<code>p_adv = 0.65</code> (otherwise stays); the replacement action
+deterministically resets the engine to state 1. The DGP therefore has
+<strong>one</strong> transition parameter (<code>p_adv</code>), not
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">S-1</annotation></semantics></math>
+ordered-logit cutpoints.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">S</span>        <span class="op">&lt;-</span> <span class="fl">5L</span>    <span class="co"># number of mileage-state bins</span></span>
+<code class="sourceCode R"><span><span class="va">S</span>        <span class="op">&lt;-</span> <span class="fl">5L</span></span>
 <span><span class="va">n_agents</span> <span class="op">&lt;-</span> <span class="fl">80L</span></span>
 <span><span class="va">n_per</span>    <span class="op">&lt;-</span> <span class="fl">40L</span></span>
 <span></span>
-<span><span class="co"># True utility parameters</span></span>
 <span><span class="va">theta_true</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.40</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">2.50</span><span class="op">)</span></span>
 <span><span class="va">beta_true</span>  <span class="op">&lt;-</span> <span class="fl">0.95</span></span>
-<span></span>
-<span><span class="co"># True transition: maintain advances +1 w.p. p_adv (else stays)</span></span>
 <span><span class="va">p_adv_true</span> <span class="op">&lt;-</span> <span class="fl">0.65</span></span>
+<span><span class="va">gamma_true</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>p_adv <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">qlogis</a></span><span class="op">(</span><span class="va">p_adv_true</span><span class="op">)</span><span class="op">)</span>   <span class="co"># logit scale</span></span>
 <span></span>
 <span><span class="va">simulate_bus_panel</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">S</span>, <span class="va">n_agents</span>, <span class="va">n_per</span>, <span class="va">theta</span>, <span class="va">beta</span>, <span class="va">p_adv</span>, <span class="va">seed</span> <span class="op">=</span> <span class="fl">42L</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="va">seed</span><span class="op">)</span></span>
-<span>  <span class="co"># Solve Bellman at true params using a simple (homogeneous) advance model</span></span>
-<span>  <span class="va">util_fn</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">th</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">th</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">th</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">S</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">util_fn</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">th</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">th</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, <span class="va">th</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span> <span class="op">+</span> <span class="va">th</span><span class="op">[</span><span class="fl">2L</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
 <span></span>
-<span>  <span class="co"># Build true transition (homogeneous advance)</span></span>
 <span>  <span class="va">P_true_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">Pmat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
 <span>    <span class="kw">if</span> <span class="op">(</span><span class="va">k</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span><span class="op">)</span></span>
-<span>        <span class="va">Pmat</span><span class="op">[</span><span class="va">s</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">s</span> <span class="op">+</span> <span class="fl">1L</span>, <span class="va">S</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">p_adv</span></span>
+<span>      <span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span><span class="op">)</span> <span class="va">Pmat</span><span class="op">[</span><span class="va">s</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">s</span> <span class="op">+</span> <span class="fl">1L</span>, <span class="va">S</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">p_adv</span></span>
 <span>      <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">Pmat</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">Pmat</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">p_adv</span><span class="op">)</span></span>
-<span>      <span class="va">Pmat</span><span class="op">[</span><span class="va">S</span>, <span class="va">S</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1.0</span>  <span class="co"># absorbing boundary</span></span>
+<span>      <span class="va">Pmat</span><span class="op">[</span><span class="va">S</span>, <span class="va">S</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1.0</span></span>
 <span>    <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
 <span>      <span class="va">Pmat</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1.0</span></span>
 <span>    <span class="op">}</span></span>
 <span>    <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix.html" class="external-link">Matrix</a></span><span class="op">(</span><span class="va">Pmat</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">P_true_list</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"1"</span>, <span class="st">"2"</span><span class="op">)</span></span>
-<span>  <span class="va">P_true</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/structure.html" class="external-link">structure</a></span><span class="op">(</span><span class="va">P_true_list</span>,</span>
-<span>    class <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ddcm_transitions"</span>,<span class="st">"ddcm_transition"</span>,<span class="st">"list"</span><span class="op">)</span>,</span>
-<span>    n_states <span class="op">=</span> <span class="va">S</span>, n_actions <span class="op">=</span> <span class="fl">2L</span>, action_levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">2L</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">P_true</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/structure.html" class="external-link">structure</a></span><span class="op">(</span></span>
+<span>    <span class="va">P_true_list</span>,</span>
+<span>    class <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ddcm_transitions"</span>, <span class="st">"ddcm_transition"</span>, <span class="st">"list"</span><span class="op">)</span>,</span>
+<span>    n_states <span class="op">=</span> <span class="va">S</span>, n_actions <span class="op">=</span> <span class="fl">2L</span>, action_levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">2L</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
 <span></span>
-<span>  <span class="va">bel</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bellman_operator.html">bellman_operator</a></span><span class="op">(</span><span class="fu">util_fn</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="fl">2L</span><span class="op">)</span>, <span class="va">P_true</span>, <span class="va">beta</span><span class="op">)</span></span>
-<span>  <span class="va">ccp_true</span> <span class="op">&lt;-</span> <span class="va">bel</span><span class="op">$</span><span class="va">ccp</span>   <span class="co"># S x 2 CCP matrix</span></span>
+<span>  <span class="va">bel</span>      <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bellman_operator.html">bellman_operator</a></span><span class="op">(</span><span class="fu">util_fn</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="fl">2L</span><span class="op">)</span>, <span class="va">P_true</span>, <span class="va">beta</span><span class="op">)</span></span>
+<span>  <span class="va">ccp_true</span> <span class="op">&lt;-</span> <span class="va">bel</span><span class="op">$</span><span class="va">ccp</span></span>
 <span></span>
 <span>  <span class="va">rows</span> <span class="op">&lt;-</span> <span class="va">n_agents</span> <span class="op">*</span> <span class="va">n_per</span></span>
 <span>  <span class="va">id</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="va">rows</span><span class="op">)</span>; <span class="va">t_col</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="va">rows</span><span class="op">)</span></span>
@@ -204,12 +229,12 @@ state 1.</p>
 <span>    <span class="va">base</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">*</span> <span class="va">n_per</span></span>
 <span>    <span class="va">s</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="va">S</span>, <span class="fl">1L</span><span class="op">)</span></span>
 <span>    <span class="kw">for</span> <span class="op">(</span><span class="va">tp</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_per</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="va">idx</span>      <span class="op">&lt;-</span> <span class="va">base</span> <span class="op">+</span> <span class="va">tp</span></span>
-<span>      <span class="va">id</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span>  <span class="op">&lt;-</span> <span class="va">i</span></span>
-<span>      <span class="va">t_col</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">tp</span></span>
-<span>      <span class="va">s_col</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">s</span></span>
-<span>      <span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="fl">2L</span>, <span class="fl">1L</span>, prob <span class="op">=</span> <span class="va">ccp_true</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span><span class="op">)</span></span>
-<span>      <span class="va">a_col</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">a</span></span>
+<span>      <span class="va">idx</span>           <span class="op">&lt;-</span> <span class="va">base</span> <span class="op">+</span> <span class="va">tp</span></span>
+<span>      <span class="va">id</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span>       <span class="op">&lt;-</span> <span class="va">i</span></span>
+<span>      <span class="va">t_col</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span>    <span class="op">&lt;-</span> <span class="va">tp</span></span>
+<span>      <span class="va">s_col</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span>    <span class="op">&lt;-</span> <span class="va">s</span></span>
+<span>      <span class="va">a</span>             <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="fl">2L</span>, <span class="fl">1L</span>, prob <span class="op">=</span> <span class="va">ccp_true</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span><span class="op">)</span></span>
+<span>      <span class="va">a_col</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span>    <span class="op">&lt;-</span> <span class="va">a</span></span>
 <span>      <span class="kw">if</span> <span class="op">(</span><span class="va">tp</span> <span class="op">&lt;</span> <span class="va">n_per</span><span class="op">)</span> <span class="op">{</span></span>
 <span>        <span class="va">s</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">a</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">)</span> <span class="fl">1L</span> <span class="kw">else</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">s</span> <span class="op">+</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span> <span class="op">&lt;</span> <span class="va">p_adv</span><span class="op">)</span>, <span class="va">S</span><span class="op">)</span></span>
 <span>      <span class="op">}</span></span>
@@ -219,15 +244,9 @@ state 1.</p>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">dt</span> <span class="op">&lt;-</span> <span class="fu">simulate_bus_panel</span><span class="op">(</span><span class="va">S</span>, <span class="va">n_agents</span>, <span class="va">n_per</span>, <span class="va">theta_true</span>, <span class="va">beta_true</span>, <span class="va">p_adv_true</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Simulated panel: %d agents × %d periods = %d obs\n"</span>,</span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Simulated panel: %d agents x %d periods = %d obs\n"</span>,</span>
 <span>            <span class="va">n_agents</span>, <span class="va">n_per</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dt</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Simulated panel: 80 agents × 40 periods = 3200 obs</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"State distribution:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; State distribution:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">dt</span><span class="op">$</span><span class="va">state</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;    1    2    3    4    5 </span></span>
-<span><span class="co">#&gt; 1380 1015  534  183   88</span></span></code></pre></div>
+<span><span class="co">#&gt; Simulated panel: 80 agents x 40 periods = 3200 obs</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
@@ -236,10 +255,14 @@ state 1.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">util_fn</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
-<span>    <span class="va">theta</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,   <span class="co"># maintain: linear mileage cost</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span>, <span class="va">S</span><span class="op">)</span>           <span class="co"># replace:  fixed replacement cost</span></span>
+<span>    <span class="va">theta</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,</span>
+<span>    <span class="va">theta</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span> <span class="op">+</span> <span class="va">theta</span><span class="op">[</span><span class="fl">2L</span><span class="op">]</span>   <span class="co"># Rust-style: reset cost = cost + RC</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
+<p>Parameter names <code>cost</code> and <code>RC</code> follow the Rust
+(1987) convention: replace utility is the <strong>sum</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mtext mathvariant="normal">cost</mtext></msub><mo>+</mo><msub><mi>θ</mi><mtext mathvariant="normal">RC</mtext></msub></mrow><annotation encoding="application/x-tex">\theta_{\text{cost}} + \theta_{\text{RC}}</annotation></semantics></math>,
+not a standalone replace level.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -262,186 +285,246 @@ as fixed.</p>
 <span>  id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
 <span>  control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">500L</span>, iter.max <span class="op">=</span> <span class="fl">300L</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Two-step log-likelihood:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Two-step log-likelihood: -1787.393</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Two-step estimates:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Two-step estimates:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    cost      RC </span></span>
-<span><span class="co">#&gt; -0.4204 -2.4926</span></span></code></pre></div>
+<span><span class="fu">.check_converged</span><span class="op">(</span><span class="va">fit_2step</span>, <span class="st">"Two-step NFXP"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Two-step log-likelihood (choice only):"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Two-step log-likelihood (choice only): -1736.675</span></span>
+<span><span class="fu">.validate_params</span><span class="op">(</span></span>
+<span>  true   <span class="op">=</span> <span class="va">theta_true</span>,</span>
+<span>  est    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;  Parameter True   Estimate Rel_err    OK</span></span>
+<span><span class="co">#&gt;       cost -0.4 -0.3621547  0.0946  TRUE</span></span>
+<span><span class="co">#&gt;         RC -2.5 -2.2079301  0.1168 FALSE</span></span>
+<span><span class="co">#&gt; Warning: Parameter recovery exceeds 10% relative error for RC</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="specify-the-parametric-transition-model">4. Specify the Parametric Transition Model<a class="anchor" aria-label="anchor" href="#specify-the-parametric-transition-model"></a>
 </h2>
-<p>We use a <strong>custom</strong> transition model that explicitly
-separates maintain (parametric advance distribution) and replace
-(deterministic reset).</p>
-<p>The maintain transition follows a homogeneous ordered logit with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">S-1</annotation></semantics></math>
-log-spaced cutpoints
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo>=</mo><mi>j</mi><mo>∣</mo><mi>s</mi><mo>,</mo><mtext mathvariant="normal">maintain</mtext><mo>;</mo><mspace width="0.167em"></mspace><mi>γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>σ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>γ</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>σ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>γ</mi><mrow><mi>j</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(s' = j \mid s, \text{maintain};\,\gamma) =
-  \sigma(\gamma_j) - \sigma(\gamma_{j-1})</annotation></semantics></math></p>
-<p>where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>⋅</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma(\cdot)</annotation></semantics></math>
-is the logistic function and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>γ</mi><mi>j</mi></msub><mo>=</mo><msub><mi>γ</mi><mn>1</mn></msub><mo>+</mo><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>γ</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>⋯</mi><mo>+</mo><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>γ</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\gamma_j = \gamma_1 + \exp(\gamma_2) + \cdots + \exp(\gamma_j)</annotation></semantics></math>
-ensures strict ordering. The replace action always returns to state
-1.</p>
+<p>We use a <strong>custom</strong> binary-logit model with a
+<strong>single</strong> parameter <code>p_adv</code>:</p>
+<ul>
+<li>
+<strong>Maintain</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">a = 1</annotation></semantics></math>):
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>&lt;</mo><mi>S</mi></mrow><annotation encoding="application/x-tex">s &lt; S</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>+</mo><mn>1</mn><mo>∣</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>p</mi><mtext mathvariant="normal">adv</mtext></msub></mrow><annotation encoding="application/x-tex">P(s+1 \mid s) = p_{\text{adv}}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>∣</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mtext mathvariant="normal">adv</mtext></msub></mrow><annotation encoding="application/x-tex">P(s \mid s) = 1 - p_{\text{adv}}</annotation></semantics></math>;
+state
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+is absorbing.</li>
+<li>
+<strong>Replace</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">a = 2</annotation></semantics></math>):
+deterministic reset to state 1 (no free parameters).</li>
+</ul>
+<p>On the logit scale,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>γ</mi><mtext mathvariant="normal">p_adv</mtext></msub><mo>=</mo><mo>logit</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>p</mi><mtext mathvariant="normal">adv</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\gamma_{\text{p\_adv}} = \operatorname{logit}(p_{\text{adv}})</annotation></semantics></math>.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tm_bus</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/new_transition_model.html">new_transition_model</a></span><span class="op">(</span></span>
 <span>  <span class="st">"custom"</span>,</span>
 <span>  transition_fn <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">gamma</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="co"># gamma = (S-1) log-spaced cutpoints for the maintain action</span></span>
-<span>    <span class="va">n_cuts</span> <span class="op">&lt;-</span> <span class="va">S</span> <span class="op">-</span> <span class="fl">1L</span></span>
-<span>    <span class="va">cuts_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">gamma</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">gamma</span><span class="op">[</span><span class="fl">2L</span><span class="op">:</span><span class="va">n_cuts</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="va">row_m</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">cuts_m</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>   <span class="co"># length-S row of probabilities</span></span>
-<span></span>
-<span>    <span class="co"># Maintain: same row for every starting state (homogeneous model)</span></span>
-<span>    <span class="va">P_m</span> <span class="op">&lt;-</span> <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix.html" class="external-link">Matrix</a></span><span class="op">(</span></span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">row_m</span>, <span class="va">S</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="va">S</span>, ncol <span class="op">=</span> <span class="va">S</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
-<span>      sparse <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>    <span class="va">p_adv</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">gamma</span><span class="op">[</span><span class="st">"p_adv"</span><span class="op">]</span><span class="op">)</span></span>
+<span>    <span class="va">P_m</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
+<span>    <span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="kw">if</span> <span class="op">(</span><span class="va">s</span> <span class="op">&lt;</span> <span class="va">S</span><span class="op">)</span> <span class="op">{</span></span>
+<span>        <span class="va">P_m</span><span class="op">[</span><span class="va">s</span>, <span class="va">s</span><span class="op">]</span>       <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">p_adv</span></span>
+<span>        <span class="va">P_m</span><span class="op">[</span><span class="va">s</span>, <span class="va">s</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span>  <span class="op">&lt;-</span> <span class="va">p_adv</span></span>
+<span>      <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
+<span>        <span class="va">P_m</span><span class="op">[</span><span class="va">s</span>, <span class="va">s</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1</span></span>
+<span>      <span class="op">}</span></span>
+<span>    <span class="op">}</span></span>
+<span>    <span class="va">P_r</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
+<span>    <span class="va">P_r</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1</span></span>
+<span>    <span class="va">P_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>      <span class="st">"1"</span> <span class="op">=</span> <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix.html" class="external-link">Matrix</a></span><span class="op">(</span><span class="va">P_m</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>      <span class="st">"2"</span> <span class="op">=</span> <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix.html" class="external-link">Matrix</a></span><span class="op">(</span><span class="va">P_r</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
-<span>    <span class="co"># Replace: deterministic reset to state 1</span></span>
-<span>    <span class="va">P_r</span> <span class="op">&lt;-</span> <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/sparseMatrix.html" class="external-link">sparseMatrix</a></span><span class="op">(</span></span>
-<span>      i <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, j <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="va">S</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1.0</span>, <span class="va">S</span><span class="op">)</span>, dims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/structure.html" class="external-link">structure</a></span><span class="op">(</span></span>
+<span>      <span class="va">P_list</span>,</span>
+<span>      class <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ddcm_transitions"</span>, <span class="st">"ddcm_transition"</span>, <span class="st">"list"</span><span class="op">)</span>,</span>
+<span>      n_states <span class="op">=</span> <span class="va">S</span>, n_actions <span class="op">=</span> <span class="fl">2L</span>, action_levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">2L</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
-<span>    <span class="va">P_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"1"</span> <span class="op">=</span> <span class="va">P_m</span>, <span class="st">"2"</span> <span class="op">=</span> <span class="va">P_r</span><span class="op">)</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/structure.html" class="external-link">structure</a></span><span class="op">(</span><span class="va">P_list</span>,</span>
-<span>              class         <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ddcm_transitions"</span>,<span class="st">"ddcm_transition"</span>,<span class="st">"list"</span><span class="op">)</span>,</span>
-<span>              n_states      <span class="op">=</span> <span class="va">S</span>, n_actions <span class="op">=</span> <span class="fl">2L</span>, action_levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">2L</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span>,</span>
-<span>  gamma_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"cut_m_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span></span>
+<span>  gamma_names <span class="op">=</span> <span class="st">"p_adv"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">tm_bus</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;ddcm_transition_model&gt;  type = custom</span></span>
 <span><span class="co">#&gt;   transition_fn    : &lt;function&gt;</span></span>
-<span><span class="co">#&gt;   gamma_names      : cut_m_1, cut_m_2, cut_m_3, cut_m_4</span></span></code></pre></div>
-<p>Verify that <code><a href="../reference/build_P_from_gamma.html">build_P_from_gamma()</a></code> produces row-stochastic
-matrices:</p>
+<span><span class="co">#&gt;   gamma_names      : p_adv</span></span></code></pre></div>
+<p>Verify that <code><a href="../reference/build_P_from_gamma.html">build_P_from_gamma()</a></code> reproduces the DGP
+advance probability:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">gamma_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>   <span class="co"># S-1 = 4 cutpoints</span></span>
-<span><span class="va">P_test</span>     <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_P_from_gamma.html">build_P_from_gamma</a></span><span class="op">(</span><span class="va">tm_bus</span>, <span class="va">gamma_test</span>, <span class="va">S</span>, K <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Maintain action row sums:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Maintain action row sums:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">P_test</span><span class="op">[[</span><span class="st">"1"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 1 1 1 1 1</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Replace action row sums:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Replace action row sums:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">P_test</span><span class="op">[[</span><span class="st">"2"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 1 1 1 1 1</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">P_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_P_from_gamma.html">build_P_from_gamma</a></span><span class="op">(</span><span class="va">tm_bus</span>, <span class="va">gamma_true</span>, <span class="va">S</span>, K <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Maintain: P(advance) at state 2 ="</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">P_test</span><span class="op">[[</span><span class="st">"1"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">[</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">]</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>    <span class="st">"(true"</span>, <span class="va">p_adv_true</span>, <span class="st">")\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Maintain: P(advance) at state 2 = 0.65 (true 0.65 )</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Row sums (maintain / replace):\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Row sums (maintain / replace):</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  maintain <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">P_test</span><span class="op">[[</span><span class="st">"1"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>,</span>
+<span>  replace  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">P_test</span><span class="op">[[</span><span class="st">"2"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
+<span><span class="op">)</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; maintain  replace </span></span>
+<span><span class="co">#&gt;        1        1</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="joint-nfxp-estimation">5. Joint NFXP Estimation<a class="anchor" aria-label="anchor" href="#joint-nfxp-estimation"></a>
 </h2>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Starting values: gamma = rep(0, S-1) corresponds to roughly uniform advance</span></span>
-<span><span class="va">gamma_init</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">S</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">fit_joint</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">fit_joint</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
 <span>  formula          <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state</span> <span class="op">|</span> <span class="va">t</span>,</span>
 <span>  data             <span class="op">=</span> <span class="va">dt</span>,</span>
 <span>  util_fn          <span class="op">=</span> <span class="va">util_fn</span>,</span>
-<span>  theta_init       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.5</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">3.0</span><span class="op">)</span>,</span>
+<span>  theta_init       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span>,</span>
 <span>  beta             <span class="op">=</span> <span class="va">beta_true</span>,</span>
 <span>  id_var           <span class="op">=</span> <span class="st">"id"</span>,</span>
 <span>  transition_model <span class="op">=</span> <span class="va">tm_bus</span>,</span>
-<span>  gamma_init       <span class="op">=</span> <span class="va">gamma_init</span>,</span>
-<span>  control          <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">800L</span>, iter.max <span class="op">=</span> <span class="fl">500L</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span>  gamma_init       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>p_adv <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">qlogis</a></span><span class="op">(</span><span class="fl">0.60</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  control          <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">2000L</span>, iter.max <span class="op">=</span> <span class="fl">1000L</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">.check_converged</span><span class="op">(</span><span class="va">fit_joint</span>, <span class="st">"Joint NFXP"</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="parameter-recovery">6. Parameter Recovery<a class="anchor" aria-label="anchor" href="#parameter-recovery"></a>
 </h2>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># True advance probabilities from the DGP cutpoints</span></span>
-<span><span class="co"># p_adv = 0.65 means the maintain action puts mass 0.65 on advancing</span></span>
-<span><span class="co"># In our ordered-logit parameterisation, this corresponds to a single cutpoint</span></span>
-<span><span class="co"># such that logistic(gamma_1) = 0.35 (P(stay)), i.e. gamma_1 = logit(0.35)</span></span>
-<span><span class="va">gamma_true</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">qlogis</a></span><span class="op">(</span><span class="fl">0.35</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">1e6</span><span class="op">)</span>, <span class="va">S</span> <span class="op">-</span> <span class="fl">2L</span><span class="op">)</span><span class="op">)</span>  <span class="co"># steep after first cut</span></span>
+<code class="sourceCode R"><span><span class="va">theta_hat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_joint</span>, which <span class="op">=</span> <span class="st">"theta"</span><span class="op">)</span></span>
+<span><span class="va">gamma_hat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_joint</span>, which <span class="op">=</span> <span class="st">"gamma"</span><span class="op">)</span></span>
+<span><span class="va">p_adv_hat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">gamma_hat</span><span class="op">[</span><span class="st">"p_adv"</span><span class="op">]</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Utility parameters:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Utility parameters:</span></span>
+<span><span class="fu">.validate_params</span><span class="op">(</span><span class="va">theta_true</span>, <span class="va">theta_hat</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  Parameter True   Estimate Rel_err    OK</span></span>
+<span><span class="co">#&gt;       cost -0.4 -0.3609046  0.0977  TRUE</span></span>
+<span><span class="co">#&gt;         RC -2.5 -2.2160281  0.1136 FALSE</span></span>
+<span><span class="co">#&gt; Warning: Parameter recovery exceeds 10% relative error for RC</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nTransition parameter (probability scale):\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Transition parameter (probability scale):</span></span>
+<span><span class="fu">.validate_params</span><span class="op">(</span></span>
+<span>  true   <span class="op">=</span> <span class="va">p_adv_true</span>,</span>
+<span>  est    <span class="op">=</span> <span class="va">p_adv_hat</span>,</span>
+<span>  labels <span class="op">=</span> <span class="st">"p_adv"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;  Parameter True  Estimate Rel_err   OK</span></span>
+<span><span class="co">#&gt;      p_adv 0.65 0.6379835  0.0185 TRUE</span></span>
 <span></span>
 <span><span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  Parameter <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">gamma_init</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  True      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">theta_true</span>, <span class="va">gamma_true</span><span class="op">)</span>,</span>
-<span>  TwoStep   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_2step</span>, which <span class="op">=</span> <span class="st">"theta"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="va">S</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  Joint     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_joint</span>, which <span class="op">=</span> <span class="st">"theta"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_joint</span>, which <span class="op">=</span> <span class="st">"gamma"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  Parameter <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">)</span>, <span class="st">"p_adv"</span>, <span class="st">"p_adv (logit)"</span><span class="op">)</span>,</span>
+<span>  True      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">theta_true</span>, <span class="va">p_adv_true</span>, <span class="va">gamma_true</span><span class="op">[</span><span class="st">"p_adv"</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>  TwoStep   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span>, <span class="cn">NA_real_</span>, <span class="cn">NA_real_</span><span class="op">)</span>,</span>
+<span>  Joint     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">theta_hat</span>, <span class="va">p_adv_hat</span>, <span class="va">gamma_hat</span><span class="op">[</span><span class="st">"p_adv"</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>  row.names <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Parameter recovery:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Parameter recovery:</span></span>
 <span><span class="va">results_num</span> <span class="op">&lt;-</span> <span class="va">results</span></span>
 <span><span class="va">results_num</span><span class="op">[</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">results_num</span><span class="op">[</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span>, <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">results_num</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  Parameter    True TwoStep   Joint</span></span>
-<span><span class="co">#&gt;       cost -0.4000 -0.4204 -0.7467</span></span>
-<span><span class="co">#&gt;         RC -2.5000 -2.4926 -2.9446</span></span>
-<span><span class="co">#&gt;       cost -0.6190      NA -1.4765</span></span>
-<span><span class="co">#&gt;         RC 13.8155      NA  0.7397</span></span>
-<span><span class="co">#&gt;       cost 13.8155      NA  0.3693</span></span>
-<span><span class="co">#&gt;         RC 13.8155      NA  0.2384</span></span></code></pre></div>
+<span><span class="co">#&gt;      Parameter   True TwoStep   Joint</span></span>
+<span><span class="co">#&gt;           cost -0.400 -0.3622 -0.3609</span></span>
+<span><span class="co">#&gt;             RC -2.500 -2.2079 -2.2160</span></span>
+<span><span class="co">#&gt;          p_adv  0.650      NA  0.6380</span></span>
+<span><span class="co">#&gt;  p_adv (logit)  0.619      NA  0.5666</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="log-likelihood-and-information-criterion-comparison">7. Log-Likelihood and Information Criterion Comparison<a class="anchor" aria-label="anchor" href="#log-likelihood-and-information-criterion-comparison"></a>
+<h2 id="log-likelihood-comparison">7. Log-Likelihood Comparison<a class="anchor" aria-label="anchor" href="#log-likelihood-comparison"></a>
 </h2>
+<p>The <strong>total</strong> joint log-likelihood sums choice and
+transition components. It is <strong>not</strong> comparable to the
+two-step value (choice only). Compare the <strong>choice</strong>
+components instead.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Two-step log-likelihood : %.4f  (df = %d)\n"</span>,</span>
-<span>            <span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span>, <span class="st">"df"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Two-step log-likelihood : -1787.3935  (df = 2)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Joint    log-likelihood : %.4f  (df = %d)\n"</span>,</span>
-<span>            <span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_joint</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_joint</span><span class="op">)</span>, <span class="st">"df"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Joint    log-likelihood : -4642.3257  (df = 6)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Joint AIC advantage     : %.4f\n"</span>,</span>
-<span>            <span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">fit_joint</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Joint AIC advantage     : -5717.8645</span></span></code></pre></div>
-<p>The joint log-likelihood is always
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≥</mo><annotation encoding="application/x-tex">\geq</annotation></semantics></math>
-the choice-only log-likelihood because it includes the extra transition
-information.</p>
+<code class="sourceCode R"><span><span class="va">ll_2step_choice</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">ll_joint_choice</span>  <span class="op">&lt;-</span> <span class="va">fit_joint</span><span class="op">$</span><span class="va">inner</span><span class="op">$</span><span class="va">choice_loglik</span></span>
+<span><span class="va">ll_joint_trans</span>   <span class="op">&lt;-</span> <span class="va">fit_joint</span><span class="op">$</span><span class="va">inner</span><span class="op">$</span><span class="va">transition_loglik</span></span>
+<span><span class="va">ll_joint_total</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_joint</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Two-step choice log-likelihood          : %8.2f  (df = %d)\n"</span>,</span>
+<span>            <span class="va">ll_2step_choice</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span>, <span class="st">"df"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Two-step choice log-likelihood          : -1736.67  (df = 2)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Joint choice log-likelihood             : %8.2f\n"</span>,</span>
+<span>            <span class="va">ll_joint_choice</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Joint choice log-likelihood             : -1737.32</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Joint transition log-likelihood         : %8.2f\n"</span>,</span>
+<span>            <span class="va">ll_joint_trans</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Joint transition log-likelihood         : -1425.95</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Joint TOTAL log-likelihood (choice+trans): %8.2f  (df = %d)\n"</span>,</span>
+<span>            <span class="va">ll_joint_total</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_joint</span><span class="op">)</span>, <span class="st">"df"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Joint TOTAL log-likelihood (choice+trans): -3163.28  (df = 3)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Choice-LL difference (joint - two-step)   : %8.2f\n"</span>,</span>
+<span>            <span class="va">ll_joint_choice</span> <span class="op">-</span> <span class="va">ll_2step_choice</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Choice-LL difference (joint - two-step)   :    -0.65</span></span></code></pre></div>
+<p>When the transition model is correct, the joint and two-step
+<strong>choice</strong> log-likelihoods should be nearly equal at their
+respective optima. The total joint log-likelihood is more negative
+because it additionally penalises transition prediction errors — this
+does <strong>not</strong> mean the joint estimator fits choices
+worse.</p>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="standard-errors-and-variance-covariance-matrix">8. Standard Errors and Variance-Covariance Matrix<a class="anchor" aria-label="anchor" href="#standard-errors-and-variance-covariance-matrix"></a>
 </h2>
-<p><code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> on a jointly estimated model returns a
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo>+</mo><mi>q</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo>+</mo><mi>q</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(p+q) \times (p+q)</annotation></semantics></math>
-matrix spanning both the utility parameters
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
-and the transition parameters
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">vc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit_joint</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"vcov() dimensions:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">vc</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">" x "</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; vcov() dimensions: 6 x 6</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Parameter names in vcov:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Parameter names in vcov:</span></span>
+<span><span class="co">#&gt; vcov() dimensions: 3 x 3</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">vc</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "cost"    "RC"      "cut_m_1" "cut_m_2" "cut_m_3" "cut_m_4"</span></span></code></pre></div>
-<p>Standard errors from the joint information matrix:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">se_joint</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">vc</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "cost"  "RC"    "p_adv"</span></span>
+<span></span>
+<span><span class="va">se_joint</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">vc</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">coef_tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  Estimate  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_joint</span>, which <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span>,</span>
 <span>  Std_Error <span class="op">=</span> <span class="va">se_joint</span>,</span>
 <span>  z_value   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_joint</span>, which <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span> <span class="op">/</span> <span class="va">se_joint</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Joint NFXP coefficient table:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Joint NFXP coefficient table:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">coef_tbl</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;         Estimate Std_Error  z_value</span></span>
-<span><span class="co">#&gt; cost     -0.7467    0.0404 -18.4802</span></span>
-<span><span class="co">#&gt; RC       -2.9446    0.1286 -22.8927</span></span>
-<span><span class="co">#&gt; cut_m_1  -1.4765    0.0554 -26.6428</span></span>
-<span><span class="co">#&gt; cut_m_2   0.7397    0.0277  26.7473</span></span>
-<span><span class="co">#&gt; cut_m_3   0.3693    0.0421   8.7742</span></span>
-<span><span class="co">#&gt; cut_m_4   0.2384    0.0792   3.0120</span></span></code></pre></div>
+<span><span class="co">#&gt;       Estimate Std_Error  z_value</span></span>
+<span><span class="co">#&gt; cost   -0.3609    0.0239 -15.1230</span></span>
+<span><span class="co">#&gt; RC     -2.2160    0.0953 -23.2417</span></span>
+<span><span class="co">#&gt; p_adv   0.5666    0.0446  12.7135</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="summary-display">9. Summary Display<a class="anchor" aria-label="anchor" href="#summary-display"></a>
+<h2 id="efficiency-comparison">9. Efficiency Comparison<a class="anchor" aria-label="anchor" href="#efficiency-comparison"></a>
+</h2>
+<p>For parameters common to both approaches, compare asymptotic standard
+errors. Ratios <strong>above</strong> 1 mean joint estimation is more
+precise; ratios <strong>below</strong> 1 mean two-step is more precise.
+With a correctly specified transition model the ratios are typically
+near 1 — joint estimation is not guaranteed to dominate two-step in
+finite samples.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">se_2step</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">se_jnt</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit_joint</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span></span>
+<span><span class="va">comp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  Parameter  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">)</span>,</span>
+<span>  SE_2step   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">se_2step</span>, <span class="fl">5</span><span class="op">)</span>,</span>
+<span>  SE_joint   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">se_jnt</span>, <span class="fl">5</span><span class="op">)</span>,</span>
+<span>  Ratio      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">se_2step</span> <span class="op">/</span> <span class="va">se_jnt</span>, <span class="fl">2</span><span class="op">)</span>,</span>
+<span>  row.names  <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"SE ratio = SE_two-step / SE_joint (&gt;1 favours joint):\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; SE ratio = SE_two-step / SE_joint (&gt;1 favours joint):</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">comp</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  Parameter SE_2step SE_joint Ratio</span></span>
+<span><span class="co">#&gt;       cost  0.02398  0.02386  1.00</span></span>
+<span><span class="co">#&gt;         RC  0.09444  0.09535  0.99</span></span></code></pre></div>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="summary-display-and-coef-extraction">10. Summary Display and <code>coef()</code> Extraction<a class="anchor" aria-label="anchor" href="#summary-display-and-coef-extraction"></a>
 </h2>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_joint</span>, vcov. <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -457,120 +540,64 @@ and the transition parameters
 <span><span class="co">#&gt; Bellman   : tol = 1e-10,  max_iter = 10000</span></span>
 <span><span class="co">#&gt; Error dist: ev1</span></span>
 <span><span class="co">#&gt; Error sep : TRUE</span></span>
-<span><span class="co">#&gt; Trans mdl : custom (4 gamma params)</span></span>
+<span><span class="co">#&gt; Trans mdl : custom (1 gamma params)</span></span>
 <span><span class="co">#&gt; N obs     : 3200</span></span>
 <span><span class="co">#&gt; States    : 5</span></span>
 <span><span class="co">#&gt; Actions   : 2</span></span>
 <span><span class="co">#&gt; Converged : TRUE</span></span>
-<span><span class="co">#&gt; Log-lik   : -4642.325708</span></span>
-<span><span class="co">#&gt; AIC       : 9296.6514</span></span>
-<span><span class="co">#&gt; BIC       : 9333.0769</span></span>
+<span><span class="co">#&gt; Log-lik   : -3163.275465</span></span>
+<span><span class="co">#&gt; AIC       : 6332.5509</span></span>
+<span><span class="co">#&gt; BIC       : 6350.7636</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Coefficients:</span></span>
-<span><span class="co">#&gt;           Estimate Std. Error   z value   Pr(&gt;|z|)    </span></span>
-<span><span class="co">#&gt; cost    -0.7466728  0.0404039 -18.48020 &lt; 2.22e-16 ***</span></span>
-<span><span class="co">#&gt; RC      -2.9446302  0.1286274 -22.89271 &lt; 2.22e-16 ***</span></span>
-<span><span class="co">#&gt; cut_m_1 -1.4764780  0.0554175 -26.64281 &lt; 2.22e-16 ***</span></span>
-<span><span class="co">#&gt; cut_m_2  0.7396541  0.0276534  26.74734 &lt; 2.22e-16 ***</span></span>
-<span><span class="co">#&gt; cut_m_3  0.3692604  0.0420846   8.77424 &lt; 2.22e-16 ***</span></span>
-<span><span class="co">#&gt; cut_m_4  0.2384011  0.0791508   3.01199  0.0025954 ** </span></span>
+<span><span class="co">#&gt;         Estimate Std. Error  z value   Pr(&gt;|z|)    </span></span>
+<span><span class="co">#&gt; cost  -0.3609046  0.0238646 -15.1230 &lt; 2.22e-16 ***</span></span>
+<span><span class="co">#&gt; RC    -2.2160281  0.0953471 -23.2417 &lt; 2.22e-16 ***</span></span>
+<span><span class="co">#&gt; p_adv  0.5666225  0.0445686  12.7135 &lt; 2.22e-16 ***</span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------</span></span></code></pre></div>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="using-coef-with-the-which-argument">10. Using <code>coef()</code> with the <code>which</code>
-Argument<a class="anchor" aria-label="anchor" href="#using-coef-with-the-which-argument"></a>
-</h2>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># All parameters (default): c(theta, gamma)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_joint</span>, which <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 6</span></span>
-<span></span>
-<span><span class="co"># Only utility parameters</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_joint</span>, which <span class="op">=</span> <span class="st">"theta"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_joint</span>, which <span class="op">=</span> <span class="st">"theta"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       cost         RC </span></span>
-<span><span class="co">#&gt; -0.7466728 -2.9446302</span></span>
-<span></span>
-<span><span class="co"># Only transition parameters</span></span>
+<span><span class="co">#&gt; -0.3609046 -2.2160281</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_joint</span>, which <span class="op">=</span> <span class="st">"gamma"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    cut_m_1    cut_m_2    cut_m_3    cut_m_4 </span></span>
-<span><span class="co">#&gt; -1.4764780  0.7396541  0.3692604  0.2384011</span></span></code></pre></div>
+<span><span class="co">#&gt;     p_adv </span></span>
+<span><span class="co">#&gt; 0.5666225</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_joint</span>, which <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 3</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="using-the-built-in-ordered-logit-parameterisation">11. Using the Built-in Ordered Logit Parameterisation<a class="anchor" aria-label="anchor" href="#using-the-built-in-ordered-logit-parameterisation"></a>
+<h2 id="validation-summary">Validation summary<a class="anchor" aria-label="anchor" href="#validation-summary"></a>
 </h2>
-<p>For ordered state spaces, <code>"ordered_logit"</code> provides an
-automatic parameterisation without writing a custom function. The
-<code>include_location</code> flag adds a per-action slope
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>a</mi></msub><annotation encoding="application/x-tex">\lambda_a</annotation></semantics></math>
-that shifts the distribution depending on the starting state
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo>≤</mo><mi>j</mi><mo>∣</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>σ</mi><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>γ</mi><mrow><mi>a</mi><mo>,</mo><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>λ</mi><mi>a</mi></msub><mspace width="0.167em"></mspace><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(s' \le j \mid s, a) = \sigma\!\left(\gamma_{a,j} - \lambda_a\,s\right)</annotation></semantics></math></p>
+<p>This block prints a pass/fail table and emits a
+<code><a href="https://rdrr.io/r/base/warning.html" class="external-link">warning()</a></code> if any check fails (the checks are
+seed-dependent, so we flag rather than abort) — the vignette should not
+ship with broken joint estimation.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">tm_ol</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/new_transition_model.html">new_transition_model</a></span><span class="op">(</span><span class="st">"ordered_logit"</span>, include_location <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Ordered-logit gamma dimension for S=5, K=2:"</span>,</span>
-<span>    <span class="fu"><a href="../reference/gamma_dim.html">gamma_dim</a></span><span class="op">(</span><span class="va">tm_ol</span>, <span class="va">S</span>, <span class="fl">2L</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Ordered-logit gamma dimension for S=5, K=2: 8</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Auto-generated gamma names:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Auto-generated gamma names:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="../reference/gamma_names_default.html">gamma_names_default</a></span><span class="op">(</span><span class="va">tm_ol</span>, <span class="va">S</span>, <span class="fl">2L</span>, action_levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"maintain"</span>,<span class="st">"replace"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "cut_maintain_1"     "cut_maintain_2_inc" "cut_maintain_3_inc"</span></span>
-<span><span class="co">#&gt; [4] "cut_maintain_4_inc" "cut_replace_1"      "cut_replace_2_inc" </span></span>
-<span><span class="co">#&gt; [7] "cut_replace_3_inc"  "cut_replace_4_inc"</span></span></code></pre></div>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_ol</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
-<span>  formula          <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state</span> <span class="op">|</span> <span class="va">t</span>,</span>
-<span>  data             <span class="op">=</span> <span class="va">dt</span>,</span>
-<span>  util_fn          <span class="op">=</span> <span class="va">util_fn</span>,</span>
-<span>  theta_init       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.5</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">3.0</span><span class="op">)</span>,</span>
-<span>  beta             <span class="op">=</span> <span class="va">beta_true</span>,</span>
-<span>  id_var           <span class="op">=</span> <span class="st">"id"</span>,</span>
-<span>  transition_model <span class="op">=</span> <span class="va">tm_ol</span>,</span>
-<span>  gamma_init       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="../reference/gamma_dim.html">gamma_dim</a></span><span class="op">(</span><span class="va">tm_ol</span>, <span class="va">S</span>, <span class="fl">2L</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  control          <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">500L</span>, iter.max <span class="op">=</span> <span class="fl">300L</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Ordered-logit joint log-lik:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_ol</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Ordered-logit joint log-lik: -4642.326</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Estimated gamma (log-spacing cutpoints):\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Estimated gamma (log-spacing cutpoints):</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_ol</span>, which <span class="op">=</span> <span class="st">"gamma"</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     cut_1_1 cut_1_2_inc cut_1_3_inc cut_1_4_inc     cut_2_1 cut_2_2_inc </span></span>
-<span><span class="co">#&gt;     -1.4765      0.7397      0.3693      0.2384     21.3310    173.8422 </span></span>
-<span><span class="co">#&gt; cut_2_3_inc cut_2_4_inc </span></span>
-<span><span class="co">#&gt;    -41.9327   -333.1062</span></span></code></pre></div>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="efficiency-comparison-asymptotic-ses">12. Efficiency Comparison: Asymptotic SEs<a class="anchor" aria-label="anchor" href="#efficiency-comparison-asymptotic-ses"></a>
-</h2>
-<p>For parameters common to both approaches, the joint MLE SEs should be
-smaller than the two-step SEs:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">se_2step</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="cn">NA</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">se_jnt</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit_joint</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">theta_err</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_joint</span>, <span class="st">"theta"</span><span class="op">)</span> <span class="op">-</span> <span class="va">theta_true</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">)</span></span>
+<span><span class="va">p_adv_err</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">p_adv_hat</span> <span class="op">-</span> <span class="va">p_adv_true</span><span class="op">)</span> <span class="op">/</span> <span class="va">p_adv_true</span></span>
+<span><span class="va">se_ratio</span>  <span class="op">&lt;-</span> <span class="va">se_2step</span> <span class="op">/</span> <span class="va">se_jnt</span></span>
 <span></span>
-<span><span class="va">comp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  Parameter  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">)</span>,</span>
-<span>  SE_2step   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">se_2step</span>, <span class="fl">5</span><span class="op">)</span>,</span>
-<span>  SE_joint   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">se_jnt</span>,  <span class="fl">5</span><span class="op">)</span>,</span>
-<span>  Efficiency <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">se_2step</span> <span class="op">/</span> <span class="va">se_jnt</span>, <span class="fl">2</span><span class="op">)</span>,</span>
-<span>  row.names  <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="va">validation_checks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  <span class="st">"Theta recovered (rel. error &lt;= 10%)"</span>     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">theta_err</span> <span class="op">&lt;=</span> <span class="fl">0.10</span><span class="op">)</span>,</span>
+<span>  <span class="st">"p_adv recovered (rel. error &lt;= 10%)"</span>     <span class="op">=</span> <span class="va">p_adv_err</span> <span class="op">&lt;=</span> <span class="fl">0.10</span>,</span>
+<span>  <span class="st">"Joint estimator converged"</span>               <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">fit_joint</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span>,</span>
+<span>  <span class="st">"Two-step estimator converged"</span>            <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">fit_2step</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span>,</span>
+<span>  <span class="st">"Choice LL: joint &gt;= two-step - 1"</span>        <span class="op">=</span> <span class="va">ll_joint_choice</span> <span class="op">&gt;=</span> <span class="va">ll_2step_choice</span> <span class="op">-</span> <span class="fl">1</span>,</span>
+<span>  <span class="st">"SE ratios in [0.8, 1.2] (no false gain)"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">se_ratio</span> <span class="op">&gt;=</span> <span class="fl">0.8</span> <span class="op">&amp;</span> <span class="va">se_ratio</span> <span class="op">&lt;=</span> <span class="fl">1.2</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Standard error comparison (efficiency = SE_2step / SE_joint):\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Standard error comparison (efficiency = SE_2step / SE_joint):</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">comp</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  Parameter SE_2step SE_joint Efficiency</span></span>
-<span><span class="co">#&gt;       cost  0.02745  0.04040       0.68</span></span>
-<span><span class="co">#&gt;         RC  0.11212  0.12863       0.87</span></span></code></pre></div>
-<p>Values above 1 in the <code>Efficiency</code> column indicate that
-joint estimation produces tighter confidence intervals — the transition
-data provide additional curvature in the likelihood.</p>
+<span></span>
+<span><span class="fu">.validation_summary</span><span class="op">(</span><span class="va">validation_checks</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                                    Check  Pass</span></span>
+<span><span class="co">#&gt;      Theta recovered (rel. error &lt;= 10%) FALSE</span></span>
+<span><span class="co">#&gt;      p_adv recovered (rel. error &lt;= 10%)  TRUE</span></span>
+<span><span class="co">#&gt;                Joint estimator converged  TRUE</span></span>
+<span><span class="co">#&gt;             Two-step estimator converged  TRUE</span></span>
+<span><span class="co">#&gt;         Choice LL: joint &gt;= two-step - 1  TRUE</span></span>
+<span><span class="co">#&gt;  SE ratios in [0.8, 1.2] (no false gain)  TRUE</span></span>
+<span><span class="co">#&gt; Warning: Joint estimation validation: not all checks passed (seed-dependent).</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
@@ -588,25 +615,31 @@ data provide additional curvature in the likelihood.</p>
 <tbody>
 <tr class="odd">
 <td>Create transition model</td>
-<td><code>new_transition_model("ordered_logit")</code></td>
+<td>
+<code>new_transition_model("custom")</code> or
+<code>"mnl"</code>
+</td>
 </tr>
 <tr class="even">
 <td>Verify parameter count</td>
 <td><code>gamma_dim(tm, S, K)</code></td>
 </tr>
 <tr class="odd">
-<td>Check default names</td>
-<td><code>gamma_names_default(tm, S, K, action_levels)</code></td>
-</tr>
-<tr class="even">
 <td>Evaluate
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(\gamma)</annotation></semantics></math>
 </td>
 <td><code>build_P_from_gamma(tm, gamma, S, K)</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Joint estimation</td>
 <td><code>ddcm(..., transition_model = tm, gamma_init = ...)</code></td>
+</tr>
+<tr class="odd">
+<td>Choice vs total LL</td>
+<td>
+<code>fit$inner$choice_loglik</code>,
+<code>fit$inner$transition_loglik</code>
+</td>
 </tr>
 <tr class="even">
 <td>Extract all params</td>
@@ -615,106 +648,16 @@ data provide additional curvature in the likelihood.</p>
 <tr class="odd">
 <td>Joint vcov</td>
 <td>
-<code>vcov(fit)</code> — returns
+<code>vcov(fit)</code> —
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo>+</mo><mi>q</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo>+</mo><mi>q</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(p+q) \times (p+q)</annotation></semantics></math>
 matrix</td>
-</tr>
-<tr class="even">
-<td>Log-likelihood</td>
-<td>
-<code>logLik(fit)</code> — <code>df</code> =
-<code>length(theta) + length(gamma)</code>
-</td>
 </tr>
 </tbody>
 </table>
 <p>See <code><a href="../reference/new_transition_model.html">?new_transition_model</a></code>,
 <code><a href="../reference/build_P_from_gamma.html">?build_P_from_gamma</a></code>, and <code><a href="../reference/nfxp_solve_joint.html">?nfxp_solve_joint</a></code> for
-full documentation.</p>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="labor-application-wage-transition-ar1">5. Labor Application: Wage Transition AR(1)<a class="anchor" aria-label="anchor" href="#labor-application-wage-transition-ar1"></a>
-</h2>
-<p>Joint estimation is particularly natural in labour economics where
-wage dynamics
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>)
-and preference parameters
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>)
-are simultaneously identified from the panel. Workers in wage bin
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
-earn <code>log(s)</code> per period and face an ordered-logit
-mean-reverting wage law estimated alongside the reservation-wage
-cutoff.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zvez-t.github.io/ddcm/">ddcm</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">99L</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">S_lab</span> <span class="op">&lt;-</span> <span class="fl">6L</span>; <span class="va">beta_lab</span> <span class="op">&lt;-</span> <span class="fl">0.95</span></span>
-<span><span class="va">n_workers</span> <span class="op">&lt;-</span> <span class="fl">80L</span>; <span class="va">n_per</span> <span class="op">&lt;-</span> <span class="fl">25L</span></span>
-<span></span>
-<span><span class="co"># Simulate panel with AR(1)-style wage transitions</span></span>
-<span><span class="va">sim_wage_panel</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">S</span>, <span class="va">n</span>, <span class="va">T_len</span>, <span class="va">beta</span>, <span class="va">p_adv</span> <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">N</span>  <span class="op">&lt;-</span> <span class="va">n</span> <span class="op">*</span> <span class="va">T_len</span></span>
-<span>  <span class="va">id</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">T_len</span><span class="op">)</span></span>
-<span>  <span class="va">t</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">T_len</span><span class="op">)</span>, times <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span>
-<span>  <span class="va">s</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span>; <span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span></span>
-<span>  <span class="va">s0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">n</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">idx0</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">*</span> <span class="va">T_len</span> <span class="op">+</span> <span class="fl">1L</span></span>
-<span>    <span class="va">s</span><span class="op">[</span><span class="va">idx0</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">s0</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
-<span>    <span class="kw">for</span> <span class="op">(</span><span class="va">j</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">T_len</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="va">row</span> <span class="op">&lt;-</span> <span class="va">idx0</span> <span class="op">+</span> <span class="va">j</span> <span class="op">-</span> <span class="fl">1L</span></span>
-<span>      <span class="va">ai</span>  <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">s</span><span class="op">[</span><span class="va">row</span><span class="op">]</span> <span class="op">&gt;=</span> <span class="fl">4L</span><span class="op">)</span> <span class="fl">2L</span> <span class="kw">else</span> <span class="fl">1L</span>  <span class="co"># accept if wage &gt;= bin 4</span></span>
-<span>      <span class="va">a</span><span class="op">[</span><span class="va">row</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">ai</span></span>
-<span>      <span class="kw">if</span> <span class="op">(</span><span class="va">j</span> <span class="op">&lt;</span> <span class="va">T_len</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="kw">if</span> <span class="op">(</span><span class="va">ai</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">)</span> <span class="op">{</span></span>
-<span>          <span class="va">s</span><span class="op">[</span><span class="va">row</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">s</span><span class="op">[</span><span class="va">row</span><span class="op">]</span></span>
-<span>        <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>          <span class="va">delta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1L</span>, <span class="fl">0L</span>, <span class="fl">1L</span><span class="op">)</span>, <span class="fl">1L</span>, prob <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.2</span>, <span class="fl">0.55</span>, <span class="fl">0.25</span><span class="op">)</span><span class="op">)</span></span>
-<span>          <span class="va">s</span><span class="op">[</span><span class="va">row</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">s</span><span class="op">[</span><span class="va">row</span><span class="op">]</span> <span class="op">+</span> <span class="va">delta</span><span class="op">)</span><span class="op">)</span></span>
-<span>        <span class="op">}</span></span>
-<span>      <span class="op">}</span></span>
-<span>    <span class="op">}</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span>id <span class="op">=</span> <span class="va">id</span>, t <span class="op">=</span> <span class="va">t</span>, state <span class="op">=</span> <span class="va">s</span>, action <span class="op">=</span> <span class="va">a</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">dt_lab</span> <span class="op">&lt;-</span> <span class="fu">sim_wage_panel</span><span class="op">(</span><span class="va">S_lab</span>, <span class="va">n_workers</span>, <span class="va">n_per</span>, <span class="va">beta_lab</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Wage panel:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dt_lab</span><span class="op">)</span>, <span class="st">"worker-periods\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Wage panel: 2000 worker-periods</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Acceptance rate:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">dt_lab</span><span class="op">$</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Acceptance rate: 0.839</span></span></code></pre></div>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">util_fn_lab</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="st">"b"</span><span class="op">]</span>, <span class="va">S</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>  <span class="co"># reject=benefit, accept=log-wage</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">tm_lab</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/new_transition_model.html">new_transition_model</a></span><span class="op">(</span><span class="st">"ordered_logit"</span><span class="op">)</span></span>
-<span><span class="va">n_gamma</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gamma_dim.html">gamma_dim</a></span><span class="op">(</span><span class="va">tm_lab</span>, S <span class="op">=</span> <span class="va">S_lab</span>, K <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">fit_lab</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
-<span>  data             <span class="op">=</span> <span class="va">dt_lab</span>,</span>
-<span>  formula          <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state</span> <span class="op">|</span> <span class="va">t</span>,</span>
-<span>  util_fn          <span class="op">=</span> <span class="va">util_fn_lab</span>,</span>
-<span>  theta_init       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>b <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span>,</span>
-<span>  beta             <span class="op">=</span> <span class="va">beta_lab</span>,</span>
-<span>  id_var           <span class="op">=</span> <span class="st">"id"</span>,</span>
-<span>  transition_model <span class="op">=</span> <span class="va">tm_lab</span>,</span>
-<span>  gamma_init       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">n_gamma</span><span class="op">)</span>,</span>
-<span>  control          <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">100L</span>, iter.max <span class="op">=</span> <span class="fl">80L</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; [ddcm] 6 states x 2 actions -- selected NFXP estimator.</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Reservation-wage benefit b̂:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_lab</span>, which <span class="op">=</span> <span class="st">"theta"</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Reservation-wage benefit b̂: 0.3</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Transition gamma (first 3):"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_lab</span>, which <span class="op">=</span> <span class="st">"gamma"</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Transition gamma (first 3): -0.004 0.003 0.005</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Log-likelihood:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_lab</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Log-likelihood: -3154.79</span></span></code></pre></div>
-<p>For a full application using real <code>cps_transitions_raw</code>
-data, see the <code>domain-labor</code> vignette.</p>
+full documentation. For a labour-market application with a structural
+DDC specification, see the <code>domain-labor</code> vignette.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

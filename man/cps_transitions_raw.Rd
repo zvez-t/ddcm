@@ -5,29 +5,31 @@
 \alias{cps_transitions_raw}
 \title{CPS Basic Monthly 2022 Employment Transition Panel}
 \format{
-## `cps_transitions_raw`
+\subsection{\code{cps_transitions_raw}}{
+
 A data table and data frame with 2,000 rows and 7 columns
 (500 workers x 4 months):
 \describe{
-  \item{id}{Re-encoded integer person identifier (1--500)}
-  \item{month}{Survey month: 1 = January 2022 through 4 = April 2022}
-  \item{employed}{Employment indicator: 1 if employed (PEMLR 1--2), 0 otherwise}
-  \item{wage_bin}{Usual weekly hours bin (1--8; NA if not employed). Derived
-    from CPS variable PRHRUSL: 1 = <20h, 2 = varies--PT, 3 = 21--34h,
-    4 = 35--39h, 5 = 40h (modal full-time), 6 = varies--FT,
-    7 = 41--49h, 8 = 50+h.}
-  \item{age_bin}{Age group: 1 = 16--24, 2 = 25--34, 3 = 35--44,
-    4 = 45--54, 5 = 55--64}
-  \item{education}{Educational attainment: 0 = less than high school,
-    1 = high school diploma, 2 = some college or associate degree, 3 = BA+}
-  \item{rotation}{CPS rotation group (1--4); equals survey month for this
-    first-wave balanced panel}
+\item{id}{Re-encoded integer person identifier (1--500)}
+\item{month}{Survey month: 1 = January 2022 through 4 = April 2022}
+\item{employed}{Employment indicator: 1 if employed (PEMLR 1--2), 0 otherwise}
+\item{wage_bin}{Usual weekly hours bin (1--8; NA if not employed). Derived
+from CPS variable PRHRUSL: 1 = <20h, 2 = varies--PT, 3 = 21--34h,
+4 = 35--39h, 5 = 40h (modal full-time), 6 = varies--FT,
+7 = 41--49h, 8 = 50+h.}
+\item{age_bin}{Age group: 1 = 16--24, 2 = 25--34, 3 = 35--44,
+4 = 45--54, 5 = 55--64}
+\item{education}{Educational attainment: 0 = less than high school,
+1 = high school diploma, 2 = some college or associate degree, 3 = BA+}
+\item{rotation}{CPS rotation group (1--4); equals survey month for this
+first-wave balanced panel}
+}
 }
 }
 \source{
 US Census Bureau, CPS Basic Monthly Public Use Microdata, public
-  domain (17 U.S.C. section 105).
-  <https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/>
+domain (17 U.S.C. section 105).
+\url{https://www2.census.gov/programs-surveys/cps/datasets/2022/basic/}
 }
 \usage{
 cps_transitions_raw
@@ -38,6 +40,6 @@ Population Survey (CPS) Basic Monthly files for January--April 2022.
 Workers in rotation groups 1--4 (their first four survey months) are linked
 across consecutive months via household and person identifiers, yielding
 four monthly employment-state observations per worker.  Used in the
-`domain-labor` vignette to illustrate a McCall job-search DDC model.
+\code{domain-labor} vignette to illustrate a McCall job-search DDC model.
 }
 \keyword{datasets}

@@ -2,17 +2,17 @@
 % Please edit documentation in R/methods_dgp.R
 \name{plot.ddcm_sim}
 \alias{plot.ddcm_sim}
-\title{Plot a `ddcm_sim` simulation result}
+\title{Plot a \code{ddcm_sim} simulation result}
 \usage{
 \method{plot}{ddcm_sim}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_sim"` object.}
+\item{x}{A \code{"ddcm_sim"} object.}
 
 \item{...}{Additional graphical parameters.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Plots the mean simulated state index over time with a horizontal reference

@@ -3,15 +3,15 @@
 converge.  At each iteration each agent solves its individual value function
 — treating the other agents' CCPs as fixed — and updates its own CCP to the
 implied best-response logit CCP.
-This function computes equilibrium CCPs given *known* payoff parameters
-(e.g. at the solution of NPPL or BBL).  It is calledly by
-[npl_game()] and [check_equilibrium()]."><meta property="og:description" content="Iterates the mutual best-response mapping until all agents' CCP matrices
+This function computes equilibrium CCPs given known payoff parameters
+(e.g. at the solution of NPPL or BBL).  It is called by
+npl_game() and check_equilibrium()."><meta property="og:description" content="Iterates the mutual best-response mapping until all agents' CCP matrices
 converge.  At each iteration each agent solves its individual value function
 — treating the other agents' CCPs as fixed — and updates its own CCP to the
 implied best-response logit CCP.
-This function computes equilibrium CCPs given *known* payoff parameters
-(e.g. at the solution of NPPL or BBL).  It is calledly by
-[npl_game()] and [check_equilibrium()]."><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
+This function computes equilibrium CCPs given known payoff parameters
+(e.g. at the solution of NPPL or BBL).  It is called by
+npl_game() and check_equilibrium()."><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -19,7 +19,7 @@ This function computes equilibrium CCPs given *known* payoff parameters
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,9 +50,9 @@ This function computes equilibrium CCPs given *known* payoff parameters
 converge.  At each iteration each agent solves its individual value function
 — treating the other agents' CCPs as fixed — and updates its own CCP to the
 implied best-response logit CCP.</p>
-<p>This function computes equilibrium CCPs given *known* payoff parameters
-(e.g. at the solution of NPPL or BBL).  It is calledly by
-[npl_game()] and [check_equilibrium()].</p>
+<p>This function computes equilibrium CCPs given <em>known</em> payoff parameters
+(e.g. at the solution of NPPL or BBL).  It is called by
+<code><a href="npl_game.html">npl_game()</a></code> and <code><a href="check_equilibrium.html">check_equilibrium()</a></code>.</p>
     </div>
 
     <div class="section level2">
@@ -77,11 +77,11 @@ implied best-response logit CCP.</p>
 
 
 <dt id="arg-game">game<a class="anchor" aria-label="anchor" href="#arg-game"></a></dt>
-<dd><p>A `ddcm_game_spec` from [new_game()].</p></dd>
+<dd><p>A <code>ddcm_game_spec</code> from <code><a href="new_game.html">new_game()</a></code>.</p></dd>
 
 
 <dt id="arg-agent-p">agent_P<a class="anchor" aria-label="anchor" href="#arg-agent-p"></a></dt>
-<dd><p>Named list of per-agent `ddcm_transitions` objects.</p></dd>
+<dd><p>Named list of per-agent <code>ddcm_transitions</code> objects.</p></dd>
 
 
 <dt id="arg-n-states">n_states<a class="anchor" aria-label="anchor" href="#arg-n-states"></a></dt>
@@ -91,29 +91,29 @@ states per agent.</p></dd>
 
 <dt id="arg-ccp-init">ccp_init<a class="anchor" aria-label="anchor" href="#arg-ccp-init"></a></dt>
 <dd><p>Optional named list of initial S × K CCP matrices.
-`NULL` (default) uses equal-probability initialisation.</p></dd>
+<code>NULL</code> (default) uses equal-probability initialisation.</p></dd>
 
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
-<dd><p>Convergence tolerance (sup-norm).  Default `1e-8`.</p></dd>
+<dd><p>Convergence tolerance (sup-norm).  Default <code>1e-8</code>.</p></dd>
 
 
 <dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
-<dd><p>Maximum iterations.  Default `500L`.</p></dd>
+<dd><p>Maximum iterations.  Default <code>500L</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list with elements:</p><dl><dt>`ccps`</dt>
+    <p>A named list with elements:</p><dl><dt><code>ccps</code></dt>
 <dd><p>Named list of per-agent S × K CCP matrices.</p></dd>
 
-  <dt>`converged`</dt>
+<dt><code>converged</code></dt>
 <dd><p>Logical.</p></dd>
 
-  <dt>`iter`</dt>
+<dt><code>iter</code></dt>
 <dd><p>Number of iterations performed.</p></dd>
 
-  <dt>`max_dev`</dt>
+<dt><code>max_dev</code></dt>
 <dd><p>Supremum norm of the final CCP update.</p></dd>
 
 

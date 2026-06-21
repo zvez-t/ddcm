@@ -7,12 +7,12 @@
 \method{coef}{ddcm_sbi}(object, dt, n_samples = 2000L, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_sbi"` object.}
+\item{object}{A \code{"ddcm_sbi"} object.}
 
 \item{dt}{The observed dataset.}
 
 \item{n_samples}{Number of posterior draws used to estimate the mean.
-Default `2000L`.}
+Default \code{2000L}.}
 
 \item{...}{Ignored.}
 }

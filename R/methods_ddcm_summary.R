@@ -208,6 +208,13 @@ coef.ddcm <- function(object, which = c("all", "theta", "gamma"), ...) {
 #'   and `nobs` (number of observations used in estimation).
 #' @export
 logLik.ddcm <- function(object, ...) {
+  if (!is.null(object$algorithm) && object$algorithm %in% c("smm", "gmm")) {
+    stop_ddcm(
+      object$algorithm, " has no log-likelihood. ",
+      "Use the SMM/GMM objective value from `summary()` or fit with ",
+      "algorithm = \"nfxp\" / \"ccp\" / \"mpec\" for a likelihood."
+    )
+  }
   val <- object$loglik
   n_gamma         <- if (!is.null(object$gamma)) length(object$gamma) else 0L
   attr(val, "df")   <- length(object$theta) + n_gamma

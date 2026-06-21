@@ -8,28 +8,28 @@ make_prior(param, dist = "normal", ...)
 }
 \arguments{
 \item{param}{Character scalar.  Name of the parameter as it appears in
-`names(theta_init)`.}
+\code{names(theta_init)}.}
 
-\item{dist}{Character scalar.  One of `"normal"`, `"student_t"`,
-`"cauchy"`, `"uniform"`, or `"flat"`.}
+\item{dist}{Character scalar.  One of \code{"normal"}, \code{"student_t"},
+\code{"cauchy"}, \code{"uniform"}, or \code{"flat"}.}
 
 \item{...}{Distribution hyperparameters passed by name:
 \describe{
-  \item{`mean`, `sd`}{For `"normal"` (defaults: 0, 10).}
-  \item{`df`, `location`, `scale`}{For `"student_t"` (defaults: 3, 0, 2.5).}
-  \item{`location`, `scale`}{For `"cauchy"` (defaults: 0, 2.5).}
-  \item{`lower`, `upper`}{For `"uniform"`; both bounds must be finite.}
-  \item{none}{For `"flat"`; contributes no prior density term.}
+\item{\code{mean}, \code{sd}}{For \code{"normal"} (defaults: 0, 10).}
+\item{\code{df}, \code{location}, \code{scale}}{For \code{"student_t"} (defaults: 3, 0, 2.5).}
+\item{\code{location}, \code{scale}}{For \code{"cauchy"} (defaults: 0, 2.5).}
+\item{\code{lower}, \code{upper}}{For \code{"uniform"}; both bounds must be finite.}
+\item{none}{For \code{"flat"}; contributes no prior density term.}
 }}
 }
 \value{
-A list of class `"ddcm_prior"`.
+A list of class \code{"ddcm_prior"}.
 }
 \description{
 Constructs a prior specification for one scalar parameter that is consumed
-by [ddcm_bayes()].  Pass a list of `make_prior()` calls as the `prior`
+by \code{\link[=ddcm_bayes]{ddcm_bayes()}}.  Pass a list of \code{make_prior()} calls as the \code{prior}
 argument to set per-parameter priors.  Parameters without an explicit prior
-receive a weakly-informative `Normal(0, 10)` default.
+receive a weakly-informative \code{Normal(0, 10)} default.
 }
 \examples{
 make_prior("cost", "normal", mean = 0, sd = 5)
@@ -37,5 +37,5 @@ make_prior("RC",   "student_t", df = 3, location = -9, scale = 2)
 
 }
 \seealso{
-[ddcm_bayes()]
+\code{\link[=ddcm_bayes]{ddcm_bayes()}}
 }

@@ -88,11 +88,9 @@ plot.ddcm_mc_study <- function(x, param = NULL, ...) {
   estimators <- unique(res$estimator)
   np         <- length(params)
 
-  old_par <- graphics::par(mfrow = c(1L, np), mar = c(5, 4, 4, 1) + 0.1)
+  col <- .ddcm_col()
+  old_par <- .ddcm_par_bump(mfrow = c(1L, np), mar = c(4.5, 4.2, 3.2, 1))
   on.exit(graphics::par(old_par))
-
-  pal <- c("steelblue", "firebrick", "seagreen3", "darkorange",
-           "mediumpurple", "saddlebrown")
 
   for (p in params) {
     sub   <- res[res$param == p, ]
@@ -101,11 +99,12 @@ plot.ddcm_mc_study <- function(x, param = NULL, ...) {
     grps  <- lapply(estimators, function(e) sub$estimate[sub$estimator == e])
     names(grps) <- estimators
 
-    cols <- pal[seq_along(estimators)]
+    cols <- col$actions[seq_along(estimators)]
 
     graphics::boxplot(
       grps,
-      col    = cols,
+      col    = grDevices::adjustcolor(cols, 0.65),
+      border = cols,
       main   = p,
       ylab   = "Estimate",
       xaxt   = "n",
@@ -113,10 +112,11 @@ plot.ddcm_mc_study <- function(x, param = NULL, ...) {
     )
     graphics::axis(1L, at = seq_along(estimators),
                    labels = estimators, las = 2L, cex.axis = 0.85)
-    graphics::abline(h = tv, col = "black", lty = 2, lwd = 2)
+    graphics::abline(h = tv, col = col$secondary, lty = 2, lwd = 2)
     graphics::legend("topright",
                      legend = sprintf("true = %.4f", tv),
-                     lty = 2L, bty = "n", cex = 0.8)
+                     lty = 2L, col = col$secondary, bty = "n", cex = 0.8)
+    .ddcm_panel_grid()
   }
 
   invisible(x)

@@ -3,21 +3,21 @@
 Aguirregabiria &amp;amp; Mira (2002).  Starting from empirical CCP estimates
 \(\hat{P}^{(0)}(a \mid s)\), each NPL iteration:
 Computes the value function \(V(s;\hat{P}^{(r)})\) via the
-    policy-value linear system.
+policy-value linear system.
 Updates the CCP estimate by maximising the pseudo log-likelihood
-    \(\ell(\theta; \hat{P}^{(r)})\) with respect to \(\theta\).
+\(\ell(\theta; \hat{P}^{(r)})\) with respect to \(\theta\).
 Sets \(\hat{P}^{(r+1)}\) to the logit CCP implied by the new
-    \(\hat{\theta}^{(r)}\).
-Setting `npl_iter = 1` recovers the one-step CCP / Hotz-Miller estimator."><meta property="og:description" content="Implements the Nested Pseudo Likelihood (NPL) estimator of
+\(\hat{\theta}^{(r)}\).
+Setting npl_iter = 1 recovers the one-step CCP / Hotz-Miller estimator."><meta property="og:description" content="Implements the Nested Pseudo Likelihood (NPL) estimator of
 Aguirregabiria &amp;amp; Mira (2002).  Starting from empirical CCP estimates
 \(\hat{P}^{(0)}(a \mid s)\), each NPL iteration:
 Computes the value function \(V(s;\hat{P}^{(r)})\) via the
-    policy-value linear system.
+policy-value linear system.
 Updates the CCP estimate by maximising the pseudo log-likelihood
-    \(\ell(\theta; \hat{P}^{(r)})\) with respect to \(\theta\).
+\(\ell(\theta; \hat{P}^{(r)})\) with respect to \(\theta\).
 Sets \(\hat{P}^{(r+1)}\) to the logit CCP implied by the new
-    \(\hat{\theta}^{(r)}\).
-Setting `npl_iter = 1` recovers the one-step CCP / Hotz-Miller estimator."><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
+\(\hat{\theta}^{(r)}\).
+Setting npl_iter = 1 recovers the one-step CCP / Hotz-Miller estimator."><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -25,7 +25,7 @@ Setting `npl_iter = 1` recovers the one-step CCP / Hotz-Miller estimator."><meta
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,12 +55,12 @@ Setting `npl_iter = 1` recovers the one-step CCP / Hotz-Miller estimator."><meta
     <p>Implements the Nested Pseudo Likelihood (NPL) estimator of
 Aguirregabiria &amp; Mira (2002).  Starting from empirical CCP estimates
 \(\hat{P}^{(0)}(a \mid s)\), each NPL iteration:</p><ol><li><p>Computes the value function \(V(s;\hat{P}^{(r)})\) via the
-    policy-value linear system.</p></li>
+policy-value linear system.</p></li>
 <li><p>Updates the CCP estimate by maximising the pseudo log-likelihood
-    \(\ell(\theta; \hat{P}^{(r)})\) with respect to \(\theta\).</p></li>
+\(\ell(\theta; \hat{P}^{(r)})\) with respect to \(\theta\).</p></li>
 <li><p>Sets \(\hat{P}^{(r+1)}\) to the logit CCP implied by the new
-    \(\hat{\theta}^{(r)}\).</p></li>
-</ol><p>Setting `npl_iter = 1` recovers the one-step CCP / Hotz-Miller estimator.</p>
+\(\hat{\theta}^{(r)}\).</p></li>
+</ol><p>Setting <code>npl_iter = 1</code> recovers the one-step CCP / Hotz-Miller estimator.</p>
     </div>
 
     <div class="section level2">
@@ -91,15 +91,15 @@ Aguirregabiria &amp; Mira (2002).  Starting from empirical CCP estimates
 
 
 <dl><dt id="arg-dt">dt<a class="anchor" aria-label="anchor" href="#arg-dt"></a></dt>
-<dd><p>A `data.frame` or `data.table`.</p></dd>
+<dd><p>A <code>data.frame</code> or <code>data.table</code>.</p></dd>
 
 
 <dt id="arg-p">P<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
-<dd><p>A `ddcm_transitions` object.</p></dd>
+<dd><p>A <code>ddcm_transitions</code> object.</p></dd>
 
 
 <dt id="arg-util-fn">util_fn<a class="anchor" aria-label="anchor" href="#arg-util-fn"></a></dt>
-<dd><p>Function `(theta, S, K) -&gt; matrix(S, K)`.</p></dd>
+<dd><p>Function <code>(theta, S, K) -&gt; matrix(S, K)</code>.</p></dd>
 
 
 <dt id="arg-theta-init">theta_init<a class="anchor" aria-label="anchor" href="#arg-theta-init"></a></dt>
@@ -111,7 +111,7 @@ Aguirregabiria &amp; Mira (2002).  Starting from empirical CCP estimates
 
 
 <dt id="arg-state-var">state_var<a class="anchor" aria-label="anchor" href="#arg-state-var"></a></dt>
-<dd><p>State index column name. Default `"state_id"`.</p></dd>
+<dd><p>State index column name. Default <code>"state_id"</code>.</p></dd>
 
 
 <dt id="arg-action-var">action_var<a class="anchor" aria-label="anchor" href="#arg-action-var"></a></dt>
@@ -119,12 +119,12 @@ Aguirregabiria &amp; Mira (2002).  Starting from empirical CCP estimates
 
 
 <dt id="arg-npl-iter">npl_iter<a class="anchor" aria-label="anchor" href="#arg-npl-iter"></a></dt>
-<dd><p>Number of NPL outer iterations. Default `1L`
+<dd><p>Number of NPL outer iterations. Default <code>1L</code>
 (one-step CCP / Hotz-Miller).</p></dd>
 
 
 <dt id="arg-lower">lower<a class="anchor" aria-label="anchor" href="#arg-lower"></a></dt>
-<dd><p>Lower bounds for [stats::nlminb()].</p></dd>
+<dd><p>Lower bounds for <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code>.</p></dd>
 
 
 <dt id="arg-upper">upper<a class="anchor" aria-label="anchor" href="#arg-upper"></a></dt>
@@ -132,79 +132,79 @@ Aguirregabiria &amp; Mira (2002).  Starting from empirical CCP estimates
 
 
 <dt id="arg-control">control<a class="anchor" aria-label="anchor" href="#arg-control"></a></dt>
-<dd><p>Control list for [stats::nlminb()].</p></dd>
+<dd><p>Control list for <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code>.</p></dd>
 
 
 <dt id="arg-policy-iterative">policy_iterative<a class="anchor" aria-label="anchor" href="#arg-policy-iterative"></a></dt>
-<dd><p>Passed to [ccp_policy_value()].  `NULL` means
+<dd><p>Passed to <code>ccp_policy_value()</code>.  <code>NULL</code> means
 auto (direct for S &lt;= 500, iterative otherwise).</p></dd>
 
 
 <dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
-<dd><p>Character.  Compute engine: `"auto"` (default), `"cpp"`, or
-`"r"`.  When C++ is active, the pseudo log-likelihood extraction inside
-each NPL iteration delegates to `ddcm_loglik_cpp()` for a speed gain
+<dd><p>Character.  Compute engine: <code>"auto"</code> (default), <code>"cpp"</code>, or
+<code>"r"</code>.  When C++ is active, the pseudo log-likelihood extraction inside
+each NPL iteration delegates to <code>ddcm_loglik_cpp()</code> for a speed gain
 proportional to the number of observations.  The policy-value linear
-solve in [ccp_policy_value()] always uses the pure-R path via
-[Matrix::solve()].  See [bellman_operator()] for full details.</p></dd>
+solve in <code>ccp_policy_value()</code> always uses the pure-R path via
+<code><a href="https://rdrr.io/pkg/Matrix/man/solve-methods.html" class="external-link">Matrix::solve()</a></code>.  See <code><a href="bellman_operator.html">bellman_operator()</a></code> for full details.</p></dd>
 
 
 <dt id="arg-error-dist">error_dist<a class="anchor" aria-label="anchor" href="#arg-error-dist"></a></dt>
-<dd><p>Character scalar or object from [make_error_dist()].
-Included for API consistency with [ddcm()] and [nfxp_solve()]. The CCP /
+<dd><p>Character scalar or object from <code><a href="make_error_dist.html">make_error_dist()</a></code>.
+Included for API consistency with <code><a href="ddcm.html">ddcm()</a></code> and <code><a href="nfxp_solve.html">nfxp_solve()</a></code>. The CCP /
 Hotz-Miller estimator is only valid under Type I EV errors, so any value
-other than `"ev1"` triggers an informative error.</p></dd>
+other than <code>"ev1"</code> triggers an informative error.</p></dd>
 
 
 <dt id="arg-opts">opts<a class="anchor" aria-label="anchor" href="#arg-opts"></a></dt>
-<dd><p>An optional [bellman_opts()] object providing defaults for
-`engine` and `error_dist`.  Explicit arguments take precedence.</p></dd>
+<dd><p>An optional <code><a href="bellman_opts.html">bellman_opts()</a></code> object providing defaults for
+<code>engine</code> and <code>error_dist</code>.  Explicit arguments take precedence.</p></dd>
 
 
 <dt id="arg-approx-vf">approx_vf<a class="anchor" aria-label="anchor" href="#arg-approx-vf"></a></dt>
 <dd><p>Optional named list enabling approximate value-function
-iteration inside the CCP pseudo-likelihood.  See [check_approx_vf()] for
-the specification.  Default `NULL` uses the standard CCP policy-value
+iteration inside the CCP pseudo-likelihood.  See <code>check_approx_vf()</code> for
+the specification.  Default <code>NULL</code> uses the standard CCP policy-value
 computation.</p></dd>
 
 
 <dt id="arg-state-features">state_features<a class="anchor" aria-label="anchor" href="#arg-state-features"></a></dt>
 <dd><p>Data frame with one row per state giving the numeric
-features fed to the approximator when `approx_vf` is non-null.  Default
-`NULL`.</p></dd>
+features fed to the approximator when <code>approx_vf</code> is non-null.  Default
+<code>NULL</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class `"ddcm_ccp"` with elements:</p><dl><dt>`theta`</dt>
+    <p>An S3 object of class <code>"ddcm_ccp"</code> with elements:</p><dl><dt><code>theta</code></dt>
 <dd><p>Estimated parameter vector.</p></dd>
 
-  <dt>`loglik`</dt>
+<dt><code>loglik</code></dt>
 <dd><p>Pseudo log-likelihood at the last iteration.</p></dd>
 
-  <dt>`V`</dt>
+<dt><code>V</code></dt>
 <dd><p>Value function at convergence.</p></dd>
 
-  <dt>`ccp`</dt>
+<dt><code>ccp</code></dt>
 <dd><p>S × K CCP matrix.</p></dd>
 
-  <dt>`ccp_init`</dt>
+<dt><code>ccp_init</code></dt>
 <dd><p>Empirical CCP matrix used as starting point.</p></dd>
 
-  <dt>`npl_iter`</dt>
+<dt><code>npl_iter</code></dt>
 <dd><p>Number of NPL iterations actually performed.</p></dd>
 
-  <dt>`optimizer`</dt>
-<dd><p>Raw [stats::nlminb()] output from the last iteration.</p></dd>
+<dt><code>optimizer</code></dt>
+<dd><p>Raw <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code> output from the last iteration.</p></dd>
 
-  <dt>`converged`</dt>
+<dt><code>converged</code></dt>
 <dd><p>Logical.</p></dd>
 
 
 </dl></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[nfxp_solve()], [bellman_operator()], [estimate_transitions()]</p></div>
+    <div class="dont-index"><p><code><a href="nfxp_solve.html">nfxp_solve()</a></code>, <code><a href="bellman_operator.html">bellman_operator()</a></code>, <code><a href="estimate_transitions.html">estimate_transitions()</a></code></p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

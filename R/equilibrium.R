@@ -72,7 +72,7 @@
 #' implied best-response logit CCP.
 #'
 #' This function computes equilibrium CCPs given *known* payoff parameters
-#' (e.g. at the solution of NPPL or BBL).  It is calledly by
+#' (e.g. at the solution of NPPL or BBL).  It is called by
 #' [npl_game()] and [check_equilibrium()].
 #'
 #' @param theta_list  Named list of per-agent parameter vectors.
@@ -214,7 +214,7 @@ compute_mpe <- function(theta_list, game, agent_P, n_states,
 #' @return A list with fields `theta`, `ccps`, `loglik`, `converged`,
 #'   `npl_iter_done`, `optimizer_list`.
 #'
-#' @noRd
+#' @export
 npl_game <- function(data,
                      game,
                      agent_ss,
@@ -412,6 +412,8 @@ npl_game <- function(data,
 #'
 #' @return A list with fields `theta`, `ccps`, `loglik` (`NA`), `converged`
 #'   (`TRUE` always — BBL is not iterative), `bbl_moments`.
+#'   This is a simplified forward-simulation implementation of the BBL
+#'   moment conditions, not the full estimator of Bajari, Benkard & Levin (2007).
 #'
 #' @noRd
 bbl_estimate <- function(data,
@@ -514,27 +516,43 @@ bbl_estimate <- function(data,
         discount <- discount * beta
       }
 
-      # Deviation: always play action 1 (first action) — simplest deviation
-      s_dev <- s_cur
-      discount <- 1.0
-      dev_ccp  <- matrix(0.0, nrow = S_i, ncol = K)
-      dev_ccp[, 1L] <- 1.0
+      # Deviation: one-period deviation to each action, then follow equilibrium.
+      dev_contrib <- rep(-Inf, th_dim)
+      for (a_dev in seq_len(K)) {
+        s_dev    <- s_cur
+        discount <- 1.0
+        path_contrib <- numeric(th_dim)
 
-      for (tt in seq_len(T_sim)) {
-        for (d_idx in seq_len(th_dim)) {
-          e_d    <- numeric(th_dim)
-          e_d[d_idx] <- 1.0
-          u_basis <- tryCatch(
-            .base_util_from_fn(fn_i, e_d, S_i, K),
-            error = function(e) matrix(0.0, S_i, K)
-          )
-          dev_contrib[d_idx] <- dev_contrib[d_idx] +
-            discount * sum(dev_ccp[s_dev, ] * u_basis[s_dev, ])
+        for (tt in seq_len(T_sim)) {
+          ccp_use <- if (tt == 1L) {
+            one_hot <- matrix(0.0, nrow = S_i, ncol = K)
+            one_hot[, a_dev] <- 1.0
+            one_hot
+          } else {
+            ccp_i
+          }
+          for (d_idx in seq_len(th_dim)) {
+            e_d    <- numeric(th_dim)
+            e_d[d_idx] <- 1.0
+            u_basis <- tryCatch(
+              .base_util_from_fn(fn_i, e_d, S_i, K),
+              error = function(e) matrix(0.0, S_i, K)
+            )
+            path_contrib[d_idx] <- path_contrib[d_idx] +
+              discount * sum(ccp_use[s_dev, ] * u_basis[s_dev, ])
+          }
+
+          if (tt == 1L) {
+            next_probs_dev <- P_d[[a_dev]][s_dev, ]
+          } else {
+            P_rows <- do.call(rbind, lapply(P_d, function(Pa) Pa[s_dev, ]))
+            next_probs_dev <- as.numeric(ccp_i[s_dev, ] %*% P_rows)
+          }
+          s_dev <- sample.int(S_i, 1L, prob = pmax(next_probs_dev, 0))
+          discount <- discount * beta
         }
 
-        next_probs_dev <- P_d[[1L]][s_dev, ]   # transition under action 1
-        s_dev <- sample.int(S_i, 1L, prob = pmax(next_probs_dev, 0))
-        discount <- discount * beta
+        dev_contrib <- pmax(dev_contrib, path_contrib)
       }
 
       M_eq[sim_idx,  ] <- eq_contrib
@@ -559,6 +577,19 @@ bbl_estimate <- function(data,
         },
         error = function(e) theta_init[[nm]]
       )
+      # Homogeneous system: lm.fit(..., y = 0) always returns zero for scalar
+      # theta.  Fallback for th_dim == 1: cross-moment projection of eq vs
+      # deviation path bases (Me ~ Md without intercept).
+      if (th_dim == 1L &&
+          (length(theta_bbl) == 0L || !is.finite(theta_bbl[1L]) ||
+           abs(theta_bbl[1L]) < 1e-10)) {
+        md <- as.numeric(M_dev)
+        me <- as.numeric(M_eq)
+        ok <- abs(md) > .Machine$double.eps
+        if (any(ok)) {
+          theta_bbl[1L] <- sum(md[ok] * me[ok]) / sum(md[ok]^2)
+        }
+      }
     } else {
       theta_bbl <- theta_init[[nm]]
     }

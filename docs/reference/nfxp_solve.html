@@ -3,12 +3,12 @@
 $$\ell(\theta) = \sum_{i,t} \log P(a_{it} \mid s_{it};\,\theta)$$
 where \(P(a \mid s;\,\theta)\) is the logit CCP implied by solving the
 Bellman fixed point at parameter \(\theta\).
-The inner Bellman loop is solved with [bellman_operator()], which supports
+The inner Bellman loop is solved with bellman_operator(), which supports
 both the pure-R reference implementation and the compiled C++ engine."><meta property="og:description" content="Maximises the conditional log-likelihood of observed discrete choices:
 $$\ell(\theta) = \sum_{i,t} \log P(a_{it} \mid s_{it};\,\theta)$$
 where \(P(a \mid s;\,\theta)\) is the logit CCP implied by solving the
 Bellman fixed point at parameter \(\theta\).
-The inner Bellman loop is solved with [bellman_operator()], which supports
+The inner Bellman loop is solved with bellman_operator(), which supports
 both the pure-R reference implementation and the compiled C++ engine."><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -17,7 +17,7 @@ both the pure-R reference implementation and the compiled C++ engine."><meta pro
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,7 +48,7 @@ both the pure-R reference implementation and the compiled C++ engine."><meta pro
 $$\ell(\theta) = \sum_{i,t} \log P(a_{it} \mid s_{it};\,\theta)$$
 where \(P(a \mid s;\,\theta)\) is the logit CCP implied by solving the
 Bellman fixed point at parameter \(\theta\).</p>
-<p>The inner Bellman loop is solved with [bellman_operator()], which supports
+<p>The inner Bellman loop is solved with <code><a href="bellman_operator.html">bellman_operator()</a></code>, which supports
 both the pure-R reference implementation and the compiled C++ engine.</p>
     </div>
 
@@ -79,17 +79,17 @@ both the pure-R reference implementation and the compiled C++ engine.</p>
 
 
 <dl><dt id="arg-dt">dt<a class="anchor" aria-label="anchor" href="#arg-dt"></a></dt>
-<dd><p>A `data.frame` or `data.table` with columns
-`state_var` and `action_var`.</p></dd>
+<dd><p>A <code>data.frame</code> or <code>data.table</code> with columns
+<code>state_var</code> and <code>action_var</code>.</p></dd>
 
 
 <dt id="arg-p">P<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
-<dd><p>A `ddcm_transitions` object from [estimate_transitions()].</p></dd>
+<dd><p>A <code>ddcm_transitions</code> object from <code><a href="estimate_transitions.html">estimate_transitions()</a></code>.</p></dd>
 
 
 <dt id="arg-util-fn">util_fn<a class="anchor" aria-label="anchor" href="#arg-util-fn"></a></dt>
-<dd><p>A function `(theta, S, K) -&gt; matrix(S, K)` evaluating
-per-period utilities at the candidate parameter vector `theta`.</p></dd>
+<dd><p>A function <code>(theta, S, K) -&gt; matrix(S, K)</code> evaluating
+per-period utilities at the candidate parameter vector <code>theta</code>.</p></dd>
 
 
 <dt id="arg-theta-init">theta_init<a class="anchor" aria-label="anchor" href="#arg-theta-init"></a></dt>
@@ -102,7 +102,7 @@ per-period utilities at the candidate parameter vector `theta`.</p></dd>
 
 <dt id="arg-state-var">state_var<a class="anchor" aria-label="anchor" href="#arg-state-var"></a></dt>
 <dd><p>Character scalar.  State index column.  Default
-`"state_id"`.</p></dd>
+<code>"state_id"</code>.</p></dd>
 
 
 <dt id="arg-action-var">action_var<a class="anchor" aria-label="anchor" href="#arg-action-var"></a></dt>
@@ -110,30 +110,30 @@ per-period utilities at the candidate parameter vector `theta`.</p></dd>
 
 
 <dt id="arg-lower">lower<a class="anchor" aria-label="anchor" href="#arg-lower"></a></dt>
-<dd><p>Numeric vector (or `-Inf`).  Lower bounds passed to
-[stats::nlminb()].</p></dd>
+<dd><p>Numeric vector (or <code>-Inf</code>).  Lower bounds passed to
+<code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code>.</p></dd>
 
 
 <dt id="arg-upper">upper<a class="anchor" aria-label="anchor" href="#arg-upper"></a></dt>
-<dd><p>Numeric vector (or `+Inf`).  Upper bounds.</p></dd>
+<dd><p>Numeric vector (or <code>+Inf</code>).  Upper bounds.</p></dd>
 
 
 <dt id="arg-control">control<a class="anchor" aria-label="anchor" href="#arg-control"></a></dt>
 <dd><p>Named list of control parameters forwarded to
-[stats::nlminb()].</p></dd>
+<code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code>.</p></dd>
 
 
 <dt id="arg-opts">opts<a class="anchor" aria-label="anchor" href="#arg-opts"></a></dt>
-<dd><p>A [bellman_opts()] object bundling all Bellman tuning parameters:
+<dd><p>A <code><a href="bellman_opts.html">bellman_opts()</a></code> object bundling all Bellman tuning parameters:
 convergence tolerance, maximum iterations, inner-loop algorithm, compute
-engine, error distribution, and algorithm-specific tuning (`m`, `k_eval`,
-`omega`, `frac`, `seed`, `n_coarse`, `coarse_tol`).
-See [bellman_opts()] for full documentation and defaults.</p></dd>
+engine, error distribution, and algorithm-specific tuning (<code>m</code>, <code>k_eval</code>,
+<code>omega</code>, <code>frac</code>, <code>seed</code>, <code>n_coarse</code>, <code>coarse_tol</code>).
+See <code><a href="bellman_opts.html">bellman_opts()</a></code> for full documentation and defaults.</p></dd>
 
 
 <dt id="arg-error-sep">error_sep<a class="anchor" aria-label="anchor" href="#arg-error-sep"></a></dt>
-<dd><p>Logical.  `TRUE` (default) assumes additive-separable
-utility.  `FALSE` activates the non-separable Maximum Simulated
+<dd><p>Logical.  <code>TRUE</code> (default) assumes additive-separable
+utility.  <code>FALSE</code> activates the non-separable Maximum Simulated
 Likelihood path.</p></dd>
 
 
@@ -144,42 +144,42 @@ the non-separable Bellman / MSL path.</p></dd>
 
 <dt id="arg-shock-process">shock_process<a class="anchor" aria-label="anchor" href="#arg-shock-process"></a></dt>
 <dd><p>Optional shock-process specification passed to
-[draw_shocks()] when `error_sep = FALSE`.</p></dd>
+<code><a href="draw_shocks.html">draw_shocks()</a></code> when <code>error_sep = FALSE</code>.</p></dd>
 
 
 <dt id="arg-approx-vf">approx_vf<a class="anchor" aria-label="anchor" href="#arg-approx-vf"></a></dt>
 <dd><p>Optional named list enabling approximate value-function
-iteration.  See [check_approx_vf()] and [approx_bellman_iterate()] for
-the full specification.  Default `NULL` uses exact Bellman iteration.</p></dd>
+iteration.  See <code>check_approx_vf()</code> and <code><a href="approx_bellman_iterate.html">approx_bellman_iterate()</a></code> for
+the full specification.  Default <code>NULL</code> uses exact Bellman iteration.</p></dd>
 
 
 <dt id="arg-state-features">state_features<a class="anchor" aria-label="anchor" href="#arg-state-features"></a></dt>
 <dd><p>Data frame with one row per state (length S) giving
-the numeric features fed to the function approximator when `approx_vf`
-is non-null.  Default `NULL`.</p></dd>
+the numeric features fed to the function approximator when <code>approx_vf</code>
+is non-null.  Default <code>NULL</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class `"ddcm_nfxp"` with elements:</p><dl><dt>`theta`</dt>
+    <p>An S3 object of class <code>"ddcm_nfxp"</code> with elements:</p><dl><dt><code>theta</code></dt>
 <dd><p>Named numeric vector of estimated parameters.</p></dd>
 
-  <dt>`loglik`</dt>
+<dt><code>loglik</code></dt>
 <dd><p>Scalar log-likelihood at the optimum.</p></dd>
 
-  <dt>`V`</dt>
+<dt><code>V</code></dt>
 <dd><p>Converged value function (length S).</p></dd>
 
-  <dt>`ccp`</dt>
+<dt><code>ccp</code></dt>
 <dd><p>S × K matrix of conditional choice probabilities.</p></dd>
 
-  <dt>`bellman`</dt>
-<dd><p>Full output of [bellman_operator()] at the optimum.</p></dd>
+<dt><code>bellman</code></dt>
+<dd><p>Full output of <code><a href="bellman_operator.html">bellman_operator()</a></code> at the optimum.</p></dd>
 
-  <dt>`optimizer`</dt>
-<dd><p>Raw [stats::nlminb()] output.</p></dd>
+<dt><code>optimizer</code></dt>
+<dd><p>Raw <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code> output.</p></dd>
 
-  <dt>`converged`</dt>
+<dt><code>converged</code></dt>
 <dd><p>Logical — did both the inner and outer loops converge?</p></dd>
 
 
@@ -188,13 +188,13 @@ is non-null.  Default `NULL`.</p></dd>
     <h2 id="utility-function-convention">Utility function convention<a class="anchor" aria-label="anchor" href="#utility-function-convention"></a></h2>
 
 
-<p>`util_fn` must accept `(theta, S, K)` and return an **S × K** numeric
-matrix of per-period utilities, where `S = attr(P, "n_states")` and
-`K = attr(P, "n_actions")`.</p>
+<p><code>util_fn</code> must accept <code>(theta, S, K)</code> and return an <strong>S × K</strong> numeric
+matrix of per-period utilities, where <code>S = attr(P, "n_states")</code> and
+<code>K = attr(P, "n_actions")</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[bellman_operator()], [ccp_solve()], [estimate_transitions()]</p></div>
+    <div class="dont-index"><p><code><a href="bellman_operator.html">bellman_operator()</a></code>, <code><a href="ccp_solve.html">ccp_solve()</a></code>, <code><a href="estimate_transitions.html">estimate_transitions()</a></code></p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

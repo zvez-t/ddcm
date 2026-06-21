@@ -13,21 +13,21 @@
 )
 }
 \arguments{
-\item{x}{A `"ddcm"` object.}
+\item{x}{A \code{"ddcm"} object.}
 
-\item{type}{Character. One of `"value"`, `"policy"`, `"transitions"`.}
+\item{type}{Character. One of \code{"value"}, \code{"policy"}, \code{"transitions"}.}
 
 \item{action}{Integer. Which action's transition matrix to show when
-`type = "transitions"`.  Default `1L`.}
+\code{type = "transitions"}.  Default \code{1L}.}
 
 \item{period}{Integer. Which period to plot for finite-horizon models
-(ignored for infinite-horizon).  Default `1L`.}
+(ignored for infinite-horizon).  Default \code{1L}.}
 
 \item{...}{Additional graphical parameters forwarded to the base-graphics
 function.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Diagnostic plots for a fitted DDC model

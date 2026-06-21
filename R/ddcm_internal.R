@@ -5,15 +5,15 @@
 
 #' Parse and validate a DDC formula against the data
 #'
-#' Extends [check_formula()] by also verifying that every variable named in the
+#' Extends `check_formula()` by also verifying that every variable named in the
 #' formula is present in `data`.
 #'
 #' @param formula A formula of the form `choice ~ sv1 + sv2 | time_var`.
-#' @param data    A data.table (already coerced by [check_data()]).
+#' @param data    A data.table (already coerced by `check_data()`).
 #' @param require_time Logical. If `TRUE`, error when the formula omits
 #'   `| time_var`. Default `FALSE`.
 #'
-#' @return The same named list returned by [check_formula()]:
+#' @return The same named list returned by `check_formula()`:
 #'   `list(choice, state_vars, time_var)`.
 #' @noRd
 parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
@@ -85,9 +85,13 @@ parse_ddcm_formula <- function(formula, data, require_time = FALSE) {
   }
   if (!is.null(approx_vf)) {
     approx_vf <- check_approx_vf(approx_vf)
-    if (!algorithm %in% c("auto", "nfxp", "ccp")) {
+    if (identical(algorithm, "mpec")) {
+      stop_ddcm('`approx_vf` is not supported for algorithm = "mpec".')
+    }
+    if (!algorithm %in% c("auto", "nfxp", "ccp", "smm", "gmm", "msl")) {
       stop_ddcm(
-        '`approx_vf` is only supported for algorithm = "nfxp" or "ccp".'
+        '`approx_vf` is not supported for algorithm = "', algorithm, '". ',
+        'Supported: "nfxp", "ccp", "smm", "gmm", "msl".'
       )
     }
   }

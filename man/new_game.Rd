@@ -9,40 +9,41 @@ new_game(n_agents, action_sets, payoff_fns, beta, obs = "full")
 \arguments{
 \item{n_agents}{Positive integer.  Number of strategic agents.}
 
-\item{action_sets}{Named list of length `n_agents`.  Each element is a
+\item{action_sets}{Named list of length \code{n_agents}.  Each element is a
 numeric or integer vector giving the discrete actions available to that
 agent.  All agents must have the same number of actions (K); extend with
 padding if needed.}
 
 \item{payoff_fns}{Named list of utility closures, one per agent.  Each
-closure must accept `(theta, S, K)` and return an S × K numeric matrix of
-per-period utilities — the same convention as the single-agent `util_fn`.
-Names must match `names(action_sets)`.}
+closure must accept \verb{(theta, S, K)} and return an S × K numeric matrix of
+per-period utilities — the same convention as the single-agent \code{util_fn}.
+Names must match \code{names(action_sets)}.}
 
 \item{beta}{Numeric scalar in [0, 1).  Common discount factor applied
 to all agents.  Per-agent discount factors are not supported.}
 
-\item{obs}{Character scalar.  One of `"full"` (default, all agents
-observe the full joint state) or `"hetero"` (each agent observes only its
-own state plus the aggregate state variable).}
+\item{obs}{Character scalar.  One of \code{"full"} (default, all agents
+observe the full joint state) or \code{"hetero"} (reserved for future use:
+each agent would observe only its own state plus aggregate state; not yet
+implemented in equilibrium solvers).}
 }
 \value{
-An S3 object of class `"ddcm_game_spec"` with fields:
+An S3 object of class \code{"ddcm_game_spec"} with fields:
 \describe{
-  \item{`n_agents`}{Integer scalar.}
-  \item{`agent_names`}{Character vector of agent names.}
-  \item{`action_sets`}{Named list of action vectors.}
-  \item{`payoff_fns`}{Named list of utility closures.}
-  \item{`beta`}{Numeric scalar.}
-  \item{`obs`}{Character scalar, `"full"` or `"hetero"`.}
+\item{\code{n_agents}}{Integer scalar.}
+\item{\code{agent_names}}{Character vector of agent names.}
+\item{\code{action_sets}}{Named list of action vectors.}
+\item{\code{payoff_fns}}{Named list of utility closures.}
+\item{\code{beta}}{Numeric scalar.}
+\item{\code{obs}}{Character scalar, \code{"full"} or \code{"hetero"}.}
 }
 }
 \description{
-Constructs a `ddcm_game_spec` object that bundles the structural
+Constructs a \code{ddcm_game_spec} object that bundles the structural
 ingredients of an N-player dynamic game: the number of agents, their action
 sets, utility closures, discount factor, and observability assumption.
-Pass the result to [ddcm_game()] for estimation.
+Pass the result to \code{\link[=ddcm_game]{ddcm_game()}} for estimation.
 }
 \seealso{
-[ddcm_game()], [check_game()]
+\code{\link[=ddcm_game]{ddcm_game()}}, \code{\link[=check_game]{check_game()}}
 }

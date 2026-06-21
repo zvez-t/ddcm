@@ -21,25 +21,25 @@ hmm_viterbi(
 
 \item{ccp}{S × K matrix of conditional choice probabilities.}
 
-\item{P}{A `ddcm_transitions` object.}
+\item{P}{A \code{ddcm_transitions} object.}
 
-\item{obs_model}{A `"ddcm_hmm_obs"` object from [new_hmm_obs()].}
+\item{obs_model}{A \code{"ddcm_hmm_obs"} object from \code{\link[=new_hmm_obs]{new_hmm_obs()}}.}
 
-\item{init_dist}{Initial state distribution.  Default `"uniform"`.}
+\item{init_dist}{Initial state distribution.  Default \code{"uniform"}.}
 
-\item{engine}{`"auto"`, `"cpp"`, or `"r"`.}
+\item{engine}{\code{"auto"}, \code{"cpp"}, or \code{"r"}.}
 }
 \value{
 Named list with:
-  \describe{
-    \item{`path`}{Integer vector, length T — MAP state sequence (1-indexed).}
-    \item{`logp`}{Scalar — log-probability of the MAP path.}
-  }
+\describe{
+\item{\code{path}}{Integer vector, length T — MAP state sequence (1-indexed).}
+\item{\code{logp}}{Scalar — log-probability of the MAP path.}
+}
 }
 \description{
 Finds the most probable hidden state sequence
 \eqn{\arg\max_{s_{1:T}} P(s_{1:T} \mid y_{1:T}, a_{1:T}; \theta)}.
 }
 \seealso{
-[hmm_filter()], [hmm_smoother()]
+\code{\link[=hmm_filter]{hmm_filter()}}, \code{\link[=hmm_smoother]{hmm_smoother()}}
 }

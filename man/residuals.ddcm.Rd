@@ -7,18 +7,18 @@
 \method{residuals}{ddcm}(object, type = c("response", "pearson"), ...)
 }
 \arguments{
-\item{object}{A `"ddcm"` object.}
+\item{object}{A \code{"ddcm"} object.}
 
-\item{type}{Character. `"response"` (default) returns the raw matrix
+\item{type}{Character. \code{"response"} (default) returns the raw matrix
 \eqn{1[a_{it}=k] - \hat{P}(k \mid s_{it};\hat\theta)}.
-`"pearson"` standardises each cell by
+\code{"pearson"} standardises each cell by
 \eqn{\sqrt{\hat{P}(1-\hat{P})}}.}
 
 \item{...}{Ignored.}
 }
 \value{
 An \eqn{n \times K} numeric matrix.  Column names are the original
-  action labels.
+action labels.
 }
 \description{
 Returns the difference between observed choice indicators and predicted

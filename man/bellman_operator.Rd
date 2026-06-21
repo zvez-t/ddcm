@@ -33,90 +33,92 @@ bellman_operator(
 }
 \arguments{
 \item{util}{Numeric matrix, S rows × K columns.  Per-period utility
-\eqn{u(s, a)}.  The solver does **not** add any structural parameters;
+\eqn{u(s, a)}.  The solver does \strong{not} add any structural parameters;
 the caller must supply the evaluated utility matrix.}
 
-\item{P}{A `ddcm_transitions` list of K sparse S × S transition
-matrices produced by [estimate_transitions()].}
+\item{P}{A \code{ddcm_transitions} list of K sparse S × S transition
+matrices produced by \code{\link[=estimate_transitions]{estimate_transitions()}}.}
 
 \item{beta}{Numeric scalar in [0, 1).  Discount factor.}
 
-\item{tol}{Convergence tolerance on the sup-norm.  Defaults to `1e-10`.}
+\item{tol}{Convergence tolerance on the sup-norm.  Defaults to \code{1e-10}.}
 
-\item{max_iter}{Maximum number of Bellman iterations.  Defaults to `10000`.}
+\item{max_iter}{Maximum number of Bellman iterations.  Defaults to \code{10000}.}
 
 \item{V_init}{Optional starting value vector of length S.  Defaults to
 zero.}
 
-\item{inner_algo}{Character.  One of `"vfi"` (default), `"howard"`,
-`"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`, `"epsilon"`,
-`"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`, or
-`"concave_monotone"`.  When `"auto"` the solver selects the best method
+\item{inner_algo}{Character.  One of \code{"vfi"} (default), \code{"howard"},
+\code{"aitken"}, \code{"steffensen"}, \code{"squarem"}, \code{"anderson"}, \code{"epsilon"},
+\code{"newton_mpi"}, \code{"sor"}, \code{"randomized"}, \code{"multigrid"}, or
+\code{"concave_monotone"}.  When \code{"auto"} the solver selects the best method
 based on the state-space size:
-* S ≤ 50  → `"howard"` (exact sparse solve)
-* S ≤ 500 → `"squarem"` (fast scalar extrapolation)
-* S > 500 → `"anderson"` (window mixing for large spaces)}
+\itemize{
+\item S ≤ 50  → \code{"howard"} (exact sparse solve)
+\item S ≤ 500 → \code{"squarem"} (fast scalar extrapolation)
+\item S > 500 → \code{"anderson"} (window mixing for large spaces)
+}}
 
-\item{engine}{Character.  One of `"auto"` (default), `"cpp"`, or `"r"`.
+\item{engine}{Character.  One of \code{"auto"} (default), \code{"cpp"}, or \code{"r"}.
 Controls the compute engine for the VFI inner loop:
 \describe{
-  \item{`"auto"`}{Uses the Rcpp/Armadillo C++ loop when the package was
-    compiled with Rcpp; falls back to pure R otherwise.}
-  \item{`"cpp"`}{Forces the C++ path.  Falls back to pure R with a
-    message if Rcpp is not available.}
-  \item{`"r"`}{Always uses the pure-R reference implementation.}
+\item{\code{"auto"}}{Uses the Rcpp/Armadillo C++ loop when the package was
+compiled with Rcpp; falls back to pure R otherwise.}
+\item{\code{"cpp"}}{Forces the C++ path.  Falls back to pure R with a
+message if Rcpp is not available.}
+\item{\code{"r"}}{Always uses the pure-R reference implementation.}
 }}
 
 \item{m}{Integer.  Anderson-mixing window size (number of past iterates).
-Used when `inner_algo = "anderson"`.  Default `5L`.}
+Used when \code{inner_algo = "anderson"}.  Default \code{5L}.}
 
 \item{k_eval}{Integer.  Policy-evaluation steps per Newton-MPI improvement
-sweep.  Used when `inner_algo = "newton_mpi"`.  Default `20L`.}
+sweep.  Used when \code{inner_algo = "newton_mpi"}.  Default \code{20L}.}
 
 \item{omega}{Numeric.  Successive-over-relaxation parameter in (0, 2).
-Used when `inner_algo = "sor"`.  Default `1.5`.}
+Used when \code{inner_algo = "sor"}.  Default \code{1.5}.}
 
 \item{frac}{Numeric.  Fraction of states updated per asynchronous sweep.
-Used when `inner_algo = "randomized"`.  Default `0.3`.}
+Used when \code{inner_algo = "randomized"}.  Default \code{0.3}.}
 
 \item{seed}{Integer.  Random seed for reproducibility of the randomized
-async sweep.  Used when `inner_algo = "randomized"`.  Default `42L`.}
+async sweep.  Used when \code{inner_algo = "randomized"}.  Default \code{42L}.}
 
 \item{n_coarse}{Integer.  Number of coarse state groups for the multigrid
-warm start.  Used when `inner_algo = "multigrid"`.
-Default `max(2, min(S/5, 20))`.}
+warm start.  Used when \code{inner_algo = "multigrid"}.
+Default \code{max(2, min(S/5, 20))}.}
 
 \item{coarse_tol}{Numeric.  Convergence tolerance for the coarse-grid
-sub-problem.  Used when `inner_algo = "multigrid"`.
-Default `tol * 100`.}
+sub-problem.  Used when \code{inner_algo = "multigrid"}.
+Default \code{tol * 100}.}
 
-\item{error_dist}{Character scalar or object from [make_error_dist()].
+\item{error_dist}{Character scalar or object from \code{\link[=make_error_dist]{make_error_dist()}}.
 Controls the private-information shock distribution used in the Emax and
-CCP computations. Supported values are `"ev1"` (default), `"normal"`,
-`"gev"`, and `"custom"`. Non-EV1 distributions automatically route to
+CCP computations. Supported values are \code{"ev1"} (default), \code{"normal"},
+\code{"gev"}, and \code{"custom"}. Non-EV1 distributions automatically route to
 the pure-R Bellman path because the compiled Bellman kernels encode the
 EV1 log-sum formula.}
 
-\item{error_sep}{Logical.  `TRUE` (default) assumes additive-separable
-utility.  `FALSE` activates the non-separable / correlated-error Monte
+\item{error_sep}{Logical.  \code{TRUE} (default) assumes additive-separable
+utility.  \code{FALSE} activates the non-separable / correlated-error Monte
 Carlo Bellman path.}
 
 \item{n_sim_draws}{Positive integer.  Number of Monte Carlo draws used by
-the non-separable Bellman path.  Ignored when `error_sep = TRUE`.}
+the non-separable Bellman path.  Ignored when \code{error_sep = TRUE}.}
 
 \item{shock_process}{Optional named list describing the latent shock process
-used when `error_sep = FALSE`.  See [draw_shocks()].}
+used when \code{error_sep = FALSE}.  See \code{\link[=draw_shocks]{draw_shocks()}}.}
 
 \item{util_fn}{Optional utility closure used by the non-separable path when
 the shock enters utility non-linearly.}
 
-\item{theta}{Optional parameter vector forwarded to `util_fn` in the
+\item{theta}{Optional parameter vector forwarded to \code{util_fn} in the
 non-separable path.}
 
-\item{opts}{An optional [bellman_opts()] object.  When supplied, it
-provides defaults for all Bellman tuning parameters (`tol`, `max_iter`,
-`inner_algo`, `engine`, `error_dist`, `m`, `k_eval`, `omega`, `frac`,
-`seed`, `n_coarse`, `coarse_tol`); any explicitly named argument still
+\item{opts}{An optional \code{\link[=bellman_opts]{bellman_opts()}} object.  When supplied, it
+provides defaults for all Bellman tuning parameters (\code{tol}, \code{max_iter},
+\code{inner_algo}, \code{engine}, \code{error_dist}, \code{m}, \code{k_eval}, \code{omega}, \code{frac},
+\code{seed}, \code{n_coarse}, \code{coarse_tol}); any explicitly named argument still
 takes precedence.}
 
 \item{...}{Additional arguments passed to the selected inner-loop function.}
@@ -124,13 +126,13 @@ takes precedence.}
 \value{
 A named list:
 \describe{
-  \item{`V`}{Numeric vector of length S — converged value function.}
-  \item{`EV`}{S × K matrix — expected continuation values.}
-  \item{`ccp`}{S × K matrix — conditional choice probabilities
-    \eqn{P(a \mid s)} under logit errors.}
-  \item{`iter`}{Integer — number of iterations taken.}
-  \item{`tol_achieved`}{Numeric — sup-norm at convergence.}
-  \item{`converged`}{Logical — whether the tolerance was met.}
+\item{\code{V}}{Numeric vector of length S — converged value function.}
+\item{\code{EV}}{S × K matrix — expected continuation values.}
+\item{\code{ccp}}{S × K matrix — conditional choice probabilities
+\eqn{P(a \mid s)} under logit errors.}
+\item{\code{iter}}{Integer — number of iterations taken.}
+\item{\code{tol_achieved}}{Numeric — sup-norm at convergence.}
+\item{\code{converged}}{Logical — whether the tolerance was met.}
 }
 }
 \description{
@@ -138,8 +140,8 @@ Iterates the Bellman equation
 \deqn{V^{(n+1)}(s) =
   \text{emax}_a\!\bigl[u(s,a) + \beta\,E[V^{(n)}(s') \mid s, a]\bigr]}
 until the sup-norm \eqn{\|V^{(n+1)} - V^{(n)}\|_\infty < \varepsilon}
-or `max_iter` is reached.
+or \code{max_iter} is reached.
 }
 \seealso{
-[bellman_finite()], [nfxp_solve()], [ccp_solve()]
+\code{\link[=bellman_finite]{bellman_finite()}}, \code{\link[=nfxp_solve]{nfxp_solve()}}, \code{\link[=ccp_solve]{ccp_solve()}}
 }

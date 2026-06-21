@@ -16,7 +16,7 @@ mpec_control(tol = NULL, max_iter = NULL, constraint_tol = NULL, grad_h = NULL)
 \item{grad_h}{Finite-difference step for theta gradients.}
 }
 \value{
-A `"mpec_control"` list.
+A \code{"mpec_control"} list.
 }
 \description{
 Create MPEC controls

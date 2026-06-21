@@ -11,7 +11,7 @@ posterior state-pair probabilities."><meta property="og:image" content="https://
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,44 +73,44 @@ posterior state-pair probabilities.</p>
 
 
 <dt id="arg-p">P<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
-<dd><p>A `ddcm_transitions` object.</p></dd>
+<dd><p>A <code>ddcm_transitions</code> object.</p></dd>
 
 
 <dt id="arg-obs-model">obs_model<a class="anchor" aria-label="anchor" href="#arg-obs-model"></a></dt>
-<dd><p>A `"ddcm_hmm_obs"` object from [new_hmm_obs()].</p></dd>
+<dd><p>A <code>"ddcm_hmm_obs"</code> object from <code><a href="new_hmm_obs.html">new_hmm_obs()</a></code>.</p></dd>
 
 
 <dt id="arg-init-dist">init_dist<a class="anchor" aria-label="anchor" href="#arg-init-dist"></a></dt>
-<dd><p>Initial state distribution.  Default `"uniform"`.</p></dd>
+<dd><p>Initial state distribution.  Default <code>"uniform"</code>.</p></dd>
 
 
 <dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
-<dd><p>`"auto"`, `"cpp"`, or `"r"`.</p></dd>
+<dd><p><code>"auto"</code>, <code>"cpp"</code>, or <code>"r"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class `"ddcm_hmm_smoother"` with elements:</p><dl><dt>`gamma`</dt>
+    <p>An S3 object of class <code>"ddcm_hmm_smoother"</code> with elements:</p><dl><dt><code>gamma</code></dt>
 <dd><p>S × T matrix of smoothed marginal state probabilities.</p></dd>
 
-    <dt>`alpha`</dt>
+<dt><code>alpha</code></dt>
 <dd><p>S × T forward variables.</p></dd>
 
-    <dt>`beta`</dt>
+<dt><code>beta</code></dt>
 <dd><p>S × T backward variables.</p></dd>
 
-    <dt>`loglik`</dt>
+<dt><code>loglik</code></dt>
 <dd><p>Scalar sequence log-likelihood.</p></dd>
 
-    <dt>`smoothed_state`</dt>
+<dt><code>smoothed_state</code></dt>
 <dd><p>Integer vector, length T — MAP state at each
-      period under the full-sequence posterior.</p></dd>
+period under the full-sequence posterior.</p></dd>
 
 
 </dl></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[hmm_filter()], [hmm_viterbi()], [ddcm_hmm()]</p></div>
+    <div class="dont-index"><p><code><a href="hmm_filter.html">hmm_filter()</a></code>, <code><a href="hmm_viterbi.html">hmm_viterbi()</a></code>, <code><a href="ddcm_hmm.html">ddcm_hmm()</a></code></p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

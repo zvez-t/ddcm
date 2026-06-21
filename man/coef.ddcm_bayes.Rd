@@ -7,7 +7,7 @@
 \method{coef}{ddcm_bayes}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_bayes"` object.}
+\item{object}{A \code{"ddcm_bayes"} object.}
 
 \item{...}{Ignored.}
 }

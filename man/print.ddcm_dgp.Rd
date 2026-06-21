@@ -7,12 +7,12 @@
 \method{print}{ddcm_dgp}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_dgp"` object returned by [new_dgp()] or [solve_dgp()].}
+\item{x}{A \code{"ddcm_dgp"} object returned by \code{\link[=new_dgp]{new_dgp()}} or \code{\link[=solve_dgp]{solve_dgp()}}.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Print a structural DGP specification

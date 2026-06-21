@@ -17,3 +17,7 @@ Rplots.pdf
 tests/testthat/Rplots.pdf
 vignettes/approx-vf-cache/
 *cache*
+.git
+.codex
+.cursor
+.agents

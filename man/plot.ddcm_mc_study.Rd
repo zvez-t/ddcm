@@ -7,14 +7,14 @@
 \method{plot}{ddcm_mc_study}(x, param = NULL, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_mc_study"` object.}
+\item{x}{A \code{"ddcm_mc_study"} object.}
 
 \item{param}{Character vector.  Which parameters to plot.  Default: all.}
 
-\item{...}{Additional graphical parameters forwarded to [graphics::boxplot()].}
+\item{...}{Additional graphical parameters forwarded to \code{\link[graphics:boxplot]{graphics::boxplot()}}.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Produces a panel of violin/box plots showing the sampling distribution

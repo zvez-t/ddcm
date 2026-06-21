@@ -15,27 +15,27 @@ solve_dgp(
 )
 }
 \arguments{
-\item{dgp}{A `"ddcm_dgp"` object created by [new_dgp()].}
+\item{dgp}{A \code{"ddcm_dgp"} object created by \code{\link[=new_dgp]{new_dgp()}}.}
 
-\item{tol}{Numeric.  Bellman convergence tolerance.  Default `1e-10`.}
+\item{tol}{Numeric.  Bellman convergence tolerance.  Default \code{1e-10}.}
 
-\item{max_iter}{Integer.  Maximum Bellman iterations.  Default `10000L`.}
+\item{max_iter}{Integer.  Maximum Bellman iterations.  Default \code{10000L}.}
 
-\item{inner_algo}{Character.  Inner-loop algorithm for `bellman_operator()`.
-Default `"auto"`.}
+\item{inner_algo}{Character.  Inner-loop algorithm for \code{bellman_operator()}.
+Default \code{"auto"}.}
 
-\item{engine}{Character.  Compute engine: `"auto"`, `"cpp"`, or `"r"`.
-Default `"auto"`.}
+\item{engine}{Character.  Compute engine: \code{"auto"}, \code{"cpp"}, or \code{"r"}.
+Default \code{"auto"}.}
 
-\item{opts}{Optional [bellman_opts()] object.  When supplied, provides
-defaults for `tol`, `max_iter`, `inner_algo`, and `engine`; any
+\item{opts}{Optional \code{\link[=bellman_opts]{bellman_opts()}} object.  When supplied, provides
+defaults for \code{tol}, \code{max_iter}, \code{inner_algo}, and \code{engine}; any
 explicitly named argument still takes precedence.}
 
-\item{...}{Additional arguments passed to [bellman_operator()].}
+\item{...}{Additional arguments passed to \code{\link[=bellman_operator]{bellman_operator()}}.}
 }
 \value{
-The `"ddcm_dgp"` object with `$V`, `$ccp`, `$stationary_dist`,
-  `$iter`, `$converged`, and `$solved = TRUE` populated.
+The \code{"ddcm_dgp"} object with \verb{$V}, \verb{$ccp}, \verb{$stationary_dist},
+\verb{$iter}, \verb{$converged}, and \verb{$solved = TRUE} populated.
 }
 \description{
 Runs the Bellman contraction to convergence, storing the value function, the
@@ -43,5 +43,5 @@ conditional choice probabilities (CCPs / policy), and the ergodic stationary
 distribution of the CCP-induced Markov chain in the returned DGP object.
 }
 \seealso{
-[new_dgp()], [simulate_dgp()]
+\code{\link[=new_dgp]{new_dgp()}}, \code{\link[=simulate_dgp]{simulate_dgp()}}
 }

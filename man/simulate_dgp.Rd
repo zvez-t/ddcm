@@ -15,64 +15,63 @@ simulate_dgp(
 )
 }
 \arguments{
-\item{dgp}{A `"ddcm_dgp"` object.  If `dgp$solved == FALSE`,
-[solve_dgp()] is called automatically.}
+\item{dgp}{A \code{"ddcm_dgp"} object.  If \code{dgp$solved == FALSE},
+\code{\link[=solve_dgp]{solve_dgp()}} is called automatically.}
 
 \item{n_agents}{Positive integer.  Number of agents to simulate.
-Default `200L`.}
+Default \code{200L}.}
 
 \item{n_periods}{Positive integer.  Number of periods to record per agent
-(after burn-in).  Default `60L`.}
+(after burn-in).  Default \code{60L}.}
 
 \item{burn_in}{Non-negative integer.  Number of periods to discard before
 recording begins (initialises the chain near its stationary distribution).
-Default `50L`.}
+Default \code{50L}.}
 
 \item{obs_design}{Optional named list of observation-layer perturbations.
-Overrides `dgp$obs_design` when non-`NULL`.  Supported fields:
+Overrides \code{dgp$obs_design} when non-\code{NULL}.  Supported fields:
 \describe{
-  \item{`measurement_error`}{Numeric in [0, 1).  Each recorded state is
-    shifted by +/-1 with this probability (bounded to \eqn{[1, S]}).}
-  \item{`action_misclass`}{\eqn{K \times K} matrix.  Row \eqn{k} gives
-    the conditional distribution of the observed action given the true
-    action is \eqn{k}.}
-  \item{`missing_rate`}{Numeric in [0, 1).  Each agent-period row is
-    independently dropped with this probability.}
-  \item{`unmodelled_hetero`}{Numeric \eqn{\geq 0}.  Standard deviation
-    of iid Gaussian shocks added to each action's log-value before the
-    action draw, generating agent-level preference heterogeneity not
-    captured by the structural model.}
+\item{\code{measurement_error}}{Numeric in [0, 1).  Each recorded state is
+shifted by +/-1 with this probability (bounded to \eqn{[1, S]}).}
+\item{\code{action_misclass}}{\eqn{K \times K} matrix.  Row \eqn{k} gives
+the conditional distribution of the observed action given the true
+action is \eqn{k}.}
+\item{\code{missing_rate}}{Numeric in [0, 1).  Each agent-period row is
+independently dropped with this probability.}
+\item{\code{unmodelled_hetero}}{Numeric \eqn{\geq 0}.  Standard deviation
+of iid Gaussian shocks added to each action's log-value before the
+action draw, generating agent-level preference heterogeneity not
+captured by the structural model.}
 }}
 
 \item{seed}{Optional integer seed for reproducibility.}
 
-\item{verbose}{Logical.  Print simulation progress.  Default `FALSE`.}
+\item{verbose}{Logical.  Print simulation progress.  Default \code{FALSE}.}
 }
 \value{
-A `data.table` with class `c("ddcm_dgp_sim", "data.table",
-  "data.frame")` and columns:
-  \describe{
-    \item{`agent_id`}{Integer agent identifier.}
-    \item{`period`}{Integer period (1 to `n_periods`).}
-    \item{`state_id`}{Integer true-state index (1 to S).}
-    \item{`action`}{True action label.}
-    \item{`obs_state_id`}{Observed state (may differ when
-      `measurement_error > 0`; otherwise equals `state_id`).}
-    \item{`obs_action`}{Observed action (may differ when
-      `action_misclass` is supplied; otherwise equals `action`).}
-  }
-  Rows with `missing_rate > 0` are omitted entirely.  The returned object
-  carries metadata as attributes: `n_agents`, `n_periods`, `theta`,
-  `error_dist`, `obs_design`.
+A \code{data.table} with class \code{c("ddcm_dgp_sim", "data.table", "data.frame")} and columns:
+\describe{
+\item{\code{agent_id}}{Integer agent identifier.}
+\item{\code{period}}{Integer period (1 to \code{n_periods}).}
+\item{\code{state_id}}{Integer true-state index (1 to S).}
+\item{\code{action}}{True action label.}
+\item{\code{obs_state_id}}{Observed state (may differ when
+\code{measurement_error > 0}; otherwise equals \code{state_id}).}
+\item{\code{obs_action}}{Observed action (may differ when
+\code{action_misclass} is supplied; otherwise equals \code{action}).}
+}
+Rows with \code{missing_rate > 0} are omitted entirely.  The returned object
+carries metadata as attributes: \code{n_agents}, \code{n_periods}, \code{theta},
+\code{error_dist}, \code{obs_design}.
 }
 \description{
-Forward-simulates `n_agents` independent agents over `burn_in + n_periods`
+Forward-simulates \code{n_agents} independent agents over \code{burn_in + n_periods}
 periods by drawing actions from the structural CCP and next states from the
 structural transition matrices.  An optional observation-layer
-(`obs_design`) can inject measurement error, action misclassification, or
+(\code{obs_design}) can inject measurement error, action misclassification, or
 missing data to produce datasets that violate the maintained assumptions of
 the structural estimator.
 }
 \seealso{
-[new_dgp()], [solve_dgp()], [monte_carlo_study()]
+\code{\link[=new_dgp]{new_dgp()}}, \code{\link[=solve_dgp]{solve_dgp()}}, \code{\link[=monte_carlo_study]{monte_carlo_study()}}
 }

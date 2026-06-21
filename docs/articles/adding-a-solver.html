@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,6 @@
                         <h4 data-toc-skip class="author">ddcm
 package</h4>
             
-            <h4 data-toc-skip class="date">2026-05-14</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/zvez-t/ddcm/blob/HEAD/vignettes/adding-a-solver.Rmd" class="external-link"><code>vignettes/adding-a-solver.Rmd</code></a></small>
       <div class="d-none name"><code>adding-a-solver.Rmd</code></div>
@@ -72,6 +71,11 @@ through every file that must be touched to add a fully-integrated solver
 to <strong>ddcm</strong> — one that is callable via <code><a href="../reference/ddcm.html">ddcm()</a></code>,
 dispatched automatically, covered by tests, and optionally accelerated
 with a C++ hot-path via Rcpp.</p>
+<blockquote>
+<p><strong>Note:</strong> The <code>lbfgs</code> solver shown below is
+an <strong>illustrative template</strong> only; it is not implemented in
+the package. All code chunks use <code>eval = FALSE</code>.</p>
+</blockquote>
 <p>We use a concrete worked example throughout:
 <strong><code>lbfgs_solve()</code></strong>, a variant of the Nested
 Fixed-Point (NFXP) estimator that substitutes
@@ -116,7 +120,7 @@ integration point.</p>
 </tr>
 <tr class="even">
 <td>4</td>
-<td><code>R/ddcm.R</code></td>
+<td><code>R/ddcm_api.R</code></td>
 <td>Expose new parameters through <code><a href="../reference/ddcm.html">ddcm()</a></code>
 </td>
 </tr>
@@ -232,9 +236,8 @@ assertions.</p>
 <span><span class="co">#' is the outer optimiser.</span></span>
 <span><span class="co">#'</span></span>
 <span><span class="co">#' @inheritParams nfxp_solve</span></span>
-<span><span class="co">#' @param lbfgs_factr Numeric.  `factr` convergence-factor passed to</span></span>
-<span><span class="co">#'   [stats::optim()].  Smaller values give higher precision at the cost of</span></span>
-<span><span class="co">#'   more function evaluations.  Default `1e7`.</span></span>
+<span><span class="co">#' @param control List of control parameters. For `lbfgs_solve()`, you can</span></span>
+<span><span class="co">#'   supply `lbfgs_factr` to control the accuracy of the `L-BFGS-B` search.</span></span>
 <span><span class="co">#'</span></span>
 <span><span class="co">#' @return An S3 object of class `"ddcm_lbfgs"` with elements:</span></span>
 <span><span class="co">#' \describe{</span></span>
@@ -258,7 +261,9 @@ assertions.</p>
 <span>                        <span class="va">lower</span>        <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>,</span>
 <span>                        <span class="va">upper</span>        <span class="op">=</span>  <span class="cn">Inf</span>,</span>
 <span>                        <span class="va">opts</span>         <span class="op">=</span> <span class="fu"><a href="../reference/bellman_opts.html">bellman_opts</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>                        <span class="va">lbfgs_factr</span>  <span class="op">=</span> <span class="fl">1e7</span><span class="op">)</span> <span class="op">{</span></span>
+<span>                        <span class="va">control</span>      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span></span>
+<span>  <span class="va">lbfgs_factr</span> <span class="op">&lt;-</span> <span class="va">control</span><span class="op">$</span><span class="va">lbfgs_factr</span> <span class="op"><a href="https://rdrr.io/r/base/Control.html" class="external-link">%||%</a></span> <span class="fl">1e7</span></span>
 <span></span>
 <span>  <span class="co"># ── Input validation ────────────────────────────────────────────────────────</span></span>
 <span>  <span class="va">dt</span> <span class="op">&lt;-</span> <span class="fu">check_data</span><span class="op">(</span><span class="va">dt</span>, required <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">state_var</span>, <span class="va">action_var</span><span class="op">)</span><span class="op">)</span></span>
@@ -426,58 +431,28 @@ validation;</li>
 </h2>
 <p>Two edits are required.</p>
 <div class="section level3">
-<h3 id="a-new-parameters-in-ddcm_solve_infinite">3a — New parameter(s) in <code>ddcm_solve_infinite()</code><a class="anchor" aria-label="anchor" href="#a-new-parameters-in-ddcm_solve_infinite"></a>
-</h3>
-<p>Append any solver-specific parameters at the end of the function
-signature, after the existing MPEC block:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">ddcm_solve_infinite</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">dt</span>, <span class="va">P</span>, <span class="va">util_fn</span>, <span class="va">theta_init</span>, <span class="va">beta</span>,</span>
-<span>                                <span class="va">algorithm</span>, <span class="va">state_var</span>, <span class="va">action_var</span>,</span>
-<span>                                <span class="va">npl_iter</span>, <span class="va">lower</span>, <span class="va">upper</span>, <span class="va">control</span>,</span>
-<span>                                <span class="va">opts</span>            <span class="op">=</span> <span class="fu"><a href="../reference/bellman_opts.html">bellman_opts</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>                                <span class="va">V_init</span>          <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>                                <span class="va">mpec_tol</span>        <span class="op">=</span> <span class="fl">1e-6</span>,</span>
-<span>                                <span class="va">mpec_iter</span>       <span class="op">=</span> <span class="fl">2000L</span>,</span>
-<span>                                <span class="va">constraint_tol</span>  <span class="op">=</span> <span class="fl">1e-6</span>,</span>
-<span>                                <span class="va">grad_h</span>          <span class="op">=</span> <span class="fl">1e-6</span>,</span>
-<span>                                <span class="va">moments_fn</span>      <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>                                <span class="va">n_sim_smm</span>       <span class="op">=</span> <span class="fl">200L</span>,</span>
-<span>                                <span class="va">weight_matrix</span>   <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>                                <span class="va">smm_seed</span>        <span class="op">=</span> <span class="fl">42L</span>,</span>
-<span>                                <span class="co"># ... (other existing params) ...</span></span>
-<span>                                <span class="co"># ---- NEW ----</span></span>
-<span>                                <span class="va">lbfgs_factr</span>     <span class="op">=</span> <span class="fl">1e7</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">...</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>Also update the roxygen2 <code>@param</code> block in the same
-file:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co">#' @param lbfgs_factr Numeric.  `factr` convergence factor for L-BFGS-B.</span></span>
-<span><span class="co">#'   Default `1e7`.  Ignored for NFXP, CCP, and MPEC.</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="b-new-else-if-branch">3b — New <code>else if</code> branch<a class="anchor" aria-label="anchor" href="#b-new-else-if-branch"></a>
+<h3 id="a-new-else-if-branch">3a — New <code>else if</code> branch<a class="anchor" aria-label="anchor" href="#a-new-else-if-branch"></a>
 </h3>
 <p>Add the dispatch branch immediately <strong>before</strong> the final
 <code>else</code> (CCP) clause:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>  <span class="er">}</span> <span class="cf">else</span> <span class="cf">if</span> (algorithm <span class="sc">==</span> <span class="st">"lbfgs"</span>) {</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>    <span class="fu">lbfgs_solve</span>(</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>      <span class="at">dt           =</span> dt,</span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>      <span class="at">P            =</span> P,</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>      <span class="at">util_fn      =</span> util_fn,</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>      <span class="at">theta_init   =</span> theta_init,</span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>      <span class="at">beta         =</span> beta,</span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>      <span class="at">state_var    =</span> state_var,</span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>      <span class="at">action_var   =</span> action_var,</span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>      <span class="at">lower        =</span> lower,</span>
-<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>      <span class="at">upper        =</span> upper,</span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>      <span class="at">opts         =</span> opts,</span>
-<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>      <span class="at">lbfgs_factr  =</span> lbfgs_factr</span>
-<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>    )</span>
-<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
-<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>    <span class="co"># CCP branch — unchanged</span></span>
-<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>    <span class="fu">ccp_solve</span>(...)</span>
-<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a>  }</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>  <span class="er">}</span> <span class="cf">else</span> <span class="cf">if</span> (algorithm <span class="sc">==</span> <span class="st">"lbfgs"</span>) {</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>    <span class="fu">lbfgs_solve</span>(</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>      <span class="at">dt           =</span> dt,</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>      <span class="at">P            =</span> P,</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>      <span class="at">util_fn      =</span> util_fn,</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>      <span class="at">theta_init   =</span> theta_init,</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>      <span class="at">beta         =</span> beta,</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>      <span class="at">state_var    =</span> state_var,</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>      <span class="at">action_var   =</span> action_var,</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>      <span class="at">lower        =</span> lower,</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>      <span class="at">upper        =</span> upper,</span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>      <span class="at">opts         =</span> opts,</span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>      <span class="at">control      =</span> control</span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>    )</span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>    <span class="co"># CCP branch — unchanged</span></span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>    <span class="fu">ccp_solve</span>(...)</span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>  }</span></code></pre></div>
 <blockquote>
 <p><strong>Ordering</strong>: always place new branches
 <strong>before</strong> the final <code>else</code> catch-all.
@@ -487,89 +462,68 @@ file:</p>
 branch before the last <code>else</code> regardless of which existing
 branch it logically resembles.</p>
 </blockquote>
+<blockquote>
+<p><strong>Tip: Avoiding Signature Bloat</strong> Notice that we
+retrieve <code>lbfgs_factr</code> from <code>control</code> deep inside
+the solver instead of adding a new <code>lbfgs_factr</code> argument to
+<code>ddcm_solve_infinite()</code> and <code><a href="../reference/ddcm.html">ddcm()</a></code>. This
+prevents the top-level API from ballooning with solver-specific
+arguments. Always prefer parsing solver-specific arguments out of the
+<code>control</code> list!</p>
+</blockquote>
+</div>
+<div class="section level3">
+<h3 id="b-support-for-finite-horizon-models">3b — Support for Finite Horizon Models<a class="anchor" aria-label="anchor" href="#b-support-for-finite-horizon-models"></a>
+</h3>
+<p>If your solver supports finite-horizon problems (i.e. periods
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>),
+you must also add an equivalent branch into
+<code>ddcm_solve_finite()</code> within <code>R/dispatch.R</code>. The
+steps match <code>ddcm_solve_infinite()</code> exactly, except you pass
+<code>horizon = horizon</code> and construct the list of value functions
+and CCPs backwards over
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+periods using <code><a href="../reference/bellman_finite.html">bellman_finite()</a></code>. If your solver is strictly
+infinite-horizon, place a guard asserting
+<code>horizon == "infinite"</code> inside your top-level solve
+routine.</p>
 <hr>
 </div>
 </div>
 <div class="section level2">
-<h2 id="step-ddcm">Step 4 — <code>R/ddcm.R</code><a class="anchor" aria-label="anchor" href="#step-ddcm"></a>
+<h2 id="step-ddcm">Step 4 — <code>R/ddcm_api.R</code><a class="anchor" aria-label="anchor" href="#step-ddcm"></a>
 </h2>
-<p>Four edits bring the new parameter into the top-level
+<p>Two edits bring the new parameter into the top-level
 <code><a href="../reference/ddcm.html">ddcm()</a></code> function.</p>
 <div class="section level3">
 <h3 id="a-document-the-new-algorithm-name">4a — Document the new algorithm name<a class="anchor" aria-label="anchor" href="#a-document-the-new-algorithm-name"></a>
 </h3>
 <p>Inside the existing <code>#' @param algorithm</code> block, add
 <code>"lbfgs"</code> to the list of accepted values:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co">#' @param algorithm Character.  Estimation algorithm.  One of `"auto"`,</span></span>
 <span><span class="co">#'   `"nfxp"`, `"ccp"`, `"mpec"`, `"smm"`, `"gmm"`, `"msl"`, or `"lbfgs"`.</span></span>
 <span><span class="co">#'   `"auto"` selects between NFXP and CCP based on the state-space size.</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="b-document-the-new-parameter">4b — Document the new parameter<a class="anchor" aria-label="anchor" href="#b-document-the-new-parameter"></a>
+<h3 id="b-explain-control-usage-in-ddcm-documentation">4b — Explain <code>control</code> usage in <code>ddcm()</code>
+documentation<a class="anchor" aria-label="anchor" href="#b-explain-control-usage-in-ddcm-documentation"></a>
 </h3>
-<p>Add a new <code>@param</code> entry for <code>lbfgs_factr</code>:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co">#' @param lbfgs_factr Numeric.  `factr` convergence-factor passed to</span></span>
-<span><span class="co">#'   [stats::optim()] when `algorithm = "lbfgs"`.  Default `1e7`.</span></span>
-<span><span class="co">#'   Ignored for all other algorithms.</span></span></code></pre></div>
+<p>Ensure your new <code>control</code> parameters are documented inside
+<code>#' @param control</code> on <code><a href="../reference/ddcm.html">ddcm()</a></code>:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">#' @param control   Optional list of optimiser control parameters.</span></span>
+<span><span class="co">#'   When `algorithm = "lbfgs"`, accepts `lbfgs_factr`.</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="c-add-the-formal-argument">4c — Add the formal argument<a class="anchor" aria-label="anchor" href="#c-add-the-formal-argument"></a>
-</h3>
-<p>Append the new parameter in the <code><a href="../reference/ddcm.html">ddcm()</a></code> function
-signature after the existing MPEC arguments:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">ddcm</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">formula</span>,</span>
-<span>                 <span class="va">data</span>,</span>
-<span>                 <span class="va">util_fn</span>,</span>
-<span>                 <span class="va">theta_init</span>,</span>
-<span>                 <span class="va">beta</span>,</span>
-<span>                 <span class="co"># ... (existing arguments including bellman_tol,</span></span>
-<span>                 <span class="co">#      bellman_iter, inner_algo, engine, etc.) ...</span></span>
-<span>                 <span class="va">grad_h</span>        <span class="op">=</span> <span class="fl">1e-6</span>,    <span class="co"># last existing MPEC arg</span></span>
-<span>                 <span class="va">lbfgs_factr</span>   <span class="op">=</span> <span class="fl">1e7</span><span class="op">)</span> <span class="op">{</span>   <span class="co"># NEW</span></span>
-<span>  <span class="va">...</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<blockquote>
-<p><strong>Note</strong>: <code><a href="../reference/ddcm.html">ddcm()</a></code> accepts flat Bellman
-parameters (<code>bellman_tol</code>, <code>bellman_iter</code>,
-<code>inner_algo</code>, <code>engine</code>) and coalesces them into a
-<code><a href="../reference/bellman_opts.html">bellman_opts()</a></code> object internally before forwarding to
-<code>ddcm_solve_infinite()</code>. Do <strong>not</strong> add an
-<code>opts</code> parameter to <code><a href="../reference/ddcm.html">ddcm()</a></code> itself.</p>
-</blockquote>
-</div>
-<div class="section level3">
-<h3 id="d-thread-the-argument-through-ddcm_solve_infinite">4d — Thread the argument through
-<code>ddcm_solve_infinite()</code><a class="anchor" aria-label="anchor" href="#d-thread-the-argument-through-ddcm_solve_infinite"></a>
-</h3>
-<p>The <code>ddcm_solve_infinite()</code> invocation in
-<code>R/ddcm.R</code> uses <code><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call()</a></code> with a named list. Add
-the new argument to that list:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">ddcm_solve_infinite</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    dt              <span class="op">=</span> <span class="va">dt</span>,</span>
-<span>    P               <span class="op">=</span> <span class="va">P</span>,</span>
-<span>    util_fn         <span class="op">=</span> <span class="va">util_fn</span>,</span>
-<span>    theta_init      <span class="op">=</span> <span class="va">theta_init</span>,</span>
-<span>    beta            <span class="op">=</span> <span class="va">beta</span>,</span>
-<span>    algorithm       <span class="op">=</span> <span class="va">algorithm_used</span>,</span>
-<span>    state_var       <span class="op">=</span> <span class="st">"state_id"</span>,</span>
-<span>    action_var      <span class="op">=</span> <span class="va">choice_var</span>,</span>
-<span>    <span class="co"># ... (other existing arguments) ...</span></span>
-<span>    opts            <span class="op">=</span> <span class="va">opts</span>,</span>
-<span>    constraint_tol  <span class="op">=</span> <span class="va">constraint_tol</span>,</span>
-<span>    grad_h          <span class="op">=</span> <span class="va">grad_h</span>,</span>
-<span>    lbfgs_factr     <span class="op">=</span> <span class="va">lbfgs_factr</span>    <span class="co"># NEW</span></span>
-<span>  <span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="e-optional-finite-horizon-guard">4e — Optional: finite-horizon guard<a class="anchor" aria-label="anchor" href="#e-optional-finite-horizon-guard"></a>
+<h3 id="c-optional-finite-horizon-guard">4c — Optional: finite-horizon guard<a class="anchor" aria-label="anchor" href="#c-optional-finite-horizon-guard"></a>
 </h3>
 <p>If your solver only supports infinite-horizon models (as MPEC does),
-add a guard immediately after the <code>ddcm_dispatch()</code> call:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+add a guard before the <code>ddcm_solve_infinite</code> /
+<code>ddcm_solve_finite</code> dispatch calls:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span>  <span class="kw">if</span> <span class="op">(</span><span class="va">algorithm_used</span> <span class="op">==</span> <span class="st">"lbfgs"</span> <span class="op">&amp;&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">horizon_val</span>, <span class="st">"infinite"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu">stop_ddcm</span><span class="op">(</span></span>
 <span>      <span class="st">'algorithm = "lbfgs" is only supported for infinite-horizon models. '</span>,</span>
@@ -591,15 +545,15 @@ guard is omitted for the worked example.</p>
 is provided by <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">stats::optim()</a></code> which ships with base R, so
 no change is needed for this example.</p>
 <p>For a solver that wraps an external package:</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="co"># Hard runtime dependency  →  Imports:</span></span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>Imports<span class="sc">:</span></span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>    <span class="fu">nloptr</span> (<span class="sc">&gt;=</span> <span class="fl">2.0</span>)</span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a></span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co"># Soft / optional dependency  →  Suggests:</span></span>
-<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="co"># Guard usage in code with:</span></span>
-<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="co">#   if (!requireNamespace("nloptr", quietly = TRUE)) stop_ddcm(...)</span></span>
-<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>Suggests<span class="sc">:</span></span>
-<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a>    <span class="fu">nloptr</span> (<span class="sc">&gt;=</span> <span class="fl">2.0</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="co"># Hard runtime dependency  →  Imports:</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>Imports<span class="sc">:</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>    <span class="fu">nloptr</span> (<span class="sc">&gt;=</span> <span class="fl">2.0</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="co"># Soft / optional dependency  →  Suggests:</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="co"># Guard usage in code with:</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co">#   if (!requireNamespace("nloptr", quietly = TRUE)) stop_ddcm(...)</span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>Suggests<span class="sc">:</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>    <span class="fu">nloptr</span> (<span class="sc">&gt;=</span> <span class="fl">2.0</span>)</span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="namespace">NAMESPACE<a class="anchor" aria-label="anchor" href="#namespace"></a>
@@ -679,35 +633,40 @@ without error</td>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># =============================================================</span></span>
 <span><span class="co"># tests/testthat/test-lbfgs.R</span></span>
 <span><span class="co"># =============================================================</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zvez-t.github.io/ddcm/">ddcm</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># ── Shared toy fixture ──────────────────────────────────────────────────────</span></span>
-<span><span class="va">make_fixture</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">S</span> <span class="op">=</span> <span class="fl">5L</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span>  <span class="va">n</span>  <span class="op">&lt;-</span> <span class="fl">300L</span></span>
-<span>  <span class="va">dt</span> <span class="op">&lt;-</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span></span>
-<span>    state_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, <span class="va">n</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
-<span>    action   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0"</span>, <span class="st">"1"</span><span class="op">)</span>,  <span class="va">n</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
-<span>    id       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span> <span class="op">/</span> <span class="fl">5L</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">5L</span><span class="op">)</span>,</span>
-<span>    t        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">5L</span><span class="op">)</span>, times <span class="op">=</span> <span class="va">n</span> <span class="op">/</span> <span class="fl">5L</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
+<span><span class="co"># ── Shared robust test fixture ──────────────────────────────────────────────────────</span></span>
+<span><span class="co"># Instead of random noise, we use a basic version of the real Zurcher bus data </span></span>
+<span><span class="co"># to guarantee the solver computes proper gradients and logs rather than just</span></span>
+<span><span class="co"># wandering around a flat likelihood space.</span></span>
+<span><span class="va">make_fixture</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">dt</span> <span class="op">&lt;-</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="va">bus_raw</span><span class="op">)</span></span>
+<span>  <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">dt</span>, <span class="va">id</span>, <span class="va">year</span>, <span class="va">month</span><span class="op">)</span></span>
+<span>  <span class="va">dt</span><span class="op">[</span>, <span class="va">t</span> <span class="op">:=</span> <span class="op">(</span><span class="va">year</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">year</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="fl">12L</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span><span class="op">]</span></span>
+<span>  <span class="va">dt</span><span class="op">[</span>, <span class="va">state_id</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="va">miles</span>, breaks <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span>  <span class="va">dt</span><span class="op">[</span>, <span class="va">action</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">replace</span>, levels<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, labels<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"maintain"</span>, <span class="st">"replace"</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span>  </span>
 <span>  <span class="va">P</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/estimate_transitions.html">estimate_transitions</a></span><span class="op">(</span></span>
 <span>    <span class="va">dt</span>,</span>
-<span>    state_var  <span class="op">=</span> <span class="st">"state_id"</span>,</span>
+<span>    state_var <span class="op">=</span> <span class="st">"state_id"</span>,</span>
 <span>    action_var <span class="op">=</span> <span class="st">"action"</span>,</span>
 <span>    id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
 <span>    time_var   <span class="op">=</span> <span class="st">"t"</span>,</span>
-<span>    n_states   <span class="op">=</span> <span class="va">S</span></span>
+<span>    n_states   <span class="op">=</span> <span class="fl">10L</span></span>
 <span>  <span class="op">)</span></span>
+<span>  </span>
 <span>  <span class="va">util_fn</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">S</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="va">S</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
+<span>      maintain <span class="op">=</span> <span class="va">theta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,</span>
+<span>      replace  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">S</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>dt <span class="op">=</span> <span class="va">dt</span>, P <span class="op">=</span> <span class="va">P</span>, util_fn <span class="op">=</span> <span class="va">util_fn</span>,</span>
-<span>       theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>u0 <span class="op">=</span> <span class="fl">0</span>, u1 <span class="op">=</span> <span class="op">-</span><span class="fl">1</span><span class="op">)</span>, beta <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span>
+<span>       theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.5</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">5.0</span><span class="op">)</span>, beta <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="co"># ── Tests ────────────────────────────────────────────────────────────────────</span></span>
@@ -811,108 +770,115 @@ state spaces. This step is optional and follows a fixed pattern.</p>
 <div class="section level3">
 <h3 id="a-create-srclbfgs-cpp">7a — Create <code>src/lbfgs.cpp</code><a class="anchor" aria-label="anchor" href="#a-create-srclbfgs-cpp"></a>
 </h3>
-<div class="sourceCode" id="cb16"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="co">// ============================================================</span></span>
-<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a><span class="co">// src/lbfgs.cpp</span></span>
-<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a><span class="co">// Bellman inner-loop for lbfgs_solve() — Rcpp/Armadillo hot path</span></span>
-<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a><span class="co">// ============================================================</span></span>
-<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;RcppArmadillo.h&gt;</span></span>
-<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a><span class="co">// [[Rcpp::depends(RcppArmadillo)]]</span></span>
-<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a></span>
-<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> Rcpp<span class="op">;</span></span>
-<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> arma<span class="op">;</span></span>
-<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a></span>
-<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="co">// ── Private helpers (NOT exported, no // [[Rcpp::export]] tag) ──────────────</span></span>
-<span id="cb16-12"><a href="#cb16-12" tabindex="-1"></a></span>
-<span id="cb16-13"><a href="#cb16-13" tabindex="-1"></a><span class="co">// Row-wise log-sum-exp  →  emax values for the S × K value matrix.</span></span>
-<span id="cb16-14"><a href="#cb16-14" tabindex="-1"></a><span class="at">static</span> <span class="kw">inline</span> <span class="dt">void</span> emax_rowlse<span class="op">(</span><span class="at">const</span> mat<span class="op">&amp;</span> v<span class="op">,</span> vec<span class="op">&amp;</span> out<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb16-15"><a href="#cb16-15" tabindex="-1"></a>  <span class="at">const</span> <span class="dt">int</span> S <span class="op">=</span> v<span class="op">.</span>n_rows<span class="op">;</span></span>
-<span id="cb16-16"><a href="#cb16-16" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> s <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> s <span class="op">&lt;</span> S<span class="op">;</span> <span class="op">++</span>s<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb16-17"><a href="#cb16-17" tabindex="-1"></a>    <span class="dt">double</span> mx <span class="op">=</span> v<span class="op">.</span>row<span class="op">(</span>s<span class="op">).</span>max<span class="op">();</span></span>
-<span id="cb16-18"><a href="#cb16-18" tabindex="-1"></a>    out<span class="op">[</span>s<span class="op">]</span> <span class="op">=</span> mx <span class="op">+</span> <span class="bu">std::</span>log<span class="op">(</span>arma<span class="op">::</span>accu<span class="op">(</span>arma<span class="op">::</span>exp<span class="op">(</span>v<span class="op">.</span>row<span class="op">(</span>s<span class="op">)</span> <span class="op">-</span> mx<span class="op">)));</span></span>
-<span id="cb16-19"><a href="#cb16-19" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb16-20"><a href="#cb16-20" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb16-21"><a href="#cb16-21" tabindex="-1"></a></span>
-<span id="cb16-22"><a href="#cb16-22" tabindex="-1"></a><span class="co">// Row-wise softmax  →  CCP matrix.</span></span>
-<span id="cb16-23"><a href="#cb16-23" tabindex="-1"></a><span class="at">static</span> <span class="kw">inline</span> mat softmax_rows<span class="op">(</span><span class="at">const</span> mat<span class="op">&amp;</span> v<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb16-24"><a href="#cb16-24" tabindex="-1"></a>  mat p <span class="op">=</span> v<span class="op">;</span></span>
-<span id="cb16-25"><a href="#cb16-25" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>arma<span class="op">::</span>uword s <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> s <span class="op">&lt;</span> v<span class="op">.</span>n_rows<span class="op">;</span> <span class="op">++</span>s<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb16-26"><a href="#cb16-26" tabindex="-1"></a>    <span class="dt">double</span> mx  <span class="op">=</span> v<span class="op">.</span>row<span class="op">(</span>s<span class="op">).</span>max<span class="op">();</span></span>
-<span id="cb16-27"><a href="#cb16-27" tabindex="-1"></a>    p<span class="op">.</span>row<span class="op">(</span>s<span class="op">)</span>   <span class="op">=</span> arma<span class="op">::</span>exp<span class="op">(</span>v<span class="op">.</span>row<span class="op">(</span>s<span class="op">)</span> <span class="op">-</span> mx<span class="op">);</span></span>
-<span id="cb16-28"><a href="#cb16-28" tabindex="-1"></a>    p<span class="op">.</span>row<span class="op">(</span>s<span class="op">)</span>  <span class="op">/=</span> arma<span class="op">::</span>accu<span class="op">(</span>p<span class="op">.</span>row<span class="op">(</span>s<span class="op">));</span></span>
-<span id="cb16-29"><a href="#cb16-29" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb16-30"><a href="#cb16-30" tabindex="-1"></a>  <span class="cf">return</span> p<span class="op">;</span></span>
-<span id="cb16-31"><a href="#cb16-31" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb16-32"><a href="#cb16-32" tabindex="-1"></a></span>
-<span id="cb16-33"><a href="#cb16-33" tabindex="-1"></a><span class="co">// ── Exported kernel ──────────────────────────────────────────────────────────</span></span>
-<span id="cb16-34"><a href="#cb16-34" tabindex="-1"></a></span>
-<span id="cb16-35"><a href="#cb16-35" tabindex="-1"></a><span class="co">//' Bellman fixed-point solver for lbfgs_solve() (C++ hot path)</span></span>
-<span id="cb16-36"><a href="#cb16-36" tabindex="-1"></a><span class="co">//'</span></span>
-<span id="cb16-37"><a href="#cb16-37" tabindex="-1"></a><span class="co">//' Iterates \eqn{V^{(n+1)} = \text{emax}_a[u(s,a) + \beta E[V^{(n)}|s,a]]}</span></span>
-<span id="cb16-38"><a href="#cb16-38" tabindex="-1"></a><span class="co">//' until convergence.  Returns both the value function and the</span></span>
-<span id="cb16-39"><a href="#cb16-39" tabindex="-1"></a><span class="co">//' conditional choice probabilities, matching the return signature of</span></span>
-<span id="cb16-40"><a href="#cb16-40" tabindex="-1"></a><span class="co">//' [bellman_operator()].</span></span>
-<span id="cb16-41"><a href="#cb16-41" tabindex="-1"></a><span class="co">//'</span></span>
-<span id="cb16-42"><a href="#cb16-42" tabindex="-1"></a><span class="co">//' @param util_r  Numeric matrix, S × K.  Per-period utility values.</span></span>
-<span id="cb16-43"><a href="#cb16-43" tabindex="-1"></a><span class="co">//' @param P_list  List of K dense numeric matrices (S × S each).</span></span>
-<span id="cb16-44"><a href="#cb16-44" tabindex="-1"></a><span class="co">//'   Pre-convert sparse transition matrices with</span></span>
-<span id="cb16-45"><a href="#cb16-45" tabindex="-1"></a><span class="co">//'   \code{lapply(unclass(P), as.matrix)} before calling.</span></span>
-<span id="cb16-46"><a href="#cb16-46" tabindex="-1"></a><span class="co">//' @param beta     Numeric scalar.  Discount factor in [0, 1).</span></span>
-<span id="cb16-47"><a href="#cb16-47" tabindex="-1"></a><span class="co">//' @param tol      Sup-norm convergence tolerance.  Default `1e-10`.</span></span>
-<span id="cb16-48"><a href="#cb16-48" tabindex="-1"></a><span class="co">//' @param max_iter Maximum iterations.  Default `10000`.</span></span>
-<span id="cb16-49"><a href="#cb16-49" tabindex="-1"></a><span class="co">//'</span></span>
-<span id="cb16-50"><a href="#cb16-50" tabindex="-1"></a><span class="co">//' @return A list with:</span></span>
-<span id="cb16-51"><a href="#cb16-51" tabindex="-1"></a><span class="co">//' \describe{</span></span>
-<span id="cb16-52"><a href="#cb16-52" tabindex="-1"></a><span class="co">//'   \item{`V`}{Numeric vector of length S — converged value function.}</span></span>
-<span id="cb16-53"><a href="#cb16-53" tabindex="-1"></a><span class="co">//'   \item{`ccp`}{S × K numeric matrix — conditional choice probabilities.}</span></span>
-<span id="cb16-54"><a href="#cb16-54" tabindex="-1"></a><span class="co">//' }</span></span>
-<span id="cb16-55"><a href="#cb16-55" tabindex="-1"></a><span class="co">//' @keywords internal</span></span>
-<span id="cb16-56"><a href="#cb16-56" tabindex="-1"></a><span class="co">// [[Rcpp::export]]</span></span>
-<span id="cb16-57"><a href="#cb16-57" tabindex="-1"></a>List lbfgs_bellman_cpp<span class="op">(</span>NumericMatrix util_r<span class="op">,</span></span>
-<span id="cb16-58"><a href="#cb16-58" tabindex="-1"></a>                       List          P_list<span class="op">,</span></span>
-<span id="cb16-59"><a href="#cb16-59" tabindex="-1"></a>                       <span class="dt">double</span>        beta<span class="op">,</span></span>
-<span id="cb16-60"><a href="#cb16-60" tabindex="-1"></a>                       <span class="dt">double</span>        tol      <span class="op">=</span> <span class="fl">1e-10</span><span class="op">,</span></span>
-<span id="cb16-61"><a href="#cb16-61" tabindex="-1"></a>                       <span class="dt">int</span>           max_iter <span class="op">=</span> <span class="dv">10000</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb16-62"><a href="#cb16-62" tabindex="-1"></a></span>
-<span id="cb16-63"><a href="#cb16-63" tabindex="-1"></a>  <span class="at">const</span> <span class="dt">int</span> S <span class="op">=</span> util_r<span class="op">.</span>nrow<span class="op">();</span></span>
-<span id="cb16-64"><a href="#cb16-64" tabindex="-1"></a>  <span class="at">const</span> <span class="dt">int</span> K <span class="op">=</span> util_r<span class="op">.</span>ncol<span class="op">();</span></span>
-<span id="cb16-65"><a href="#cb16-65" tabindex="-1"></a></span>
-<span id="cb16-66"><a href="#cb16-66" tabindex="-1"></a>  <span class="co">// Borrow R memory — no copy</span></span>
-<span id="cb16-67"><a href="#cb16-67" tabindex="-1"></a>  <span class="at">const</span> mat U<span class="op">(</span>util_r<span class="op">.</span>begin<span class="op">(),</span> S<span class="op">,</span> K<span class="op">,</span> <span class="kw">false</span><span class="op">);</span></span>
-<span id="cb16-68"><a href="#cb16-68" tabindex="-1"></a></span>
-<span id="cb16-69"><a href="#cb16-69" tabindex="-1"></a>  vec V<span class="op">(</span>S<span class="op">,</span> fill<span class="op">::</span>zeros<span class="op">);</span></span>
-<span id="cb16-70"><a href="#cb16-70" tabindex="-1"></a>  vec V_new<span class="op">(</span>S<span class="op">);</span></span>
-<span id="cb16-71"><a href="#cb16-71" tabindex="-1"></a>  mat EV<span class="op">(</span>S<span class="op">,</span> K<span class="op">);</span></span>
-<span id="cb16-72"><a href="#cb16-72" tabindex="-1"></a></span>
-<span id="cb16-73"><a href="#cb16-73" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> iter <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> iter <span class="op">&lt;</span> max_iter<span class="op">;</span> <span class="op">++</span>iter<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb16-74"><a href="#cb16-74" tabindex="-1"></a>    <span class="co">// EV(s, a) = sum_{s'} P_a(s, s') * V(s')</span></span>
-<span id="cb16-75"><a href="#cb16-75" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> a <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> a <span class="op">&lt;</span> K<span class="op">;</span> <span class="op">++</span>a<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb16-76"><a href="#cb16-76" tabindex="-1"></a>      NumericMatrix Pa_r <span class="op">=</span> P_list<span class="op">[</span>a<span class="op">];</span></span>
-<span id="cb16-77"><a href="#cb16-77" tabindex="-1"></a>      <span class="at">const</span> mat Pa<span class="op">(</span>Pa_r<span class="op">.</span>begin<span class="op">(),</span> S<span class="op">,</span> S<span class="op">,</span> <span class="kw">false</span><span class="op">);</span></span>
-<span id="cb16-78"><a href="#cb16-78" tabindex="-1"></a>      EV<span class="op">.</span>col<span class="op">(</span>a<span class="op">)</span> <span class="op">=</span> Pa <span class="op">*</span> V<span class="op">;</span></span>
-<span id="cb16-79"><a href="#cb16-79" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb16-80"><a href="#cb16-80" tabindex="-1"></a>    emax_rowlse<span class="op">(</span>U <span class="op">+</span> beta <span class="op">*</span> EV<span class="op">,</span> V_new<span class="op">);</span></span>
-<span id="cb16-81"><a href="#cb16-81" tabindex="-1"></a></span>
-<span id="cb16-82"><a href="#cb16-82" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>max<span class="op">(</span>abs<span class="op">(</span>V_new <span class="op">-</span> V<span class="op">))</span> <span class="op">&lt;</span> tol<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb16-83"><a href="#cb16-83" tabindex="-1"></a>      V <span class="op">=</span> V_new<span class="op">;</span></span>
-<span id="cb16-84"><a href="#cb16-84" tabindex="-1"></a>      <span class="cf">break</span><span class="op">;</span></span>
-<span id="cb16-85"><a href="#cb16-85" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb16-86"><a href="#cb16-86" tabindex="-1"></a>    V <span class="op">=</span> V_new<span class="op">;</span></span>
-<span id="cb16-87"><a href="#cb16-87" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb16-88"><a href="#cb16-88" tabindex="-1"></a></span>
-<span id="cb16-89"><a href="#cb16-89" tabindex="-1"></a>  <span class="co">// Recompute CCP at the converged V</span></span>
-<span id="cb16-90"><a href="#cb16-90" tabindex="-1"></a>  mat EV_final<span class="op">(</span>S<span class="op">,</span> K<span class="op">);</span></span>
-<span id="cb16-91"><a href="#cb16-91" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> a <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> a <span class="op">&lt;</span> K<span class="op">;</span> <span class="op">++</span>a<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb16-92"><a href="#cb16-92" tabindex="-1"></a>    NumericMatrix Pa_r <span class="op">=</span> P_list<span class="op">[</span>a<span class="op">];</span></span>
-<span id="cb16-93"><a href="#cb16-93" tabindex="-1"></a>    <span class="at">const</span> mat Pa<span class="op">(</span>Pa_r<span class="op">.</span>begin<span class="op">(),</span> S<span class="op">,</span> S<span class="op">,</span> <span class="kw">false</span><span class="op">);</span></span>
-<span id="cb16-94"><a href="#cb16-94" tabindex="-1"></a>    EV_final<span class="op">.</span>col<span class="op">(</span>a<span class="op">)</span> <span class="op">=</span> Pa <span class="op">*</span> V<span class="op">;</span></span>
-<span id="cb16-95"><a href="#cb16-95" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb16-96"><a href="#cb16-96" tabindex="-1"></a>  <span class="at">const</span> mat ccp_mat <span class="op">=</span> softmax_rows<span class="op">(</span>U <span class="op">+</span> beta <span class="op">*</span> EV_final<span class="op">);</span></span>
-<span id="cb16-97"><a href="#cb16-97" tabindex="-1"></a></span>
-<span id="cb16-98"><a href="#cb16-98" tabindex="-1"></a>  <span class="cf">return</span> List<span class="op">::</span>create<span class="op">(</span></span>
-<span id="cb16-99"><a href="#cb16-99" tabindex="-1"></a>    Named<span class="op">(</span><span class="st">"V"</span><span class="op">)</span>   <span class="op">=</span> NumericVector<span class="op">(</span>V<span class="op">.</span>begin<span class="op">(),</span> V<span class="op">.</span>end<span class="op">()),</span></span>
-<span id="cb16-100"><a href="#cb16-100" tabindex="-1"></a>    Named<span class="op">(</span><span class="st">"ccp"</span><span class="op">)</span> <span class="op">=</span> wrap<span class="op">(</span>ccp_mat<span class="op">)</span></span>
-<span id="cb16-101"><a href="#cb16-101" tabindex="-1"></a>  <span class="op">);</span></span>
-<span id="cb16-102"><a href="#cb16-102" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co">// ============================================================</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="co">// src/lbfgs.cpp</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="co">// Bellman inner-loop for lbfgs_solve() — Rcpp/Armadillo hot path</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="co">// ============================================================</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;RcppArmadillo.h&gt;</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="co">// [[Rcpp::depends(RcppArmadillo)]]</span></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> Rcpp<span class="op">;</span></span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> arma<span class="op">;</span></span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a></span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a><span class="co">// ── Private helpers (NOT exported, no // [[Rcpp::export]] tag) ──────────────</span></span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a></span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a><span class="co">// Row-wise log-sum-exp  →  emax values for the S × K value matrix.</span></span>
+<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a><span class="at">static</span> <span class="kw">inline</span> <span class="dt">void</span> emax_rowlse<span class="op">(</span><span class="at">const</span> mat<span class="op">&amp;</span> v<span class="op">,</span> vec<span class="op">&amp;</span> out<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a>  <span class="at">const</span> <span class="dt">int</span> S <span class="op">=</span> v<span class="op">.</span>n_rows<span class="op">;</span></span>
+<span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> s <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> s <span class="op">&lt;</span> S<span class="op">;</span> <span class="op">++</span>s<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-17"><a href="#cb12-17" tabindex="-1"></a>    <span class="dt">double</span> mx <span class="op">=</span> v<span class="op">.</span>row<span class="op">(</span>s<span class="op">).</span>max<span class="op">();</span></span>
+<span id="cb12-18"><a href="#cb12-18" tabindex="-1"></a>    out<span class="op">[</span>s<span class="op">]</span> <span class="op">=</span> mx <span class="op">+</span> <span class="bu">std::</span>log<span class="op">(</span>arma<span class="op">::</span>accu<span class="op">(</span>arma<span class="op">::</span>exp<span class="op">(</span>v<span class="op">.</span>row<span class="op">(</span>s<span class="op">)</span> <span class="op">-</span> mx<span class="op">)));</span></span>
+<span id="cb12-19"><a href="#cb12-19" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb12-20"><a href="#cb12-20" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb12-21"><a href="#cb12-21" tabindex="-1"></a></span>
+<span id="cb12-22"><a href="#cb12-22" tabindex="-1"></a><span class="co">// Row-wise softmax  →  CCP matrix.</span></span>
+<span id="cb12-23"><a href="#cb12-23" tabindex="-1"></a><span class="at">static</span> <span class="kw">inline</span> mat softmax_rows<span class="op">(</span><span class="at">const</span> mat<span class="op">&amp;</span> v<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-24"><a href="#cb12-24" tabindex="-1"></a>  mat p <span class="op">=</span> v<span class="op">;</span></span>
+<span id="cb12-25"><a href="#cb12-25" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>arma<span class="op">::</span>uword s <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> s <span class="op">&lt;</span> v<span class="op">.</span>n_rows<span class="op">;</span> <span class="op">++</span>s<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-26"><a href="#cb12-26" tabindex="-1"></a>    <span class="dt">double</span> mx  <span class="op">=</span> v<span class="op">.</span>row<span class="op">(</span>s<span class="op">).</span>max<span class="op">();</span></span>
+<span id="cb12-27"><a href="#cb12-27" tabindex="-1"></a>    p<span class="op">.</span>row<span class="op">(</span>s<span class="op">)</span>   <span class="op">=</span> arma<span class="op">::</span>exp<span class="op">(</span>v<span class="op">.</span>row<span class="op">(</span>s<span class="op">)</span> <span class="op">-</span> mx<span class="op">);</span></span>
+<span id="cb12-28"><a href="#cb12-28" tabindex="-1"></a>    p<span class="op">.</span>row<span class="op">(</span>s<span class="op">)</span>  <span class="op">/=</span> arma<span class="op">::</span>accu<span class="op">(</span>p<span class="op">.</span>row<span class="op">(</span>s<span class="op">));</span></span>
+<span id="cb12-29"><a href="#cb12-29" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb12-30"><a href="#cb12-30" tabindex="-1"></a>  <span class="cf">return</span> p<span class="op">;</span></span>
+<span id="cb12-31"><a href="#cb12-31" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb12-32"><a href="#cb12-32" tabindex="-1"></a></span>
+<span id="cb12-33"><a href="#cb12-33" tabindex="-1"></a><span class="co">// ── Exported kernel ──────────────────────────────────────────────────────────</span></span>
+<span id="cb12-34"><a href="#cb12-34" tabindex="-1"></a></span>
+<span id="cb12-35"><a href="#cb12-35" tabindex="-1"></a><span class="co">//' Bellman fixed-point solver for lbfgs_solve() (C++ hot path)</span></span>
+<span id="cb12-36"><a href="#cb12-36" tabindex="-1"></a><span class="co">//'</span></span>
+<span id="cb12-37"><a href="#cb12-37" tabindex="-1"></a><span class="co">//' Iterates \eqn{V^{(n+1)} = \text{emax}_a[u(s,a) + \beta E[V^{(n)}|s,a]]}</span></span>
+<span id="cb12-38"><a href="#cb12-38" tabindex="-1"></a><span class="co">//' until convergence.  Returns both the value function and the</span></span>
+<span id="cb12-39"><a href="#cb12-39" tabindex="-1"></a><span class="co">//' conditional choice probabilities, matching the return signature of</span></span>
+<span id="cb12-40"><a href="#cb12-40" tabindex="-1"></a><span class="co">//' [bellman_operator()].</span></span>
+<span id="cb12-41"><a href="#cb12-41" tabindex="-1"></a><span class="co">//'</span></span>
+<span id="cb12-42"><a href="#cb12-42" tabindex="-1"></a><span class="co">//' @param util_r  Numeric matrix, S × K.  Per-period utility values.</span></span>
+<span id="cb12-43"><a href="#cb12-43" tabindex="-1"></a><span class="co">//' @param P_list  List of K dense numeric matrices (S × S each).</span></span>
+<span id="cb12-44"><a href="#cb12-44" tabindex="-1"></a><span class="co">//'   Pre-convert sparse transition matrices with</span></span>
+<span id="cb12-45"><a href="#cb12-45" tabindex="-1"></a><span class="co">//'   \code{lapply(unclass(P), as.matrix)} before calling.</span></span>
+<span id="cb12-46"><a href="#cb12-46" tabindex="-1"></a><span class="co">//' @param beta     Numeric scalar.  Discount factor in [0, 1).</span></span>
+<span id="cb12-47"><a href="#cb12-47" tabindex="-1"></a><span class="co">//' @param tol      Sup-norm convergence tolerance.  Default `1e-10`.</span></span>
+<span id="cb12-48"><a href="#cb12-48" tabindex="-1"></a><span class="co">//' @param max_iter Maximum iterations.  Default `10000`.</span></span>
+<span id="cb12-49"><a href="#cb12-49" tabindex="-1"></a><span class="co">//'</span></span>
+<span id="cb12-50"><a href="#cb12-50" tabindex="-1"></a><span class="co">//' @return A list with:</span></span>
+<span id="cb12-51"><a href="#cb12-51" tabindex="-1"></a><span class="co">//' \describe{</span></span>
+<span id="cb12-52"><a href="#cb12-52" tabindex="-1"></a><span class="co">//'   \item{`V`}{Numeric vector of length S — converged value function.}</span></span>
+<span id="cb12-53"><a href="#cb12-53" tabindex="-1"></a><span class="co">//'   \item{`ccp`}{S × K numeric matrix — conditional choice probabilities.}</span></span>
+<span id="cb12-54"><a href="#cb12-54" tabindex="-1"></a><span class="co">//' }</span></span>
+<span id="cb12-55"><a href="#cb12-55" tabindex="-1"></a><span class="co">//' @keywords internal</span></span>
+<span id="cb12-56"><a href="#cb12-56" tabindex="-1"></a><span class="co">// [[Rcpp::export]]</span></span>
+<span id="cb12-57"><a href="#cb12-57" tabindex="-1"></a>List lbfgs_bellman_cpp<span class="op">(</span>NumericMatrix util_r<span class="op">,</span></span>
+<span id="cb12-58"><a href="#cb12-58" tabindex="-1"></a>                       List          P_list<span class="op">,</span></span>
+<span id="cb12-59"><a href="#cb12-59" tabindex="-1"></a>                       <span class="dt">double</span>        beta<span class="op">,</span></span>
+<span id="cb12-60"><a href="#cb12-60" tabindex="-1"></a>                       <span class="dt">double</span>        tol      <span class="op">=</span> <span class="fl">1e-10</span><span class="op">,</span></span>
+<span id="cb12-61"><a href="#cb12-61" tabindex="-1"></a>                       <span class="dt">int</span>           max_iter <span class="op">=</span> <span class="dv">10000</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-62"><a href="#cb12-62" tabindex="-1"></a></span>
+<span id="cb12-63"><a href="#cb12-63" tabindex="-1"></a>  <span class="at">const</span> <span class="dt">int</span> S <span class="op">=</span> util_r<span class="op">.</span>nrow<span class="op">();</span></span>
+<span id="cb12-64"><a href="#cb12-64" tabindex="-1"></a>  <span class="at">const</span> <span class="dt">int</span> K <span class="op">=</span> util_r<span class="op">.</span>ncol<span class="op">();</span></span>
+<span id="cb12-65"><a href="#cb12-65" tabindex="-1"></a></span>
+<span id="cb12-66"><a href="#cb12-66" tabindex="-1"></a>  <span class="co">// Borrow R memory — no copy</span></span>
+<span id="cb12-67"><a href="#cb12-67" tabindex="-1"></a>  <span class="at">const</span> mat U<span class="op">(</span>util_r<span class="op">.</span>begin<span class="op">(),</span> S<span class="op">,</span> K<span class="op">,</span> <span class="kw">false</span><span class="op">);</span></span>
+<span id="cb12-68"><a href="#cb12-68" tabindex="-1"></a></span>
+<span id="cb12-69"><a href="#cb12-69" tabindex="-1"></a>  vec V<span class="op">(</span>S<span class="op">,</span> fill<span class="op">::</span>zeros<span class="op">);</span></span>
+<span id="cb12-70"><a href="#cb12-70" tabindex="-1"></a>  vec V_new<span class="op">(</span>S<span class="op">);</span></span>
+<span id="cb12-71"><a href="#cb12-71" tabindex="-1"></a>  mat EV<span class="op">(</span>S<span class="op">,</span> K<span class="op">);</span></span>
+<span id="cb12-72"><a href="#cb12-72" tabindex="-1"></a></span>
+<span id="cb12-73"><a href="#cb12-73" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> iter <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> iter <span class="op">&lt;</span> max_iter<span class="op">;</span> <span class="op">++</span>iter<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-74"><a href="#cb12-74" tabindex="-1"></a>    <span class="co">// EV(s, a) = sum_{s'} P_a(s, s') * V(s')</span></span>
+<span id="cb12-75"><a href="#cb12-75" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> a <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> a <span class="op">&lt;</span> K<span class="op">;</span> <span class="op">++</span>a<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-76"><a href="#cb12-76" tabindex="-1"></a>      NumericMatrix Pa_r <span class="op">=</span> P_list<span class="op">[</span>a<span class="op">];</span></span>
+<span id="cb12-77"><a href="#cb12-77" tabindex="-1"></a>      <span class="at">const</span> mat Pa<span class="op">(</span>Pa_r<span class="op">.</span>begin<span class="op">(),</span> S<span class="op">,</span> S<span class="op">,</span> <span class="kw">false</span><span class="op">);</span></span>
+<span id="cb12-78"><a href="#cb12-78" tabindex="-1"></a>      EV<span class="op">.</span>col<span class="op">(</span>a<span class="op">)</span> <span class="op">=</span> Pa <span class="op">*</span> V<span class="op">;</span></span>
+<span id="cb12-79"><a href="#cb12-79" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb12-80"><a href="#cb12-80" tabindex="-1"></a>    emax_rowlse<span class="op">(</span>U <span class="op">+</span> beta <span class="op">*</span> EV<span class="op">,</span> V_new<span class="op">);</span></span>
+<span id="cb12-81"><a href="#cb12-81" tabindex="-1"></a></span>
+<span id="cb12-82"><a href="#cb12-82" tabindex="-1"></a>    <span class="dt">double</span> delta <span class="op">=</span> max<span class="op">(</span>abs<span class="op">(</span>V_new <span class="op">-</span> V<span class="op">));</span></span>
+<span id="cb12-83"><a href="#cb12-83" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>delta <span class="op">&lt;</span> tol<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-84"><a href="#cb12-84" tabindex="-1"></a>      V <span class="op">=</span> V_new<span class="op">;</span></span>
+<span id="cb12-85"><a href="#cb12-85" tabindex="-1"></a>      <span class="cf">return</span> List<span class="op">::</span>create<span class="op">(</span></span>
+<span id="cb12-86"><a href="#cb12-86" tabindex="-1"></a>        Named<span class="op">(</span><span class="st">"V"</span><span class="op">)</span>            <span class="op">=</span> NumericVector<span class="op">(</span>V<span class="op">.</span>begin<span class="op">(),</span> V<span class="op">.</span>end<span class="op">()),</span></span>
+<span id="cb12-87"><a href="#cb12-87" tabindex="-1"></a>        Named<span class="op">(</span><span class="st">"ccp"</span><span class="op">)</span>          <span class="op">=</span> wrap<span class="op">(</span>softmax_rows<span class="op">(</span>U <span class="op">+</span> beta <span class="op">*</span> EV<span class="op">)),</span></span>
+<span id="cb12-88"><a href="#cb12-88" tabindex="-1"></a>        Named<span class="op">(</span><span class="st">"iter"</span><span class="op">)</span>         <span class="op">=</span> iter <span class="op">+</span> <span class="dv">1</span><span class="op">,</span></span>
+<span id="cb12-89"><a href="#cb12-89" tabindex="-1"></a>        Named<span class="op">(</span><span class="st">"tol_achieved"</span><span class="op">)</span> <span class="op">=</span> delta</span>
+<span id="cb12-90"><a href="#cb12-90" tabindex="-1"></a>      <span class="op">);</span></span>
+<span id="cb12-91"><a href="#cb12-91" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb12-92"><a href="#cb12-92" tabindex="-1"></a>    V <span class="op">=</span> V_new<span class="op">;</span></span>
+<span id="cb12-93"><a href="#cb12-93" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb12-94"><a href="#cb12-94" tabindex="-1"></a></span>
+<span id="cb12-95"><a href="#cb12-95" tabindex="-1"></a>  <span class="co">// Fall-through if max_iter hit without convergence</span></span>
+<span id="cb12-96"><a href="#cb12-96" tabindex="-1"></a>  mat EV_final<span class="op">(</span>S<span class="op">,</span> K<span class="op">);</span></span>
+<span id="cb12-97"><a href="#cb12-97" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> a <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> a <span class="op">&lt;</span> K<span class="op">;</span> <span class="op">++</span>a<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-98"><a href="#cb12-98" tabindex="-1"></a>    NumericMatrix Pa_r <span class="op">=</span> P_list<span class="op">[</span>a<span class="op">];</span></span>
+<span id="cb12-99"><a href="#cb12-99" tabindex="-1"></a>    <span class="at">const</span> mat Pa<span class="op">(</span>Pa_r<span class="op">.</span>begin<span class="op">(),</span> S<span class="op">,</span> S<span class="op">,</span> <span class="kw">false</span><span class="op">);</span></span>
+<span id="cb12-100"><a href="#cb12-100" tabindex="-1"></a>    EV_final<span class="op">.</span>col<span class="op">(</span>a<span class="op">)</span> <span class="op">=</span> Pa <span class="op">*</span> V<span class="op">;</span></span>
+<span id="cb12-101"><a href="#cb12-101" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb12-102"><a href="#cb12-102" tabindex="-1"></a>  </span>
+<span id="cb12-103"><a href="#cb12-103" tabindex="-1"></a>  <span class="cf">return</span> List<span class="op">::</span>create<span class="op">(</span></span>
+<span id="cb12-104"><a href="#cb12-104" tabindex="-1"></a>    Named<span class="op">(</span><span class="st">"V"</span><span class="op">)</span>            <span class="op">=</span> NumericVector<span class="op">(</span>V<span class="op">.</span>begin<span class="op">(),</span> V<span class="op">.</span>end<span class="op">()),</span></span>
+<span id="cb12-105"><a href="#cb12-105" tabindex="-1"></a>    Named<span class="op">(</span><span class="st">"ccp"</span><span class="op">)</span>          <span class="op">=</span> wrap<span class="op">(</span>softmax_rows<span class="op">(</span>U <span class="op">+</span> beta <span class="op">*</span> EV_final<span class="op">)),</span></span>
+<span id="cb12-106"><a href="#cb12-106" tabindex="-1"></a>    Named<span class="op">(</span><span class="st">"iter"</span><span class="op">)</span>         <span class="op">=</span> max_iter<span class="op">,</span></span>
+<span id="cb12-107"><a href="#cb12-107" tabindex="-1"></a>    Named<span class="op">(</span><span class="st">"tol_achieved"</span><span class="op">)</span> <span class="op">=</span> max<span class="op">(</span>abs<span class="op">(</span>V_new <span class="op">-</span> V<span class="op">))</span></span>
+<span id="cb12-108"><a href="#cb12-108" tabindex="-1"></a>  <span class="op">);</span></span>
+<span id="cb12-109"><a href="#cb12-109" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <div class="section level4">
 <h4 id="pattern-rules">Pattern rules<a class="anchor" aria-label="anchor" href="#pattern-rules"></a>
 </h4>
@@ -935,7 +901,7 @@ a roxygen2 doc comment (<code>//'</code>) and
 </h3>
 <p>After adding or removing a <code>// [[Rcpp::export]]</code>
 function:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">Rcpp</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Rcpp/man/compileAttributes.html" class="external-link">compileAttributes</a></span><span class="op">(</span><span class="op">)</span>  <span class="co"># regenerates src/RcppExports.cpp + R/RcppExports.R</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/document.html" class="external-link">document</a></span><span class="op">(</span><span class="op">)</span>       <span class="co"># regenerates NAMESPACE</span></span></code></pre></div>
 <p><code>compileAttributes()</code> creates the C ↔︎ R binding machinery;
@@ -954,7 +920,7 @@ when the compiled shared library is loaded and <code>"r"</code>
 otherwise. Use it to let the solver degrade gracefully when the package
 is installed without compilation (e.g., on a system without a C++
 compiler):</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Inside lbfgs_solve(), before building nll():</span></span>
 <span><span class="va">eng</span>     <span class="op">&lt;-</span> <span class="fu">.resolve_engine</span><span class="op">(</span><span class="va">opts</span><span class="op">$</span><span class="va">engine</span><span class="op">)</span></span>
 <span><span class="va">P_dense</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">eng</span> <span class="op">==</span> <span class="st">"cpp"</span><span class="op">)</span> <span class="fu">.as_dense_P</span><span class="op">(</span><span class="va">P</span><span class="op">)</span> <span class="kw">else</span> <span class="cn">NULL</span></span>
@@ -985,7 +951,7 @@ evaluation.</p>
 </h3>
 <p>After editing any <code>.cpp</code> file, reinstall the package to
 link the new binary:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># From the shell:</span></span>
 <span><span class="co"># R CMD INSTALL .</span></span>
 <span></span>
@@ -995,30 +961,100 @@ link the new binary:</p>
 </div>
 </div>
 <div class="section level2">
+<h2 id="step-nonstandard">Step 8 — Post-Estimation &amp; Non-Standard Solvers<a class="anchor" aria-label="anchor" href="#step-nonstandard"></a>
+</h2>
+<p>In many cases (like solvers that run MCMC or Simulation-Based
+Inference rather than MLE), you will want solver-specific
+post-estimation tools and output classes that don’t just return a point
+estimate.</p>
+<div class="section level3">
+<h3 id="a-custom-print-summary-and-plot">8a — Custom <code>print()</code>, <code>summary()</code>, and
+<code>plot()</code><a class="anchor" aria-label="anchor" href="#a-custom-print-summary-and-plot"></a>
+</h3>
+<p>If your solver, like <code><a href="../reference/ddcm_bayes.html">ddcm_bayes()</a></code>, outputs a trace
+rather than a single vector, you can provide explicit S3 handlers to
+parse and show your custom outputs:</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">#' @export</span></span>
+<span><span class="va">plot.ddcm_bayes</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">type</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"trace"</span>, <span class="st">"density"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">type</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.arg.html" class="external-link">match.arg</a></span><span class="op">(</span><span class="va">type</span><span class="op">)</span></span>
+<span>  <span class="co"># Plot MCMC trace using the internal chain data stored in x$trace</span></span>
+<span>  <span class="fu">custom_trace_plot</span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">trace</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="co">#' @export</span></span>
+<span><span class="va">print.ddcm_bayes</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"ddcm Bayesian Estimator\n"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Posterior mode:\n"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">trace</span>, <span class="fl">2</span>, <span class="va">median</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="b-handling-distributions-variational-outputs">8b — Handling Distributions / Variational Outputs<a class="anchor" aria-label="anchor" href="#b-handling-distributions-variational-outputs"></a>
+</h3>
+<p>When <code><a href="../reference/ddcm.html">ddcm()</a></code> runs structurally different paradigms
+(e.g. likelihood-free SBI), use a dedicated entry point such as
+[ddcm_sbi()] instead of a new <code>algorithm</code> string on
+<code><a href="../reference/ddcm.html">ddcm()</a></code>. 1. <strong>Return a structured object:</strong>
+Instead of <code>theta</code>, return an object or samples. 2.
+<strong>Handle <code><a href="../reference/as_dgp.html">as_dgp()</a></code> correctly:</strong> If the user
+wants to simulate from your model, you must provide an
+<code>as_dgp.ddcm_neural(...)</code> which might pull the <em>mean</em>
+or <em>MAP</em> of the distribution to plug into the Bellman operator
+for simulation. 3. <strong>Be clear in <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>:</strong> Do
+not print the entire chain; print summaries.</p>
+<hr>
+</div>
+</div>
+<div class="section level2">
+<h2 id="step-docs">Step 9 — Documentation Check<a class="anchor" aria-label="anchor" href="#step-docs"></a>
+</h2>
+<p>Before wrapping up a new solver, you must update the package
+documentation footprints so users actually know your algorithm
+exists:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong><code>README.md</code></strong>: Add the new solver string
+(e.g., <code>"lbfgs"</code>) to the list of supported algorithms.</li>
+<li>
+<strong><code>pkgdown.yml</code></strong>: Add the solver function
+(<code>lbfgs_solve</code>) to the appropriate Reference category under
+<code>reference:</code>.</li>
+<li>
+<strong><code><a href="../reference/ddcm.html">ddcm()</a></code> help files</strong>: Ensure the
+<code>@param algorithm</code> documentation in <code>R/ddcm_api.R</code>
+lists your new solver.</li>
+<li>
+<strong>NEWS.md</strong>: Mention the new integration under the next
+version tag.</li>
+</ol>
+<hr>
+</div>
+<div class="section level2">
 <h2 id="smoke-test">End-to-end smoke test<a class="anchor" aria-label="anchor" href="#smoke-test"></a>
 </h2>
 <p>Once all seven steps are complete, verify the new solver is fully
 integrated:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zvez-t.github.io/ddcm/">ddcm</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">bus_raw</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">util_fn</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
-<span>    <span class="va">theta</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,       <span class="co"># maintain: linear mileage cost</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span>, <span class="va">S</span><span class="op">)</span>               <span class="co"># replace: fixed replacement cost</span></span>
+<span>    <span class="va">theta</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span> <span class="op">+</span> <span class="va">theta</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span>, <span class="va">S</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
-<span>  formula    <span class="op">=</span> <span class="va">choice</span> <span class="op">~</span> <span class="va">miles</span> <span class="op">|</span> <span class="va">t</span>,</span>
+<span>  formula    <span class="op">=</span> <span class="va">replace</span> <span class="op">~</span> <span class="va">miles_bin</span> <span class="op">|</span> <span class="va">t</span>,</span>
 <span>  data       <span class="op">=</span> <span class="va">bus_raw</span>,</span>
 <span>  util_fn    <span class="op">=</span> <span class="va">util_fn</span>,</span>
 <span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.5</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">5.0</span><span class="op">)</span>,</span>
 <span>  beta       <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>  id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
-<span>  breaks     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>miles <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span>,</span>
-<span>  algorithm  <span class="op">=</span> <span class="st">"lbfgs"</span></span>
+<span>  breaks     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>miles_bin <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span>,</span>
+<span>  algorithm  <span class="op">=</span> <span class="st">"nfxp"</span>   <span class="co"># replace with your new solver name, e.g. "lbfgs"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>

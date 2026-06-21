@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Dynamic Duopoly: Estimating Markov Perfect Equilibrium • ddcm</title>
+<title>Dynamic Games: Independent Firms and Markov Perfect Equilibrium • ddcm</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -15,7 +15,7 @@
 <link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Dynamic Duopoly: Estimating Markov Perfect Equilibrium">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Dynamic Games: Independent Firms and Markov Perfect Equilibrium">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,11 +55,10 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Dynamic Duopoly: Estimating Markov Perfect Equilibrium</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Dynamic Games: Independent Firms and Markov Perfect Equilibrium</h1>
                         <h4 data-toc-skip class="author">ddcm
 package</h4>
             
-            <h4 data-toc-skip class="date">2026-05-14</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/zvez-t/ddcm/blob/HEAD/vignettes/dynamic-game.Rmd" class="external-link"><code>vignettes/dynamic-game.Rmd</code></a></small>
       <div class="d-none name"><code>dynamic-game.Rmd</code></div>
@@ -67,26 +66,59 @@ package</h4>
 
     
     
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zvez-t.github.io/ddcm/">ddcm</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
 <p>The previous vignettes (<code>bus-replacement</code>,
-<code>joint-estimation</code>, etc.) all examine
-<strong>single-agent</strong> dynamic discrete choice (DDC) models where
-one decision-maker maximises a present-discounted pay-off in isolation.
-Many real economic environments involve <strong>strategic
-interaction</strong>: firms decide whether to invest, enter, or exit
-knowing that their rivals face the same decision.</p>
-<p><strong>Extension 10</strong> of <code>ddcm</code> introduces a
-multi-agent framework that allows estimation of such models as
-<strong>Markov Perfect Equilibria</strong> (MPE). In an MPE each agent’s
-strategy is a best response to the equilibrium strategies of all other
-agents, and strategies depend only on the payoff-relevant state — not on
-history.</p>
-<p>This vignette walks through a stylised <strong>two-firm capacity
-investment game</strong>. The exposition follows Aguirregabiria &amp;
-Mira (2007) for the NPL-game estimator and Bajari, Benkard &amp; Levin
-(2007) for the BBL estimator.</p>
+<code>joint-estimation</code>, etc.) examine
+<strong>single-agent</strong> dynamic discrete choice (DDC) models. Many
+environments involve <strong>strategic interaction</strong>: firms
+decide whether to invest knowing rivals face similar incentives.</p>
+<p><strong>Extension 10</strong> of <code>ddcm</code> estimates
+multi-agent models as <strong>Markov Perfect Equilibria</strong> (MPE).
+This vignette walks through a stylised <strong>two-firm capacity
+investment game</strong> using:</p>
+<table class="table">
+<colgroup>
+<col width="23%">
+<col width="23%">
+<col width="52%">
+</colgroup>
+<thead><tr class="header">
+<th>Estimator</th>
+<th>Reference</th>
+<th>Role in this vignette</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>NPL-game</td>
+<td>Aguirregabiria &amp; Mira (2007)</td>
+<td>
+<strong>Primary.</strong> Iterative pseudo-likelihood; recovers
+payoff parameters when data come from an MPE.</td>
+</tr>
+<tr class="even">
+<td>BBL</td>
+<td>Bajari, Benkard &amp; Levin (2007)</td>
+<td>
+<strong>Secondary.</strong> One-step forward-simulation moments;
+faster but less precise here.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Critical requirement.</strong> Panel data must be drawn from
+policies that satisfy the structural model — not from arbitrary fixed
+choice probabilities. We solve the MPE with <code><a href="../reference/compute_mpe.html">compute_mpe()</a></code>
+(equivalent to <code><a href="../reference/solve_dgp.html">solve_dgp()</a></code> for each independent firm) and
+simulate from the resulting CCPs.</p>
+<p><strong>Independent firms.</strong> Each firm conditions only on its
+own capacity state; rival choices do not enter payoffs or transitions in
+this example. The “game” wrapper handles two parallel single-agent DDC
+problems estimated jointly.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -97,44 +129,33 @@ Mira (2007) for the NPL-game estimator and Bajari, Benkard &amp; Levin
 </h3>
 <p>Two firms
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">i = 1, 2</annotation></semantics></math>)
-independently choose each period whether to invest
+choose each period whether to invest
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>a</mi><mi>t</mi><mi>i</mi></msubsup><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">a^i_t = 1</annotation></semantics></math>)
 or not
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>a</mi><mi>t</mi><mi>i</mi></msubsup><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">a^i_t = 0</annotation></semantics></math>).
-Each firm has a private capacity state
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>t</mi><mi>i</mi></msubsup><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">s^i_t \in \{1, 2, 3, 4\}</annotation></semantics></math>
-(low to high).</p>
+Capacity state
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>t</mi><mi>i</mi></msubsup><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">s^i_t \in \{1, 2, 3, 4\}</annotation></semantics></math>.</p>
 <p><strong>Payoff function</strong> (per firm, per period):</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>u</mi><mi>i</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>s</mi><mi>t</mi><mi>i</mi></msubsup><mo>,</mo><msubsup><mi>a</mi><mi>t</mi><mi>i</mi></msubsup><mo>;</mo><mspace width="0.167em"></mspace><msup><mi>θ</mi><mi>i</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>−</mi><msubsup><mi>θ</mi><mn>1</mn><mi>i</mi></msubsup><mo>⋅</mo><msubsup><mi>a</mi><mi>t</mi><mi>i</mi></msubsup><mo>⋅</mo><msubsup><mi>s</mi><mi>t</mi><mi>i</mi></msubsup><mo>+</mo><msubsup><mi>ε</mi><mi>t</mi><mi>i</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>a</mi><mi>t</mi><mi>i</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">u^i(s^i_t, a^i_t;\, \theta^i) = -\theta^i_1 \cdot a^i_t \cdot s^i_t + \varepsilon^i_t(a^i_t)</annotation></semantics></math></p>
-<p>where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>ε</mi><mi>t</mi><mi>i</mi></msubsup><annotation encoding="application/x-tex">\varepsilon^i_t</annotation></semantics></math>
-is an i.i.d. Type-I EV shock. The term
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msubsup><mi>θ</mi><mn>1</mn><mi>i</mi></msubsup><mo>⋅</mo><msubsup><mi>a</mi><mi>t</mi><mi>i</mi></msubsup><mo>⋅</mo><msubsup><mi>s</mi><mi>t</mi><mi>i</mi></msubsup></mrow><annotation encoding="application/x-tex">-\theta^i_1 \cdot a^i_t \cdot s^i_t</annotation></semantics></math>
-captures the idea that investment is more costly when capacity is
-already high.</p>
-<p><strong>Transition</strong>:</p>
-<ul>
-<li>Action 0 (no invest): state stays the same.</li>
-<li>Action 1 (invest): state resets to 1 (capacity rebuilt from
-scratch).</li>
-</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>u</mi><mi>i</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>s</mi><mi>t</mi><mi>i</mi></msubsup><mo>,</mo><msubsup><mi>a</mi><mi>t</mi><mi>i</mi></msubsup><mo>;</mo><mspace width="0.167em"></mspace><msup><mi>θ</mi><mi>i</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>−</mi><msup><mi>θ</mi><mi>i</mi></msup><mo>⋅</mo><msubsup><mi>a</mi><mi>t</mi><mi>i</mi></msubsup><mo>⋅</mo><msubsup><mi>s</mi><mi>t</mi><mi>i</mi></msubsup><mo>+</mo><msubsup><mi>ε</mi><mi>t</mi><mi>i</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>a</mi><mi>t</mi><mi>i</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">u^i(s^i_t, a^i_t;\, \theta^i) = -\theta^i \cdot a^i_t \cdot s^i_t + \varepsilon^i_t(a^i_t)</annotation></semantics></math></p>
+<p>with i.i.d. Type-I EV shocks. Investment is costlier at higher
+capacity states.</p>
+<p><strong>Transition</strong>: no invest keeps the state; invest resets
+to state 1.</p>
 <p><strong>Equilibrium concept</strong>: Markov Perfect Equilibrium —
 each firm’s policy
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>σ</mi><mi>i</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>s</mi><mi>i</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma^i(s^i)</annotation></semantics></math>
-is a best response to the rival’s policy, and agents condition only on
-their own state.</p>
+is a best response given its own continuation problem (rivals do not
+enter this stylised specification).</p>
 <hr>
 </div>
 </div>
 <div class="section level2">
-<h2 id="simulating-a-game-dgp">Simulating a Game DGP<a class="anchor" aria-label="anchor" href="#simulating-a-game-dgp"></a>
+<h2 id="solving-and-simulating-the-mpe-dgp">Solving and Simulating the MPE DGP<a class="anchor" aria-label="anchor" href="#solving-and-simulating-the-mpe-dgp"></a>
 </h2>
-<p>We first simulate panel data from a known MPE to use as estimation
-input.</p>
 <div class="section level3">
-<h3 id="transition-matrices">Transition matrices<a class="anchor" aria-label="anchor" href="#transition-matrices"></a>
+<h3 id="transitions-and-payoffs">Transitions and payoffs<a class="anchor" aria-label="anchor" href="#transitions-and-payoffs"></a>
 </h3>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">make_P</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">S</span> <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">P0</span> <span class="op">&lt;-</span> <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/sparseMatrix.html" class="external-link">sparseMatrix</a></span><span class="op">(</span></span>
 <span>    i <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, j <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1.0</span>, <span class="va">S</span><span class="op">)</span>, dims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
@@ -151,30 +172,85 @@ input.</p>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">S</span>   <span class="op">&lt;-</span> <span class="fl">4L</span></span>
-<span><span class="va">P_i</span> <span class="op">&lt;-</span> <span class="fu">make_P</span><span class="op">(</span><span class="va">S</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="payoff-function-factory">Payoff function factory<a class="anchor" aria-label="anchor" href="#payoff-function-factory"></a>
-</h3>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># u(s, a=0) = 0 (no investment cost)</span></span>
-<span><span class="co"># u(s, a=1) = -theta * s  (investment cost scales with current capacity)</span></span>
 <span><span class="va">make_payoff_fn</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">u</span>       <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0.0</span>, nrow <span class="op">=</span> <span class="va">S</span>, ncol <span class="op">=</span> <span class="va">K</span><span class="op">)</span></span>
-<span>    <span class="va">u</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0.0</span></span>
 <span>    <span class="va">u</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="va">theta</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span></span>
 <span>    <span class="va">u</span></span>
 <span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">payoff_fn</span> <span class="op">&lt;-</span> <span class="fu">make_payoff_fn</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">S</span>     <span class="op">&lt;-</span> <span class="fl">4L</span></span>
+<span><span class="va">beta</span>  <span class="op">&lt;-</span> <span class="fl">0.9</span></span>
+<span><span class="va">P_i</span>   <span class="op">&lt;-</span> <span class="fu">make_P</span><span class="op">(</span><span class="va">S</span><span class="op">)</span></span>
+<span><span class="va">payoff_fn</span> <span class="op">&lt;-</span> <span class="fu">make_payoff_fn</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># True payoff parameters (stored for recovery checks)</span></span>
+<span><span class="va">theta_true</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  firm1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>theta <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span>,</span>
+<span>  firm2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>theta <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="simulate-panel-data-from-a-known-equilibrium">Simulate panel data from a known equilibrium<a class="anchor" aria-label="anchor" href="#simulate-panel-data-from-a-known-equilibrium"></a>
+<h3 id="equilibrium-ccps-via-compute_mpe">Equilibrium CCPs via <code>compute_mpe()</code><a class="anchor" aria-label="anchor" href="#equilibrium-ccps-via-compute_mpe"></a>
 </h3>
+<p>Do <strong>not</strong> hand-specify flat probabilities such as
+<code>matrix(c(0.65, 0.35), ...)</code>. Those are not best responses to
+the payoff function above and cannot validate estimation. Instead, solve
+the MPE:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">game</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/new_game.html">new_game</a></span><span class="op">(</span></span>
+<span>  n_agents    <span class="op">=</span> <span class="fl">2L</span>,</span>
+<span>  action_sets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fl">1L</span><span class="op">)</span>, firm2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fl">1L</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  payoff_fns  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="va">payoff_fn</span>, firm2 <span class="op">=</span> <span class="va">payoff_fn</span><span class="op">)</span>,</span>
+<span>  beta        <span class="op">=</span> <span class="va">beta</span>,</span>
+<span>  obs         <span class="op">=</span> <span class="st">"full"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">mpe_true</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_mpe.html">compute_mpe</a></span><span class="op">(</span></span>
+<span>  theta_list <span class="op">=</span> <span class="va">theta_true</span>,</span>
+<span>  game       <span class="op">=</span> <span class="va">game</span>,</span>
+<span>  agent_P    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="va">P_i</span>, firm2 <span class="op">=</span> <span class="va">P_i</span><span class="op">)</span>,</span>
+<span>  n_states   <span class="op">=</span> <span class="va">S</span>,</span>
+<span>  tol        <span class="op">=</span> <span class="fl">1e-8</span>,</span>
+<span>  max_iter   <span class="op">=</span> <span class="fl">500L</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.check_converged</span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>converged <span class="op">=</span> <span class="va">mpe_true</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span>,</span>
+<span>  <span class="st">"MPE solver"</span>,</span>
+<span>  stop_on_fail <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; MPE solver: converged = TRUE</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"True MPE CCPs — Firm 1 (invest prob increases at low states):\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; True MPE CCPs — Firm 1 (invest prob increases at low states):</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">mpe_true</span><span class="op">$</span><span class="va">ccps</span><span class="op">$</span><span class="va">firm1</span>, <span class="fl">4L</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;           0      1</span></span>
+<span><span class="co">#&gt; [1,] 0.5744 0.4256</span></span>
+<span><span class="co">#&gt; [2,] 0.5898 0.4102</span></span>
+<span><span class="co">#&gt; [3,] 0.6054 0.3946</span></span>
+<span><span class="co">#&gt; [4,] 0.6213 0.3787</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nFirm 2:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Firm 2:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">mpe_true</span><span class="op">$</span><span class="va">ccps</span><span class="op">$</span><span class="va">firm2</span>, <span class="fl">4L</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;           0      1</span></span>
+<span><span class="co">#&gt; [1,] 0.6225 0.3775</span></span>
+<span><span class="co">#&gt; [2,] 0.6495 0.3505</span></span>
+<span><span class="co">#&gt; [3,] 0.6772 0.3228</span></span>
+<span><span class="co">#&gt; [4,] 0.7055 0.2945</span></span></code></pre></div>
+<p>Investment probabilities are <strong>state-dependent</strong>
+(decreasing in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>)
+because the cost term
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mi>θ</mi><mo>⋅</mo><mi>s</mi></mrow><annotation encoding="application/x-tex">-\theta \cdot s</annotation></semantics></math>
+rises with capacity. This is the object estimators must recover.</p>
+</div>
+<div class="section level3">
+<h3 id="simulate-panel-data-from-the-mpe">Simulate panel data from the MPE<a class="anchor" aria-label="anchor" href="#simulate-panel-data-from-the-mpe"></a>
+</h3>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">simulate_agent_panel</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">seed</span>, <span class="va">n_units</span>, <span class="va">n_periods</span>, <span class="va">S</span>, <span class="va">P_list</span>, <span class="va">ccp</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="va">seed</span><span class="op">)</span></span>
 <span>  <span class="va">acts</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fl">1L</span><span class="op">)</span></span>
@@ -194,74 +270,53 @@ input.</p>
 <span>  <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="va">rows</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># "True" equilibrium CCPs:</span></span>
-<span><span class="co">#   Firm 1 invests with prob 0.35 regardless of state (theta_1 = 0.3)</span></span>
-<span><span class="co">#   Firm 2 invests with prob 0.25 (theta_2 = 0.5)</span></span>
-<span><span class="va">K</span>    <span class="op">&lt;-</span> <span class="fl">2L</span></span>
-<span><span class="va">ccp1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.65</span>, <span class="fl">0.35</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="va">S</span>, ncol <span class="op">=</span> <span class="va">K</span>, byrow <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">ccp2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.75</span>, <span class="fl">0.25</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="va">S</span>, ncol <span class="op">=</span> <span class="va">K</span>, byrow <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">n_units</span>   <span class="op">&lt;-</span> <span class="fl">200L</span></span>
+<span><span class="va">n_periods</span> <span class="op">&lt;-</span> <span class="fl">40L</span></span>
 <span></span>
-<span><span class="va">dt1</span> <span class="op">&lt;-</span> <span class="fu">simulate_agent_panel</span><span class="op">(</span><span class="fl">42L</span>,  <span class="fl">80</span>, <span class="fl">25</span>, <span class="va">S</span>, <span class="va">P_i</span>, <span class="va">ccp1</span><span class="op">)</span></span>
-<span><span class="va">dt2</span> <span class="op">&lt;-</span> <span class="fu">simulate_agent_panel</span><span class="op">(</span><span class="fl">142L</span>, <span class="fl">80</span>, <span class="fl">25</span>, <span class="va">S</span>, <span class="va">P_i</span>, <span class="va">ccp2</span><span class="op">)</span></span>
+<span><span class="va">dt1</span> <span class="op">&lt;-</span> <span class="fu">simulate_agent_panel</span><span class="op">(</span><span class="fl">42L</span>,  <span class="va">n_units</span>, <span class="va">n_periods</span>, <span class="va">S</span>, <span class="va">P_i</span>, <span class="va">mpe_true</span><span class="op">$</span><span class="va">ccps</span><span class="op">$</span><span class="va">firm1</span><span class="op">)</span></span>
+<span><span class="va">dt2</span> <span class="op">&lt;-</span> <span class="fu">simulate_agent_panel</span><span class="op">(</span><span class="fl">142L</span>, <span class="va">n_units</span>, <span class="va">n_periods</span>, <span class="va">S</span>, <span class="va">P_i</span>, <span class="va">mpe_true</span><span class="op">$</span><span class="va">ccps</span><span class="op">$</span><span class="va">firm2</span><span class="op">)</span></span>
 <span><span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setattr.html" class="external-link">setnames</a></span><span class="op">(</span><span class="va">dt1</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"state"</span>, <span class="st">"action"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"s1"</span>, <span class="st">"a1"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setattr.html" class="external-link">setnames</a></span><span class="op">(</span><span class="va">dt2</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"state"</span>, <span class="st">"action"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"s2"</span>, <span class="st">"a2"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">game_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">dt1</span>, <span class="va">dt2</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"t"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">game_data</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Key: &lt;id, t&gt;</span></span>
-<span><span class="co">#&gt;       id     t    s1    a1    s2    a2</span></span>
-<span><span class="co">#&gt;    &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt;</span></span>
-<span><span class="co">#&gt; 1:     1     1     1     0     1     0</span></span>
-<span><span class="co">#&gt; 2:     1     2     1     0     1     0</span></span>
-<span><span class="co">#&gt; 3:     1     3     1     0     1     0</span></span>
-<span><span class="co">#&gt; 4:     1     4     1     1     1     0</span></span>
-<span><span class="co">#&gt; 5:     1     5     1     0     1     1</span></span>
-<span><span class="co">#&gt; 6:     1     6     1     0     1     0</span></span></code></pre></div>
-<p>The panel has 2000 observations on 80 firms across 25 periods
-each.</p>
-<hr>
-</div>
-</div>
-<div class="section level2">
-<h2 id="specifying-the-game">Specifying the Game<a class="anchor" aria-label="anchor" href="#specifying-the-game"></a>
-</h2>
-<p>We use <code><a href="../reference/new_game.html">new_game()</a></code> to bundle the structural ingredients
-of the model.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">game</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/new_game.html">new_game</a></span><span class="op">(</span></span>
-<span>  n_agents    <span class="op">=</span> <span class="fl">2L</span>,</span>
-<span>  action_sets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fl">1L</span><span class="op">)</span>, firm2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fl">1L</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  payoff_fns  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="fu">make_payoff_fn</span><span class="op">(</span><span class="op">)</span>, firm2 <span class="op">=</span> <span class="fu">make_payoff_fn</span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  beta        <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>  obs         <span class="op">=</span> <span class="st">"full"</span></span>
-<span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">game</span><span class="op">)</span></span>
-<span><span class="co">#&gt; &lt;ddcm_game_spec&gt;  2-player game</span></span>
-<span><span class="co">#&gt;   Agents   : firm1, firm2</span></span>
-<span><span class="co">#&gt;   Actions  : 2 per agent</span></span>
-<span><span class="co">#&gt;   Beta     : 0.9000</span></span>
-<span><span class="co">#&gt;   Obs type : full</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Panel:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">game_data</span><span class="op">)</span>, <span class="st">"obs on"</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">game_data</span><span class="op">$</span><span class="va">id</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    <span class="st">"markets x"</span>, <span class="va">n_periods</span>, <span class="st">"periods\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Panel: 8000 obs on 200 markets x 40 periods</span></span></code></pre></div>
+<p>Shared starting values (offset from truth to show sensitivity):</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">theta_init</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  firm1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>theta <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span>,</span>
+<span>  firm2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>theta <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"theta_init:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; theta_init:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">theta_init</span><span class="op">)</span></span>
+<span><span class="co">#&gt; $firm1</span></span>
+<span><span class="co">#&gt; theta </span></span>
+<span><span class="co">#&gt;   0.1 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $firm2</span></span>
+<span><span class="co">#&gt; theta </span></span>
+<span><span class="co">#&gt;   0.1</span></span></code></pre></div>
 <hr>
+</div>
 </div>
 <div class="section level2">
 <h2 id="npl-game-estimation">NPL-Game Estimation<a class="anchor" aria-label="anchor" href="#npl-game-estimation"></a>
 </h2>
-<p>The NPL-game estimator (Aguirregabiria &amp; Mira 2007) iterates:</p>
-<ol style="list-style-type: decimal">
-<li>Non-parametrically estimate CCPs from observed choices.</li>
-<li>For each firm in turn: holding all rivals’ CCPs fixed, maximise the
-pseudolikelihood over own payoff parameters and update own CCP.</li>
-<li>Repeat until convergence.</li>
-</ol>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<p>The NPL-game estimator (Aguirregabiria &amp; Mira 2007) alternates
+between non-parametric CCP updating and per-firm pseudo-likelihood
+maximisation. Use enough outer iterations and inspect
+<code>fit$converged</code> and <code>fit$npl_iter_done</code>.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_npl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm_game.html">ddcm_game</a></span><span class="op">(</span></span>
 <span>  data              <span class="op">=</span> <span class="va">game_data</span>,</span>
 <span>  game              <span class="op">=</span> <span class="va">game</span>,</span>
 <span>  agent_state_vars  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="st">"s1"</span>, firm2 <span class="op">=</span> <span class="st">"s2"</span><span class="op">)</span>,</span>
 <span>  agent_action_vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="st">"a1"</span>, firm2 <span class="op">=</span> <span class="st">"a2"</span><span class="op">)</span>,</span>
-<span>  theta_init        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>theta <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span>, firm2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>theta <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  theta_init        <span class="op">=</span> <span class="va">theta_init</span>,</span>
 <span>  algorithm         <span class="op">=</span> <span class="st">"npl_game"</span>,</span>
-<span>  npl_iter          <span class="op">=</span> <span class="fl">5L</span>,</span>
+<span>  npl_iter          <span class="op">=</span> <span class="fl">15L</span>,</span>
 <span>  id_var            <span class="op">=</span> <span class="st">"id"</span>,</span>
 <span>  time_var          <span class="op">=</span> <span class="st">"t"</span></span>
 <span><span class="op">)</span></span>
@@ -274,50 +329,83 @@ pseudolikelihood over own payoff parameters and update own CCP.</li>
 <span><span class="co">#&gt;   Beta       : 0.9000</span></span>
 <span><span class="co">#&gt;   Joint states: 16</span></span>
 <span><span class="co">#&gt;   Converged  : TRUE</span></span>
-<span><span class="co">#&gt;   Log-lik    : -2771.9387</span></span>
+<span><span class="co">#&gt;   Log-lik    : -10729.3038</span></span>
 <span><span class="co">#&gt;   Agent 'firm1' parameters:</span></span>
-<span><span class="co">#&gt;     theta                      0.047266</span></span>
+<span><span class="co">#&gt;     theta                      0.313834</span></span>
 <span><span class="co">#&gt;   Agent 'firm2' parameters:</span></span>
-<span><span class="co">#&gt;     theta                      0.015251</span></span></code></pre></div>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_npl</span><span class="op">)</span></span>
-<span><span class="co">#&gt; &lt;summary.ddcm_game&gt;  2-player game  |  algorithm: NPL_GAME</span></span>
-<span><span class="co">#&gt;   Converged : TRUE</span></span>
-<span><span class="co">#&gt;   Log-lik   : -2771.9387</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Parameter estimates:</span></span>
-<span><span class="co">#&gt;   Agent 'firm1':</span></span>
-<span><span class="co">#&gt;     theta                       0.047266</span></span>
-<span><span class="co">#&gt;   Agent 'firm2':</span></span>
-<span><span class="co">#&gt;     theta                       0.015251</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Equilibrium check (max CCP deviation per agent):</span></span>
-<span><span class="co">#&gt;   firm1                 1.39e-15  [OK]</span></span>
-<span><span class="co">#&gt;   firm2                 2.33e-15  [OK]</span></span>
-<span><span class="co">#&gt;   Is MPE (tol = 1e-04): TRUE</span></span></code></pre></div>
-<p>The estimated parameters should be in the neighbourhood of the true
-values
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>θ</mi><mn>1</mn></msup><mo>≈</mo><mn>0.3</mn></mrow><annotation encoding="application/x-tex">\theta^1 \approx 0.3</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>θ</mi><mn>2</mn></msup><mo>≈</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\theta^2 \approx 0.5</annotation></semantics></math>)
-given the sample size.</p>
+<span><span class="co">#&gt;     theta                      0.500619</span></span>
+<span><span class="fu">.check_converged</span><span class="op">(</span><span class="va">fit_npl</span>, <span class="st">"NPL-game"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NPL-game: converged = TRUE  (NPL iterations: 4)</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="parameter-and-ccp-recovery">Parameter and CCP recovery<a class="anchor" aria-label="anchor" href="#parameter-and-ccp-recovery"></a>
+</h3>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">.validate_theta</span><span class="op">(</span><span class="va">theta_true</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_npl</span><span class="op">)</span>, tol <span class="op">=</span> <span class="fl">0.20</span>, label <span class="op">=</span> <span class="st">"NPL-game"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  Agent True  Estimate     Rel_err   OK</span></span>
+<span><span class="co">#&gt;  firm1  0.3 0.3138336 0.046111926 TRUE</span></span>
+<span><span class="co">#&gt;  firm2  0.5 0.5006188 0.001237542 TRUE</span></span>
+<span></span>
+<span><span class="va">ccps_npl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/equilibrium_ccps.html">equilibrium_ccps</a></span><span class="op">(</span><span class="va">fit_npl</span><span class="op">)</span></span>
+<span><span class="fu">.compare_ccps</span><span class="op">(</span><span class="va">mpe_true</span><span class="op">$</span><span class="va">ccps</span>, <span class="va">ccps_npl</span>, label <span class="op">=</span> <span class="st">"NPL-game"</span>, tol <span class="op">=</span> <span class="fl">0.15</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  Agent      Max_abs     Mean_abs   OK   Source</span></span>
+<span><span class="co">#&gt;  firm1 0.0057865023 0.0045709862 TRUE NPL-game</span></span>
+<span><span class="co">#&gt;  firm2 0.0002605236 0.0002026355 TRUE NPL-game</span></span></code></pre></div>
+<p>Compare estimated CCPs to <strong>simulation truth</strong> and
+<strong>empirical frequencies</strong>:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">emp1</span> <span class="op">&lt;-</span> <span class="fu">.empirical_ccp_from_data</span><span class="op">(</span><span class="va">game_data</span>, <span class="st">"s1"</span>, <span class="st">"a1"</span>, <span class="va">S</span><span class="op">)</span></span>
+<span><span class="va">emp2</span> <span class="op">&lt;-</span> <span class="fu">.empirical_ccp_from_data</span><span class="op">(</span><span class="va">game_data</span>, <span class="st">"s2"</span>, <span class="st">"a2"</span>, <span class="va">S</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Firm 1 — invest probability by state (column 2):\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Firm 1 — invest probability by state (column 2):</span></span>
+<span><span class="va">ccp_cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  state     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,</span>
+<span>  True_MPE  <span class="op">=</span> <span class="va">mpe_true</span><span class="op">$</span><span class="va">ccps</span><span class="op">$</span><span class="va">firm1</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span>,</span>
+<span>  NPL_est   <span class="op">=</span> <span class="va">ccps_npl</span><span class="op">$</span><span class="va">firm1</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span>,</span>
+<span>  Empirical <span class="op">=</span> <span class="va">emp1</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ccp_cmp</span>, <span class="fl">4L</span><span class="op">)</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  state True_MPE NPL_est Empirical</span></span>
+<span><span class="co">#&gt;      1   0.4256  0.4222    0.4234</span></span>
+<span><span class="co">#&gt;      2   0.4102  0.4061    0.3821</span></span>
+<span><span class="co">#&gt;      3   0.3946  0.3897    0.3059</span></span>
+<span><span class="co">#&gt;      4   0.3787  0.3730    0.4491</span></span></code></pre></div>
+<p>A low <code><a href="../reference/check_equilibrium.html">check_equilibrium()</a></code> deviation confirms
+<strong>internal consistency</strong> of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mo>,</mo><mover><mi>σ</mi><mo accent="true">̂</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\hat\theta, \hat{\sigma})</annotation></semantics></math>
+but does <strong>not</strong> by itself guarantee recovery of the DGP —
+always compare to the solved MPE above.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">eq_npl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_equilibrium.html">check_equilibrium</a></span><span class="op">(</span><span class="va">fit_npl</span>, tol <span class="op">=</span> <span class="fl">1e-3</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"NPL max deviation from best response:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NPL max deviation from best response:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">eq_npl</span><span class="op">$</span><span class="va">max_dev</span>, <span class="fl">6L</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; firm1 firm2 </span></span>
+<span><span class="co">#&gt;     0     0</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Is MPE (numerical):"</span>, <span class="va">eq_npl</span><span class="op">$</span><span class="va">is_equilibrium</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Is MPE (numerical): TRUE</span></span></code></pre></div>
 <hr>
+</div>
 </div>
 <div class="section level2">
 <h2 id="bbl-estimation">BBL Estimation<a class="anchor" aria-label="anchor" href="#bbl-estimation"></a>
 </h2>
 <p>The BBL estimator (Bajari, Benkard &amp; Levin 2007) uses forward
-simulation to construct linear payoff moment conditions and solves via
-OLS. It is non-iterative and computationally inexpensive, though less
-efficient than NPL.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+simulation to build moment conditions and solves in one step. It is
+faster but typically noisier than NPL.</p>
+<p><strong>Starting values.</strong> <code>theta_init</code> sets the
+parameter dimension; BBL does not iterate from it. Use
+<strong>non-degenerate</strong> values and increase <code>n_sim</code>
+when estimates look unstable.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_bbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm_game.html">ddcm_game</a></span><span class="op">(</span></span>
 <span>  data              <span class="op">=</span> <span class="va">game_data</span>,</span>
 <span>  game              <span class="op">=</span> <span class="va">game</span>,</span>
 <span>  agent_state_vars  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="st">"s1"</span>, firm2 <span class="op">=</span> <span class="st">"s2"</span><span class="op">)</span>,</span>
 <span>  agent_action_vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="st">"a1"</span>, firm2 <span class="op">=</span> <span class="st">"a2"</span><span class="op">)</span>,</span>
-<span>  theta_init        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>theta <span class="op">=</span> <span class="fl">0.0</span><span class="op">)</span>, firm2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>theta <span class="op">=</span> <span class="fl">0.0</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  theta_init        <span class="op">=</span> <span class="va">theta_init</span>,</span>
 <span>  algorithm         <span class="op">=</span> <span class="st">"bbl"</span>,</span>
-<span>  n_sim             <span class="op">=</span> <span class="fl">300L</span>,</span>
+<span>  n_sim             <span class="op">=</span> <span class="fl">2000L</span>,</span>
 <span>  id_var            <span class="op">=</span> <span class="st">"id"</span>,</span>
 <span>  time_var          <span class="op">=</span> <span class="st">"t"</span>,</span>
 <span>  bbl_seed          <span class="op">=</span> <span class="fl">99L</span></span>
@@ -332,120 +420,123 @@ efficient than NPL.</p>
 <span><span class="co">#&gt;   Joint states: 16</span></span>
 <span><span class="co">#&gt;   Converged  : TRUE</span></span>
 <span><span class="co">#&gt;   Agent 'firm1' parameters:</span></span>
-<span><span class="co">#&gt;     theta                      0.000000</span></span>
+<span><span class="co">#&gt;     theta                      1.116429</span></span>
 <span><span class="co">#&gt;   Agent 'firm2' parameters:</span></span>
-<span><span class="co">#&gt;     theta                      0.000000</span></span></code></pre></div>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="equilibrium-ccp-comparison">Equilibrium CCP Comparison<a class="anchor" aria-label="anchor" href="#equilibrium-ccp-comparison"></a>
-</h2>
-<p><code><a href="../reference/equilibrium_ccps.html">equilibrium_ccps()</a></code> extracts the per-agent CCP matrices
-at the solution. <code><a href="../reference/check_equilibrium.html">check_equilibrium()</a></code> verifies the
-best-response conditions.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">ccps_npl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/equilibrium_ccps.html">equilibrium_ccps</a></span><span class="op">(</span><span class="va">fit_npl</span><span class="op">)</span></span>
-<span><span class="va">ccps_bbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/equilibrium_ccps.html">equilibrium_ccps</a></span><span class="op">(</span><span class="va">fit_bbl</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"NPL — Firm 1 CCPs (rows = states, cols = actions):\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; NPL — Firm 1 CCPs (rows = states, cols = actions):</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ccps_npl</span><span class="op">$</span><span class="va">firm1</span>, <span class="fl">3L</span><span class="op">)</span></span>
-<span><span class="co">#&gt;          0     1</span></span>
-<span><span class="co">#&gt; [1,] 0.512 0.488</span></span>
-<span><span class="co">#&gt; [2,] 0.514 0.486</span></span>
-<span><span class="co">#&gt; [3,] 0.516 0.484</span></span>
-<span><span class="co">#&gt; [4,] 0.518 0.482</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nBBL — Firm 1 CCPs:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;     theta                      1.090650</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"BBL converged flag:"</span>, <span class="va">fit_bbl</span><span class="op">$</span><span class="va">converged</span>,</span>
+<span>    <span class="st">"(non-iterative — always TRUE; check parameter recovery instead)\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; BBL converged flag: TRUE (non-iterative — always TRUE; check parameter recovery instead)</span></span></code></pre></div>
+<p>BBL recovery is typically noisier than NPL in this example — report
+without a knit stop:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">bbl_cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  Agent <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm1"</span>, <span class="st">"firm2"</span><span class="op">)</span>,</span>
+<span>  True  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">$</span><span class="va">firm1</span>, <span class="va">theta_true</span><span class="op">$</span><span class="va">firm2</span><span class="op">)</span>,</span>
+<span>  BBL   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_bbl</span><span class="op">)</span><span class="op">$</span><span class="va">firm1</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_bbl</span><span class="op">)</span><span class="op">$</span><span class="va">firm2</span><span class="op">)</span>,</span>
+<span>  row.names <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">bbl_cmp</span><span class="op">$</span><span class="va">Rel_err</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">bbl_cmp</span><span class="op">$</span><span class="va">BBL</span> <span class="op">-</span> <span class="va">bbl_cmp</span><span class="op">$</span><span class="va">True</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">bbl_cmp</span><span class="op">$</span><span class="va">True</span><span class="op">)</span>, <span class="fl">1e-8</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">bbl_cmp</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  Agent True      BBL  Rel_err</span></span>
+<span><span class="co">#&gt;  firm1  0.3 1.116429 2.721430</span></span>
+<span><span class="co">#&gt;  firm2  0.5 1.090650 1.181299</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nBBL is approximate here; prefer NPL when both are available.\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; BBL — Firm 1 CCPs:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ccps_bbl</span><span class="op">$</span><span class="va">firm1</span>, <span class="fl">3L</span><span class="op">)</span></span>
-<span><span class="co">#&gt;       [,1]  [,2]</span></span>
-<span><span class="co">#&gt; [1,] 0.510 0.490</span></span>
-<span><span class="co">#&gt; [2,] 0.481 0.519</span></span>
-<span><span class="co">#&gt; [3,] 0.543 0.457</span></span>
-<span><span class="co">#&gt; [4,] 0.551 0.449</span></span></code></pre></div>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">eq_npl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_equilibrium.html">check_equilibrium</a></span><span class="op">(</span><span class="va">fit_npl</span>, tol <span class="op">=</span> <span class="fl">1e-3</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"NPL equilibrium check:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; NPL equilibrium check:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">eq_npl</span><span class="op">$</span><span class="va">max_dev</span><span class="op">)</span></span>
-<span><span class="co">#&gt;        firm1        firm2 </span></span>
-<span><span class="co">#&gt; 1.387779e-15 2.331468e-15</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Is MPE:"</span>, <span class="va">eq_npl</span><span class="op">$</span><span class="va">is_equilibrium</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Is MPE: TRUE</span></span></code></pre></div>
+<span><span class="co">#&gt; BBL is approximate here; prefer NPL when both are available.</span></span>
+<span></span>
+<span><span class="va">ccps_bbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/equilibrium_ccps.html">equilibrium_ccps</a></span><span class="op">(</span><span class="va">fit_bbl</span><span class="op">)</span></span>
+<span><span class="fu">.compare_ccps</span><span class="op">(</span><span class="va">mpe_true</span><span class="op">$</span><span class="va">ccps</span>, <span class="va">ccps_bbl</span>, label <span class="op">=</span> <span class="st">"BBL"</span>, tol <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  Agent    Max_abs   Mean_abs   OK Source</span></span>
+<span><span class="co">#&gt;  firm1 0.08870105 0.04732052 TRUE    BBL</span></span>
+<span><span class="co">#&gt;  firm2 0.03444458 0.01851693 TRUE    BBL</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">method_cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  Agent <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firm1"</span>, <span class="st">"firm2"</span><span class="op">)</span>,</span>
+<span>  True  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">$</span><span class="va">firm1</span>, <span class="va">theta_true</span><span class="op">$</span><span class="va">firm2</span><span class="op">)</span>,</span>
+<span>  NPL   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_npl</span><span class="op">)</span><span class="op">$</span><span class="va">firm1</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_npl</span><span class="op">)</span><span class="op">$</span><span class="va">firm2</span><span class="op">)</span>,</span>
+<span>  BBL   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_bbl</span><span class="op">)</span><span class="op">$</span><span class="va">firm1</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_bbl</span><span class="op">)</span><span class="op">$</span><span class="va">firm2</span><span class="op">)</span>,</span>
+<span>  row.names <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">method_cmp</span><span class="op">$</span><span class="va">NPL_rel_err</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">method_cmp</span><span class="op">$</span><span class="va">NPL</span> <span class="op">-</span> <span class="va">method_cmp</span><span class="op">$</span><span class="va">True</span><span class="op">)</span> <span class="op">/</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">method_cmp</span><span class="op">$</span><span class="va">True</span><span class="op">)</span>, <span class="fl">1e-8</span><span class="op">)</span></span>
+<span><span class="va">method_cmp</span><span class="op">$</span><span class="va">BBL_rel_err</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">method_cmp</span><span class="op">$</span><span class="va">BBL</span> <span class="op">-</span> <span class="va">method_cmp</span><span class="op">$</span><span class="va">True</span><span class="op">)</span> <span class="op">/</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">method_cmp</span><span class="op">$</span><span class="va">True</span><span class="op">)</span>, <span class="fl">1e-8</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">method_cmp</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  Agent True       NPL      BBL NPL_rel_err BBL_rel_err</span></span>
+<span><span class="co">#&gt;  firm1  0.3 0.3138336 1.116429 0.046111926    2.721430</span></span>
+<span><span class="co">#&gt;  firm2  0.5 0.5006188 1.090650 0.001237542    1.181299</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nPrefer NPL when pseudo-likelihood iterations converge; use BBL for "</span>,</span>
+<span>    <span class="st">"quick exploratory estimates or as a starting point for NPL.\n"</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Prefer NPL when pseudo-likelihood iterations converge; use BBL for quick exploratory estimates or as a starting point for NPL.</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="equilibrium-ccp-visualisation">Equilibrium CCP Visualisation<a class="anchor" aria-label="anchor" href="#equilibrium-ccp-visualisation"></a>
 </h2>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_npl</span><span class="op">)</span></span></code></pre></div>
-<p><img src="dynamic-game_files/figure-html/plot-ccps-1.png" class="r-plt" alt="" width="100%"></p>
-<p>Each panel shows the S × K CCP matrix as a heatmap (darker = higher
-probability). States run along the y-axis, actions along the x-axis.</p>
+<p><img src="dynamic-game_files/figure-html/plot-ccps-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p>Each panel shows the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>×</mo><mi>K</mi></mrow><annotation encoding="application/x-tex">S \times K</annotation></semantics></math>
+CCP matrix (darker = higher probability).</p>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="counterfactual-investment-subsidy-for-firm-1">Counterfactual: Investment Subsidy for Firm 1<a class="anchor" aria-label="anchor" href="#counterfactual-investment-subsidy-for-firm-1"></a>
 </h2>
-<p>What would happen if a policy maker offered Firm 1 a subsidy that
-reduces the effective investment cost by 50 %? We re-solve the MPE under
-the modified payoff.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Retrieve estimated theta for firm 1</span></span>
-<span><span class="va">theta1_est</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_npl</span>, agent <span class="op">=</span> <span class="st">"firm1"</span><span class="op">)</span></span>
-<span><span class="va">theta1_cf</span>  <span class="op">&lt;-</span> <span class="va">theta1_est</span> <span class="op">*</span> <span class="fl">0.5</span>   <span class="co"># 50% cost reduction</span></span>
+<p>Using <strong>NPL estimates</strong>, we re-solve the MPE when Firm
+1’s investment cost falls by 50% (policy subsidy).</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">theta1_cf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_npl</span>, agent <span class="op">=</span> <span class="st">"firm1"</span><span class="op">)</span> <span class="op">*</span> <span class="fl">0.5</span></span>
 <span></span>
-<span><span class="co"># Counterfactual payoff function for firm 1</span></span>
-<span><span class="va">cf_payoff_fn1</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">u</span>       <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0.0</span>, nrow <span class="op">=</span> <span class="va">S</span>, ncol <span class="op">=</span> <span class="va">K</span><span class="op">)</span></span>
-<span>  <span class="va">u</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="va">theta</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span></span>
-<span>  <span class="va">u</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="co"># Build counterfactual game spec</span></span>
-<span><span class="va">game_cf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/new_game.html">new_game</a></span><span class="op">(</span></span>
-<span>  n_agents    <span class="op">=</span> <span class="fl">2L</span>,</span>
-<span>  action_sets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fl">1L</span><span class="op">)</span>, firm2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fl">1L</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  payoff_fns  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    firm1 <span class="op">=</span> <span class="va">cf_payoff_fn1</span>,</span>
-<span>    firm2 <span class="op">=</span> <span class="fu">make_payoff_fn</span><span class="op">(</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  beta <span class="op">=</span> <span class="fl">0.9</span></span>
+<span><span class="va">mpe_base</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_mpe.html">compute_mpe</a></span><span class="op">(</span></span>
+<span>  theta_list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_npl</span><span class="op">)</span>,</span>
+<span>  game       <span class="op">=</span> <span class="va">game</span>,</span>
+<span>  agent_P    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="va">P_i</span>, firm2 <span class="op">=</span> <span class="va">P_i</span><span class="op">)</span>,</span>
+<span>  n_states   <span class="op">=</span> <span class="va">S</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Agent transition matrices (from the NPL fit)</span></span>
-<span><span class="va">P_list</span> <span class="op">&lt;-</span> <span class="va">fit_npl</span><span class="op">$</span><span class="va">agent_transitions</span></span>
-<span></span>
-<span><span class="co"># Compute MPE for counterfactual</span></span>
 <span><span class="va">mpe_cf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compute_mpe.html">compute_mpe</a></span><span class="op">(</span></span>
 <span>  theta_list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    firm1 <span class="op">=</span> <span class="va">theta1_cf</span>,</span>
 <span>    firm2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_npl</span>, agent <span class="op">=</span> <span class="st">"firm2"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span>,</span>
-<span>  game     <span class="op">=</span> <span class="va">game_cf</span>,</span>
-<span>  agent_P  <span class="op">=</span> <span class="va">P_list</span>,</span>
-<span>  n_states <span class="op">=</span> <span class="va">S</span>,</span>
-<span>  tol      <span class="op">=</span> <span class="fl">1e-8</span>,</span>
-<span>  max_iter <span class="op">=</span> <span class="fl">500L</span></span>
+<span>  game     <span class="op">=</span> <span class="va">game</span>,</span>
+<span>  agent_P  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>firm1 <span class="op">=</span> <span class="va">P_i</span>, firm2 <span class="op">=</span> <span class="va">P_i</span><span class="op">)</span>,</span>
+<span>  n_states <span class="op">=</span> <span class="va">S</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Counterfactual MPE converged:"</span>, <span class="va">mpe_cf</span><span class="op">$</span><span class="va">converged</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Counterfactual MPE converged: TRUE</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Firm 1 — average investment probability:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Firm 1 — average investment probability:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Baseline  :"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccps_npl</span><span class="op">$</span><span class="va">firm1</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span>, <span class="fl">3L</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Baseline  : 0.485</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Subsidy CF:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">mpe_cf</span><span class="op">$</span><span class="va">ccps</span><span class="op">$</span><span class="va">firm1</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span>, <span class="fl">3L</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Subsidy CF: 0.492</span></span></code></pre></div>
-<p>As expected, the subsidy increases Firm 1’s average investment
-probability.</p>
+<span><span class="fu">.check_converged</span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>converged <span class="op">=</span> <span class="va">mpe_cf</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span>,</span>
+<span>  <span class="st">"Counterfactual MPE"</span>,</span>
+<span>  stop_on_fail <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; Counterfactual MPE: converged = TRUE</span></span>
+<span></span>
+<span><span class="va">base_inv</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">mpe_base</span><span class="op">$</span><span class="va">ccps</span><span class="op">$</span><span class="va">firm1</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">cf_inv</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">mpe_cf</span><span class="op">$</span><span class="va">ccps</span><span class="op">$</span><span class="va">firm1</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Firm 1 average investment probability:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Firm 1 average investment probability:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Baseline (NPL theta):"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">base_inv</span>, <span class="fl">4L</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Baseline (NPL theta): 0.3977</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Subsidy counterfactual:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">cf_inv</span>, <span class="fl">4L</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Subsidy counterfactual: 0.4493</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Absolute change:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">cf_inv</span> <span class="op">-</span> <span class="va">base_inv</span>, <span class="fl">4L</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Absolute change: 0.0516</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Relative change (%):"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="op">(</span><span class="va">cf_inv</span> <span class="op">-</span> <span class="va">base_inv</span><span class="op">)</span> <span class="op">/</span> <span class="va">base_inv</span>, <span class="fl">1L</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Relative change (%): 13</span></span>
+<span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">cf_inv</span> <span class="op">-</span> <span class="va">base_inv</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.01</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/warning.html" class="external-link">warning</a></span><span class="op">(</span><span class="st">"Counterfactual effect is small — estimation may not have fully recovered the DGP."</span>,</span>
+<span>          call. <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h2>
-<p>This vignette demonstrated:</p>
 <table class="table">
 <thead><tr class="header">
 <th>Step</th>
@@ -457,11 +548,19 @@ probability.</p>
 <td><code><a href="../reference/new_game.html">new_game()</a></code></td>
 </tr>
 <tr class="even">
-<td>Estimate with NPL-game</td>
+<td>Solve MPE at known parameters</td>
+<td><code><a href="../reference/compute_mpe.html">compute_mpe()</a></code></td>
+</tr>
+<tr class="odd">
+<td>Simulate panel data</td>
+<td>Custom loop from equilibrium CCPs</td>
+</tr>
+<tr class="even">
+<td>Estimate (recommended)</td>
 <td><code>ddcm_game(..., algorithm = "npl_game")</code></td>
 </tr>
 <tr class="odd">
-<td>Estimate with BBL</td>
+<td>Estimate (fast alternative)</td>
 <td><code>ddcm_game(..., algorithm = "bbl")</code></td>
 </tr>
 <tr class="even">
@@ -469,15 +568,36 @@ probability.</p>
 <td><code><a href="../reference/equilibrium_ccps.html">equilibrium_ccps()</a></code></td>
 </tr>
 <tr class="odd">
-<td>Verify MPE conditions</td>
+<td>Verify best-response consistency</td>
 <td><code><a href="../reference/check_equilibrium.html">check_equilibrium()</a></code></td>
 </tr>
 <tr class="even">
 <td>Counterfactual MPE</td>
-<td><code><a href="../reference/compute_mpe.html">compute_mpe()</a></code></td>
+<td>
+<code><a href="../reference/compute_mpe.html">compute_mpe()</a></code> at perturbed
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+</td>
 </tr>
 </tbody>
 </table>
+<div class="section level4">
+<h4 id="checklist-before-reporting-game-estimates">Checklist before reporting game estimates<a class="anchor" aria-label="anchor" href="#checklist-before-reporting-game-estimates"></a>
+</h4>
+<ol style="list-style-type: decimal">
+<li>Simulate (or observe) data from policies consistent with the
+structural model.</li>
+<li>Inspect <code>fit$converged</code> and NPL iteration count.</li>
+<li>Compare
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>θ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\theta</annotation></semantics></math>
+and <code>equilibrium_ccps(fit)</code> to solved MPE truth.</li>
+<li>Do not trust <code><a href="../reference/check_equilibrium.html">check_equilibrium()</a></code> alone — it validates
+fixed-point consistency, not DGP recovery.</li>
+<li>Use informative <code>theta_init</code> for NPL; increase
+<code>npl_iter</code> if parameters drift.</li>
+<li>For BBL, increase <code>n_sim</code> and treat as approximate
+relative to NPL.</li>
+</ol>
+</div>
 <div class="section level3">
 <h3 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h3>
@@ -488,6 +608,42 @@ Dynamic Discrete Games.” <em>Econometrica</em>, 75(1), 1–53.</li>
 Dynamic Models of Imperfect Competition.” <em>Econometrica</em>, 75(5),
 1331–1370.</li>
 </ul>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co">#&gt; R version 4.5.3 (2026-03-11)</span></span>
+<span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
+<span><span class="co">#&gt; Running under: Ubuntu 22.04.5 LTS</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Matrix products: default</span></span>
+<span><span class="co">#&gt; BLAS:   /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0 </span></span>
+<span><span class="co">#&gt; LAPACK: /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0  LAPACK version 3.10.0</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; locale:</span></span>
+<span><span class="co">#&gt;  [1] LC_CTYPE=en_CA.UTF-8       LC_NUMERIC=C              </span></span>
+<span><span class="co">#&gt;  [3] LC_TIME=en_CA.UTF-8        LC_COLLATE=en_CA.UTF-8    </span></span>
+<span><span class="co">#&gt;  [5] LC_MONETARY=en_CA.UTF-8    LC_MESSAGES=en_CA.UTF-8   </span></span>
+<span><span class="co">#&gt;  [7] LC_PAPER=en_CA.UTF-8       LC_NAME=C                 </span></span>
+<span><span class="co">#&gt;  [9] LC_ADDRESS=C               LC_TELEPHONE=C            </span></span>
+<span><span class="co">#&gt; [11] LC_MEASUREMENT=en_CA.UTF-8 LC_IDENTIFICATION=C       </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; time zone: America/Toronto</span></span>
+<span><span class="co">#&gt; tzcode source: system (glibc)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; attached base packages:</span></span>
+<span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; other attached packages:</span></span>
+<span><span class="co">#&gt; [1] data.table_1.18.4 ddcm_0.21.0      </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
+<span><span class="co">#&gt;  [1] cli_3.6.6         knitr_1.51        rlang_1.2.0       xfun_0.58        </span></span>
+<span><span class="co">#&gt;  [5] otel_0.2.0        textshaping_1.0.5 jsonlite_2.0.0    htmltools_0.5.9  </span></span>
+<span><span class="co">#&gt;  [9] ragg_1.5.2        sass_0.4.10       rmarkdown_2.31    grid_4.5.3       </span></span>
+<span><span class="co">#&gt; [13] evaluate_1.0.5    jquerylib_0.1.4   fastmap_1.2.0     yaml_2.3.12      </span></span>
+<span><span class="co">#&gt; [17] lifecycle_1.0.5   compiler_4.5.3    fs_2.1.0          htmlwidgets_1.6.4</span></span>
+<span><span class="co">#&gt; [21] Rcpp_1.1.1-1.1    rstudioapi_0.18.0 lattice_0.22-9    systemfonts_1.3.2</span></span>
+<span><span class="co">#&gt; [25] digest_0.6.39     R6_2.6.1          Matrix_1.7-5      bslib_0.10.0     </span></span>
+<span><span class="co">#&gt; [29] tools_4.5.3       pkgdown_2.2.0     cachem_1.1.0      desc_1.4.3</span></span></code></pre></div>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

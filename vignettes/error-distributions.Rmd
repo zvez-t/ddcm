@@ -1,7 +1,6 @@
 ---
 title: "Beyond Logit: Probit and GEV Error Distributions"
 author: "ddcm package"
-date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -19,8 +18,10 @@ knitr::opts_chunk$set(
   comment   = "#>",
   fig.width = 7,
   fig.height = 4.5,
+  fig.align = "center", fig.retina = 2, dpi = 120,
   out.width = "100%"
 )
+source(system.file("vignettes", "_plot_theme.R", package = "ddcm"))
 ```
 
 # Introduction
@@ -33,8 +34,8 @@ conditional choice probabilities (CCPs).
 
 However, the logit distribution imposes **Independence of Irrelevant
 Alternatives (IIA)**, which may be implausible in applications with many
-alternatives or strong substitution patterns.  The `ddcm` package (v ≥ 0.8.0)
-lifts this restriction through the `error_dist` argument, supporting:
+alternatives or strong substitution patterns.  The `ddcm` package lifts this
+restriction through the `error_dist` argument, supporting:
 
 | `error_dist`      | Distribution                    | Emax formula           |
 |-------------------|---------------------------------|------------------------|
@@ -57,41 +58,47 @@ library(data.table)
 # A mini bus-replacement problem
 
 We generate a small synthetic dataset with **5 mileage states** and **2 actions**
-(maintain = 1, replace = 2).
+(maintain = 1, replace = 2) by explicitly simulating from a structural 
+dynamic generative process (DGP) using the `as_dgp` mechanics.
 
 ```{r data}
 set.seed(2025)
-S <- 5L; n_bus <- 60L; n_t <- 25L
-n  <- n_bus * n_t
+S <- 5L
+n_bus <- 60L
+n_t <- 25L
 
-id    <- rep(seq_len(n_bus), each = n_t)
-t_var <- rep(seq_len(n_t), times = n_bus)
-state <- integer(n)
-choice <- integer(n)
-
-s <- sample.int(S, n_bus, replace = TRUE)
-for (tt in seq_len(n_t)) {
-  idx         <- (tt - 1L) * n_bus + seq_len(n_bus)
-  state[idx]  <- s
-  ch          <- ifelse(runif(n_bus) < pmin(s / S, 0.85), 2L, 1L)
-  choice[idx] <- ch
-  s           <- ifelse(ch == 2L, 1L, pmin(s + 1L, S))
-}
-
-dt <- data.table(bus_id = id, t = t_var, mileage_bin = state, choice = choice)
-head(dt)
-```
-
-The utility function has two parameters: a mileage running cost `cost` (< 0)
-and a replacement cost `RC` (< 0).
-
-```{r util_fn}
+# 1. Define utility function
 util_fn <- function(theta, S, K) {
   cbind(
     theta[1] * seq_len(S),          # maintain: linear mileage cost
     rep(theta[1] + theta[2], S)     # replace: running cost + RC
   )
 }
+
+# 2. Define structural transition matrices
+P_maintain <- matrix(0, S, S)
+for (s in 1:(S-1)) {
+  P_maintain[s, s] <- 0.3
+  P_maintain[s, s+1] <- 0.7
+}
+P_maintain[S, S] <- 1.0
+
+P_replace <- matrix(0, S, S)
+P_replace[, 1] <- 1.0
+P_list <- list("1" = P_maintain, "2" = P_replace)
+
+# 3. Build structural DGP and simulate
+dgp <- new_dgp(util_fn, theta = c(cost = -0.05, RC = -1.0), 
+               transitions = P_list, beta = 0.9, error_dist = "ev1")
+
+sim_data <- simulate_dgp(dgp, n_agents = n_bus, n_periods = n_t)
+dt <- as.data.table(sim_data)
+data.table::setnames(dt, 
+  old = c("agent_id", "period", "obs_state_id", "obs_action"), 
+  new = c("bus_id", "t", "mileage_bin", "choice"))
+dt[, choice := as.integer(choice)]
+dt[, mileage_bin := as.integer(mileage_bin)]
+head(dt)
 ```
 
 ---
@@ -120,8 +127,10 @@ print(fit_ev1)
 # Probit (Normal errors)
 
 Switch to `error_dist = "normal"` to use i.i.d. Normal private-information
-shocks (the **probit** DDC model).  The Emax function is estimated via **Monte
-Carlo simulation** with antithetic variates.
+shocks (the **probit** DDC model). The Emax function is estimated via **Monte
+Carlo simulation** with antithetic variates. 
+
+*Note: Because the simulated Conditional Choice Probabilities (CCPs) for normal errors use a Monte Carlo argmax counting method, the objective function is a piecewise constant step-function. Attempting to use gradient-based estimators like `nfxp` will often fail because finite differences evaluate to zero. Therefore, we use Simulated Method of Moments (`algorithm = "smm"`) which relies on simulated paths to smooth the estimation.*
 
 ```{r normal}
 fit_norm <- ddcm(
@@ -131,7 +140,7 @@ fit_norm <- ddcm(
   theta_init = c(cost = -0.05, RC = -1.0),
   beta       = 0.9,
   id_var     = "bus_id",
-  algorithm  = "nfxp",
+  algorithm  = "smm",
   error_dist = "normal",
   control    = list(eval.max = 300L, iter.max = 200L)
 )
@@ -147,7 +156,12 @@ fit_norm$error_dist
 ## Controlling MC precision
 
 Use `make_error_dist()` to set the number of Monte Carlo draws `R` and the
-noise standard deviation `sigma`:
+noise standard deviation `sigma`. 
+
+**Guidelines for `R`:**
+* **Scaling with state space:** If you have many actions or states, you need a proportionally larger `R`. A general rule is at least 100-200 draws per alternative.
+* **FD Gradients (`smm` / `gmm`):** Simulated estimators relying on numerical gradients need large `R` to ensure cutoffs evaluate smoothly. `R` is not rescaled for you — set it generously yourself. (Separately, the SMM solver does auto-scale its *simulation* draw count `n_sim_smm` with the panel size.)
+* **Computational Cost:** Since the Bellman step evaluates $S \times R$ samples every iteration, doubling `R` doubles the inner-loop runtime. To speed this up, ensure the package is compiled with OpenMP so C++ parallelizes the Monte Carlo expansion.
 
 ```{r normal_ed}
 ed_norm <- make_error_dist("normal", sigma = 1.0, R = 1000L, seed = 99L)
@@ -213,7 +227,7 @@ mixture** that widens the tails relative to EV1:
 scale_emax <- function(v, sigma = 1.5, ...) {
   v_scaled <- v / sigma
   rm  <- apply(v_scaled, 1L, max)
-  sigma * (log(rowSums(exp(v_scaled - rm))) + rm) + 0.5772156649015329
+  sigma * (log(rowSums(exp(v_scaled - rm))) + rm + 0.5772156649015329)
 }
 scale_ccp <- function(v, sigma = 1.5, ...) {
   v_scaled <- v / sigma
@@ -249,20 +263,53 @@ coef(fit_custom)
 
 ```{r compare}
 results <- data.frame(
-  model   = c("EV1 (logit)", "Normal (probit)", "GEV λ=0.7", "Custom (σ=1.5)"),
-  cost    = c(coef(fit_ev1)["cost"], coef(fit_norm)["cost"],
-              coef(fit_gev)["cost"],  coef(fit_custom)["cost"]),
-  RC      = c(coef(fit_ev1)["RC"],   coef(fit_norm)["RC"],
-              coef(fit_gev)["RC"],    coef(fit_custom)["RC"]),
-  loglik  = c(fit_ev1$loglik, fit_norm$loglik, fit_gev$loglik, fit_custom$loglik)
+  model      = c("EV1 (logit)", "Normal (probit)", "GEV λ=0.7", "Custom (σ=1.5)"),
+  cost       = c(coef(fit_ev1)["cost"], coef(fit_norm)["cost"],
+                 coef(fit_gev)["cost"],  coef(fit_custom)["cost"]),
+  RC         = c(coef(fit_ev1)["RC"],   coef(fit_norm)["RC"],
+                 coef(fit_gev)["RC"],    coef(fit_custom)["RC"]),
+  criterion  = c(
+    sprintf("loglik = %.2f", fit_ev1$loglik),
+    sprintf("SMM obj = %.4f", fit_norm$inner$obj_value),
+    sprintf("loglik = %.2f", fit_gev$loglik),
+    sprintf("loglik = %.2f", fit_custom$loglik)
+  ),
+  stringsAsFactors = FALSE
 )
 results
 ```
 
-The point estimates differ across distributions because each implies a different
-**error scale normalisation**.  Researchers should either fix the scale
-(e.g. `sigma = 1` for normal, `lambda = 1` for GEV) or impose an identifying
-restriction if comparing parameter magnitudes across specifications.
+The probit row reports the **minimised SMM objective** (`fit_norm$inner$obj_value`),
+not a log-likelihood — SMM has no likelihood.  Do not compare that scalar to the
+MLE log-likelihoods in the EV1/GEV/Custom rows.
+
+# Scale Identification and Error Distributions
+
+If you look closely at the results above, you will notice a striking pattern: the log-likelihoods for EV1, GEV, and the Custom distribution are completely identical. Furthermore, their point estimates are perfectly proportional to each other.
+
+In discrete choice models, the **scale of utility is not identified**. Because we only observe choices (which depend on the *difference* in utilities between alternatives mapping to the bounds of the error distribution), multiplying both utility and the error scale by a constant yields the exact same choice probabilities.
+
+- **EV1**: Variance is fixed to $\pi^2/6$. This establishes the baseline scale.
+- **Normal (Probit)**: `sigma = 1.0` fixes the scale as a standard normal.
+- **GEV (Nested Logit)**: In a single-nest model like ours (since we don't declare structure isolating maintain vs replace), the correlation parameter `lambda` acts globally. A single-nest GEV is observationally equivalent to EV1 but with utilities scaled exactly by `lambda`! This is why `fit_gev` returns parameters exactly 0.70x the size of `fit_ev1`, with the identical likelihood.
+- **Custom**: We explicitly scaled the base logit errors by a factor of 1.5, which scales the parameter estimates by 1.5, preserving identical choice evaluations.
+
+# Visualizing CCPs
+
+To see how the error distributions affect predictions outside of pure scale differences, we can extract the Conditional Choice Probabilities from the models. GEV and Custom here are purely scale shifts, so their CCPs mirror EV1 perfectly. But the **Probit** distribution imposes normal tails rather than Gumbel tails, changing substitution behaviour.
+
+```{r ccp-visual, fig.cap="Comparison of Maintenance probabilities across states"}
+s_seq <- 1:5
+ccps <- data.frame(
+  State = s_seq,
+  EV1   = fit_ev1$ccp[, 1],
+  Norm  = fit_norm$ccp[, 1]
+)
+plot(ccps$State, ccps$EV1, type="b", col=.vgn_col$primary, pch=19, lwd=2, ylim=c(0,1),
+     xlab="Mileage Bin", ylab="Prob(Maintain)", main="CCPs: EV1 vs Normal")
+lines(ccps$State, ccps$Norm, type="b", col=.vgn_col$secondary, pch=17, lwd=2)
+legend("bottomleft", legend=c("EV1", "Normal (Probit)"), col=c(.vgn_col$primary, .vgn_col$secondary), pch=c(19,17))
+```
 
 ---
 
@@ -290,15 +337,16 @@ ddcm(
 # Summary
 
 The `error_dist` argument gives full control over the private-information shock
-distribution with a single change at the `ddcm()` level.  All solver paths
-(NFXP infinite- and finite-horizon) thread the distribution through every
-Bellman iteration automatically.
+distribution with a single change at the `ddcm()` level.  For **infinite-horizon
+NFXP**, all distributions thread through every Bellman iteration (C++ for EV1;
+R/Monte Carlo for others).  For **finite-horizon** models the C++ path is
+EV1-only; non-EV1 distributions use the R Bellman backend.
 
 | Concern | Recommendation |
 |---------|---------------|
 | Fastest estimation | Keep `error_dist = "ev1"` (C++ path) |
-| Relaxing IIA with K = 2 | `make_error_dist("gev", lambda = 0.7)` |
-| Probit for comparability | `make_error_dist("normal", R = 1000L)` |
+| GEV scale reparameterisation (K = 2, single nest) | `make_error_dist("gev", lambda = 0.7)` — does **not** relax IIA with one nest |
+| Probit for comparability | `make_error_dist("normal", R = 1000L)` with `algorithm = "smm"` |
 | Fully custom shocks | `make_error_dist("custom", emax_fn = ..., ccp_fn = ...)` |
 
 For the theoretical foundations see:

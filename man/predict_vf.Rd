@@ -7,7 +7,7 @@
 predict_vf(approx)
 }
 \arguments{
-\item{approx}{A fitted `"ddcm_vf_approx"` object.}
+\item{approx}{A fitted \code{"ddcm_vf_approx"} object.}
 }
 \value{
 Numeric vector of length S (all states).

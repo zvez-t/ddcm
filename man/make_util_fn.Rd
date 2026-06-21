@@ -10,58 +10,61 @@ make_util_fn(util_spec, state_space, theta_names, action_levels)
 \item{util_spec}{Utility specification: a function, formula, or named
 list of formulas.}
 
-\item{state_space}{The list returned by [build_state_space()].  Contains
-the `states` data.table used to extract feature columns.}
+\item{state_space}{The list returned by \code{\link[=build_state_space]{build_state_space()}}.  Contains
+the \code{states} data.table used to extract feature columns.}
 
 \item{theta_names}{Character vector of parameter names, typically
-`names(theta_init)`.  Required for formula and list specs.}
+\code{names(theta_init)}.  Required for formula and list specs.}
 
 \item{action_levels}{Character vector of action level labels, typically
-`attr(P, "action_levels")` from the transitions object.}
+\code{attr(P, "action_levels")} from the transitions object.}
 }
 \value{
-A function with signature `function(theta, S, K)` returning an
-  `S × K` numeric matrix.  The function has an attribute
-  `"util_spec_type"` (one of `"function"`, `"formula"`, `"list"`) so the
-  original style can be identified later.
+A function with signature \verb{function(theta, S, K)} returning an
+\verb{S × K} numeric matrix.  The function has an attribute
+\code{"util_spec_type"} (one of \code{"function"}, \code{"formula"}, \code{"list"}) so the
+original style can be identified later.
 }
 \description{
-Accepts any of the three utility specification styles supported by `ddcm()`
-and always returns a plain `function(theta, S, K)` closure that returns an
+Accepts any of the three utility specification styles supported by \code{ddcm()}
+and always returns a plain \verb{function(theta, S, K)} closure that returns an
 \eqn{S \times K} numeric matrix of per-period utilities.
 
-**Specification styles:**
-
-1. **Function** — `function(theta, S, K)` returning an `S × K` matrix.
-   Returned as-is; no transformation is applied.
-
-2. **Linear formula** — a single `formula` object such as
-   `~ 0 + miles_bin:maintain + replace`.
-   * `make_util_fn()` constructs an *expanded state-action table* with
-     `S * K` rows by stacking `S` copies of the state-space feature table
-     (one per action) and appending one integer 0/1 indicator column per
-     action, named by the action level.
-   * [stats::model.matrix()] is called on this table with the supplied
-     formula to produce a design matrix \eqn{X} of size `S * K × p`.
-   * The `(Intercept)` column is renamed to `intercept`.
-   * Utility is \eqn{U = \text{matrix}(X \theta, S, K)}, where \eqn{\theta}
-     is indexed by `colnames(X)`.
-
-3. **Named list of per-action formulas** — a named list such as
-   `list(maintain = ~ 0 + miles_bin, replace = ~ 1)`.
-   * Names must exactly match `action_levels`.
-   * Each formula is applied to the `S`-row state-feature table.
-   * `(Intercept)` columns are renamed to `intercept`.
-   * Utility for action `k` is \eqn{X_k \theta}, where \eqn{\theta} is
-     indexed by `colnames(X_k)`.
+\strong{Specification styles:}
+\enumerate{
+\item \strong{Function} — \verb{function(theta, S, K)} returning an \verb{S × K} matrix.
+Returned as-is; no transformation is applied.
+\item \strong{Linear formula} — a single \code{formula} object such as
+\code{~ 0 + miles_bin:maintain + replace}.
+\itemize{
+\item \code{make_util_fn()} constructs an \emph{expanded state-action table} with
+\code{S * K} rows by stacking \code{S} copies of the state-space feature table
+(one per action) and appending one integer 0/1 indicator column per
+action, named by the action level.
+\item \code{\link[stats:model.matrix]{stats::model.matrix()}} is called on this table with the supplied
+formula to produce a design matrix \eqn{X} of size \verb{S * K × p}.
+\item The \code{(Intercept)} column is renamed to \code{intercept}.
+\item Utility is \eqn{U = \text{matrix}(X \theta, S, K)}, where \eqn{\theta}
+is indexed by \code{colnames(X)}.
+}
+\item \strong{Named list of per-action formulas} — a named list such as
+\code{list(maintain = ~ 0 + miles_bin, replace = ~ 1)}.
+\itemize{
+\item Names must exactly match \code{action_levels}.
+\item Each formula is applied to the \code{S}-row state-feature table.
+\item \code{(Intercept)} columns are renamed to \code{intercept}.
+\item Utility for action \code{k} is \eqn{X_k \theta}, where \eqn{\theta} is
+indexed by \code{colnames(X_k)}.
+}
+}
 }
 \section{Naming convention for theta}{
 
-For formula and list specs, `theta_init` **must** be a named numeric
+For formula and list specs, \code{theta_init} \strong{must} be a named numeric
 vector.  The names must match the column names produced by
-[stats::model.matrix()] after the `(Intercept)` → `intercept` renaming.
-Typical column names: raw variable names (e.g. `miles_bin`), interaction
-names separated by `:` (e.g. `miles_bin:maintain`), and `intercept` for a
+\code{\link[stats:model.matrix]{stats::model.matrix()}} after the \code{(Intercept)} → \code{intercept} renaming.
+Typical column names: raw variable names (e.g. \code{miles_bin}), interaction
+names separated by \code{:} (e.g. \code{miles_bin:maintain}), and \code{intercept} for a
 constant term.
 }
 
@@ -84,5 +87,5 @@ util_fn(theta_init, S = ss$n_states, K = 2L)
 
 }
 \seealso{
-[ddcm()], [bellman_operator()]
+\code{\link[=ddcm]{ddcm()}}, \code{\link[=bellman_operator]{bellman_operator()}}
 }

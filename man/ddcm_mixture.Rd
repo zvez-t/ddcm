@@ -40,14 +40,14 @@ ddcm_mixture(
 )
 }
 \arguments{
-\item{data}{A `data.frame` or `data.table` of panel observations with
+\item{data}{A \code{data.frame} or \code{data.table} of panel observations with
 columns for the state variable, observed action, and (if available) a
 time variable and unit identifier.}
 
-\item{formula}{A formula of the form `choice ~ state_var | time_var`.
-Parsed with the same convention as [ddcm()].}
+\item{formula}{A formula of the form \code{choice ~ state_var | time_var}.
+Parsed with the same convention as \code{\link[=ddcm]{ddcm()}}.}
 
-\item{util_fn}{Utility function closure `function(theta, S, K) -> matrix(S, K)`.}
+\item{util_fn}{Utility function closure \verb{function(theta, S, K) -> matrix(S, K)}.}
 
 \item{theta_init}{List of K numeric vectors of starting utility parameter
 values.  All vectors must have the same length and (if named) the same
@@ -58,119 +58,119 @@ names.}
 \item{n_types}{Positive integer. Number of latent types K.}
 
 \item{id_var}{Character. Name of the panel unit identifier column.
-Required when `data` contains multiple agents.}
+Required when \code{data} contains multiple agents.}
 
-\item{P}{Optional `ddcm_transitions` object.  When `NULL` (default),
-non-parametric transitions are estimated from `data` using
-[estimate_transitions()].}
+\item{P}{Optional \code{ddcm_transitions} object.  When \code{NULL} (default),
+non-parametric transitions are estimated from \code{data} using
+\code{\link[=estimate_transitions]{estimate_transitions()}}.}
 
 \item{gamma_init}{Optional list of K numeric vectors of starting transition
-parameter values.  Required when `transition_model` is non-`NULL`.}
+parameter values.  Required when \code{transition_model} is non-\code{NULL}.}
 
-\item{transition_model}{Optional `"ddcm_transition_model"` from
-[new_transition_model()].  When supplied, type-specific transition
+\item{transition_model}{Optional \code{"ddcm_transition_model"} from
+\code{\link[=new_transition_model]{new_transition_model()}}.  When supplied, type-specific transition
 parameters are jointly estimated.}
 
-\item{shared}{Named list with optional elements `"theta"` (character
+\item{shared}{Named list with optional elements \code{"theta"} (character
 vector of utility parameter names that are shared across all types) and
-`"gamma"` (analogous for transition parameters).  Parameters not listed
+\code{"gamma"} (analogous for transition parameters).  Parameters not listed
 here are estimated separately per type.}
 
-\item{method}{Character.  `"mle"` (default) or `"em"`.}
+\item{method}{Character.  \code{"mle"} (default) or \code{"em"}.}
 
-\item{lower}{Numeric vector (or `-Inf`).  Lower bounds on each type's
+\item{lower}{Numeric vector (or \code{-Inf}).  Lower bounds on each type's
 theta parameters (applied identically to all types).}
 
-\item{upper}{Numeric vector (or `Inf`).  Upper bounds on theta.}
+\item{upper}{Numeric vector (or \code{Inf}).  Upper bounds on theta.}
 
 \item{lower_gamma, upper_gamma}{Bounds on gamma parameters.}
 
-\item{control}{Named list of control parameters passed to `nlminb` (MLE)
-or used as `mstep_control` in the M-step (EM).}
+\item{control}{Named list of control parameters passed to \code{nlminb} (MLE)
+or used as \code{mstep_control} in the M-step (EM).}
 
 \item{em_control}{Named list with EM-specific settings:
 \describe{
-  \item{`max_iter`}{Maximum EM iterations.  Default `40L`.}
-  \item{`tol_ll`}{Log-likelihood change tolerance.  Default `1e-5`.
-    Backward-compatible alias: `tol`.}
-  \item{`tol_param`}{Maximum absolute theta change tolerance (M-step).
-    Default `1e-4`.}
-  \item{`tol_weight`}{Maximum absolute weight change tolerance (E-step).
-    Default `1e-4`.}
-  \item{`tol_aitken`}{Aitken \eqn{\ell_\infty} stopping threshold.
-    `NULL` disables (default).}
-  \item{`verbose`}{Logical; print per-iteration diagnostics via
-    [message()].  Default `FALSE`.}
-  \item{`min_weight_warn`}{Warn threshold for near-zero type weights.
-    Default `0.01`.}
-  \item{`mstep_control`}{`nlminb` control for M-step.}
+\item{\code{max_iter}}{Maximum EM iterations.  Default \code{40L}.}
+\item{\code{tol_ll}}{Log-likelihood change tolerance.  Default \code{1e-5}.
+Backward-compatible alias: \code{tol}.}
+\item{\code{tol_param}}{Maximum absolute theta change tolerance (M-step).
+Default \code{1e-4}.}
+\item{\code{tol_weight}}{Maximum absolute weight change tolerance (E-step).
+Default \code{1e-4}.}
+\item{\code{tol_aitken}}{Aitken \eqn{\ell_\infty} stopping threshold.
+\code{NULL} disables (default).}
+\item{\code{verbose}}{Logical; print per-iteration diagnostics via
+\code{\link[=message]{message()}}.  Default \code{FALSE}.}
+\item{\code{min_weight_warn}}{Warn threshold for near-zero type weights.
+Default \code{0.01}.}
+\item{\code{mstep_control}}{\code{nlminb} control for M-step.}
 }}
 
-\item{bellman_tol}{Bellman convergence tolerance.  Default `1e-10`.}
+\item{bellman_tol}{Bellman convergence tolerance.  Default \code{1e-10}.}
 
-\item{bellman_iter}{Maximum Bellman iterations.  Default `10000L`.}
+\item{bellman_iter}{Maximum Bellman iterations.  Default \code{10000L}.}
 
-\item{inner_algo}{Inner-loop algorithm for [bellman_operator()].}
+\item{inner_algo}{Inner-loop algorithm for \code{\link[=bellman_operator]{bellman_operator()}}.}
 
-\item{engine}{Compute engine (`"auto"`, `"cpp"`, or `"r"`).}
+\item{engine}{Compute engine (\code{"auto"}, \code{"cpp"}, or \code{"r"}).}
 
-\item{m, k_eval, omega, frac, seed, n_coarse, coarse_tol}{Tuning arguments for [bellman_operator()].}
+\item{m, k_eval, omega, frac, seed, n_coarse, coarse_tol}{Tuning arguments for \code{\link[=bellman_operator]{bellman_operator()}}.}
 
-\item{error_dist}{Error distribution.  Default `"ev1"`.}
+\item{error_dist}{Error distribution.  Default \code{"ev1"}.}
 
-\item{ccp_threshold}{Integer.  Passed to [estimate_transitions()] when `P`
-is `NULL`.}
+\item{ccp_threshold}{Integer.  Passed to \code{\link[=estimate_transitions]{estimate_transitions()}} when \code{P}
+is \code{NULL}.}
 }
 \value{
-An S3 object of class `"ddcm_mixture"` with elements:
-  \describe{
-    \item{`n_types`}{Number of types K.}
-    \item{`weights`}{K mixing probabilities \eqn{\hat\pi}.}
-    \item{`theta_list`}{List of K estimated utility parameter vectors.}
-    \item{`gamma_list`}{List of K estimated transition parameter vectors,
-      or `NULL`.}
-    \item{`loglik`}{Scalar observed-data log-likelihood.}
-    \item{`loglik_mat`}{n_indiv - K matrix of per-individual type LLs.}
-    \item{`posterior`}{n_indiv - K matrix of posterior type probabilities.}
-    \item{`indiv_ids`}{The unique agent identifiers.}
-    \item{`bic`}{Bayesian Information Criterion.}
-    \item{`aic`}{Akaike Information Criterion.}
-    \item{`n_par`}{Total number of free parameters.}
-    \item{`n_obs`}{Number of observations.}
-    \item{`n_indiv`}{Number of individuals.}
-    \item{`converged`}{Logical.}
-    \item{`method`}{`"mle"` or `"em"`.}
-    \item{`ll_path`}{Log-likelihood path (EM only; NULL for MLE).}
-    \item{`em_diagnostics`}{Named list of EM diagnostic paths
-      (`theta_path`, `weight_path`, `aitken_path`,
-      `convergence_criteria`).  `NULL` for MLE fits.}
-    \item{`spec`}{Parameter-index specification (internal).}
-    \item{`call`}{The matched call.}
-  }
+An S3 object of class \code{"ddcm_mixture"} with elements:
+\describe{
+\item{\code{n_types}}{Number of types K.}
+\item{\code{weights}}{K mixing probabilities \eqn{\hat\pi}.}
+\item{\code{theta_list}}{List of K estimated utility parameter vectors.}
+\item{\code{gamma_list}}{List of K estimated transition parameter vectors,
+or \code{NULL}.}
+\item{\code{loglik}}{Scalar observed-data log-likelihood.}
+\item{\code{loglik_mat}}{n_indiv - K matrix of per-individual type LLs.}
+\item{\code{posterior}}{n_indiv - K matrix of posterior type probabilities.}
+\item{\code{indiv_ids}}{The unique agent identifiers.}
+\item{\code{bic}}{Bayesian Information Criterion.}
+\item{\code{aic}}{Akaike Information Criterion.}
+\item{\code{n_par}}{Total number of free parameters.}
+\item{\code{n_obs}}{Number of observations.}
+\item{\code{n_indiv}}{Number of individuals.}
+\item{\code{converged}}{Logical.}
+\item{\code{method}}{\code{"mle"} or \code{"em"}.}
+\item{\code{ll_path}}{Log-likelihood path (EM only; NULL for MLE).}
+\item{\code{em_diagnostics}}{Named list of EM diagnostic paths
+(\code{theta_path}, \code{weight_path}, \code{aitken_path},
+\code{convergence_criteria}).  \code{NULL} for MLE fits.}
+\item{\code{spec}}{Parameter-index specification (internal).}
+\item{\code{call}}{The matched call.}
+}
 }
 \description{
 Fits a discrete finite-mixture of structural DDC models.  Each of the
 \eqn{K} unobserved types has its own per-period utility parameters
 \eqn{\theta_k} and (optionally) transition parameters \eqn{\gamma_k}.
-Some parameters may be declared as **shared** across types via the
-`shared` argument.
+Some parameters may be declared as \strong{shared} across types via the
+\code{shared} argument.
 
-Two estimation approaches are available via `method`:
+Two estimation approaches are available via \code{method}:
 \describe{
-  \item{`"mle"`}{Full maximum-likelihood via `nlminb` over the flat
-    parameter vector \eqn{(\theta_1,\ldots,\theta_K, \pi_1,\ldots,\pi_{K-1})}.
-    Recovers the global optimum when starting values are well chosen.}
-  \item{`"em"`}{EM-NFXP: alternates between E-step (posterior type weights
-    via [em_iterate()]) and M-step (per-type `nlminb` with weighted
-    Bellman solves).  Guaranteed log-likelihood ascent; cheaper per
-    iteration than MLE.}
+\item{\code{"mle"}}{Full maximum-likelihood via \code{nlminb} over the flat
+parameter vector \eqn{(\theta_1,\ldots,\theta_K, \pi_1,\ldots,\pi_{K-1})}.
+Recovers the global optimum when starting values are well chosen.}
+\item{\code{"em"}}{EM-NFXP: alternates between E-step (posterior type weights
+via \code{\link[=em_iterate]{em_iterate()}}) and M-step (per-type \code{nlminb} with weighted
+Bellman solves).  Guaranteed log-likelihood ascent; cheaper per
+iteration than MLE.}
 }
 }
 \section{Utility convention}{
 
-`util_fn` must have signature `function(theta, S, K)` returning an
-S - K matrix.  This is the same convention as [ddcm()].  All types share
-the *same* utility function; the types differ only in their parameter
+\code{util_fn} must have signature \verb{function(theta, S, K)} returning an
+S - K matrix.  This is the same convention as \code{\link[=ddcm]{ddcm()}}.  All types share
+the \emph{same} utility function; the types differ only in their parameter
 values (and optionally their transition parameters).
 }
 
@@ -195,6 +195,6 @@ predict(fit)   # posterior type probabilities
 
 }
 \seealso{
-[em_iterate()], [indiv_loglik()], [new_mixture_dgp()],
-  [select_n_types()]
+\code{\link[=em_iterate]{em_iterate()}}, \code{\link[=indiv_loglik]{indiv_loglik()}}, \code{\link[=new_mixture_dgp]{new_mixture_dgp()}},
+\code{\link[=select_n_types]{select_n_types()}}
 }

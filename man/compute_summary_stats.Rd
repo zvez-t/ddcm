@@ -13,29 +13,29 @@ compute_summary_stats(
 )
 }
 \arguments{
-\item{dt}{A `data.frame` or `data.table` with at least columns `state_var`
-and `action_var`.}
+\item{dt}{A \code{data.frame} or \code{data.table} with at least columns \code{state_var}
+and \code{action_var}.}
 
 \item{n_states}{Positive integer.  Total number of discrete states.}
 
 \item{action_var}{Character scalar.  Name of the action column.
-Default `"action"`.}
+Default \code{"action"}.}
 
 \item{state_var}{Character scalar.  Name of the state column.
-Default `"state_id"`.}
+Default \code{"state_id"}.}
 
 \item{action_levels}{Optional character vector of action level labels.
-If `NULL`, levels are derived from `dt[[action_var]]` in sorted order.}
+If \code{NULL}, levels are derived from \code{dt[[action_var]]} in sorted order.}
 }
 \value{
-A named numeric vector of length `3 * K + S + 2`, where `K` is
-  the number of distinct actions and `S = n_states`.  Element names follow
-  the pattern `af_<action>`, `so_<state>`, `ams_<action>`, `avs_<action>`,
-  `mean_state`, `var_state`.
+A named numeric vector of length \code{3 * K + S + 2}, where \code{K} is
+the number of distinct actions and \code{S = n_states}.  Element names follow
+the pattern \verb{af_<action>}, \verb{so_<state>}, \verb{ams_<action>}, \verb{avs_<action>},
+\code{mean_state}, \code{var_state}.
 }
 \description{
 Converts a panel dataset into a fixed-length numeric feature vector for use
-as conditioning summary statistics in [ddcm_sbi()].  The vector captures
+as conditioning summary statistics in \code{\link[=ddcm_sbi]{ddcm_sbi()}}.  The vector captures
 action frequencies, state occupation proportions, and action-conditional
 state moments.
 }
@@ -49,5 +49,5 @@ compute_summary_stats(dt, n_states = 5L)
 
 }
 \seealso{
-[ddcm_sbi()], [sbi_simulate()], [sbi_predict()]
+\code{\link[=ddcm_sbi]{ddcm_sbi()}}, \code{\link[=sbi_simulate]{sbi_simulate()}}, \code{\link[=sbi_predict]{sbi_predict()}}
 }

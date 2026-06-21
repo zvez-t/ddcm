@@ -13,7 +13,7 @@ pseudo-inverse of the heteroscedasticity-and-autocorrelation-consistent
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,15 +64,15 @@ pseudo-inverse of the heteroscedasticity-and-autocorrelation-consistent
 
 
 <dl><dt id="arg-dt">dt<a class="anchor" aria-label="anchor" href="#arg-dt"></a></dt>
-<dd><p>A `data.table` of observations.</p></dd>
+<dd><p>A <code>data.table</code> of observations.</p></dd>
 
 
 <dt id="arg-p">P<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
-<dd><p>A `ddcm_transitions` object.</p></dd>
+<dd><p>A <code>ddcm_transitions</code> object.</p></dd>
 
 
 <dt id="arg-state-var">state_var<a class="anchor" aria-label="anchor" href="#arg-state-var"></a></dt>
-<dd><p>Name of the integer state-id column.  Default `"state_id"`.</p></dd>
+<dd><p>Name of the integer state-id column.  Default <code>"state_id"</code>.</p></dd>
 
 
 <dt id="arg-action-var">action_var<a class="anchor" aria-label="anchor" href="#arg-action-var"></a></dt>
@@ -81,19 +81,19 @@ pseudo-inverse of the heteroscedasticity-and-autocorrelation-consistent
 
 <dt id="arg-time-var">time_var<a class="anchor" aria-label="anchor" href="#arg-time-var"></a></dt>
 <dd><p>Optional character. Name of a period/time column for
-Newey-West autocorrelation correction.  `NULL` (default) uses the HC0
+Newey-West autocorrelation correction.  <code>NULL</code> (default) uses the HC0
 (cross-sectional) estimator.</p></dd>
 
 
 <dt id="arg-id-var">id_var<a class="anchor" aria-label="anchor" href="#arg-id-var"></a></dt>
-<dd><p>Optional character. Unit identifier used with `time_var`
+<dd><p>Optional character. Unit identifier used with <code>time_var</code>
 so lag pairs are formed within unit rather than across repeated calendar
 periods from different units.</p></dd>
 
 
 <dt id="arg-bw">bw<a class="anchor" aria-label="anchor" href="#arg-bw"></a></dt>
 <dd><p>Bandwidth for the Bartlett kernel (number of lags).
-Default `NULL` auto-selects as `floor(4 * (n/100)^(2/9))`.</p></dd>
+Default <code>NULL</code> auto-selects as <code>floor(4 * (n/100)^(2/9))</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -104,12 +104,11 @@ Default `NULL` auto-selects as `floor(4 * (n/100)^(2/9))`.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>For independent observations the long-run variance reduces to
 \(\Omega = \text{diag}(\hat{m}) - \hat{m}\hat{m}'\) (standard multinomial
-variance).  A Newey-West correction (Bartlett kernel, bandwidth `bw`) is
-applied for panel data when `time_var` is supplied.</p>
-
-<p>The returned matrix is the **weight matrix** \(W = \hat\Omega^+\)
+variance).  A Newey-West correction (Bartlett kernel, bandwidth <code>bw</code>) is
+applied for panel data when <code>time_var</code> is supplied.</p>
+<p>The returned matrix is the <strong>weight matrix</strong> \(W = \hat\Omega^+\)
 (pseudoinverse), not the variance-covariance itself.  Pass it directly
-to `weight_matrix` in [smm_solve()] or [gmm_solve()].</p>
+to <code>weight_matrix</code> in <code><a href="smm_solve.html">smm_solve()</a></code> or <code><a href="gmm_solve.html">gmm_solve()</a></code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

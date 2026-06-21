@@ -7,22 +7,24 @@ using namespace Rcpp;
 using namespace arma;
 
 static inline void maybe_check_interrupt(int iter) {
-  if ((iter & 31) != 0) return;
+  if ((iter & 31) != 0)
+    return;
   Rcpp::checkUserInterrupt();
 }
 
-static inline int draw_from_cum_row(const arma::mat& cum, int row, double u) {
+static inline int draw_from_cum_row(const arma::mat &cum, int row, double u) {
   int out = 0;
-  while (out < static_cast<int>(cum.n_cols) && cum(row, out) < u) ++out;
+  while (out < static_cast<int>(cum.n_cols) && cum(row, out) < u)
+    ++out;
   return out + 1;
 }
 
-static IntegerVector draw_from_rows_cpp(const IntegerVector& states,
-                                        const arma::mat& cum) {
+static IntegerVector draw_from_rows_cpp(const IntegerVector &states, const arma::mat &cum) {
   const int n = states.size();
   IntegerVector out(n);
   for (int i = 0; i < n; ++i) {
-    if ((i & 1023) == 0) maybe_check_interrupt(i);
+    if ((i & 1023) == 0)
+      maybe_check_interrupt(i);
     out[i] = draw_from_cum_row(cum, states[i] - 1, R::runif(0.0, 1.0));
   }
   return out;
@@ -40,11 +42,8 @@ static IntegerVector draw_from_rows_cpp(const IntegerVector& states,
 //'   state-action frequencies.
 //' @noRd
 // [[Rcpp::export]]
-NumericVector smm_forward_moments_cpp(NumericMatrix ccp,
-                                      List          P_cum_list,
-                                      int           n_agents = 200,
-                                      int           n_periods = 200,
-                                      int           burn_in = 50) {
+NumericVector smm_forward_moments_cpp(NumericMatrix ccp, List P_cum_list, int n_agents = 200,
+                                      int n_periods = 200, int burn_in = 50) {
   const int S = ccp.nrow();
   const int K = ccp.ncol();
   const int total = n_agents * n_periods;
@@ -79,12 +78,17 @@ NumericVector smm_forward_moments_cpp(NumericMatrix ccp,
     for (int k = 1; k <= K; ++k) {
       std::vector<int> idx;
       idx.reserve(n_agents);
-      for (int i = 0; i < n_agents; ++i) if (acts[i] == k) idx.push_back(i);
-      if (idx.empty()) continue;
+      for (int i = 0; i < n_agents; ++i)
+        if (acts[i] == k)
+          idx.push_back(i);
+      if (idx.empty())
+        continue;
       IntegerVector sub_states(idx.size());
-      for (std::size_t j = 0; j < idx.size(); ++j) sub_states[j] = states[idx[j]];
+      for (std::size_t j = 0; j < idx.size(); ++j)
+        sub_states[j] = states[idx[j]];
       IntegerVector draws = draw_from_rows_cpp(sub_states, P_cum[k - 1]);
-      for (std::size_t j = 0; j < idx.size(); ++j) new_states[idx[j]] = draws[j];
+      for (std::size_t j = 0; j < idx.size(); ++j)
+        new_states[idx[j]] = draws[j];
     }
     states = clone(new_states);
   }
@@ -93,18 +97,24 @@ NumericVector smm_forward_moments_cpp(NumericMatrix ccp,
     maybe_check_interrupt(burn_in + t);
     acts = draw_from_rows_cpp(states, ccp_cum);
     for (int i = 0; i < n_agents; ++i) {
-      if ((i & 1023) == 0) maybe_check_interrupt(i);
+      if ((i & 1023) == 0)
+        maybe_check_interrupt(i);
       counts[states[i] - 1 + S * (acts[i] - 1)] += 1.0;
     }
     for (int k = 1; k <= K; ++k) {
       std::vector<int> idx;
       idx.reserve(n_agents);
-      for (int i = 0; i < n_agents; ++i) if (acts[i] == k) idx.push_back(i);
-      if (idx.empty()) continue;
+      for (int i = 0; i < n_agents; ++i)
+        if (acts[i] == k)
+          idx.push_back(i);
+      if (idx.empty())
+        continue;
       IntegerVector sub_states(idx.size());
-      for (std::size_t j = 0; j < idx.size(); ++j) sub_states[j] = states[idx[j]];
+      for (std::size_t j = 0; j < idx.size(); ++j)
+        sub_states[j] = states[idx[j]];
       IntegerVector draws = draw_from_rows_cpp(sub_states, P_cum[k - 1]);
-      for (std::size_t j = 0; j < idx.size(); ++j) new_states[idx[j]] = draws[j];
+      for (std::size_t j = 0; j < idx.size(); ++j)
+        new_states[idx[j]] = draws[j];
     }
     states = clone(new_states);
   }

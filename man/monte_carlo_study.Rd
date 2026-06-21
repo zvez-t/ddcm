@@ -18,66 +18,66 @@ monte_carlo_study(
 )
 }
 \arguments{
-\item{dgp}{A `"ddcm_dgp"` object (must be solved; [solve_dgp()] is called
+\item{dgp}{A \code{"ddcm_dgp"} object (must be solved; \code{\link[=solve_dgp]{solve_dgp()}} is called
 automatically if needed).}
 
 \item{n_reps}{Positive integer.  Number of Monte Carlo replications.
-Default `100L`.}
+Default \code{100L}.}
 
 \item{estimators}{A named list.  Each element is itself a named list of
-arguments to override in the [ddcm()] call for that estimator.  At
-minimum you must specify `algorithm` (and possibly a misspecified `beta`
-or `util_fn`).  Arguments not overridden take their value from `dgp` or
+arguments to override in the \code{\link[=ddcm]{ddcm()}} call for that estimator.  At
+minimum you must specify \code{algorithm} (and possibly a misspecified \code{beta}
+or \code{util_fn}).  Arguments not overridden take their value from \code{dgp} or
 the shared defaults.  Example:
-```r
-estimators = list(
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{estimators = list(
   nfxp        = list(algorithm = "nfxp"),
   ccp         = list(algorithm = "ccp"),
   wrong_beta  = list(algorithm = "nfxp", beta = 0.95)
 )
-```}
+}\if{html}{\out{</div>}}}
 
 \item{n_agents}{Positive integer.  Agents per synthetic panel.
-Default `200L`.}
+Default \code{200L}.}
 
-\item{n_periods}{Positive integer.  Periods per agent.  Default `60L`.}
+\item{n_periods}{Positive integer.  Periods per agent.  Default \code{60L}.}
 
 \item{burn_in}{Non-negative integer.  Burn-in periods before recording.
-Default `50L`.}
+Default \code{50L}.}
 
 \item{seed}{Integer base seed.  Replication \eqn{r} uses
-`set.seed(seed + r)`.  Default `42L`.}
+\code{set.seed(seed + r)}.  Default \code{42L}.}
 
-\item{theta_init}{Named numeric starting values for `ddcm()`.  Defaults to
-`dgp$theta` (the true values -- an informative but non-cheating start
+\item{theta_init}{Named numeric starting values for \code{ddcm()}.  Defaults to
+\code{dgp$theta} (the true values -- an informative but non-cheating start
 since the data are stochastic).}
 
 \item{verbose}{Logical.  Print progress across replications.  Default
-`TRUE`.}
+\code{TRUE}.}
 
-\item{...}{Additional `ddcm()` arguments applied to **all** estimators
-(e.g. `bellman_tol`, `control`).  Per-estimator entries in `estimators`
+\item{...}{Additional \code{ddcm()} arguments applied to \strong{all} estimators
+(e.g. \code{bellman_tol}, \code{control}).  Per-estimator entries in \code{estimators}
 take precedence.}
 }
 \value{
-An object of class `"ddcm_mc_study"` with elements:
-  \describe{
-    \item{`results`}{`data.table` with one row per (rep, estimator, parameter):
-      columns `rep`, `estimator`, `param`, `true_value`, `estimate`,
-      `bias`, `loglik`, `converged`.}
-    \item{`dgp`}{The (possibly solved) DGP object.}
-    \item{`estimators`}{The `estimators` list.}
-    \item{`n_reps`}{Number of completed replications.}
-    \item{`n_agents`, `n_periods`}{Simulation design dimensions.}
-  }
+An object of class \code{"ddcm_mc_study"} with elements:
+\describe{
+\item{\code{results}}{\code{data.table} with one row per (rep, estimator, parameter):
+columns \code{rep}, \code{estimator}, \code{param}, \code{true_value}, \code{estimate},
+\code{bias}, \code{loglik}, \code{converged}.}
+\item{\code{dgp}}{The (possibly solved) DGP object.}
+\item{\code{estimators}}{The \code{estimators} list.}
+\item{\code{n_reps}}{Number of completed replications.}
+\item{\code{n_agents}, \code{n_periods}}{Simulation design dimensions.}
+}
 }
 \description{
-For each replication, generates a fresh synthetic panel from `dgp` using
-[simulate_dgp()], then runs every estimator in `estimators` on the
-generated data via [ddcm()].  Collects the parameter estimates, log-
+For each replication, generates a fresh synthetic panel from \code{dgp} using
+\code{\link[=simulate_dgp]{simulate_dgp()}}, then runs every estimator in \code{estimators} on the
+generated data via \code{\link[=ddcm]{ddcm()}}.  Collects the parameter estimates, log-
 likelihoods, and convergence flags for summary comparison.
 }
 \seealso{
-[new_dgp()], [solve_dgp()], [simulate_dgp()], [perturb_dgp()],
-  [summary.ddcm_mc_study()]
+\code{\link[=new_dgp]{new_dgp()}}, \code{\link[=solve_dgp]{solve_dgp()}}, \code{\link[=simulate_dgp]{simulate_dgp()}}, \code{\link[=perturb_dgp]{perturb_dgp()}},
+\code{\link[=summary.ddcm_mc_study]{summary.ddcm_mc_study()}}
 }

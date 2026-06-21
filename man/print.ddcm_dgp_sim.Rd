@@ -7,14 +7,14 @@
 \method{print}{ddcm_dgp_sim}(x, n = 6L, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_dgp_sim"` object returned by [simulate_dgp()].}
+\item{x}{A \code{"ddcm_dgp_sim"} object returned by \code{\link[=simulate_dgp]{simulate_dgp()}}.}
 
-\item{n}{Number of rows to display.  Default `6L`.}
+\item{n}{Number of rows to display.  Default \code{6L}.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Print a DGP simulation result

@@ -53,10 +53,12 @@ where $`E`$ is an $`S \times S`$ row-stochastic emission matrix. When
 $`E = I_S`$ (identity) the state is perfectly observed and the HMM
 likelihood collapses to the standard NFXP likelihood.
 
-The agent solves the infinite-horizon problem
+Under EV1 shocks the agent solves the infinite-horizon problem via the
+**expected value function** (log-sum formulation used in estimation):
 
-\$\$V(s) = \max_a \Bigl\\u_a(s;\theta) + \beta \sum\_{s'}
-P_a(s,s')\\V(s')\Bigr\\\$\$
+$$
+EV(s) = \log\sum_a \exp\left\{u_a(s;\theta) + \beta \sum_{s'} P_a(s,s')\,EV(s')\right\}
+$$
 
 The econometrician, however, only sees $`(y_t, a_t)`$ and must integrate
 out $`s_t`$.
@@ -70,8 +72,9 @@ $`\alpha_t(s) \propto P(y_{1:t}, a_{1:t}, s_t = s)`$. The recursion is
 \alpha_1(s) \propto \pi(s)\,E(s, y_1)\,P(a_1 \mid s;\theta)
 ```
 
-\$\$\alpha_t(s') \propto \Bigl\[\sum_s P\_{a\_{t-1}}(s,
-s')\\\alpha\_{t-1}(s)\Bigr\] E(s', y_t)\\P(a_t \mid s';\theta)\$\$
+$$
+\alpha_t(s') \propto \left[\sum_s P_{a_{t-1}}(s, s')\,\alpha_{t-1}(s)\right] E(s', y_t)\,P(a_t \mid s';\theta)
+$$
 
 and the sequence log-likelihood is
 $`\log p(\{y_t, a_t\}) = \sum_t \log c_t`$, where $`c_t`$ is the
@@ -467,7 +470,6 @@ on the observed $`s_1`$.
 | Forward-backward smoother | `hmm_smoother(obs_seq, act_seq, ccp, P, obs_model)` |
 | Viterbi MAP decoder | `hmm_viterbi(obs_seq, act_seq, ccp, P, obs_model)` |
 | Belief-weighted prediction | `predict(fit, type = "prob")` |
-| Panel log-likelihood | `hmm_loglik(panel_data, ccp, P, emit, init)` |
 
 All HMM functions dispatch to fast C++/Armadillo implementations when
 the package is compiled with Rcpp; a pure-R fallback is always available

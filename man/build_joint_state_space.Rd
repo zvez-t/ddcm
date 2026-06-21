@@ -7,22 +7,22 @@
 build_joint_state_space(agent_spaces)
 }
 \arguments{
-\item{agent_spaces}{A named list of `ddcm_space` objects, one per agent.
-Names are used to prefix per-agent `state_id` columns in the output (e.g.
-for two agents named `"firm1"` and `"firm2"`, the joint state table
-contains columns `"firm1_state_id"` and `"firm2_state_id"`).}
+\item{agent_spaces}{A named list of \code{ddcm_space} objects, one per agent.
+Names are used to prefix per-agent \code{state_id} columns in the output (e.g.
+for two agents named \code{"firm1"} and \code{"firm2"}, the joint state table
+contains columns \code{"firm1_state_id"} and \code{"firm2_state_id"}).}
 }
 \value{
-A `ddcm_space` object whose `$states` table has one row per joint
-  state, one column per agent named `<agent>_state_id`, a `state_id` column
-  (joint integer index), and an `n_obs` column set to `NA` (not computable
-  without data).  `$n_states` equals the product of per-agent state counts.
-  `$data` is `NULL` (no panel data is aggregated here).
+A \code{ddcm_space} object whose \verb{$states} table has one row per joint
+state, one column per agent named \verb{<agent>_state_id}, a \code{state_id} column
+(joint integer index), and an \code{n_obs} column set to \code{NA} (not computable
+without data).  \verb{$n_states} equals the product of per-agent state counts.
+\verb{$data} is \code{NULL} (no panel data is aggregated here).
 }
 \description{
-Takes a named list of per-agent `ddcm_space` objects (typically produced by
-[build_state_space()]) and returns the Cartesian product of all per-agent
-state spaces as a single `ddcm_space`.  The resulting `state_id` column
+Takes a named list of per-agent \code{ddcm_space} objects (typically produced by
+\code{\link[=build_state_space]{build_state_space()}}) and returns the Cartesian product of all per-agent
+state spaces as a single \code{ddcm_space}.  The resulting \code{state_id} column
 indexes the joint states in row-by-row order (agent 1 varies fastest).
 }
 \examples{

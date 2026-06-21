@@ -20,65 +20,65 @@ ddcm_sbi(
 )
 }
 \arguments{
-\item{dgp}{A **solved** `"ddcm_dgp"` object (from [solve_dgp()]).  Used as
+\item{dgp}{A \strong{solved} \code{"ddcm_dgp"} object (from \code{\link[=solve_dgp]{solve_dgp()}}).  Used as
 the template for the forward simulation.}
 
-\item{prior}{A list of [make_prior()] objects, one per structural parameter.
-Must cover every name in `names(dgp$theta)`.}
+\item{prior}{A list of \code{\link[=make_prior]{make_prior()}} objects, one per structural parameter.
+Must cover every name in \code{names(dgp$theta)}.}
 
 \item{n_simulations}{Positive integer.  Simulated (theta, data) pairs.
-Default `500L`.  More simulations produce better-calibrated posteriors at
+Default \code{500L}.  More simulations produce better-calibrated posteriors at
 higher computational cost.}
 
 \item{n_agents}{Positive integer.  Agents per forward simulation.
-Default `200L`.}
+Default \code{200L}.}
 
 \item{n_periods}{Positive integer.  Periods per agent per simulation.
-Default `60L`.}
+Default \code{60L}.}
 
-\item{burn_in}{Non-negative integer.  Burn-in periods.  Default `50L`.}
+\item{burn_in}{Non-negative integer.  Burn-in periods.  Default \code{50L}.}
 
 \item{summary_stats_fn}{Optional custom summary-statistics function; see
-[compute_summary_stats()].  Defaults to [compute_summary_stats()].}
+\code{\link[=compute_summary_stats]{compute_summary_stats()}}.  Defaults to \code{\link[=compute_summary_stats]{compute_summary_stats()}}.}
 
 \item{flow_spec}{Named list controlling the neural network architecture and
 training.  Recognised fields:
 \describe{
-  \item{`type`}{`"gaussian"` (default) or `"coupling"`.}
-  \item{`h_dim`}{Hidden-layer width.  Default `64L`.}
-  \item{`n_hidden`}{Number of hidden layers.  Default `2L`.}
-  \item{`n_flows`}{Coupling layers (`"coupling"` only).  Default `4L`.}
-  \item{`n_epochs`}{Training epochs.  Default `100L`.}
-  \item{`lr`}{Adam learning rate.  Default `1e-3`.}
-  \item{`batch_size`}{Mini-batch size.  Default `64L`.}
+\item{\code{type}}{\code{"gaussian"} (default) or \code{"coupling"}.}
+\item{\code{h_dim}}{Hidden-layer width.  Default \code{64L}.}
+\item{\code{n_hidden}}{Number of hidden layers.  Default \code{2L}.}
+\item{\code{n_flows}}{Coupling layers (\code{"coupling"} only).  Default \code{4L}.}
+\item{\code{n_epochs}}{Training epochs.  Default \code{100L}.}
+\item{\code{lr}}{Adam learning rate.  Default \code{1e-3}.}
+\item{\code{batch_size}}{Mini-batch size.  Default \code{64L}.}
 }}
 
-\item{action_var}{Character scalar.  Action column name.  Default `"action"`.}
+\item{action_var}{Character scalar.  Action column name.  Default \code{"action"}.}
 
-\item{state_var}{Character scalar.  State column  name.  Default `"state_id"`.}
+\item{state_var}{Character scalar.  State column  name.  Default \code{"state_id"}.}
 
 \item{seed}{Optional integer seed.}
 
-\item{verbose}{Logical.  Print progress.  Default `FALSE`.}
+\item{verbose}{Logical.  Print progress.  Default \code{FALSE}.}
 }
 \value{
-An object of class `"ddcm_sbi"`.  Use [sbi_predict()] to draw
-  posterior samples for an observed dataset; use [coef.ddcm_sbi()] for the
-  posterior mean; [summary.ddcm_sbi()] for a credible-interval table.
+An object of class \code{"ddcm_sbi"}.  Use \code{\link[=sbi_predict]{sbi_predict()}} to draw
+posterior samples for an observed dataset; use \code{\link[=coef.ddcm_sbi]{coef.ddcm_sbi()}} for the
+posterior mean; \code{\link[=summary.ddcm_sbi]{summary.ddcm_sbi()}} for a credible-interval table.
 }
 \description{
 Trains an amortised approximate posterior \eqn{q_\phi(\theta \mid T(\mathbf{x}))}
 via Simulation-Based Inference (SBI / SNPE).  The network is trained offline
-on `n_simulations` (theta, data) pairs sampled from the prior and the
+on \code{n_simulations} (theta, data) pairs sampled from the prior and the
 structural forward model.  At inference time, posterior draws for any
-observed dataset can be obtained in milliseconds via [sbi_predict()].
+observed dataset can be obtained in milliseconds via \code{\link[=sbi_predict]{sbi_predict()}}.
 }
 \section{Dependencies}{
 
-  Requires the `torch` package (listed under `Suggests`) and a usable
-  Lantern runtime. Install the package with `install.packages("torch")`,
-  then run `torch::install_torch()` to install the additional runtime
-  dependencies.
+Requires the \code{torch} package (listed under \code{Suggests}) and a usable
+Lantern runtime. Install the package with \code{install.packages("torch")},
+then run \code{torch::install_torch()} to install the additional runtime
+dependencies.
 }
 
 \examples{
@@ -123,6 +123,6 @@ if (requireNamespace("torch", quietly = TRUE) &&
 
 }
 \seealso{
-[sbi_predict()], [sbi_simulate()], [compute_summary_stats()],
-  [ddcm_bayes()] for exact MCMC inference
+\code{\link[=sbi_predict]{sbi_predict()}}, \code{\link[=sbi_simulate]{sbi_simulate()}}, \code{\link[=compute_summary_stats]{compute_summary_stats()}},
+\code{\link[=ddcm_bayes]{ddcm_bayes()}} for exact MCMC inference
 }

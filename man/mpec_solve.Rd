@@ -24,59 +24,59 @@ mpec_solve(
 )
 }
 \arguments{
-\item{dt}{A `data.frame` or `data.table` with `state_var` and
-`action_var` columns.}
+\item{dt}{A \code{data.frame} or \code{data.table} with \code{state_var} and
+\code{action_var} columns.}
 
-\item{P}{A `ddcm_transitions` object from [estimate_transitions()].}
+\item{P}{A \code{ddcm_transitions} object from \code{\link[=estimate_transitions]{estimate_transitions()}}.}
 
-\item{util_fn}{A function `(theta, S, K) -> matrix(S, K)`.}
+\item{util_fn}{A function \verb{(theta, S, K) -> matrix(S, K)}.}
 
 \item{theta_init}{Numeric starting values.}
 
 \item{beta}{Discount factor; must satisfy \eqn{0 \le \beta < 1}.}
 
-\item{state_var}{State index column name.  Default `"state_id"`.}
+\item{state_var}{State index column name.  Default \code{"state_id"}.}
 
 \item{action_var}{Observed choice column name.}
 
-\item{lower, upper}{Parameter bounds for \eqn{\theta}.  Default `±Inf`.}
+\item{lower, upper}{Parameter bounds for \eqn{\theta}.  Default \verb{±Inf}.}
 
 \item{V_init}{Optional numeric vector of length S.  Initial value
-function.  Default `NULL` — warm-starts from a Bellman solution at
-`theta_init`.}
+function.  Default \code{NULL} — warm-starts from a Bellman solution at
+\code{theta_init}.}
 
-\item{mpec_tol}{SLSQP convergence tolerance (`xtol_rel`).
-Default `1e-6`.}
+\item{mpec_tol}{SLSQP convergence tolerance (\code{xtol_rel}).
+Default \code{1e-6}.}
 
-\item{mpec_iter}{Maximum SLSQP iterations (`maxeval`).  Default `2000L`.}
+\item{mpec_iter}{Maximum SLSQP iterations (\code{maxeval}).  Default \code{2000L}.}
 
 \item{constraint_tol}{Tolerance for the final Bellman-constraint check:
-`max|V - T(V; theta)| < constraint_tol`.  Default `1e-6`.}
+\verb{max|V - T(V; theta)| < constraint_tol}.  Default \code{1e-6}.}
 
-\item{engine}{Compute engine: `"auto"` (default), `"cpp"`, or `"r"`.
+\item{engine}{Compute engine: \code{"auto"} (default), \code{"cpp"}, or \code{"r"}.
 When C++ is available the Bellman residual and V gradient are computed
-by [mpec_bellman_residual_cpp()] and [mpec_loglik_grad_V_cpp()].}
+by \code{mpec_bellman_residual_cpp()} and \code{mpec_loglik_grad_V_cpp()}.}
 
 \item{grad_h}{Forward finite-difference step for \eqn{\theta}
-gradients.  Default `1e-6`.}
+gradients.  Default \code{1e-6}.}
 
-\item{opts}{An optional [bellman_opts()] object providing a default for
-`engine`.  The explicit `engine` argument takes precedence.}
+\item{opts}{An optional \code{\link[=bellman_opts]{bellman_opts()}} object providing a default for
+\code{engine}.  The explicit \code{engine} argument takes precedence.}
 }
 \value{
-An S3 object of class `"ddcm_mpec"` with elements:
+An S3 object of class \code{"ddcm_mpec"} with elements:
 \describe{
-  \item{`theta`}{Named numeric vector of estimated parameters.}
-  \item{`loglik`}{Log-likelihood at the MPEC optimum.}
-  \item{`V`}{Value function at the solution (length S).}
-  \item{`ccp`}{S × K matrix of conditional choice probabilities.}
-  \item{`constraint_norm`}{`max |V - T(V; theta)|` at the solution.}
-  \item{`optimizer`}{Raw [nloptr::nloptr()] output list.}
-  \item{`converged`}{Logical — SLSQP converged AND constraint satisfied.}
+\item{\code{theta}}{Named numeric vector of estimated parameters.}
+\item{\code{loglik}}{Log-likelihood at the MPEC optimum.}
+\item{\code{V}}{Value function at the solution (length S).}
+\item{\code{ccp}}{S × K matrix of conditional choice probabilities.}
+\item{\code{constraint_norm}}{\verb{max |V - T(V; theta)|} at the solution.}
+\item{\code{optimizer}}{Raw \code{\link[nloptr:nloptr]{nloptr::nloptr()}} output list.}
+\item{\code{converged}}{Logical — SLSQP converged AND constraint satisfied.}
 }
 }
 \description{
-Implements the **Mathematical Programming with Equilibrium Constraints**
+Implements the \strong{Mathematical Programming with Equilibrium Constraints}
 (MPEC) estimator of Su & Judd (2012).  Instead of solving the Bellman
 equation to full convergence inside every likelihood evaluation (as in
 NFXP), MPEC treats the value function \eqn{V} as a free variable alongside
@@ -91,30 +91,30 @@ SLSQP solver:
     P_a(s,s')\,V(s')\bigr] + \gamma \quad \forall s
 }
 
-The outer solver is NLOPT's SLSQP algorithm ([nloptr::nloptr()]).
+The outer solver is NLOPT's SLSQP algorithm (\code{\link[nloptr:nloptr]{nloptr::nloptr()}}).
 }
 \section{Gradient strategy}{
 
 \describe{
-  \item{Objective — \eqn{\nabla_V(-\ell)}}{Analytical:
-    \eqn{\beta \sum_a P_a^\top \cdot \text{score}(\cdot, a)} where
-    \eqn{\text{score}(s,a) = C(s,a) - N(s)\hat P(a|s)}.
-    Computed by [mpec_loglik_grad_V_cpp()] (C++ path) or by pure R.}
-  \item{Objective — \eqn{\nabla_\theta(-\ell)}}{Forward finite differences
-    (\eqn{p} extra utility evaluations per call).}
-  \item{Constraint Jacobian — \eqn{\partial c / \partial V}}{Analytical:
-    \eqn{I - \beta A_\pi} where
-    \eqn{A_\pi(s,s') = \sum_a \hat P(a|s)\,P_a(s,s')}.}
-  \item{Constraint Jacobian — \eqn{\partial c / \partial \theta}}{Forward
-    finite differences (\eqn{p} extra Bellman residual evaluations per
-    call).}
+\item{Objective — \eqn{\nabla_V(-\ell)}}{Analytical:
+\eqn{\beta \sum_a P_a^\top \cdot \text{score}(\cdot, a)} where
+\eqn{\text{score}(s,a) = C(s,a) - N(s)\hat P(a|s)}.
+Computed by \code{mpec_loglik_grad_V_cpp()} (C++ path) or by pure R.}
+\item{Objective — \eqn{\nabla_\theta(-\ell)}}{Forward finite differences
+(\eqn{p} extra utility evaluations per call).}
+\item{Constraint Jacobian — \eqn{\partial c / \partial V}}{Analytical:
+\eqn{I - \beta A_\pi} where
+\eqn{A_\pi(s,s') = \sum_a \hat P(a|s)\,P_a(s,s')}.}
+\item{Constraint Jacobian — \eqn{\partial c / \partial \theta}}{Forward
+finite differences (\eqn{p} extra Bellman residual evaluations per
+call).}
 }
 }
 
 \references{
 Su, C.-L., & Judd, K. L. (2012). Constrained optimization approaches to
-estimation of structural models. *Econometrica*, 80(5), 2213–2230.
+estimation of structural models. \emph{Econometrica}, 80(5), 2213–2230.
 }
 \seealso{
-[nfxp_solve()], [ccp_solve()], [bellman_operator()]
+\code{\link[=nfxp_solve]{nfxp_solve()}}, \code{\link[=ccp_solve]{ccp_solve()}}, \code{\link[=bellman_operator]{bellman_operator()}}
 }

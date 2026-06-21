@@ -19,12 +19,12 @@ approx_vf_control(
 )
 }
 \arguments{
-\item{method, n_grid, tol, max_iter, sampling, formula, n_epochs, hidden, lr, batch_size}{Fields forwarded to [check_approx_vf()].}
+\item{method, n_grid, tol, max_iter, sampling, formula, n_epochs, hidden, lr, batch_size}{Fields forwarded to \code{check_approx_vf()}.}
 
 \item{...}{Additional backend-specific fields.}
 }
 \value{
-A `"approx_vf_control"` list.
+A \code{"approx_vf_control"} list.
 }
 \description{
 Create approximate value-function controls

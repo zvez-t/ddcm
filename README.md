@@ -83,8 +83,9 @@ remotes::install_github("zvez-t/ddcm")
 ### Pure-R build (no compiler required)
 
 If you do not have a C++ compiler, or simply want to skip native compilation,
-pass `--without-rcpp` via `configure.args`. All functionality is identical;
-computations fall back to pure-R implementations automatically.
+pass `--without-rcpp` via `configure.args`. Core estimators work in pure R;
+OpenMP acceleration, some HMM panel paths, and several non-EV1 inner solvers
+fall back to slower or reduced functionality automatically.
 
 ```r
 remotes::install_github("zvez-t/ddcm", configure.args = "--without-rcpp")
@@ -106,8 +107,8 @@ R CMD INSTALL --configure-args="--without-rcpp" /path/to/ddcm
 install.packages("nloptr")
 ```
 
-Parallel game solving via `ddcm_game(..., parallel = TRUE)` additionally
-requires the optional `future` and `future.apply` packages.
+Parallel game solving via `ddcm_game(..., parallel = TRUE)` uses the
+`future` and `future.apply` packages (listed under `Imports`).
 
 ---
 
@@ -502,8 +503,8 @@ coef(fit_joint, which = "gamma")   # transition cut-points
 vcov(fit_joint)                    # joint (p_θ + p_γ) × (p_θ + p_γ) Hessian-based vcov
 ```
 
-Custom transition families — multinomial logit, proportional-hazard, or any
-other smooth P(s′|s,a;γ) — can be passed via `type = "custom"` and a
+Custom transition families — built-in `"ordered_logit"` and `"mnl"`, or any
+other smooth P(s′|s,a;γ) via `type = "custom"` and a
 user-supplied `transition_fn`.  See `vignette("joint-estimation")` for a
 complete worked example.
 
@@ -584,9 +585,8 @@ Supported approximators:
 ```r
 # Declare a function approximator (here: GAM with 500 sample states)
 approx <- make_vf_approximator(
-  method         = "gam",
-  state_features = state_features_df,
-  n_grid         = 500L
+  list(method = "gam", n_grid = 500L),
+  state_features_df
 )
 
 # Run approximate VFI
@@ -658,8 +658,8 @@ Prior families: `"normal"`, `"student_t"`, `"cauchy"`, `"uniform"` via
 `make_prior(param, dist, ...)`.  The base package installs without any
 MCMC-specific optional dependencies.
 
-See `vignette("bayesian")` for prior specification, convergence diagnostics,
-and posterior predictive checks.
+See `vignette("bayesian")` for prior specification and convergence diagnostics
+(IJC Rhat in `summary()`; HMC Rhat/ESS via `rstan` when `method = "hmc"`).
 
 ---
 
@@ -969,11 +969,11 @@ syn <- simulate_dgp(dgp, n_agents = 200L, n_periods = 60L)
 mc  <- monte_carlo_study(dgp, estimators = list(nfxp = list(algorithm = "nfxp")))
 
 # approximate VF helpers
-approx <- make_vf_approximator(method = "gam", state_features = sf_df, n_grid = 500L)
+approx <- make_vf_approximator(list(method = "gam", n_grid = 500L), sf_df)
 res    <- approx_bellman_iterate(util = util_fn, P = P, beta = 0.9,
                                   approx_vf = approx, state_features = sf_df,
                                   theta = theta_init)
-pred_v <- predict_vf(res$approximator, newdata = sf_df)
+pred_v <- predict_vf(res$approximator)
 
 # Bayesian helpers
 fit_bayes <- ddcm_bayes(dt = dt, P = P, util_fn = util_fn, beta = 0.9,
@@ -1082,8 +1082,7 @@ vignette("approx-vf", package = "ddcm")
 **Bayesian DDC estimation** — full posterior inference via `ddcm_bayes()`:
 prior specification with `make_prior()`, IJC Metropolis-within-Gibbs sampler,
 HMC via Stan (formula `util_fn` design), warm-start NFXP initialisation,
-Rhat / ESS convergence diagnostics, posterior predictive checks, and
-comparison with NFXP point estimates.
+IJC Rhat in `summary()`, and HMC Rhat/ESS via `rstan` when available.
 
 ```r
 vignette("bayesian", package = "ddcm")

@@ -7,13 +7,13 @@
 \method{logLik}{ddcm_game}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_game"` object.}
+\item{object}{A \code{"ddcm_game"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-A numeric scalar of class `"logLik"`.
+A numeric scalar of class \code{"logLik"}.
 }
 \description{
-Returns the total pseudo-log-likelihood (NPL) or `NA` (BBL).
+Returns the total pseudo-log-likelihood (NPL) or \code{NA} (BBL).
 }

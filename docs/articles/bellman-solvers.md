@@ -23,20 +23,20 @@ operator. The **Bellman equation** for the integrated value function
 $`V : \mathcal{S}
 \to \mathbb{R}`$ is
 
-\$\$ V(s) = \operatorname{emax}\_a\bigl\[\bar{u}(s,a;\theta) + \beta \\
-\mathbb{E}\[V(s') \mid s, a\]\bigr\] = \ln\\\sum\_{a=1}^{K}
-\exp\\\bigl(\bar{u}(s,a;\theta) + \beta \sum\_{s'} P(s'\mid
-s,a)\\V(s')\bigr) + \gamma\_{\rm EM}, \$\$
+$$
+V(s) = \operatorname{emax}_a\left[\bar{u}(s,a;\theta) + \beta \, \mathbb{E}[V(s') \mid s, a]\right] = \log\sum_{a=1}^{K} \exp\left(\bar{u}(s,a;\theta) + \beta \sum_{s'} P(s'\mid s,a)\,V(s')\right) + \gamma_{\mathrm{EM}}
+$$
 
-where \$\gamma\_{\rm EM} \approx 0.5772\$ is the Euler–Mascheroni
+where \$\gamma_{\mathrm{EM}} \approx 0.5772\$ is the Euler–Mascheroni
 constant and $`\beta \in [0,1)`$ is the discount factor.
 
 ### The Fixed-Point Contraction
 
 Define the **Bellman operator** $`T : \mathbb{R}^S \to \mathbb{R}^S`$ by
 
-\$\$ (TV)(s) = \ln\\\sum\_{a=1}^{K} \exp\\\bigl(u(s,a) + \beta (P_a
-V)(s)\bigr) + \gamma\_{\rm EM}, \$\$
+$$
+(TV)(s) = \log\sum_{a=1}^{K} \exp\left(u(s,a) + \beta (P_a V)(s)\right) + \gamma_{\mathrm{EM}}
+$$
 
 where $`P_a \in \mathbb{R}^{S \times S}`$ is the row-stochastic
 transition matrix for action $`a`$ and
@@ -455,7 +455,7 @@ on numerical diagnostics.
 #### Algorithm
 
 Modified Policy Iteration (Puterman & Shin 1978) is a middle ground
-between VFI (\$k\_{\rm eval} = 1\$) and full Howard PI (\$k\_{\rm eval}
+between VFI (\$k_{\mathrm{eval}} = 1\$) and full Howard PI (\$k_{\mathrm{eval}}
 = \infty\$).
 
 At each outer iteration:
@@ -464,26 +464,24 @@ At each outer iteration:
     the CCP matrix $`\hat{P} = P_{\pi^{(n)}}`$ using the soft-argmax
     under the logit model.
 
-2.  **\$k\_{\rm eval}\$ evaluation steps.** Iterate \$\$V^{(i+1)}\_{\rm
-    eval} = r\_\pi + \beta \hat{P}\\V^{(i)}\_{\rm eval}, \quad i = 0,
-    \ldots, k\_{\rm eval}-1,\$\$ starting from \$V^{(0)}\_{\rm eval} =
-    V^{(n)}\$.
+2.  **$k_{\mathrm{eval}}$ evaluation steps.** Starting from $V^{(0)}_{\mathrm{eval}} = V^{(n)}$, iterate $$V^{(i+1)}_{\mathrm{eval}} = r_\pi + \beta \hat{P}\,V^{(i)}_{\mathrm{eval}}, \quad i = 0, \ldots, k_{\mathrm{eval}}-1.$$
 
-3.  Set \$V^{(n+1)} = V^{(k\_{\rm eval})}\_{\rm eval}\$.
+3.  Set \$V^{(n+1)} = V^{(k_{\mathrm{eval}})}_{\mathrm{eval}}\$.
 
 #### Theory
 
 Let $`\lambda_{\pi}`$ be the spectral radius of $`\beta \hat{P}`$ (at
 most $`\beta < 1`$). After $`k`$ evaluation steps the error satisfies
 
-\$\$ \\V\_{\rm eval}^{(k)} - V\_\pi\\\_\infty \\\le\\
-\lambda\_{\pi}^k\\\\V^{(n)} - V\_\pi\\\_\infty. \$\$
+$$
+\|V_{\mathrm{eval}}^{(k)} - V_\pi\|_\infty \le \lambda_{\pi}^k\,\|V^{(n)} - V_\pi\|_\infty.
+$$
 
 Puterman & Shin (1978) show that the outer iteration converges
-superlinearly when \$k\_{\rm eval} \ge 2\$. The optimal \$k\_{\rm
-eval}\$ balances the cost of evaluation steps against the benefit of a
-more accurate policy-improvement step. Empirically, \$k\_{\rm eval} \in
-\\10, 20\\\$ captures most of the benefit of full PI at a fraction of
+superlinearly when $k_{\mathrm{eval}} \ge 2$. The optimal $k_{\mathrm{eval}}$
+balances the cost of evaluation steps against the benefit of a
+more accurate policy-improvement step. Empirically, $k_{\mathrm{eval}} \in
+\{10, 20\}$ captures most of the benefit of full PI at a fraction of
 its cost.
 
 #### Usage
@@ -497,7 +495,7 @@ bellman_operator(util, P, beta = 0.95,
 **When to use:** When Howard PI is too expensive ($`S`$ large, linear
 solve cost $`O(S^3)`$ prohibitive) but plain VFI is too slow. The C++
 implementation is particularly efficient because it avoids forming
-$`P_\pi`$ explicitly. Larger \$k\_{\rm eval}\$ is better when $`\beta`$
+$`P_\pi`$ explicitly. Larger \$k_{\mathrm{eval}}\$ is better when $`\beta`$
 is high.
 
 ------------------------------------------------------------------------
@@ -510,8 +508,9 @@ Standard VFI applies the Bellman operator $`T`$ to the *entire* state
 vector simultaneously (Jacobi-style). Gauss-Seidel instead updates
 states one at a time, immediately re-using the latest values:
 
-\$\$ V^{(n+1)}\_s = \bigl(T\_{\rm GS} V^{(n,s)}\bigr)(s), \qquad s = 1,
-\ldots, S, \$\$
+$$
+V^{(n+1)}_s = \left(T_{\mathrm{GS}} V^{(n,s)}\right)(s), \qquad s = 1, \ldots, S
+$$
 
 where $`V^{(n,s)}`$ denotes the iterate that has already been updated at
 states $`1, \ldots, s-1`$ in the current sweep.
@@ -519,8 +518,9 @@ states $`1, \ldots, s-1`$ in the current sweep.
 Successive Over-Relaxation damps or extrapolates each update with
 parameter $`\omega \in (0, 2)`$:
 
-\$\$ V^{(n+1)}\_s = (1 - \omega)\\V^{(n)}\_s + \omega\\(T\_{\rm GS}
-V^{(n,s)})(s). \$\$
+$$
+V^{(n+1)}_s = (1 - \omega)\,V^{(n)}_s + \omega\,\left(T_{\mathrm{GS}} V^{(n,s)}\right)(s).
+$$
 
 $`\omega = 1`$ recovers plain Gauss-Seidel; $`\omega > 1`$ is
 over-relaxation (acceleration); $`\omega < 1`$ is under-relaxation
@@ -529,14 +529,8 @@ over-relaxation (acceleration); $`\omega < 1`$ is under-relaxation
 #### Theory
 
 For linear contractions with a consistently ordered coefficient matrix,
-SOR converges with rate
-
-\$\$ \rho\_{\rm SOR}(\omega) = \left(\frac{\omega - 1 +
-\sqrt{(\omega-1)^2 + \omega^2\\\rho\_{\rm J}^2}}{...}\right), \$\$
-
-where \$\rho\_{\rm J}\$ is the Jacobi spectral radius. The optimal
-\$\omega^\* = 2/(1 + \sqrt{1-\rho\_{\rm J}^2})\$ achieves a convergence
-rate of $`\omega^* - 1`$, which is strictly less than \$\rho\_{\rm J}\$.
+SOR converges with rate proportional to $\omega - 1$ under optimal tuning,
+bounded by the Jacobi spectral radius $\rho_{\mathrm{J}}$.
 
 For the Bellman operator the theoretical optimum is $`\omega^* \approx
 1 + \beta/(1+\sqrt{1-\beta^2})`$, but since states need not be
@@ -578,9 +572,8 @@ V^{(n+1)}_s = \begin{cases}
 \end{cases}
 ```
 
-where
-$`\mathcal{I}^{(n)} \sim \text{Uniform}\bigl(\binom{\mathcal{S}}{\lceil
-\text{frac}\cdot S\rceil}\bigr)`$ is a random subset of states. The
+where $\mathcal{I}^{(n)}$ is a uniformly random subset of
+$\lceil \mathrm{frac}\cdot S\rceil$ states from $\mathcal{S}$. The
 random seed is fixed via `seed` for reproducibility.
 
 #### Theory
@@ -623,11 +616,11 @@ sampling introduces noise in the final digits.
 Multigrid (Brandt 1977; Hackbusch 1985) applied to Bellman equations
 uses a coarse-grid problem to generate a warm start for the fine grid.
 
-1.  **Coarsening.** Partition states into \$n\_{\rm coarse}\$ contiguous
-    groups of size \$\approx S / n\_{\rm coarse}\$. Form aggregated
+1.  **Coarsening.** Partition states into \$n_{\mathrm{coarse}}\$ contiguous
+    groups of size \$\approx S / n_{\mathrm{coarse}}\$. Form aggregated
     utility and transition matrices by averaging within each group.
 
-2.  **Coarse solve.** Run VFI on the \$n\_{\rm coarse}\$-state problem
+2.  **Coarse solve.** Run VFI on the \$n_{\mathrm{coarse}}\$-state problem
     to tolerance $`\varepsilon_c = 100\varepsilon`$.
 
 3.  **Prolongation.** Assign each fine state $`s`$ the coarse-grid value
@@ -645,9 +638,8 @@ constant within each coarse group (i.e., $`V^*`$ is smooth with respect
 to the aggregation), the warm start is near $`V^*`$ and the fine-grid
 phase requires only $`O(\log S)`$ additional iterations.
 
-The total cost is approximately \$n\_{\rm coarse}^2 \cdot c\_{\rm
-coarse} + S^2 \cdot c\_{\rm fine\\ warmup}\$, which is $`O(S^2)`$
-overall but with a small constant when \$n\_{\rm coarse} \ll S\$.
+The total cost is approximately $n_{\mathrm{coarse}}^2 \cdot c_{\mathrm{coarse}} + S^2 \cdot c_{\mathrm{fine,warmup}}$, which is $`O(S^2)`$
+overall but with a small constant when \$n_{\mathrm{coarse}} \ll S\$.
 
 #### Usage
 
@@ -663,7 +655,7 @@ functions (gradual variation across ordered states, e.g. a
 mileage/capital stock accumulation model). The benefit is negligible for
 problems where the value function varies wildly across adjacent states,
 because the prolongated warm start will be far from $`V^*`$.
-Automatically sets \$n\_{\rm coarse} = \max(2, \min(S/5, 20))\$ when
+Automatically sets \$n_{\mathrm{coarse}} = \max(2, \min(S/5, 20))\$ when
 `n_coarse = NULL`.
 
 ------------------------------------------------------------------------
@@ -679,11 +671,12 @@ each Bellman step can be bounded.
 
 Let $`a^*(s)`$ denote the optimal action at state $`s`$. Under monotone
 concavity, $`a^*(s) \le a^*(s+1)`$. At each sweep the algorithm tracks
-the previous state’s optimal action \$a^\*\_{\rm prev}\$ and only
-searches \$a \ge a^\*\_{\rm prev}\$ for the current state:
+the previous state’s optimal action \$a^\*_{\mathrm{prev}}\$ and only
+searches \$a \ge a^\*_{\mathrm{prev}}\$ for the current state:
 
-\$\$ a^\*(s) = \arg\max\_{a \ge a^\*\_{\rm prev}}\bigl\[u(s,a) + \beta
-P_a V(s)\bigr\], \qquad a^\*\_{\rm prev} \leftarrow a^\*(s). \$\$
+$$
+a^*(s) = \arg\max_{a \ge a^*_{\mathrm{prev}}}\left[u(s,a) + \beta P_a V(s)\right], \qquad a^*_{\mathrm{prev}} \leftarrow a^*(s).
+$$
 
 #### Theory
 
@@ -749,7 +742,7 @@ is non-monotone or the state ordering is not economically meaningful.
 | `squarem` | Scalar extrap. | Problem-dep. | $`+1`$ safeguard step | $`50 < S \le 500`$, robust |
 | `anderson` | Window mixing | Linear (asymp.) | $`O(m^3)`$ QP solve | $`S > 500`$, smooth $`V^*`$ |
 | `epsilon` | Sequence accel. | $`O(\beta^{2n})`$ | $`+1`$ test step | Single dominant eigenmode |
-| `newton_mpi` | Modified PI | Superlinear | \$k\_{\rm eval}\$ cheap steps | Any $`S`$, high $`\beta`$ |
+| `newton_mpi` | Modified PI | Superlinear | \$k_{\mathrm{eval}}\$ cheap steps | Any $`S`$, high $`\beta`$ |
 | `sor` | Async. Jacobi | Linear | — | Sparse triangular transitions |
 | `randomized` | Random partial | Linear (stoch.) | — | Very large $`S`$, warm starts |
 | `multigrid` | Hierarchy | Linear (fine) | Coarse solve | Large $`S`$, smooth $`V^*`$ |

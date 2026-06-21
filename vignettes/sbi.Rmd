@@ -33,6 +33,14 @@ knitr::opts_chunk$set(
 
 ## Overview
 
+```{r torch-banner, echo=FALSE, eval=TRUE}
+if (!has_torch_runtime()) {
+  cat("> **Note:** The `torch` package is not available in this build. ",
+      "Code chunks are not evaluated; theory and API documentation remain below.\n\n",
+      sep = "")
+}
+```
+
 This vignette demonstrates **Simulation-Based Inference (SBI)** — also called
 Neural Posterior Estimation (NPE) — applied to a structural dynamic discrete
 choice (DDC) model via `ddcm_sbi()`.
@@ -92,15 +100,16 @@ $p(\theta \mid T(\mathbf{x}))$, where $T(\mathbf{x})$ is a fixed-length
 1. Draw $R$ parameter vectors $\theta^{(r)} \sim p(\theta)$ from the prior.
 2. For each $\theta^{(r)}$, solve the Bellman equation, simulate a synthetic
    panel, and compute $T^{(r)} = T(\mathbf{x}^{(r)})$.
-3. Train the network $q_\phi$ by maximising the Monte Carlo ELBO:
+3. Train the network $q_\phi$ by maximising the Monte Carlo negative
+log-likelihood of the conditional density:
 $$
 \hat{\phi} = \arg\max_\phi \frac{1}{R}\sum_{r=1}^R \log q_\phi\!\bigl(\theta^{(r)} \mid T^{(r)}\bigr).
 $$
 
 **Online evaluation phase** (milliseconds, arbitrarily many datasets):
 
-Given an observed dataset $\mathbf{x}_\text{obs}$, compute
-$T(\mathbf{x}_\text{obs})$ and evaluate $q_{\hat\phi}(\theta \mid T(\mathbf{x}_\text{obs}))$
+Given an observed dataset $\mathbf{x}_{\text{obs}}$, compute
+$T(\mathbf{x}_{\text{obs}})$ and evaluate $q_{\hat\phi}(\theta \mid T(\mathbf{x}_{\text{obs}}))$
 with a single forward pass.
 
 ---
@@ -112,10 +121,10 @@ statistics.  For a panel with $K$ actions and $S$ states it computes:
 
 | Block | Length | Description |
 |-------|--------|-------------|
-| Action frequencies | $K$ | $\hat p(a=k)$ for each action $k$ |
-| State occupancies | $S$ | $\hat p(s=j)$ for each state $j$ |
-| Mean action index by state | $K$ | $\mathbb{E}[a \mid s=j]$ averaged over states, one per action |
-| Variance of action index by state | $K$ | $\text{Var}(a \mid s=j)$ |
+| Action frequencies | $K$ | $\hat{p}(a=k)$ for each action $k$ |
+| State occupancies | $S$ | $\hat{p}(s=j)$ for each state $j$ |
+| Mean state by action | $K$ | $\mathbb{E}[s_t \mid a_t = k]$ for each action $k$ |
+| Variance of state by action | $K$ | $\text{Var}(s_t \mid a_t = k)$ |
 | Mean state | $1$ | $\mathbb{E}[s_t]$ |
 | Variance of state | $1$ | $\text{Var}(s_t)$ |
 
@@ -135,9 +144,7 @@ hidden representation $h = \text{Enc}_\phi(T)$, from which two linear heads
 predict the mean $\mu_\phi(T) \in \mathbb{R}^p$ and log-standard-deviation
 $\log\sigma_\phi(T) \in \mathbb{R}^p$:
 
-$$
-q_\phi(\theta \mid T) = \mathcal{N}\!\Bigl(\mu_\phi(T),\;\operatorname{diag}\!\bigl[\sigma_\phi(T)^2\bigr]\Bigr).
-$$
+$$q_\phi(\theta \mid T) = \mathcal{N}\left(\mu_\phi(T),\,\operatorname{diag}\left[\sigma_\phi(T)^2\right]\right).$$
 
 The log-density used during training is
 
@@ -206,6 +213,7 @@ the likelihood intractable.
 ```{r setup}
 library(ddcm)
 library(Matrix)
+source(system.file("vignettes", "_plot_theme.R", package = "ddcm"))
 ```
 
 ---
@@ -214,6 +222,10 @@ library(Matrix)
 
 We replicate the bus-replacement problem from the `bus-replacement` vignette
 with 8 mileage states and two actions: maintain (action 1) and replace (action 2).
+Utility follows the Rust specification ($u_{\text{replace}} = \theta_{\text{cost}} +
+\theta_{\text{RC}}$).  Maintain transitions use a **stylized stochastic wear**
+law (30 % stay / 70 % advance) rather than the deterministic advance in some
+other bus examples — labelled explicitly so readers do not confuse variants.
 
 ```{r dgp}
 S <- 8L
@@ -228,10 +240,10 @@ P_m <- sparseMatrix(
 )
 P_r <- sparseMatrix(i = seq_len(S), j = rep(1L, S), x = rep(1.0, S), dims = c(S, S))
 
-# Flow utility: linear mileage cost + replacement cost (constant)
+# Flow utility: Rust-style linear mileage cost + reset cost (cost + RC)
 util_bus <- function(theta, S, K) {
   cbind(theta["cost"] * seq_len(S),
-        rep(theta["RC"], S))
+        rep(theta["cost"] + theta["RC"], S))
 }
 
 # True DGP
@@ -251,8 +263,7 @@ cat("DGP solved:", dgp$converged, "| Iterations:", dgp$iter, "\n")
 ## Step 2 — Specify a prior and train the posterior
 
 We place weakly-informative normal priors on both parameters and train a
-conditional Gaussian posterior network.  We use a small simulation budget
-(`n_simulations = 300`) for a quick demo; in practice 1 000–5 000 simulations
+conditional Gaussian posterior network.  We use a simulation budget of `n_simulations = 2500` to ensure the neural density estimator is well-trained (avoiding prior-domination and biased credible intervals); in practice 1 000–5 000 simulations
 give well-calibrated credible intervals.
 
 ```{r sbi-train, cache = TRUE}
@@ -264,7 +275,7 @@ prior <- list(
 fit <- ddcm_sbi(
   dgp           = dgp,
   prior         = prior,
-  n_simulations = 300L,
+  n_simulations = 2500L,
   n_agents      = 150L,
   n_periods     = 60L,
   burn_in       = 30L,
@@ -335,6 +346,65 @@ knitr::kable(results, caption = "SBI posterior vs true values")
 
 ---
 
+## Step 5.5 — Benchmark against Exact MLE
+
+To verify that the chosen summary statistics and neural network architecture are
+adequate — and that the simulation budget is sufficient — we benchmark the SBI
+posterior against an exact MLE on the same dataset.  Training used **informative
+normal priors** centred near the truth; alignment with MLE is illustrative
+calibration, not a proof of unbiasedness.
+
+```{r mle-benchmark}
+obs_mle <- data.table::copy(obs)
+
+fit_exact <- ddcm(
+  formula    = action ~ state_id | period,
+  data       = obs_mle,
+  util_fn    = util_bus,
+  theta_init = c(cost = 0, RC = 0),
+  beta       = 0.9,
+  id_var     = "agent_id",
+  control    = list(bellman_tol = 1e-6)
+)
+
+bench <- data.frame(
+  Parameter  = names(pm),
+  True       = unname(dgp$theta[names(pm)]),
+  Exact_MLE  = coef(fit_exact)[names(pm)],
+  SBI_Mean   = pm,
+  `SBI_5%`   = ci[1L, ],
+  `SBI_95%`  = ci[2L, ],
+  check.names = FALSE
+)
+knitr::kable(bench, digits = 4, caption = "SBI Posterior vs Exact MLE")
+```
+
+Close alignment between `Exact_MLE` and `SBI_Mean` on this single replication
+suggests the summary statistics and simulation budget are adequate for this
+8-state problem.  Formal coverage requires Simulation-Based Calibration (SBC)
+or repeated replications — not shown here.
+
+## Step 5.6 — Posterior Predictive Check (Calibration)
+
+A simple calibration diagnostic is to simulate new datasets from the SBI posterior means and compare the synthetic structural choice probabilities against the originally observed data. (More formal coverage checks and Simulation-Based Calibration (SBC) should be deployed in production studies).
+
+```{r ppc}
+dgp_ppc <- solve_dgp(new_dgp(
+  util_fn     = util_bus,
+  theta       = pm,
+  transitions = list(maintain = P_m, replace = P_r),
+  beta        = 0.9
+))
+
+sim_ppc <- simulate_dgp(dgp_ppc, n_agents = 500L, n_periods = 60L, burn_in = 50L, seed = 777L)
+
+# Compare marginal replacement probabilities
+p_obs <- mean(obs$action == 2L)
+p_ppc <- mean(sim_ppc$action == 2L)
+cat(sprintf("Observed replacement rate: %0.4f\n", p_obs))
+cat(sprintf("PPC predicted rate:      %0.4f\n", p_ppc))
+```
+
 ## Step 6 — Amortised inference (many datasets)
 
 A key advantage of SBI is **amortised inference**: once the network is trained,
@@ -358,8 +428,7 @@ cat("\nColumn-wise mean of posterior means:\n")
 print(round(colMeans(all_means), 4L))
 ```
 
-The column-wise average of posterior means across replications should
-converge to the true parameter values.
+The column-wise average of posterior means across replications will converge to the true parameter values, provided the network has been given enough simulations to avoid being prior-dominated.
 
 ---
 
@@ -372,7 +441,7 @@ For posteriors that are potentially multimodal or highly skewed, the
 fit_c <- ddcm_sbi(
   dgp           = dgp,
   prior         = prior,
-  n_simulations = 300L,
+  n_simulations = 2500L,
   n_agents      = 150L,
   n_periods     = 60L,
   burn_in       = 30L,
@@ -396,10 +465,10 @@ print(round(colMeans(draws_c), 4L))
 ## Posterior plot
 
 ```{r plot, fig.width = 7, fig.height = 4}
-plot(fit, obs, n_samples = 2000L, true_theta = dgp$theta, seed = 101L)
+plot(fit, obs, n_samples = 2000L, true_theta = dgp$theta)
 ```
 
-The dashed vertical blue lines are posterior medians; the solid red lines
+The dashed vertical lines are posterior medians; the solid lines
 (where shown) mark the true parameter values.
 
 ---

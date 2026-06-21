@@ -7,12 +7,12 @@
 \method{logLik}{ddcm_mixture}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_mixture"` object.}
+\item{object}{A \code{"ddcm_mixture"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-A `"logLik"` object with `df` and `nobs` attributes.
+A \code{"logLik"} object with \code{df} and \code{nobs} attributes.
 }
 \description{
 Extract the log-likelihood from a finite-mixture DDC model

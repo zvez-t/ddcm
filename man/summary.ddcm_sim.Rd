@@ -2,18 +2,18 @@
 % Please edit documentation in R/methods_dgp.R
 \name{summary.ddcm_sim}
 \alias{summary.ddcm_sim}
-\title{Summarise a `ddcm_sim` simulation result}
+\title{Summarise a \code{ddcm_sim} simulation result}
 \usage{
 \method{summary}{ddcm_sim}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_sim"` object.}
+\item{object}{A \code{"ddcm_sim"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns a list with `$freq` and `$mean_state`.
+Invisibly returns a list with \verb{$freq} and \verb{$mean_state}.
 }
 \description{
-Summarise a `ddcm_sim` simulation result
+Summarise a \code{ddcm_sim} simulation result
 }

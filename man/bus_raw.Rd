@@ -5,21 +5,23 @@
 \alias{bus_raw}
 \title{Rust (1987) Bus Replacement Data}
 \format{
-## `bus_raw`
+\subsection{\code{bus_raw}}{
+
 A data table and data frame with 8,260 rows and 6 columns:
 \describe{
-  \item{id}{Bus identifier (integer; 104 unique buses)}
-  \item{group}{Bus group code (numeric; encodes Rust's four bus cohorts)}
-  \item{year}{Year of observation (1975--1985)}
-  \item{month}{Month of observation (1--12)}
-  \item{replace}{Engine-replacement decision: 1 = replaced, 0 = kept}
-  \item{miles}{Cumulative odometer reading in miles at time of observation}
+\item{id}{Bus identifier (integer; 104 unique buses)}
+\item{group}{Bus group code (numeric; encodes Rust's four bus cohorts)}
+\item{year}{Year of observation (1975--1985)}
+\item{month}{Month of observation (1--12)}
+\item{replace}{Engine-replacement decision: 1 = replaced, 0 = kept}
+\item{miles}{Cumulative odometer reading in miles at time of observation}
+}
 }
 }
 \source{
 Rust, J. (1987). Optimal replacement of GMC bus engines: An empirical
-  model of Harold Zurcher. \emph{Econometrica}, 55(5), 999--1033.
-  Data via Kaggle: <https://www.kaggle.com/datasets/erichschulman/bus1234.csv>
+model of Harold Zurcher. \emph{Econometrica}, 55(5), 999--1033.
+Data via Kaggle: \url{https://www.kaggle.com/datasets/erichschulman/bus1234.csv}
 }
 \usage{
 bus_raw
@@ -27,7 +29,7 @@ bus_raw
 \description{
 Monthly odometer readings and engine-replacement decisions for buses operated
 by the Madison Metropolitan School District, as used in Rust (1987) to
-estimate a structural model of preventive maintenance.  Used in the `ddcm`
+estimate a structural model of preventive maintenance.  Used in the \code{ddcm}
 bus-replacement vignette to illustrate NFXP estimation.
 }
 \keyword{datasets}

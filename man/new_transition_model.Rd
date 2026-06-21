@@ -17,61 +17,60 @@ new_transition_model(
 \arguments{
 \item{type}{Character scalar. One of:
 \describe{
-  \item{`"ordered_logit"`}{Ordered-logit model for each action's
-    transition row.  For action \eqn{a} and starting state \eqn{s}:
-    \deqn{P(s' \le j \mid s, a) = \sigma(\gamma_{a,j} - \lambda_a\,s)}
-    where \eqn{\sigma} is the logistic function, \eqn{\gamma_{a,1} <
+\item{\code{"ordered_logit"}}{Ordered-logit model for each action's
+transition row.  For action \eqn{a} and starting state \eqn{s}:
+\deqn{P(s' \le j \mid s, a) = \sigma(\gamma_{a,j} - \lambda_a\,s)}
+where \eqn{\sigma} is the logistic function, \eqn{\gamma_{a,1} <
     \ldots < \gamma_{a,S-1}} are action-specific cutpoints, and
-    \eqn{\lambda_a} is an optional per-action state-index slope.
-    Cutpoints are parameterised in log-spacing form: the first raw
-    parameter is the first cutpoint (unrestricted); subsequent raw
-    parameters are *log-increments* whose exponentials enforce strict
-    ordering.  Suitable for ordered state spaces such as mileage bins.}
-  \item{`"mnl"`}{Multinomial logit per (from-state, action): next-state
-    probabilities proportional to \eqn{\exp(x_{s,s',a} \cdot \gamma)}
-    where \eqn{x_{s,s',a}} is a user-supplied feature vector.  The
-    weight vector \eqn{\gamma} is shared across all (from-state, action)
-    pairs.}
-  \item{`"custom"`}{Fully user-defined: supply a `transition_fn(gamma,
-    S, K)` function that returns a valid [`ddcm_transitions`] object.}
+\eqn{\lambda_a} is an optional per-action state-index slope.
+Cutpoints are parameterised in log-spacing form: the first raw
+parameter is the first cutpoint (unrestricted); subsequent raw
+parameters are \emph{log-increments} whose exponentials enforce strict
+ordering.  Suitable for ordered state spaces such as mileage bins.}
+\item{\code{"mnl"}}{Multinomial logit per (from-state, action): next-state
+probabilities proportional to \eqn{\exp(x_{s,s',a} \cdot \gamma)}
+where \eqn{x_{s,s',a}} is a user-supplied feature vector.  The
+weight vector \eqn{\gamma} is shared across all (from-state, action)
+pairs.}
+\item{\code{"custom"}}{Fully user-defined: supply a \code{transition_fn(gamma, S, K)} function that returns a valid \code{ddcm_transitions} object.}
 }}
 
-\item{include_location}{Logical. **`"ordered_logit"` only.** If `TRUE`
+\item{include_location}{Logical. \strong{\code{"ordered_logit"} only.} If \code{TRUE}
 (default) include a per-action state-index slope \eqn{\lambda_a}, making
-the transition distribution state-dependent.  If `FALSE`, each action's
+the transition distribution state-dependent.  If \code{FALSE}, each action's
 transition row is identical for all starting states (homogeneous model).}
 
-\item{features_fn}{**`"mnl"` only.** A function
-`function(s_from, s_to, a, S, K)` returning a numeric feature vector of
-fixed length `n_features` for the transition `(s_from, a, s_to)`.  The
+\item{features_fn}{\strong{\code{"mnl"} only.} A function
+\verb{function(s_from, s_to, a, S, K)} returning a numeric feature vector of
+fixed length \code{n_features} for the transition \verb{(s_from, a, s_to)}.  The
 feature vectors are pre-computed before optimisation starts.}
 
-\item{n_features}{**`"mnl"` only.** Integer giving the length of the vector
-returned by `features_fn`.  If `NULL` (default) it is auto-detected from
-a trial call to `features_fn`.}
+\item{n_features}{\strong{\code{"mnl"} only.} Integer giving the length of the vector
+returned by \code{features_fn}.  If \code{NULL} (default) it is auto-detected from
+a trial call to \code{features_fn}.}
 
-\item{candidate_fn}{**`"mnl"` only.** Optional function
-`function(s_from, a, S, K)` returning the admissible next-state indices
-for that `(from_state, action)` pair.  When supplied, [build_P_from_gamma()]
+\item{candidate_fn}{\strong{\code{"mnl"} only.} Optional function
+\verb{function(s_from, a, S, K)} returning the admissible next-state indices
+for that \verb{(from_state, action)} pair.  When supplied, \code{\link[=build_P_from_gamma]{build_P_from_gamma()}}
 normalises only over that candidate set and returns sparse triplet
-transition matrices without materialising dense `S x S` rows.}
+transition matrices without materialising dense \verb{S x S} rows.}
 
-\item{transition_fn}{**`"custom"` only.** A function
-`function(gamma, S, K)` that returns a [`ddcm_transitions`] object.  It
+\item{transition_fn}{\strong{\code{"custom"} only.} A function
+\verb{function(gamma, S, K)} that returns a \code{ddcm_transitions} object.  It
 is called once per outer-loop iteration during estimation.}
 
-\item{gamma_names}{**`"custom"` only.** Optional character vector of
-parameter names for `gamma`.  When `NULL`, parameters are named
-`"gamma_1"`, `"gamma_2"`, \ldots automatically.}
+\item{gamma_names}{\strong{\code{"custom"} only.} Optional character vector of
+parameter names for \code{gamma}.  When \code{NULL}, parameters are named
+\code{"gamma_1"}, \code{"gamma_2"}, \ldots automatically.}
 }
 \value{
-An S3 object of class `"ddcm_transition_model"`.
+An S3 object of class \code{"ddcm_transition_model"}.
 }
 \description{
-Constructs a `"ddcm_transition_model"` object that specifies how the
+Constructs a \code{"ddcm_transition_model"} object that specifies how the
 transition matrix \eqn{P(s' \mid s, a; \gamma)} depends on a parameter
-vector \eqn{\gamma}.  Pass the result to [ddcm()] via the
-`transition_model` argument to enable jointly estimated transitions.
+vector \eqn{\gamma}.  Pass the result to \code{\link[=ddcm]{ddcm()}} via the
+\code{transition_model} argument to enable jointly estimated transitions.
 }
 \examples{
 # Ordered logit (state-dependent mileage transitions)
@@ -91,6 +90,6 @@ gamma_names_default(tm_mnl, S = 5L, K = 2L)
 
 }
 \seealso{
-[build_P_from_gamma()], [gamma_dim()], [gamma_names_default()],
-  [ddcm()]
+\code{\link[=build_P_from_gamma]{build_P_from_gamma()}}, \code{\link[=gamma_dim]{gamma_dim()}}, \code{\link[=gamma_names_default]{gamma_names_default()}},
+\code{\link[=ddcm]{ddcm()}}
 }

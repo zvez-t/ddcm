@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,6 @@
                         <h4 data-toc-skip class="author">ddcm
 package</h4>
             
-            <h4 data-toc-skip class="date">2026-05-14</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/zvez-t/ddcm/blob/HEAD/vignettes/synthetic-data-lab.Rmd" class="external-link"><code>vignettes/synthetic-data-lab.Rmd</code></a></small>
       <div class="d-none name"><code>synthetic-data-lab.Rmd</code></div>
@@ -69,7 +68,9 @@ package</h4>
     
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zvez-t.github.io/ddcm/">ddcm</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://Matrix.R-forge.R-project.org" class="external-link">Matrix</a></span><span class="op">)</span></span></code></pre></div>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://Matrix.R-forge.R-project.org" class="external-link">Matrix</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"vignettes"</span>, <span class="st">"_plot_theme.R"</span>, package <span class="op">=</span> <span class="st">"ddcm"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
@@ -147,6 +148,10 @@ or <code>replace</code> (engine reset to state 1).</li>
 <strong>Utility</strong>:
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mtext mathvariant="normal">maintain</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>θ</mi><mtext mathvariant="normal">cost</mtext></msub><mo>⋅</mo><mi>s</mi></mrow><annotation encoding="application/x-tex">u(s, \text{maintain}) = \theta_{\text{cost}} \cdot s</annotation></semantics></math>,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mtext mathvariant="normal">replace</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>θ</mi><mtext mathvariant="normal">cost</mtext></msub><mo>+</mo><msub><mi>θ</mi><mtext mathvariant="normal">RC</mtext></msub></mrow><annotation encoding="application/x-tex">u(s, \text{replace}) = \theta_{\text{cost}} + \theta_{\text{RC}}</annotation></semantics></math>.</li>
+<li>
+<strong>Maintain transitions</strong>: deterministic advance by one
+bin (other bus vignettes sometimes use stochastic wear — always check
+the DGP block).</li>
 </ul>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">S</span> <span class="op">&lt;-</span> <span class="fl">5L</span>   <span class="co"># number of states</span></span>
@@ -243,15 +248,15 @@ mileage states (since replacement resets the engine).</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span></span>
 <span>  <span class="va">dgp</span><span class="op">$</span><span class="va">ccp</span><span class="op">[</span>, <span class="st">"replace"</span><span class="op">]</span>,</span>
 <span>  names.arg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"s = "</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  col       <span class="op">=</span> <span class="st">"steelblue"</span>,</span>
+<span>  col       <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">primary</span>,</span>
 <span>  border    <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  ylim      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  main      <span class="op">=</span> <span class="st">"P(replace | state) — optimal policy"</span>,</span>
 <span>  ylab      <span class="op">=</span> <span class="st">"P(replace | s)"</span>,</span>
 <span>  xlab      <span class="op">=</span> <span class="st">"Mileage state"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">0.75</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"grey80"</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">0.75</span><span class="op">)</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">grid</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
 <img src="synthetic-data-lab_files/figure-html/plot_policy-1.png" class="r-plt" alt="Policy function — P(replace | s) increases monotonically with mileage." width="100%"><p class="caption">
 Policy function — P(replace | s) increases monotonically with mileage.
 </p>
@@ -482,19 +487,63 @@ arguments for that row of the comparison.</p>
 discount factor.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">mc</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
+<div class="figure" style="text-align: center">
 <img src="synthetic-data-lab_files/figure-html/mc_plot-1.png" class="r-plt" alt="Sampling distributions of estimates. Dashed line = true value." width="100%"><p class="caption">
 Sampling distributions of estimates. Dashed line = true value.
 </p>
 </div>
+<div class="section level3">
+<h3 id="simulation-guidelines-and-sample-size-sensitivity">7.1 Simulation guidelines and sample-size sensitivity<a class="anchor" aria-label="anchor" href="#simulation-guidelines-and-sample-size-sensitivity"></a>
+</h3>
+<p>When designing a Monte Carlo study, consider the following structural
+design parameters: - <strong><code>n_agents</code> and
+<code>n_periods</code></strong>: Determine sample size. Larger
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>×</mo><mi>T</mi></mrow><annotation encoding="application/x-tex">N \times T</annotation></semantics></math>
+reduces finite-sample variance. - <strong><code>burn_in</code></strong>:
+Simulating structural transitions requires the underlying Markov chain
+to forget its initial values to match the true model ergodic
+distribution. Setting <code>burn_in = 50</code> discards the first 50
+synthetic observations per agent, preserving the subsequent
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+periods as structurally stable data. -
+<strong><code>n_reps</code></strong>: A formal study requires at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>1000</mn></mrow><annotation encoding="application/x-tex">R = 1000</annotation></semantics></math>
+to stabilize bias and RMSE estimates, though we use
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>30</mn><annotation encoding="application/x-tex">30</annotation></semantics></math>
+here for compilation speed.</p>
+<p>We compare <strong>estimator dispersion</strong> across two sample
+sizes by adjusting <code>n_agents</code> in separate
+<code><a href="../reference/monte_carlo_study.html">monte_carlo_study()</a></code> calls. This is a sample-size
+sensitivity check (MC standard deviation of estimates), not a formal
+power calculation with size and rejection rates:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Power analysis: sweeping n_agents to track parameter variance reduction</span></span>
+<span><span class="va">mc_small</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="../reference/monte_carlo_study.html">monte_carlo_study</a></span><span class="op">(</span></span>
+<span>  <span class="va">dgp</span>, n_reps <span class="op">=</span> <span class="fl">30L</span>, n_agents <span class="op">=</span> <span class="fl">50L</span>, n_periods <span class="op">=</span> <span class="fl">60L</span>, burn_in <span class="op">=</span> <span class="fl">50L</span>,</span>
+<span>  estimators <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>N_50 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>algorithm <span class="op">=</span> <span class="st">"nfxp"</span><span class="op">)</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">123L</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">mc_large</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="../reference/monte_carlo_study.html">monte_carlo_study</a></span><span class="op">(</span></span>
+<span>  <span class="va">dgp</span>, n_reps <span class="op">=</span> <span class="fl">30L</span>, n_agents <span class="op">=</span> <span class="fl">300L</span>, n_periods <span class="op">=</span> <span class="fl">60L</span>, burn_in <span class="op">=</span> <span class="fl">50L</span>,</span>
+<span>  estimators <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>N_300 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>algorithm <span class="op">=</span> <span class="st">"nfxp"</span><span class="op">)</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">123L</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Compare Standard Deviations (empirical standard errors)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  N_50  <span class="op">=</span> <span class="va">mc_small</span><span class="op">$</span><span class="va">results</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">estimate</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">param</span><span class="op">]</span><span class="op">$</span><span class="va">sd</span>,</span>
+<span>  N_300 <span class="op">=</span> <span class="va">mc_large</span><span class="op">$</span><span class="va">results</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">estimate</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">param</span><span class="op">]</span><span class="op">$</span><span class="va">sd</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;              [,1]       [,2]</span></span>
+<span><span class="co">#&gt; N_50  0.020803584 0.09369409</span></span>
+<span><span class="co">#&gt; N_300 0.009643826 0.03875909</span></span></code></pre></div>
 <hr>
+</div>
 </div>
 <div class="section level2">
 <h2 id="misspecification-experiment-state-measurement-error">8. Misspecification Experiment: State Measurement Error<a class="anchor" aria-label="anchor" href="#misspecification-experiment-state-measurement-error"></a>
 </h2>
 <p>We now compare three estimators on data generated with 20% state
 measurement error (the estimators assume clean states):</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mc_noisy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/monte_carlo_study.html">monte_carlo_study</a></span><span class="op">(</span></span>
 <span>    <span class="va">dgp_meas_err</span>,                      <span class="co"># &lt;-- perturbed DGP</span></span>
@@ -530,6 +579,13 @@ measurement error (the estimators assume clean states):</p>
 <span><span class="co">#&gt;   cost  [true = -0.3000]</span></span>
 <span><span class="co">#&gt;     ccp                   bias = +0.01394  RMSE = 0.01690  MAD = 0.01229  conv = 100%</span></span>
 <span><span class="co">#&gt;     nfxp                  bias = +0.01392  RMSE = 0.01690  MAD = 0.01218  conv = 100%</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">mc_noisy</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="synthetic-data-lab_files/figure-html/mc_misspec_plot-1.png" class="r-plt" alt="Biased sampling distributions due to state measurement error." width="100%"><p class="caption">
+Biased sampling distributions due to state measurement error.
+</p>
+</div>
 <p>Compared to the clean-data results above, both estimators show
 systematically larger bias and RMSE when the state is measured with
 error. This confirms that the standard structural estimators are not
@@ -558,7 +614,7 @@ separable <code>"nfxp"</code> fit to the correctly specified
 <div class="section level3">
 <h3 id="build-a-non-separable-dgp">9.1 Build a non-separable DGP<a class="anchor" aria-label="anchor" href="#build-a-non-separable-dgp"></a>
 </h3>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">S_ns</span> <span class="op">&lt;-</span> <span class="fl">4L</span></span>
 <span></span>
 <span><span class="va">P_keep_ns</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/sparseMatrix.html" class="external-link">sparseMatrix</a></span><span class="op">(</span></span>
@@ -633,7 +689,7 @@ separable <code>"nfxp"</code> fit to the correctly specified
 <div class="section level3">
 <h3 id="simulate-synthetic-data-from-the-non-separable-dgp">9.2 Simulate synthetic data from the non-separable DGP<a class="anchor" aria-label="anchor" href="#simulate-synthetic-data-from-the-non-separable-dgp"></a>
 </h3>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">syn_nonsep</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_dgp.html">simulate_dgp</a></span><span class="op">(</span></span>
 <span>  <span class="va">dgp_nonsep</span>,</span>
 <span>  n_agents  <span class="op">=</span> <span class="fl">250L</span>,</span>
@@ -663,7 +719,7 @@ separable <code>"nfxp"</code> fit to the correctly specified
 correlation in the latent shocks. It is therefore fitting the wrong
 structural model. MSL, by contrast, evaluates the likelihood under the
 correct shock process.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">theta_init_ns</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.08</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">0.80</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit_nfxp_misspec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
@@ -703,7 +759,7 @@ correct shock process.</p>
 <span><span class="co">#&gt; true           -0.1200 -1.0000</span></span>
 <span><span class="co">#&gt; nfxp_separable -0.4912 -3.8887</span></span>
 <span><span class="co">#&gt; msl_nonsep     -0.0800 -0.8000</span></span></code></pre></div>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">err_compare</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  nfxp_separable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_nfxp_misspec</span><span class="op">)</span> <span class="op">-</span> <span class="va">dgp_nonsep</span><span class="op">$</span><span class="va">theta</span><span class="op">)</span>,</span>
 <span>  msl_nonsep     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_msl</span><span class="op">)</span> <span class="op">-</span> <span class="va">dgp_nonsep</span><span class="op">$</span><span class="va">theta</span><span class="op">)</span></span>
@@ -726,14 +782,32 @@ correct shock process.</p>
 <span><span class="co">#&gt; Log-likelihood comparison:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">loglik_compare</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; nfxp_separable     msl_nonsep </span></span>
-<span><span class="co">#&gt;       -4766.66       -4885.96</span></span></code></pre></div>
-<p>In a typical run, the separable NFXP fit distorts the structural
-coefficients to absorb the omitted correlation in the shocks, while MSL
-stays much closer to the true parameter vector and attains the better
-likelihood. This is exactly the use case for the synthetic-data lab:
-generate from a known non-separable DGP, then verify that misspecified
-standard estimators break in the predicted direction while the correctly
-specified estimator succeeds.</p>
+<span><span class="co">#&gt;       -4766.66       -4885.96</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nMSL Convergence Status:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; MSL Convergence Status:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Converged:"</span>, <span class="va">fit_msl</span><span class="op">$</span><span class="va">converged</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Converged: TRUE</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Optimizer Message:"</span>, <span class="va">fit_msl</span><span class="op">$</span><span class="va">optimizer</span><span class="op">$</span><span class="va">message</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Optimizer Message:</span></span></code></pre></div>
+<p>In a typical scenario with smoothed simulators, the separable NFXP
+fit distorts the structural coefficients severely (e.g. reporting
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mi>o</mi><mi>s</mi><mi>t</mi><mo>≈</mo><mi>−</mi><mn>0.49</mn><mo>,</mo><mi>R</mi><mi>C</mi><mo>≈</mo><mi>−</mi><mn>3.89</mn></mrow><annotation encoding="application/x-tex">cost \approx -0.49, RC \approx -3.89</annotation></semantics></math>)
+to absorb the omitted correlation in the shocks, while a correctly
+specified estimator performs better. However, notice here that MSL is
+<strong>stuck exactly at its starting values</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mi>o</mi><mi>s</mi><mi>t</mi><mo>=</mo><mi>−</mi><mn>0.08</mn><mo>,</mo><mi>R</mi><mi>C</mi><mo>=</mo><mi>−</mi><mn>0.80</mn></mrow><annotation encoding="application/x-tex">cost = -0.08, RC = -0.80</annotation></semantics></math>)
+and actually attains a <em>worse</em> log-likelihood than the
+misspecified model. Furthermore, the optimizer explicitly flags a false
+convergence.</p>
+<p>Because the discrete <code>simulate_dgp</code> Monte Carlo calls
+induce step-functions in the choice probabilities, the numerical
+gradients evaluated by <code>nlminb</code> at the initial values are
+identically zero, prompting the optimizer to halt immediately. To
+correctly estimate non-separable models via simulation, one must either
+drastically increase <code>n_sim_draws</code>, employ
+probability-smoothing kernels, or switch to a derivative-free
+optimizer.</p>
 <p>The same workflow extends naturally to serially correlated shocks
 (<code>process = "ar1"</code>) and persistent latent types
 (<code>process = "latent_types"</code>).</p>
@@ -753,11 +827,11 @@ all latent state paths using the <strong>forward algorithm</strong>.</p>
 <div class="section level3">
 <h3 id="setup-data-from-the-perturbed-dgp">10.1 Setup: data from the perturbed DGP<a class="anchor" aria-label="anchor" href="#setup-data-from-the-perturbed-dgp"></a>
 </h3>
-<p>We re-simulate from <code>dgp_meas_err</code> (20 % uniform
-measurement error, defined in Section 6) to get a dataset where both the
-true latent state and the noisy observed state are available for
-comparison.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<p>We re-simulate from <code>dgp_meas_err</code> (20 % adjacent-bin
+measurement error via <code><a href="../reference/perturb_dgp.html">perturb_dgp()</a></code>, defined in Section 6)
+to get a dataset where both the true latent state and the noisy observed
+state are available for comparison.</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># obs_state_id = noisy observed bin;  state_id = true latent bin</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">77</span><span class="op">)</span></span>
 <span><span class="va">syn_hmm</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_dgp.html">simulate_dgp</a></span><span class="op">(</span></span>
@@ -782,14 +856,19 @@ is
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>×</mo><mi>S</mi></mrow><annotation encoding="application/x-tex">S \times S</annotation></semantics></math>
 row-stochastic:
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><mi>j</mi><mo>∣</mo><msub><mi>s</mi><mi>t</mi></msub><mo>=</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">B_{ij} = P(y_t = j \mid s_t = i)</annotation></semantics></math>.
-For 20 % uniform measurement error over
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">S = 5</annotation></semantics></math>
-states:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mrow><mi>i</mi><mi>i</mi></mrow></msub><mo>=</mo><mn>0.80</mn><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>B</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mn>0.20</mn><mrow><mi>S</mi><mo>−</mo><mn>1</mn></mrow></mfrac><mo>=</mo><mn>0.05</mn><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo>≠</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">B_{ii} = 0.80,\quad B_{ij} = \frac{0.20}{S-1} = 0.05 \; (j \neq i)</annotation></semantics></math></p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+For 20 % <strong>adjacent-bin</strong> misrecording (shift
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">\pm 1</annotation></semantics></math>
+with probability 0.20, matching <code><a href="../reference/perturb_dgp.html">perturb_dgp()</a></code>):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mrow><mi>i</mi><mi>i</mi></mrow></msub><mo>=</mo><mn>0.80</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (interior)</mtext></mrow><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>B</mi><mrow><mi>i</mi><mo>,</mo><mi>i</mi><mo>±</mo><mn>1</mn></mrow></msub><mo>=</mo><mn>0.10</mn></mrow><annotation encoding="application/x-tex">B_{ii} = 0.80 \text{ (interior)},\quad B_{i,i\pm 1} = 0.10</annotation></semantics></math></p>
+<p>with boundary states absorbing the censored shift mass
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mn>11</mn></msub><mo>=</mo><msub><mi>B</mi><mrow><mi>S</mi><mi>S</mi></mrow></msub><mo>=</mo><mn>0.90</mn></mrow><annotation encoding="application/x-tex">B_{11} = B_{SS} = 0.90</annotation></semantics></math>).</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mes</span>   <span class="op">&lt;-</span> <span class="fl">0.20</span></span>
-<span><span class="va">B_lab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="va">mes</span> <span class="op">/</span> <span class="op">(</span><span class="va">S</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span>, <span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">B_lab</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">mes</span></span>
+<span><span class="va">B_lab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">mes</span>, <span class="va">S</span><span class="op">)</span></span>
+<span><span class="va">B_lab</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/row.html" class="external-link">row</a></span><span class="op">(</span><span class="va">B_lab</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/col.html" class="external-link">col</a></span><span class="op">(</span><span class="va">B_lab</span><span class="op">)</span> <span class="op">==</span> <span class="fl">1</span><span class="op">]</span>  <span class="op">&lt;-</span> <span class="va">mes</span> <span class="op">/</span> <span class="fl">2</span></span>
+<span><span class="va">B_lab</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/row.html" class="external-link">row</a></span><span class="op">(</span><span class="va">B_lab</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/col.html" class="external-link">col</a></span><span class="op">(</span><span class="va">B_lab</span><span class="op">)</span> <span class="op">==</span> <span class="op">-</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">mes</span> <span class="op">/</span> <span class="fl">2</span></span>
+<span><span class="va">B_lab</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">]</span>   <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">mes</span> <span class="op">/</span> <span class="fl">2</span></span>
+<span><span class="va">B_lab</span><span class="op">[</span><span class="va">S</span>, <span class="va">S</span><span class="op">]</span>   <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">mes</span> <span class="op">/</span> <span class="fl">2</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">B_lab</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-10</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">obs_m_lab</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/new_hmm_obs.html">new_hmm_obs</a></span><span class="op">(</span><span class="st">"matrix"</span>, emission <span class="op">=</span> <span class="va">B_lab</span><span class="op">)</span></span>
@@ -797,7 +876,7 @@ states:</p>
 <span><span class="co">#&gt; &lt;ddcm_hmm_obs&gt;</span></span>
 <span><span class="co">#&gt;   Type     : matrix</span></span>
 <span><span class="co">#&gt;   Emission : 5 x 5 matrix</span></span>
-<span><span class="co">#&gt;   Mean diag: 0.800 (accuracy proxy)</span></span></code></pre></div>
+<span><span class="co">#&gt;   Mean diag: 0.840 (accuracy proxy)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="naive-nfxp-vs-hmm-filtered-nfxp">10.3 Naive NFXP vs HMM-filtered NFXP<a class="anchor" aria-label="anchor" href="#naive-nfxp-vs-hmm-filtered-nfxp"></a>
@@ -805,7 +884,7 @@ states:</p>
 <p>The <strong>naive</strong> estimator treats <code>obs_state_id</code>
 as the true state. The <strong>HMM</strong> estimator passes it through
 the emission model and marginalises over the latent path.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">theta_hmm_init</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.2</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">3.0</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit_naive</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span></span>
@@ -820,7 +899,7 @@ the emission model and marginalises over the latent path.</p>
 <span>    control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">400</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_hmm_lab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
 <span>    formula       <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">obs_state_id</span> <span class="op">|</span> <span class="va">period</span>,</span>
@@ -835,7 +914,7 @@ the emission model and marginalises over the latent path.</p>
 <span>    control       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">400</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">theta_tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  `True`       <span class="op">=</span> <span class="va">dgp</span><span class="op">$</span><span class="va">theta</span>,</span>
 <span>  `Naive NFXP` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_naive</span><span class="op">)</span>,</span>
@@ -845,7 +924,7 @@ the emission model and marginalises over the latent path.</p>
 <span><span class="co">#&gt;               cost      RC</span></span>
 <span><span class="co">#&gt; True       -0.3000 -2.0000</span></span>
 <span><span class="co">#&gt; Naive NFXP -0.2699 -1.7892</span></span>
-<span><span class="co">#&gt; HMM NFXP   -0.2841 -1.8456</span></span></code></pre></div>
+<span><span class="co">#&gt; HMM NFXP   -0.2833 -1.8368</span></span></code></pre></div>
 <p>The HMM-corrected estimates are closer to the true structural
 parameters because the forward algorithm correctly weights each period
 by the posterior belief over the latent state, rather than conditioning
@@ -854,7 +933,7 @@ on the (noisy) observed value.</p>
 <div class="section level3">
 <h3 id="post-estimation-filter-and-smoother-for-one-agent">10.4 Post-estimation: filter and smoother for one agent<a class="anchor" aria-label="anchor" href="#post-estimation-filter-and-smoother-for-one-agent"></a>
 </h3>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">agent1_dt</span>     <span class="op">&lt;-</span> <span class="va">syn_hmm_dt</span><span class="op">[</span><span class="va">agent_id</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">]</span></span>
 <span><span class="va">init_dist_lab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">/</span> <span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
 <span><span class="va">act_seq_1</span>     <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">agent1_dt</span><span class="op">$</span><span class="va">action</span> <span class="op">==</span> <span class="st">"replace"</span>, <span class="fl">2L</span>, <span class="fl">1L</span><span class="op">)</span></span>
@@ -882,32 +961,39 @@ on the (noisy) observed value.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Raw-obs  MAP accuracy : %.1f%%\n"</span>, <span class="fl">100</span> <span class="op">*</span> <span class="va">acc_obs</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Raw-obs  MAP accuracy : 80.0%</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Filter   MAP accuracy : %.1f%%\n"</span>, <span class="fl">100</span> <span class="op">*</span> <span class="va">acc_filt</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Filter   MAP accuracy : 80.0%</span></span>
+<span><span class="co">#&gt; Filter   MAP accuracy : 85.0%</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Smoother MAP accuracy : %.1f%%\n"</span>, <span class="fl">100</span> <span class="op">*</span> <span class="va">acc_smth</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Smoother MAP accuracy : 87.5%</span></span>
-<span></span>
-<span><span class="co"># Plot -----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; Smoother MAP accuracy : 95.0%</span></span></code></pre></div>
+<p>Notice that the <strong>Filter MAP accuracy</strong> often matches
+the Raw-obs accuracy (e.g. 80.0%). Because the emission probability is
+large
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.80</mn><annotation encoding="application/x-tex">0.80</annotation></semantics></math>
+on the diagonal), the contemporaneous observation often dominates the
+forward prediction, leaving the sequential MAP estimate identical to the
+raw observation. In contrast, the <strong>Smoother</strong> correctly
+leverages <em>future</em> observations to achieve higher accuracy.
+<em>Note</em>: Despite the filter’s point-estimates looking unchanged,
+the HMM log-likelihood integrates over the full continuous probability
+simplex, recovering structural parameters effectively even when point
+MAP decoding fails to correct errors visually.</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Plot -----------------------------------------------------------------------</span></span>
 <span><span class="va">perds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">agent1_dt</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
-<span>  <span class="va">perds</span>, <span class="va">agent1_dt</span><span class="op">$</span><span class="va">state_id</span>, type <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"steelblue"</span>,</span>
+<span>  <span class="va">perds</span>, <span class="va">agent1_dt</span><span class="op">$</span><span class="va">state_id</span>, type <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">primary</span>,</span>
 <span>  ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="va">S</span> <span class="op">+</span> <span class="fl">0.5</span><span class="op">)</span>, xlab <span class="op">=</span> <span class="st">"Period"</span>, ylab <span class="op">=</span> <span class="st">"State"</span>,</span>
 <span>  main <span class="op">=</span> <span class="st">"Latent state recovery \u2014 agent 1"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">perds</span>, <span class="va">agent1_dt</span><span class="op">$</span><span class="va">obs_state_id</span>,  lty <span class="op">=</span> <span class="fl">3</span>, lwd <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="st">"grey50"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">perds</span>, <span class="va">filt_lab</span><span class="op">$</span><span class="va">filtered_state</span>, lty <span class="op">=</span> <span class="fl">2</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"firebrick"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">perds</span>, <span class="va">smth_lab</span><span class="op">$</span><span class="va">smoothed_state</span>, lty <span class="op">=</span> <span class="fl">4</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"darkgreen"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">perds</span>, <span class="va">agent1_dt</span><span class="op">$</span><span class="va">obs_state_id</span>,  lty <span class="op">=</span> <span class="fl">3</span>, lwd <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">obs</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">perds</span>, <span class="va">filt_lab</span><span class="op">$</span><span class="va">filtered_state</span>, lty <span class="op">=</span> <span class="fl">2</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">secondary</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">perds</span>, <span class="va">smth_lab</span><span class="op">$</span><span class="va">smoothed_state</span>, lty <span class="op">=</span> <span class="fl">4</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">smoother</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span></span>
 <span>  <span class="st">"topright"</span>, bty <span class="op">=</span> <span class="st">"n"</span>,</span>
 <span>  legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"True state"</span>, <span class="st">"Observed (noisy)"</span>, <span class="st">"Filter MAP"</span>, <span class="st">"Smoother MAP"</span><span class="op">)</span>,</span>
 <span>  lty    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">2</span>, <span class="fl">4</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>,</span>
-<span>  col    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"steelblue"</span>, <span class="st">"grey50"</span>, <span class="st">"firebrick"</span>, <span class="st">"darkgreen"</span><span class="op">)</span></span>
+<span>  col    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">primary</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">obs</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">secondary</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">smoother</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="synthetic-data-lab_files/figure-html/hmm_filter_plot-1.png" class="r-plt" alt="True vs MAP-decoded latent state for agent 1 (HMM corrects for 20% measurement noise)" width="100%"><p class="caption">
-True vs MAP-decoded latent state for agent 1 (HMM corrects for 20%
-measurement noise)
-</p>
-</div>
+<p><img src="synthetic-data-lab_files/figure-html/hmm_plot_figure-1.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
 <p>The backward smoother uses future observations to sharpen state
 inference and typically outperforms the one-sided filter in accuracy,
 particularly near replacement events where the state sequence resets to
@@ -916,48 +1002,7 @@ particularly near replacement events where the state sequence resets to
 </div>
 </div>
 <div class="section level2">
-<h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
-</h2>
-<p>The Structural Synthetic-Data Laboratory provides a clean,
-reproducible workflow for Monte Carlo estimator evaluation:</p>
-<pre><code>new_dgp()          → declare structural primitives
-  └─ solve_dgp()   → Bellman solve, policy, ergodic distribution
-       └─ simulate_dgp()         → synthetic agent-period panel
-            ├── perturb_dgp()    → inject assumption violations
-            └── monte_carlo_study() → repeated generate-and-estimate</code></pre>
-<p>Key takeaways from this vignette:</p>
-<ol style="list-style-type: decimal">
-<li>The <strong>ergodic initial distribution</strong> correctly places
-agents in the long-run state distribution from period 1, removing the
-need for a very long burn-in.</li>
-<li>
-<strong>Well-specified NFXP and CCP</strong> recover the true
-parameters with near-zero bias at moderate sample sizes (200 agents × 60
-periods).</li>
-<li>A <strong>misspecified discount factor</strong> inflates RMSE
-substantially, especially for the replacement cost <code>RC</code>
-(which depends heavily on continuation values).</li>
-<li>
-<strong>State measurement error</strong> biases estimates for both
-NFXP and CCP, motivating robust extensions with explicit
-measurement-error modelling.</li>
-<li>With <strong>non-separable / correlated latent shocks</strong>,
-separable estimators become structurally misspecified, while
-<code>algorithm = "msl"</code> can recover the correct model when
-supplied with the right shock process.</li>
-<li>When the state is <strong>measured with error</strong>, naive NFXP
-and CCP estimators remain biased regardless of sample size. <strong>HMM
-filtering</strong>
-(<code>ddcm(obs_model = new_hmm_obs("matrix", emission = B))</code>)
-specifies the emission noise explicitly and recovers consistent
-structural parameters via the forward algorithm. Post-estimation,
-<code><a href="../reference/hmm_filter.html">hmm_filter()</a></code> and <code><a href="../reference/hmm_smoother.html">hmm_smoother()</a></code> recover
-agent-level posterior beliefs over the latent state.</li>
-</ol>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="cross-domain-dgp-gallery">7. Cross-Domain DGP Gallery<a class="anchor" aria-label="anchor" href="#cross-domain-dgp-gallery"></a>
+<h2 id="cross-domain-dgp-gallery">11. Cross-Domain DGP Gallery<a class="anchor" aria-label="anchor" href="#cross-domain-dgp-gallery"></a>
 </h2>
 <p>The DGP machinery is not limited to maintenance models. Below are
 minimal snippets showing how the same three functions
@@ -965,11 +1010,11 @@ minimal snippets showing how the same three functions
 <code>simulate_dgp</code>) express structurally different decision
 problems.</p>
 <div class="section level3">
-<h3 id="labor-mccall-job-search">7.1 Labor — McCall Job Search<a class="anchor" aria-label="anchor" href="#labor-mccall-job-search"></a>
+<h3 id="labor-mccall-job-search">11.1 Labor — McCall Job Search<a class="anchor" aria-label="anchor" href="#labor-mccall-job-search"></a>
 </h3>
 <p>Workers draw i.i.d. wage offers each period and decide whether to
 accept.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">S_js</span> <span class="op">&lt;-</span> <span class="fl">8L</span>   <span class="co"># wage bins calibrated to CPS earnings categories</span></span>
 <span><span class="va">beta_js</span> <span class="op">&lt;-</span> <span class="fl">0.95</span></span>
 <span></span>
@@ -998,12 +1043,12 @@ accept.</p>
 <span><span class="co">#&gt; Accept rate: 0.958</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="io-entryexit-with-mean-reverting-demand">7.2 IO — Entry/Exit with Mean-Reverting Demand<a class="anchor" aria-label="anchor" href="#io-entryexit-with-mean-reverting-demand"></a>
+<h3 id="io-entryexit-with-mean-reverting-demand">11.2 IO — Entry/Exit with Mean-Reverting Demand<a class="anchor" aria-label="anchor" href="#io-entryexit-with-mean-reverting-demand"></a>
 </h3>
 <p>Firms decide each period whether to operate in a local market, facing
 a fixed operating cost and mean-reverting demand shocks (calibrated to
 CBP restaurant data).</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">S_io</span> <span class="op">&lt;-</span> <span class="fl">8L</span>; <span class="va">beta_io</span> <span class="op">&lt;-</span> <span class="fl">0.9</span></span>
 <span><span class="va">p_up</span> <span class="op">&lt;-</span> <span class="fl">0.30</span>; <span class="va">p_st</span> <span class="op">&lt;-</span> <span class="fl">0.50</span>; <span class="va">p_dn</span> <span class="op">&lt;-</span> <span class="fl">0.20</span></span>
 <span></span>
@@ -1038,13 +1083,13 @@ CBP restaurant data).</p>
 <span><span class="co">#&gt; Operating rate: 0.587</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="energy-heating-equipment-upgrade">7.3 Energy — Heating Equipment Upgrade<a class="anchor" aria-label="anchor" href="#energy-heating-equipment-upgrade"></a>
+<h3 id="energy-heating-equipment-upgrade">11.3 Energy — Heating Equipment Upgrade<a class="anchor" aria-label="anchor" href="#energy-heating-equipment-upgrade"></a>
 </h3>
 <p>Households decide each period whether to upgrade ageing heating
 equipment, paying a capital cost but reducing future energy expenditure.
 State = equipment vintage bin (1 = newest, 9 = oldest, mirroring RECS
 YEARMADERANGE).</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">S_nrg</span> <span class="op">&lt;-</span> <span class="fl">9L</span>; <span class="va">beta_nrg</span> <span class="op">&lt;-</span> <span class="fl">0.96</span></span>
 <span></span>
 <span><span class="va">P_keep_nrg</span> <span class="op">&lt;-</span> <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/sparseMatrix.html" class="external-link">sparseMatrix</a></span><span class="op">(</span></span>
@@ -1072,6 +1117,52 @@ YEARMADERANGE).</p>
 see the <code>domain-labor</code>, <code>domain-io</code>, and
 <code>domain-energy</code> vignettes.</p>
 </div>
+</div>
+<div class="section level2">
+<h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
+</h2>
+<p>The Structural Synthetic-Data Laboratory provides a clean,
+reproducible workflow for Monte Carlo estimator evaluation:</p>
+<pre><code>new_dgp()          → declare structural primitives
+  └─ solve_dgp()   → Bellman solve, policy, ergodic distribution
+       └─ simulate_dgp()         → synthetic agent-period panel
+            ├── perturb_dgp()    → inject assumption violations
+            └── monte_carlo_study() → repeated generate-and-estimate</code></pre>
+<p>Key takeaways from this vignette:</p>
+<ol style="list-style-type: decimal">
+<li>The <strong>ergodic initial distribution</strong>
+(<code>initial_dist = "ergodic"</code>) draws
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mn>1</mn></msub><annotation encoding="application/x-tex">s_1</annotation></semantics></math>
+from the stationary distribution implied by the solved policy.
+<strong><code>burn_in</code></strong> still discards early simulated
+periods before recording — period 1 in the output panel is post–burn-in,
+not the initial draw.</li>
+<li>
+<strong>Well-specified NFXP and CCP</strong> recover the true
+parameters with near-zero bias at moderate sample sizes (200 agents × 60
+periods).</li>
+<li>A <strong>misspecified discount factor</strong> inflates RMSE
+substantially, especially for the replacement cost <code>RC</code>
+(which depends heavily on continuation values).</li>
+<li>
+<strong>State measurement error</strong> biases estimates for both
+NFXP and CCP, motivating robust extensions with explicit
+measurement-error modelling.</li>
+<li>With <strong>non-separable / correlated latent shocks</strong>,
+separable estimators become structurally misspecified.
+<code>algorithm = "msl"</code> <em>can</em> recover the correct model in
+principle, but Section 9.3 shows it may fail without enough simulation
+draws, correct gradients, and careful optimisation — treat MSL as
+experimental here.</li>
+<li>When the state is <strong>measured with error</strong>, naive NFXP
+and CCP estimators remain biased regardless of sample size. <strong>HMM
+filtering</strong>
+(<code>ddcm(obs_model = new_hmm_obs("matrix", emission = B))</code>)
+specifies the emission noise explicitly and recovers consistent
+structural parameters via the forward algorithm. Post-estimation,
+<code><a href="../reference/hmm_filter.html">hmm_filter()</a></code> and <code><a href="../reference/hmm_smoother.html">hmm_smoother()</a></code> recover
+agent-level posterior beliefs over the latent state.</li>
+</ol>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

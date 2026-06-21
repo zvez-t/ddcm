@@ -7,15 +7,15 @@
 \method{summary}{ddcm_ccp}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_ccp"` object.}
+\item{object}{A \code{"ddcm_ccp"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-An object of class `"summary.ddcm_ccp"` (invisibly).
+An object of class \code{"summary.ddcm_ccp"} (invisibly).
 }
 \description{
 Prints a formatted coefficient table with estimates, standard errors,
 z-statistics and p-values.  Standard errors are computed via
-[vcov.ddcm_ccp()].
+\code{\link[=vcov.ddcm_ccp]{vcov.ddcm_ccp()}}.
 }

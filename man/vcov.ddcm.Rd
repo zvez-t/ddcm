@@ -7,13 +7,13 @@
 \method{vcov}{ddcm}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm"` object.}
+\item{object}{A \code{"ddcm"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-A \eqn{p \times p} named numeric matrix, or a matrix of `NA` with
-  a warning if the Hessian is singular or could not be computed.
+A \eqn{p \times p} named numeric matrix, or a matrix of \code{NA} with
+a warning if the Hessian is singular or could not be computed.
 }
 \description{
 Computes the variance-covariance matrix by numerically inverting the
@@ -30,11 +30,10 @@ Jacobian of the model moments, \eqn{W} is the weight matrix used in
 estimation, and \eqn{\Omega = \text{diag}(\hat{m}) - \hat{m}\hat{m}'} is
 the multinomial variance of the empirical moments.
 
-
 The exact log-likelihood (Bellman-based) is used for all algorithms,
-including models originally estimated with `"ccp"`. Standard errors are
+including models originally estimated with \code{"ccp"}. Standard errors are
 therefore consistent and comparable with those from NFXP.
 
-For finite-horizon models, `time_ids` must be stored in the object; this
+For finite-horizon models, \code{time_ids} must be stored in the object; this
 requires fitting with the current package version.
 }

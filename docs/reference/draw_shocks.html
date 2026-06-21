@@ -11,7 +11,7 @@ and persistent finite-mixture latent types."><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,56 +78,56 @@ and persistent finite-mixture latent types.</p>
 
 <dt id="arg-n-periods">n_periods<a class="anchor" aria-label="anchor" href="#arg-n-periods"></a></dt>
 <dd><p>Positive integer.  Number of time periods per draw path.
-Default `1L` returns current-period draws only.</p></dd>
+Default <code>1L</code> returns current-period draws only.</p></dd>
 
 
 <dt id="arg-process">process<a class="anchor" aria-label="anchor" href="#arg-process"></a></dt>
-<dd><p>Character.  One of `"iid"`, `"correlated"`, `"ar1"`,
-or `"latent_types"`.</p></dd>
+<dd><p>Character.  One of <code>"iid"</code>, <code>"correlated"</code>, <code>"ar1"</code>,
+or <code>"latent_types"</code>.</p></dd>
 
 
 <dt id="arg-dist">dist<a class="anchor" aria-label="anchor" href="#arg-dist"></a></dt>
-<dd><p>Character.  Base innovation family: `"normal"` (default) or
-`"ev1"`.  Correlated and AR(1) processes currently require `"normal"`.</p></dd>
+<dd><p>Character.  Base innovation family: <code>"normal"</code> (default) or
+<code>"ev1"</code>.  Correlated and AR(1) processes currently require <code>"normal"</code>.</p></dd>
 
 
 <dt id="arg-sigma">sigma<a class="anchor" aria-label="anchor" href="#arg-sigma"></a></dt>
-<dd><p>Positive numeric scale parameter.  Default `1.0`.</p></dd>
+<dd><p>Positive numeric scale parameter.  Default <code>1.0</code>.</p></dd>
 
 
 <dt id="arg-rho">rho<a class="anchor" aria-label="anchor" href="#arg-rho"></a></dt>
 <dd><p>Numeric scalar in (-1, 1).  AR(1) persistence parameter.
-Used when `process = "ar1"`.</p></dd>
+Used when <code>process = "ar1"</code>.</p></dd>
 
 
 <dt id="arg-corr">corr<a class="anchor" aria-label="anchor" href="#arg-corr"></a></dt>
-<dd><p>Optional `n_actions x n_actions` correlation matrix.  Used when
-`process = "correlated"` or `"ar1"`.</p></dd>
+<dd><p>Optional <code>n_actions x n_actions</code> correlation matrix.  Used when
+<code>process = "correlated"</code> or <code>"ar1"</code>.</p></dd>
 
 
 <dt id="arg-type-weights">type_weights<a class="anchor" aria-label="anchor" href="#arg-type-weights"></a></dt>
 <dd><p>Numeric vector of mixture weights.  Used when
-`process = "latent_types"`.</p></dd>
+<code>process = "latent_types"</code>.</p></dd>
 
 
 <dt id="arg-type-means">type_means<a class="anchor" aria-label="anchor" href="#arg-type-means"></a></dt>
 <dd><p>Numeric matrix with one row per latent type and one
-column per action.  Used when `process = "latent_types"`.</p></dd>
+column per action.  Used when <code>process = "latent_types"</code>.</p></dd>
 
 
 <dt id="arg-type-sds">type_sds<a class="anchor" aria-label="anchor" href="#arg-type-sds"></a></dt>
 <dd><p>Numeric vector of type-specific standard deviations.
-Length 1 or number of types.  Used when `process = "latent_types"`.</p></dd>
+Length 1 or number of types.  Used when <code>process = "latent_types"</code>.</p></dd>
 
 
 <dt id="arg-antithetic">antithetic<a class="anchor" aria-label="anchor" href="#arg-antithetic"></a></dt>
 <dd><p>Logical.  Use antithetic variates when possible.
-Default `TRUE`.</p></dd>
+Default <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg-quasi">quasi<a class="anchor" aria-label="anchor" href="#arg-quasi"></a></dt>
 <dd><p>Logical.  Use a simple quasi-Monte Carlo quantile grid instead
-of pseudo-random draws.  Default `FALSE`.</p></dd>
+of pseudo-random draws.  Default <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -135,18 +135,19 @@ of pseudo-random draws.  Default `FALSE`.</p></dd>
 
 
 <dt id="arg-return-types">return_types<a class="anchor" aria-label="anchor" href="#arg-return-types"></a></dt>
-<dd><p>Logical.  When `TRUE`, latent-type draws attach the
+<dd><p>Logical.  When <code>TRUE</code>, latent-type draws attach the
 sampled type id vector as an attribute.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>* If `n_periods = 1L`, a numeric matrix with `n_draws` rows and
-  `n_actions` columns.
-* Otherwise, a numeric array with dimensions
-  `c(n_draws, n_periods, n_actions)`.</p>
-<p>The return value carries attributes `shock_process` and, for latent-type
-draws when `return_types = TRUE`, `type_id`.</p>
+
+<ul><li><p>If <code>n_periods = 1L</code>, a numeric matrix with <code>n_draws</code> rows and
+<code>n_actions</code> columns.</p></li>
+<li><p>Otherwise, a numeric array with dimensions
+<code>c(n_draws, n_periods, n_actions)</code>.</p></li>
+</ul><p>The return value carries attributes <code>shock_process</code> and, for latent-type
+draws when <code>return_types = TRUE</code>, <code>type_id</code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -169,7 +169,7 @@ check_approx_vf <- function(spec) {
 #'   table inside [approx_bellman_iterate()].
 #'
 #' @return An unfitted `"ddcm_vf_approx"` object.
-#' @noRd
+#' @export
 make_vf_approximator <- function(spec, state_features) {
   method <- spec[["method"]]
 

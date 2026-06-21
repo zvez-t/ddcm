@@ -10,24 +10,24 @@ as_dgp(x, ...)
 \method{as_dgp}{ddcm}(x, initial_dist = "ergodic", obs_design = NULL, ...)
 }
 \arguments{
-\item{x}{A `"ddcm"` object.}
+\item{x}{A \code{"ddcm"} object.}
 
 \item{...}{Ignored.}
 
-\item{initial_dist}{Initial-state distribution.  Default `"ergodic"`.}
+\item{initial_dist}{Initial-state distribution.  Default \code{"ergodic"}.}
 
-\item{obs_design}{Optional observation-layer spec.  Default `NULL`.}
+\item{obs_design}{Optional observation-layer spec.  Default \code{NULL}.}
 }
 \value{
-A solved `"ddcm_dgp"` object.
+A solved \code{"ddcm_dgp"} object.
 }
 \description{
-Generic.  The `"ddcm"` method converts a fitted [ddcm()] model into a
-solved `"ddcm_dgp"` object, using the estimated parameters as the "true"
+Generic.  The \code{"ddcm"} method converts a fitted \code{\link[=ddcm]{ddcm()}} model into a
+solved \code{"ddcm_dgp"} object, using the estimated parameters as the "true"
 parameters.  This is useful for generating synthetic data that matches the
 properties of a real dataset or for running Monte Carlo studies centred on
 an empirically estimated point.
 }
 \seealso{
-[new_dgp()], [solve_dgp()]
+\code{\link[=new_dgp]{new_dgp()}}, \code{\link[=solve_dgp]{solve_dgp()}}
 }

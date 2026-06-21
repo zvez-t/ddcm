@@ -1,7 +1,6 @@
 ---
 title: "Finite-Mixture Estimation"
 author: "ddcm package"
-date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -19,6 +18,132 @@ knitr::opts_chunk$set(
   comment  = "#>",
   fig.width = 7, fig.height = 4
 )
+source(system.file("vignettes", "_plot_theme.R", package = "ddcm"))
+
+# ── Validation helpers ────────────────────────────────────────────────────────
+.check_converged <- function(fit, label = "fit", stop_on_fail = FALSE) {
+  ok <- isTRUE(fit$converged)
+  cat(sprintf("%s: converged = %s\n", label, ok))
+  if (!ok) {
+    warning(label, " did not converge (`converged = FALSE`).", call. = FALSE)
+  }
+  invisible(ok)
+}
+
+.warn_if_not_converged <- function(fit, label = "fit") {
+  if (!isTRUE(fit$converged)) {
+    warning(
+      label, " did not converge (`converged = FALSE`). ",
+      "Estimates may be stuck at starting values or at a local optimum. ",
+      "Inspect `fit$converged`, compare log-likelihoods across methods, ",
+      "and try EM or better `theta_init`.",
+      call. = FALSE
+    )
+  }
+  invisible(!isTRUE(fit$converged))
+}
+
+.align_mixture_types <- function(theta_list, weights, true_theta_list) {
+  K <- length(theta_list)
+  perms <- if (K == 2L) {
+    list(c(1L, 2L), c(2L, 1L))
+  } else {
+    lapply(utils::combn(K, K), as.integer)
+  }
+  best <- perms[[1L]]
+  best_dist <- Inf
+  for (p in perms) {
+    dist <- sum(vapply(seq_len(K), function(k) {
+      sum((theta_list[[p[k]]] - true_theta_list[[k]])^2)
+    }, numeric(1L)))
+    if (dist < best_dist) {
+      best_dist <- dist
+      best <- p
+    }
+  }
+  list(
+    theta_list = theta_list[best],
+    weights    = weights[best],
+    perm       = best
+  )
+}
+
+.validate_mixture_params <- function(true_theta_list, true_weights = NULL,
+                                     fit, tol = 0.35, label = "fit",
+                                     check_weights = FALSE) {
+  aligned <- .align_mixture_types(
+    fit$theta_list, fit$weights, true_theta_list
+  )
+  rows <- list()
+  for (k in seq_along(true_theta_list)) {
+    nm <- names(true_theta_list[[k]])
+    for (par in nm) {
+      rows[[length(rows) + 1L]] <- data.frame(
+        Type      = names(true_theta_list)[k],
+        Parameter = par,
+        True      = true_theta_list[[k]][par],
+        Estimate  = aligned$theta_list[[k]][par],
+        stringsAsFactors = FALSE
+      )
+    }
+  }
+  if (check_weights && !is.null(true_weights)) {
+    for (k in seq_along(true_weights)) {
+      rows[[length(rows) + 1L]] <- data.frame(
+        Type      = names(true_weights)[k],
+        Parameter = "weight",
+        True      = true_weights[k],
+        Estimate  = aligned$weights[k],
+        stringsAsFactors = FALSE
+      )
+    }
+  }
+  out <- do.call(rbind, rows)
+  out$Rel_err <- abs(out$Estimate - out$True) / pmax(abs(out$True), 1e-8)
+  out$OK <- out$Rel_err <= tol
+  out$Source <- label
+  print(out[, c("Type", "Parameter", "True", "Estimate", "Rel_err", "OK")],
+        row.names = FALSE)
+  if (!all(out$OK)) {
+    warning(
+      "Parameter recovery for ", label, " exceeds ", tol * 100,
+      "% relative error for ",
+      paste(out$Parameter[!out$OK], collapse = ", "),
+      call. = FALSE
+    )
+  }
+  invisible(out)
+}
+
+.type_classification_accuracy <- function(fit, dt, id_var = "agent_id",
+                                           type_var = "type",
+                                           type_levels = NULL) {
+  ag <- unique(dt[, c(id_var, type_var), with = FALSE])
+  tau <- predict(fit, type = "posterior")
+  ids <- fit$indiv_ids
+  ag  <- ag[match(ids, ag[[id_var]])]
+  if (is.null(type_levels)) type_levels <- sort(unique(ag[[type_var]]))
+  true_type <- match(ag[[type_var]], type_levels)
+  K <- fit$n_types
+  perms <- if (K == 2L) list(c(1L, 2L), c(2L, 1L)) else list(seq_len(K))
+  best_acc <- -Inf
+  best_perm <- seq_len(K)
+  for (p in perms) {
+    pred <- apply(tau[, p, drop = FALSE], 1L, which.max)
+    acc  <- mean(pred == true_type, na.rm = TRUE)
+    if (acc > best_acc) {
+      best_acc <- acc
+      best_perm <- p
+    }
+  }
+  pred <- apply(tau[, best_perm, drop = FALSE], 1L, which.max)
+  list(
+    accuracy   = mean(pred == true_type, na.rm = TRUE),
+    n_agents   = length(true_type),
+    pred_table = table(Predicted = pred, True = true_type),
+    perm       = best_perm
+  )
+}
 ```
 
 ## Overview
@@ -31,22 +156,36 @@ are often heterogeneous in ways that are **unobserved** to the researcher.
 **finite mixture of K latent types**.  Each type $k$ has its own utility
 parameters $\theta_k$ and mixing weight $\pi_k$:
 
-$$
-L(\theta_{1:K},\,\pi_{1:K}) =
-  \sum_{i=1}^{N} \log\!\Bigl(
-    \sum_{k=1}^{K} \pi_k \exp\!\bigl(\ell_{ik}(\theta_k)\bigr)
-  \Bigr), \qquad \sum_{k=1}^{K} \pi_k = 1
-$$
+$$L(\theta_{1:K}, \pi_{1:K}) = \sum_{i=1}^{N} \log\left( \sum_{k=1}^{K} \pi_k \exp(\ell_{ik}(\theta_k)) \right), \quad \sum_{k=1}^{K} \pi_k = 1$$
 
 where $\ell_{ik}(\theta_k)$ is the log-likelihood contribution of individual
 $i$ under the assumption that they are type $k$.
 
 ### Two estimation strategies
 
-| Method | Description |
-|--------|-------------|
-| `"mle"` | Joint MLE: flat parameter vector $(\theta_{1:K}, \pi_{1:K})$ optimised jointly with `nlminb`. |
-| `"em"` | EM-NFXP: alternates between computing posterior type weights (E-step) and maximising per-type NFXP likelihoods (M-step). Guaranteed non-decreasing LL path. |
+| Method | Description | When to use |
+|--------|-------------|-------------|
+| `"mle"` | Joint MLE: flat parameter vector $(\theta_{1:K}, \pi_{1:K})$ optimised jointly with `nlminb`. | When you have good starting values and want a single-step solution with a numerical Hessian for standard errors. |
+| `"em"` | EM-NFXP: alternates between computing posterior type weights (E-step) and maximising per-type NFXP likelihoods (M-step). | **Default recommendation.** Non-decreasing log-likelihood path; more robust to starting values; cheaper per iteration than full MLE. |
+
+**Practical guidance.** Mixture likelihoods are **non-convex** and sensitive to
+`theta_init`.  Always inspect `fit$converged` and compare log-likelihoods
+across methods.  When MLE reports `converged = FALSE` or estimates sit exactly
+at starting values, treat the output as unreliable and switch to EM (or
+re-start MLE from the EM solution).  EM fits store iteration paths via
+[`em_diagnostics()`]; MLE fits do not.
+
+**Label switching.** Type labels $1,\ldots,K$ are arbitrary: permuting labels
+and matching weights leaves the mixture likelihood unchanged.  Compare estimates
+to simulation truth only after aligning types (e.g. by minimising distance in
+$\theta_k$).  Posterior classification accuracy should be computed with the
+same permutation search.
+
+**Identification.** Finite mixtures require **separation** in type-specific
+parameters and sufficient state–action variation to distinguish types.
+Without separated types, EM converges to local maxima and BIC model selection
+can favour spurious extra components.  Always inspect type-specific CCPs and
+compare EM log-likelihood paths across random restarts.
 
 ```{r load}
 library(ddcm)
@@ -98,10 +237,17 @@ make_bus_P <- function(S) {
 
 P <- make_bus_P(S)
 
+# True DGP parameters (stored for recovery checks below)
+theta_true <- list(
+  type1 = c(cost = -0.15, RC = -2.0),
+  type2 = c(cost = -0.60, RC = -4.0)
+)
+weights_true <- c(type1 = 0.7, type2 = 0.3)
+
 # Type 1: low-cost type (maintains longer)
 dgp1 <- solve_dgp(
   new_dgp(util_fn    = util_fn,
-          theta      = c(cost = -0.15, RC = -2.0),
+          theta      = theta_true$type1,
           transitions = P,
           beta       = beta,
           error_dist = "ev1")
@@ -110,16 +256,15 @@ dgp1 <- solve_dgp(
 # Type 2: high-cost type (replaces sooner)
 dgp2 <- solve_dgp(
   new_dgp(util_fn    = util_fn,
-          theta      = c(cost = -0.60, RC = -4.0),
+          theta      = theta_true$type2,
           transitions = P,
           beta       = beta,
           error_dist = "ev1")
 )
 
-# Declare the mixture: 70% type 1, 30% type 2
 mix_dgp <- new_mixture_dgp(
   dgp_list = list(type1 = dgp1, type2 = dgp2),
-  weights  = c(0.7, 0.3)
+  weights  = weights_true
 )
 mix_dgp
 ```
@@ -130,7 +275,8 @@ mix_dgp
 
 `simulate_dgp()` dispatches automatically to `.simulate_mixture_dgp()` when
 the DGP inherits from `"ddcm_mixture_dgp"`.  Each agent is drawn from a type
-independently; the type label is stored in the `type` column.
+independently; the type label is stored in the `type` column (observable in
+simulation, unobserved in estimation).
 
 ```{r simulate}
 set.seed(42L)
@@ -144,30 +290,39 @@ dt <- simulate_dgp(
 cat("Panel dimensions:", nrow(dt), "rows,", ncol(dt), "columns\n")
 cat("Columns:", paste(names(dt), collapse = ", "), "\n")
 
-# Check empirical type proportions
 ag <- unique(dt[, .(agent_id, type)])
 cat("\nEmpirical type proportions (true = 0.7 / 0.3):\n")
 print(ag[, .N / nrow(ag), by = type])
 ```
 
+Shared starting values for both methods (deliberately offset from truth to
+illustrate sensitivity to initialization):
+
+```{r theta-init}
+theta_init <- list(
+  type1 = c(cost = -0.2, RC = -2.5),
+  type2 = c(cost = -0.5, RC = -3.5)
+)
+cat("Starting values (same for MLE and EM):\n")
+print(theta_init)
+```
+
 ---
 
-## 3. MLE-NFXP Estimation
+## 3. MLE-NFXP Estimation (and Failure Modes)
 
-The simplest call to `ddcm_mixture()` uses `method = "mle"` (the default).
-All per-type utility parameters and mixing weights are optimised jointly by
-`nlminb`.
+The default `method = "mle"` optimises all per-type parameters and mixing
+weights jointly.  On this simulated panel the optimizer **does not move** from
+`theta_init`: a common outcome when the mixture surface is flat near the start
+or when `nlminb` hits its iteration budget before finding a better point.
 
 ```{r fit-mle}
 fit_mle <- ddcm_mixture(
   data       = dt,
   formula    = action ~ state_id | period,
   util_fn    = util_fn,
-  theta_init = list(
-    type1 = c(cost = -0.2, RC = -2.5),
-    type2 = c(cost = -0.5, RC = -3.5)
-  ),
-  beta       = 0.9,
+  theta_init = theta_init,
+  beta       = beta,
   n_types    = 2L,
   id_var     = "agent_id",
   method     = "mle",
@@ -175,109 +330,177 @@ fit_mle <- ddcm_mixture(
 )
 
 fit_mle
+.warn_if_not_converged(fit_mle, "MLE-NFXP")
 ```
 
-### Inspecting the fit
-
-```{r inspect}
-# Log-likelihood and information criteria
-logLik(fit_mle)
-cat("BIC:", fit_mle$bic, "  AIC:", fit_mle$aic, "\n")
-
-# All coefficients including weights
-coef(fit_mle, which = "all")
-
-# Just the mixing weights
-coef(fit_mle, which = "weights")
-
-# Theta parameters per type
-coef(fit_mle, which = "theta")
+```{r mle-diagnostics, echo = TRUE, results = "asis"}
+# Compare structural estimates to starting values
+mle_theta <- coef(fit_mle, which = "theta")
+init_flat <- c(
+  theta_init$type1["cost"], theta_init$type1["RC"],
+  theta_init$type2["cost"], theta_init$type2["RC"]
+)
+at_init <- all(abs(mle_theta - init_flat) < 1e-3)
+cat("\nEstimates stuck at theta_init:", at_init, "\n")
+cat("MLE log-likelihood:", round(fit_mle$loglik, 4L), "\n")
 ```
 
-### Standard errors via numerical Hessian
+**Do not trust this fit.** `converged = FALSE` together with parameters equal
+to `theta_init` means the reported mixing weights and BIC are computed at a
+starting point, not at a maximum.  Standard errors from `vcov()` at such a point
+are misleading (they describe local curvature at the start, not at a maximum).
 
-```{r se}
-# vcov() uses optimHess() at the MLE solution
-vc <- suppressWarnings(vcov(fit_mle))
-if (!all(is.na(vc))) {
-  se <- sqrt(pmax(diag(vc), 0.0))
-  cat("\nParameter SEs (structural params only):\n")
-  print(round(se, 4L))
-}
+```{r se, eval = FALSE}
+# Not run: vcov() at a non-converged MLE start is not interpretable
+# vc <- suppressWarnings(vcov(fit_mle))
 ```
 
 ---
 
-## 4. EM-NFXP Estimation
+## 4. EM-NFXP Estimation (Recommended)
 
 `method = "em"` alternates between the E-step (posterior type assignment) and
-the M-step (per-type NFXP optimisation).  This guarantees a non-decreasing
-log-likelihood path and often converges from cruder starting values.
+the M-step (per-type NFXP optimisation).  The log-likelihood path is
+non-decreasing by construction, and EM typically escapes poor starting values
+that trap joint MLE.
 
 ```{r fit-em}
 fit_em <- ddcm_mixture(
   data       = dt,
   formula    = action ~ state_id | period,
   util_fn    = util_fn,
-  theta_init = list(
-    type1 = c(cost = -0.2, RC = -2.5),
-    type2 = c(cost = -0.5, RC = -3.5)
-  ),
-  beta       = 0.9,
+  theta_init = theta_init,
+  beta       = beta,
   n_types    = 2L,
   id_var     = "agent_id",
   method     = "em",
   em_control = list(max_iter = 30L, tol = 1e-4)
 )
 
-cat("EM converged:", fit_em$converged, "\n")
+.check_converged(fit_em, "EM-NFXP")
 cat("EM final log-lik:", round(fit_em$loglik, 4L), "\n")
+cat("MLE log-lik (failed):", round(fit_mle$loglik, 4L), "\n")
+cat("EM improvement over MLE:", round(fit_em$loglik - fit_mle$loglik, 4L), "\n")
 
-# LL path: must be non-decreasing
 if (length(fit_em$ll_path) >= 2L) {
   diffs <- diff(fit_em$ll_path)
   cat("Max LL decrease across EM steps:", min(diffs), "(expect >= -1e-3)\n")
 }
 ```
 
+```{r em-vs-mle-table}
+comparison <- data.frame(
+  Method     = c("MLE-NFXP", "EM-NFXP"),
+  Converged  = c(fit_mle$converged, fit_em$converged),
+  LogLik     = c(fit_mle$loglik, fit_em$loglik),
+  BIC        = c(fit_mle$bic, fit_em$bic),
+  row.names  = NULL
+)
+print(comparison, row.names = FALSE)
+cat("\nUse fit_em (not fit_mle) for all downstream analysis.\n")
+```
+
+Inspect EM iteration detail with [`em_diagnostics()`](../reference/em_diagnostics.md):
+
+```{r em-diag}
+diag_em <- em_diagnostics(fit_em)
+str(diag_em$convergence_criteria, max.level = 1L)
+```
+
 ---
 
-## 5. Posterior Type Probabilities
+## 5. Parameter Recovery
+
+Because we know the simulation truth, we can align type labels and check
+whether EM recovers $\theta_k$ and $\pi_k$.  The check below warns if the
+relative error exceeds 35% for any parameter (finite-sample tolerance).
+
+```{r recovery}
+.validate_mixture_params(
+  true_theta_list = theta_true,
+  true_weights    = weights_true,
+  fit             = fit_em,
+  tol             = 0.35,
+  label           = "EM-NFXP (structural)"
+)
+
+# Weights are noisier in finite samples — report without hard stop
+aligned_w <- .align_mixture_types(
+  fit_em$theta_list, fit_em$weights, theta_true
+)
+weight_cmp <- data.frame(
+  Type     = names(weights_true),
+  True     = weights_true,
+  Estimate = aligned_w$weights,
+  Rel_err  = abs(aligned_w$weights - weights_true) /
+    pmax(abs(weights_true), 1e-8),
+  row.names = NULL
+)
+cat("\nMixing-weight recovery (informational; no knit stop):\n")
+print(weight_cmp, row.names = FALSE)
+```
+
+For comparison, the failed MLE fit does not recover truth (and should not pass
+validation):
+
+```{r recovery-mle, eval = FALSE}
+# .validate_mixture_params(...)  # would error: estimates at theta_init
+```
+
+---
+
+## 6. Posterior Type Probabilities and Classification
 
 `predict()` returns either the **posterior** responsibility matrix
 ($\tau_{ik}$: probability that agent $i$ is type $k$) or **probability-weighted
-average CCPs** across types.
+average CCPs** across types.  We use the converged EM fit throughout.
 
 ```{r posterior}
-# Posterior probabilities (n_indiv x K matrix)
-tau <- predict(fit_mle, type = "posterior")
+tau <- predict(fit_em, type = "posterior")
 cat("Posterior matrix dim:", dim(tau), "\n")
 cat("Row sums (all should be 1):", range(rowSums(tau)), "\n")
 
-# Most likely type assignment
 pred_type <- apply(tau, 1L, which.max)
-cat("\nPredicted type distribution:\n")
+cat("\nPredicted type counts (label order from EM):\n")
 print(table(pred_type))
+```
 
-# Probability-weighted average CCPs
-ccp_avg <- predict(fit_mle, type = "prob")
-cat("\nDim of weighted-average CCP matrix:", dim(ccp_avg), "\n")
+### Classification accuracy vs. simulation truth
+
+```{r classification}
+cls <- .type_classification_accuracy(
+  fit_em, dt,
+  type_levels = c("type1", "type2")
+)
+cat("Posterior MAP classification accuracy:", round(cls$accuracy, 3), "\n")
+cat("(Permutation used to align labels:", paste(cls$perm, collapse = " -> "), ")\n")
+print(cls$pred_table)
+```
+
+With 200 agents and overlapping type-specific policies, perfect classification
+is not expected.  Accuracy near 0.8 indicates that the mixture separates types
+in the data despite label switching in the parameter space.
+
+```{r prob-ccp}
+ccp_avg <- predict(fit_em, type = "prob")
+cat("Dim of weighted-average CCP matrix:", dim(ccp_avg), "\n")
 ```
 
 ---
 
-## 6. Summary and Print Methods
+## 7. Summary and Print Methods
 
 ```{r summary}
-summary(fit_mle)
+summary(fit_em)
 ```
 
 ---
 
-## 7. Single-Type Limit (K = 1)
+## 8. Single-Type Limit (K = 1)
 
 Setting `n_types = 1L` recovers the standard homogeneous DDC model.  With a
-single type the mixture collapses to a plain NFXP likelihood.
+single type the mixture collapses to a plain NFXP likelihood.  (EM requires
+$K \geq 2$; use MLE or plain [`ddcm()`](../reference/ddcm.md) for $K = 1$.)
 
 ```{r k1}
 fit_k1 <- ddcm_mixture(
@@ -285,23 +508,29 @@ fit_k1 <- ddcm_mixture(
   formula    = action ~ state_id | period,
   util_fn    = util_fn,
   theta_init = list(type1 = c(cost = -0.35, RC = -2.5)),
-  beta       = 0.9,
+  beta       = beta,
   n_types    = 1L,
   id_var     = "agent_id",
+  method     = "mle",
   control    = list(eval.max = 300L, iter.max = 200L)
 )
 
+.check_converged(fit_k1, "K = 1 homogeneous")
 cat("K=1 log-lik:", round(fit_k1$loglik, 4L), "\n")
-cat("K=2 log-lik:", round(fit_mle$loglik, 4L), "\n")
-cat("K=2 should be >= K=1:", fit_mle$loglik >= fit_k1$loglik, "\n")
+cat("K=2 log-lik (EM):", round(fit_em$loglik, 4L), "\n")
+cat("K=2 should be >= K=1:", fit_em$loglik >= fit_k1$loglik, "\n")
 ```
 
 ---
 
-## 8. BIC-Based Type-Count Selection
+## 9. BIC-Based Type-Count Selection
 
-`select_n_types()` fits `ddcm_mixture()` for $K = 1, \ldots,$ `max_types` and
-returns the BIC table together with the best-BIC model.
+[`select_n_types()`](../reference/select_n_types.md) fits `ddcm_mixture()` for
+$K = 1, \ldots,$ `max_types`.  **Use `method = "em"` for $K \geq 2$**: joint
+MLE often stalls (see Section 3), which produces spurious BIC rankings.
+
+Note: EM requires $K \geq 2$, so we fit $K = 1$ separately and combine results
+with an EM run for $K = 2, 3$.
 
 ```{r select}
 sel <- select_n_types(
@@ -309,33 +538,68 @@ sel <- select_n_types(
   formula          = action ~ state_id | period,
   util_fn          = util_fn,
   theta_init_1type = c(cost = -0.35, RC = -2.5),
-  beta             = 0.9,
+  beta             = beta,
   id_var           = "agent_id",
   max_types        = 3L,
-  method           = "mle",
-  control          = list(eval.max = 300L, iter.max = 150L),
+  method           = "em",
+  em_control       = list(max_iter = 30L, tol = 1e-4),
   verbose          = FALSE
 )
 
-print(sel)
-cat("\nBest number of types:", sel$best_n_types, "\n")
+bic_full <- rbind(
+  data.frame(
+    n_types   = 1L,
+    loglik    = fit_k1$loglik,
+    n_par     = fit_k1$n_par,
+    bic       = fit_k1$bic,
+    aic       = fit_k1$aic,
+    converged = fit_k1$converged
+  ),
+  data.frame(
+    n_types   = 2:3,
+    loglik    = vapply(sel$fits[2:3], function(f) f$loglik, numeric(1L)),
+    n_par     = vapply(sel$fits[2:3], function(f) f$n_par, integer(1L)),
+    bic       = vapply(sel$fits[2:3], function(f) f$bic, numeric(1L)),
+    aic       = vapply(sel$fits[2:3], function(f) f$aic, numeric(1L)),
+    converged = vapply(sel$fits[2:3], function(f) f$converged, logical(1L))
+  )
+)
+
+cat("BIC table (K=1 from homogeneous MLE; K>=2 from EM):\n")
+print(bic_full, row.names = FALSE)
+cat("\nBest K by BIC:", bic_full$n_types[which.min(bic_full$bic)], "\n")
+```
+
+**Reading the table.**
+
+* $K = 2$ has the lowest BIC and matches the simulation truth ($K = 2$ types).
+* $K = 3$ improves log-likelihood only slightly while adding three parameters;
+  BIC penalises the extra complexity and prefers $K = 2$.
+* If you instead run `select_n_types(..., method = "mle")`, failed optimizers
+  can return **identical log-likelihoods** for $K = 1$ and $K = 3$ (both stuck
+  at a degenerate point).  Always check the `converged` column before
+  interpreting BIC.
+
+```{r select-mle-warning, eval = FALSE}
+# Illustrative failure mode with MLE (not run in knit):
+# sel_mle <- select_n_types(..., method = "mle", ...)
+# K=3 loglik == K=1 loglik  => optimizer collapse, not genuine equality
 ```
 
 ---
 
-## 9. Converting to a Mixture DGP for Simulation
+## 10. Converting to a Mixture DGP for Simulation
 
 `as_dgp()` re-solves the fitted model and returns a `"ddcm_mixture_dgp"`
 object, enabling downstream simulation (Monte Carlo studies, policy
-counterfactuals, etc.).
+counterfactuals, etc.).  We convert the **EM** fit.
 
 ```{r as-dgp}
-mix_fitted <- as_dgp(fit_mle)
+mix_fitted <- as_dgp(fit_em)
 class(mix_fitted)
 cat("Solved:", mix_fitted$solved, "\n")
 cat("Weights:", round(mix_fitted$weights, 4L), "\n")
 
-# Simulate from the fitted mixture
 set.seed(99L)
 dt_sim <- simulate_dgp(mix_fitted, n_agents = 50L, n_periods = 20L, seed = 99L)
 cat("Simulated panel dim:", dim(dt_sim), "\n")
@@ -343,38 +607,21 @@ cat("Simulated panel dim:", dim(dt_sim), "\n")
 
 ---
 
-## Summary of New Functions
-
-| Function | Purpose |
-|----------|---------|
-| `new_mixture_dgp(dgp_list, weights)` | Declare a mixture of solved DGPs |
-| `ddcm_mixture(data, formula, ...)` | Fit a finite-mixture DDC model (MLE or EM) |
-| `select_n_types(data, formula, ...)` | BIC-based number-of-types selection |
-| `indiv_loglik(ccp, ...)` | Per-individual log-likelihood vector |
-| `em_mixture_loop(...)` | Low-level EM-NFXP loop (advanced use) |
-| `predict.ddcm_mixture(fit, type=)` | Posterior responsibilities or weighted CCPs |
-| `as_dgp.ddcm_mixture(fit)` | Convert fitted model to a mixture DGP |
-
-```{r sessioninfo}
-sessionInfo()
-```
-
----
-
-## 4. Application: IO Entry/Exit with Two Firm Types
+## 11. Application: IO Entry/Exit with Two Firm Types
 
 The mixture framework maps naturally onto **industrial-organisation** settings
 where heterogeneous firms face the same market but differ in their fixed cost.
-Here we illustrate with CBP-calibrated entry/exit and two firm types.
+We simulate a two-type panel and estimate with EM, then compare to the known
+DGP.
 
 ```{r io-mixture-setup}
-S_io <- 8L; beta_io <- 0.9
+S_io <- 8L
+beta_io <- 0.9
 
 util_fn_io <- function(theta, S, K) {
   cbind(rep(0, S), theta["delta"] * log(seq_len(S)) - theta["FC"])
 }
 
-# Demand transition: mean-reverting random walk on log-demand
 make_io_P <- function(S) {
   p_up <- 0.30; p_st <- 0.50; p_dn <- 0.20
   rows <- integer(0); cols <- integer(0); vals <- numeric(0)
@@ -398,32 +645,96 @@ make_io_P <- function(S) {
 
 P_io <- make_io_P(S_io)
 
-# Two firm types: low-cost incumbent (high delta, low FC) vs. high-cost entrant
-dgp_lo <- solve_dgp(new_dgp(util_fn_io, c(delta = 1.2, FC = 0.8), P_io, beta_io, "ev1"))
-dgp_hi <- solve_dgp(new_dgp(util_fn_io, c(delta = 0.7, FC = 1.8), P_io, beta_io, "ev1"))
-mix_io <- new_mixture_dgp(list(incumbent = dgp_lo, entrant = dgp_hi),
-                           weights = c(0.6, 0.4))
+theta_io_true <- list(
+  incumbent = c(delta = 1.2, FC = 0.8),
+  entrant   = c(delta = 0.7, FC = 1.8)
+)
+weights_io_true <- c(incumbent = 0.6, entrant = 0.4)
+
+dgp_lo <- solve_dgp(new_dgp(util_fn_io, theta_io_true$incumbent, P_io, beta_io, "ev1"))
+dgp_hi <- solve_dgp(new_dgp(util_fn_io, theta_io_true$entrant, P_io, beta_io, "ev1"))
+mix_io <- new_mixture_dgp(
+  list(incumbent = dgp_lo, entrant = dgp_hi),
+  weights = weights_io_true
+)
 dt_io  <- simulate_dgp(mix_io, n_agents = 120L, n_periods = 20L, seed = 22L)
 cat("IO panel:", nrow(dt_io), "market-periods\n")
 ```
 
+Starting values are **perturbed** from truth (as in applied work where truth is
+unknown).  Do not use the true DGP parameters as `theta_init` in real data.
+
 ```{r io-mixture-fit}
+theta_init_io <- list(
+  incumbent = c(delta = 1.0, FC = 1.0),
+  entrant   = c(delta = 0.5, FC = 2.0)
+)
+
 fit_io <- ddcm_mixture(
   data       = dt_io,
   formula    = action ~ state_id | period,
   util_fn    = util_fn_io,
-  theta_init = list(incumbent = c(delta = 1.2, FC = 0.8),
-                    entrant   = c(delta = 0.7, FC = 1.8)),
+  theta_init = theta_init_io,
   beta       = beta_io,
   n_types    = 2L,
   id_var     = "agent_id",
   method     = "em",
   em_control = list(max_iter = 60L, tol_ll = 1e-3)
 )
-cat("Weights  :", round(coef(fit_io, which = "weights"), 3), "\n")
-cat("Incumbent delta:", round(coef(fit_io, which = "theta")[["incumbent.delta"]], 3), "\n")
-cat("Entrant   delta:", round(coef(fit_io, which = "theta")[["entrant.delta"]], 3), "\n")
+
+.check_converged(fit_io, "IO EM fit")
+cat("Log-likelihood:", round(fit_io$loglik, 4L), "\n")
+cat("Mixing weights (est):", round(coef(fit_io, which = "weights"), 3),
+    "  true:", weights_io_true, "\n")
+```
+
+```{r io-recovery}
+# Report recovery (no hard stop — shorter panel and overlap imply larger bias)
+aligned_io <- .align_mixture_types(
+  fit_io$theta_list, fit_io$weights, theta_io_true
+)
+io_cmp <- data.frame(
+  Type      = rep(c("incumbent", "entrant"), each = 2L),
+  Parameter = rep(c("delta", "FC"), 2L),
+  True      = c(theta_io_true$incumbent, theta_io_true$entrant),
+  Estimate  = c(aligned_io$theta_list[[1]], aligned_io$theta_list[[2]]),
+  row.names = NULL
+)
+io_cmp$Rel_err <- abs(io_cmp$Estimate - io_cmp$True) / pmax(abs(io_cmp$True), 1e-8)
+print(io_cmp, row.names = FALSE)
+cat("\nBias in delta (especially for incumbents) is expected with 120 markets ",
+    "and overlapping value functions; see `vignette(\"domain-io\")` for ",
+    "identification discussion and real CBP data.\n", sep = "")
 ```
 
 For a full application using real `cbp_entry_exit_raw` data, see the
-`domain-io` vignette.
+[`domain-io`](domain-io.html) vignette.
+
+---
+
+## Summary of Functions
+
+| Function | Purpose |
+|----------|---------|
+| `new_mixture_dgp(dgp_list, weights)` | Declare a mixture of solved DGPs |
+| `ddcm_mixture(data, formula, ...)` | Fit a finite-mixture DDC model (MLE or EM) |
+| `select_n_types(data, formula, ...)` | BIC-based number-of-types selection |
+| `indiv_loglik(ccp, ...)` | Per-individual log-likelihood vector |
+| `em_diagnostics(fit)` | EM iteration paths and convergence criteria |
+| `predict.ddcm_mixture(fit, type=)` | Posterior responsibilities or weighted CCPs |
+| `as_dgp.ddcm_mixture(fit)` | Convert fitted model to a mixture DGP |
+
+### Checklist before reporting mixture estimates
+
+1. Inspect `fit$converged` (and EM log-likelihood path).
+2. Compare MLE vs EM log-likelihood when using `"mle"`.
+3. Align type labels before comparing to external truth or simulation DGP.
+4. Report posterior classification accuracy when validation types exist.
+5. For `select_n_types()`, verify each $K$ converged; identical LL across $K$
+   is a red flag for optimizer failure.
+6. Choose `theta_init` that separates types (different cost/RC levels); rerun
+   from multiple starts if weights collapse toward 0/1.
+
+```{r sessioninfo}
+sessionInfo()
+```

@@ -118,9 +118,9 @@ hidden representation $`h = \text{Enc}_\phi(T)`$, from which two linear
 heads predict the mean $`\mu_\phi(T) \in \mathbb{R}^p`$ and
 log-standard-deviation $`\log\sigma_\phi(T) \in \mathbb{R}^p`$:
 
-\$\$ q\_\phi(\theta \mid T) =
-\mathcal{N}\\\Bigl(\mu\_\phi(T),\\\operatorname{diag}\\\bigl\[\sigma\_\phi(T)^2\bigr\]\Bigr).
-\$\$
+$$
+q_\phi(\theta \mid T) = \mathcal{N}\left(\mu_\phi(T),\,\operatorname{diag}\left[\sigma_\phi(T)^2\right]\right).
+$$
 
 The log-density used during training is
 

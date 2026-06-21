@@ -2,20 +2,20 @@
 % Please edit documentation in R/methods_dgp.R
 \name{print.ddcm_sim}
 \alias{print.ddcm_sim}
-\title{Print a `ddcm_sim` simulation result}
+\title{Print a \code{ddcm_sim} simulation result}
 \usage{
 \method{print}{ddcm_sim}(x, n = 6L, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_sim"` object returned by [simulate.ddcm()].}
+\item{x}{A \code{"ddcm_sim"} object returned by \code{\link[=simulate.ddcm]{simulate.ddcm()}}.}
 
-\item{n}{Number of rows to show from the underlying path table. Default `6L`.}
+\item{n}{Number of rows to show from the underlying path table. Default \code{6L}.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
-Print a `ddcm_sim` simulation result
+Print a \code{ddcm_sim} simulation result
 }

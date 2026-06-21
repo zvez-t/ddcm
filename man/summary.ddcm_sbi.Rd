@@ -13,22 +13,22 @@
 )
 }
 \arguments{
-\item{object}{A `"ddcm_sbi"` object.}
+\item{object}{A \code{"ddcm_sbi"} object.}
 
 \item{dt}{Optional observed dataset.  When supplied, posterior samples
 are drawn and a credible-interval table is printed.}
 
-\item{n_samples}{Positive integer.  Posterior draws when `dt` is given.
-Default `2000L`.}
+\item{n_samples}{Positive integer.  Posterior draws when \code{dt} is given.
+Default \code{2000L}.}
 
 \item{probs}{Quantile probabilities for the credible interval table.
-Default `c(0.025, 0.25, 0.5, 0.75, 0.975)`.}
+Default \code{c(0.025, 0.25, 0.5, 0.75, 0.975)}.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns a named list with `$tbl` (data frame of posterior
-  quantiles) when `dt` is supplied; otherwise returns a metadata list.
+Invisibly returns a named list with \verb{$tbl} (data frame of posterior
+quantiles) when \code{dt} is supplied; otherwise returns a metadata list.
 }
 \description{
 Summarise a trained SBI model

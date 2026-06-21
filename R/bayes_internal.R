@@ -52,7 +52,11 @@
 }
 
 # Clamp a parameter vector to [lower, upper].
-.clamp <- function(x, lower, upper) pmax(lower, pmin(upper, x))
+.clamp <- function(x, lower, upper) {
+  out <- pmax(lower, pmin(upper, x))
+  names(out) <- names(x)
+  out
+}
 
 
 # ── IJC sampler ───────────────────────────────────────────────────────────────

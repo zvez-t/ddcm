@@ -10,24 +10,26 @@ value_function(object, ...)
 \method{value_function}{ddcm}(object, which = c("ex_ante", "conditional"), ...)
 }
 \arguments{
-\item{object}{A `"ddcm"` object.}
+\item{object}{A \code{"ddcm"} object.}
 
 \item{...}{Additional arguments passed to methods.}
 
-\item{which}{Character. `"ex_ante"` (default) returns the ex-ante value
+\item{which}{Character. \code{"ex_ante"} (default) returns the ex-ante value
 function \eqn{V(s) = E_\varepsilon[\max_a v_a(s) + \varepsilon_a]},
-which is the value stored directly in `object$V`.
-`"conditional"` returns the choice-specific value functions
+which is the value stored directly in \code{object$V}.
+\code{"conditional"} returns the choice-specific value functions
 \eqn{V_k(s) = u_k(s) + \beta \sum_{s'} P_k(s,s')\,V(s')}.}
 }
 \value{
-See [value_function.ddcm()].
+See \code{\link[=value_function.ddcm]{value_function.ddcm()}}.
 
-* `which = "ex_ante"` — numeric vector of length S (infinite horizon) or
-  S \eqn{\times} T matrix (finite horizon).
-* `which = "conditional"` — S \eqn{\times} K matrix with action labels as
-  column names (infinite horizon) or a list of T such matrices (finite
-  horizon).
+\itemize{
+\item \code{which = "ex_ante"} — numeric vector of length S (infinite horizon) or
+S \eqn{\times} T matrix (finite horizon).
+\item \code{which = "conditional"} — S \eqn{\times} K matrix with action labels as
+column names (infinite horizon) or a list of T such matrices (finite
+horizon).
+}
 }
 \description{
 Returns the ex-ante value function \eqn{V(s)} or the choice-specific

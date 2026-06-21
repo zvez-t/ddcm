@@ -13,7 +13,7 @@ $$V_t(s) = \text{emax}_a\!\bigl[u_t(s,a) + \beta\,E[V_{t+1}(s') \mid s,a]\bigr],
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,14 +64,14 @@ $$V_t(s) = \text{emax}_a\!\bigl[u_t(s,a) + \beta\,E[V_{t+1}(s') \mid s,a]\bigr],
 
 
 <dl><dt id="arg-util">util<a class="anchor" aria-label="anchor" href="#arg-util"></a></dt>
-<dd><p>Either:
-* A single numeric matrix (S × K) if utilities are time-stationary.
-* A length-T list of S × K matrices for time-varying utilities
-  `util[[t]]`.</p></dd>
+<dd><p>Either:</p><ul><li><p>A single numeric matrix (S × K) if utilities are time-stationary.</p></li>
+<li><p>A length-T list of S × K matrices for time-varying utilities
+<code>util[[t]]</code>.</p></li>
+</ul></dd>
 
 
 <dt id="arg-p">P<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
-<dd><p>A `ddcm_transitions` object (or a length-T list of them for
+<dd><p>A <code>ddcm_transitions</code> object (or a length-T list of them for
 time-varying transitions).</p></dd>
 
 
@@ -89,36 +89,36 @@ value \(V_{T+1}(s)\).  Defaults to zero (the most common assumption).</p></dd>
 
 
 <dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
-<dd><p>Character.  One of `"auto"` (default), `"cpp"`, or `"r"`.
-When `"cpp"` (or `"auto"` with Rcpp compiled in), each backward-induction
+<dd><p>Character.  One of <code>"auto"</code> (default), <code>"cpp"</code>, or <code>"r"</code>.
+When <code>"cpp"</code> (or <code>"auto"</code> with Rcpp compiled in), each backward-induction
 step is executed by the Rcpp/Armadillo kernel for a speed gain proportional
-to T.  See [bellman_operator()] for full details.</p></dd>
+to T.  See <code><a href="bellman_operator.html">bellman_operator()</a></code> for full details.</p></dd>
 
 
 <dt id="arg-error-dist">error_dist<a class="anchor" aria-label="anchor" href="#arg-error-dist"></a></dt>
-<dd><p>Character scalar or object from [make_error_dist()].
+<dd><p>Character scalar or object from <code><a href="make_error_dist.html">make_error_dist()</a></code>.
 Controls the private-information shock distribution used in the period-by-
-period Emax and CCP calculations. Supported values are `"ev1"`
-(default), `"normal"`, `"gev"`, and `"custom"`. Non-EV1 distributions
+period Emax and CCP calculations. Supported values are <code>"ev1"</code>
+(default), <code>"normal"</code>, <code>"gev"</code>, and <code>"custom"</code>. Non-EV1 distributions
 automatically use the pure-R backward-induction path.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list:</p><dl><dt>`V`</dt>
+    <p>A named list:</p><dl><dt><code>V</code></dt>
 <dd><p>S × T numeric matrix.  Column t is \(V_t(s)\).</p></dd>
 
-  <dt>`ccp`</dt>
+<dt><code>ccp</code></dt>
 <dd><p>Length-T list of S × K CCP matrices, one per period.</p></dd>
 
-  <dt>`EV`</dt>
+<dt><code>EV</code></dt>
 <dd><p>Length-T list of S × K EV matrices, one per period.</p></dd>
 
 
 </dl></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[bellman_operator()], [nfxp_solve()]</p></div>
+    <div class="dont-index"><p><code><a href="bellman_operator.html">bellman_operator()</a></code>, <code><a href="nfxp_solve.html">nfxp_solve()</a></code></p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

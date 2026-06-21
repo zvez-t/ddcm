@@ -25,57 +25,57 @@ make_error_dist(
 )
 }
 \arguments{
-\item{type}{Character.  One of `"ev1"` (default), `"normal"`, `"gev"`,
-`"custom"`, or `"nonsep"`.}
+\item{type}{Character.  One of \code{"ev1"} (default), \code{"normal"}, \code{"gev"},
+\code{"custom"}, or \code{"nonsep"}.}
 
 \item{sigma}{Numeric.  Standard deviation of the normal shock.  Used when
-`type = "normal"`.  Default `1.0`.}
+\code{type = "normal"}.  Default \code{1.0}.}
 
 \item{R}{Integer.  Monte Carlo draws for the normal estimator.  Used
-when `type = "normal"`.  Default `500L`.}
+when \code{type = "normal"}.  Default \code{500L}.}
 
 \item{seed}{Integer.  Random seed for Monte Carlo draws.  Used when
-`type = "normal"`.  Default `42L`.}
+\code{type = "normal"}.  Default \code{42L}.}
 
 \item{lambda}{Numeric in (0, 1].  GEV nest correlation parameter.  Used
-when `type = "gev"`.  `lambda = 1` recovers standard logit.  Default
-`1.0`.}
+when \code{type = "gev"}.  \code{lambda = 1} recovers standard logit.  Default
+\code{1.0}.}
 
-\item{emax_fn}{Function.  User-supplied Emax function `function(v, ...)`.
-Required when `type = "custom"`.}
+\item{emax_fn}{Function.  User-supplied Emax function \verb{function(v, ...)}.
+Required when \code{type = "custom"}.}
 
-\item{ccp_fn}{Function.  User-supplied CCP function `function(v, ...)`.
-Required when `type = "custom"`.}
+\item{ccp_fn}{Function.  User-supplied CCP function \verb{function(v, ...)}.
+Required when \code{type = "custom"}.}
 
-\item{process}{Character.  Shock process used when `type = "nonsep"`.
-One of `"iid"`, `"correlated"`, `"ar1"`, or `"latent_types"`.}
+\item{process}{Character.  Shock process used when \code{type = "nonsep"}.
+One of \code{"iid"}, \code{"correlated"}, \code{"ar1"}, or \code{"latent_types"}.}
 
 \item{base_dist}{Character.  Underlying innovation family for
-`type = "nonsep"`.  One of `"normal"` (default) or `"ev1"`.}
+\code{type = "nonsep"}.  One of \code{"normal"} (default) or \code{"ev1"}.}
 
 \item{draws}{Optional matrix or array of pre-supplied shock draws used when
-`type = "nonsep"`.}
+\code{type = "nonsep"}.}
 
 \item{corr}{Optional action-correlation matrix used when
-`type = "nonsep"` and `process` is `"correlated"` or `"ar1"`.}
+\code{type = "nonsep"} and \code{process} is \code{"correlated"} or \code{"ar1"}.}
 
 \item{rho}{Numeric scalar in (-1, 1).  AR(1) persistence parameter used
-when `type = "nonsep"` and `process = "ar1"`.}
+when \code{type = "nonsep"} and \code{process = "ar1"}.}
 
 \item{type_weights, type_means, type_sds}{Mixture parameters used when
-`type = "nonsep"` and `process = "latent_types"`.}
+\code{type = "nonsep"} and \code{process = "latent_types"}.}
 
 \item{antithetic, quasi}{Logical toggles controlling Monte Carlo draw
-construction for `type = "nonsep"`.}
+construction for \code{type = "nonsep"}.}
 }
 \value{
-A list of class `"ddcm_error_dist"` that can be passed directly to
-  the `error_dist` argument of [ddcm()], [nfxp_solve()], [ccp_solve()], and
-  [bellman_operator()].
+A list of class \code{"ddcm_error_dist"} that can be passed directly to
+the \code{error_dist} argument of \code{\link[=ddcm]{ddcm()}}, \code{\link[=nfxp_solve]{nfxp_solve()}}, \code{\link[=ccp_solve]{ccp_solve()}}, and
+\code{\link[=bellman_operator]{bellman_operator()}}.
 }
 \description{
-Returns a structured list understood by [emax_fn()] and [ccp_fn()], plus
-all solver functions that accept an `error_dist` argument.  Prefer this
+Returns a structured list understood by \code{\link[=emax_fn]{emax_fn()}} and \code{\link[=ccp_fn]{ccp_fn()}}, plus
+all solver functions that accept an \code{error_dist} argument.  Prefer this
 constructor over building the list by hand.
 }
 \examples{

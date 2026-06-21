@@ -420,3 +420,20 @@ test_that("plot.ddcm_game runs without error", {
 
   expect_silent_plot(plot(fit))
 })
+
+test_that("plot.ddcm_game accepts S x K CCP matrices when S != K", {
+  fit <- structure(
+    list(
+      n_agents    = 1L,
+      agent_names = "f1",
+      ccps = list(
+        f1 = matrix(
+          c(0.7, 0.3, 0.6, 0.4, 0.5, 0.5, 0.8, 0.2, 0.9, 0.1),
+          nrow = 5L, ncol = 2L, byrow = TRUE
+        )
+      )
+    ),
+    class = "ddcm_game"
+  )
+  expect_silent_plot(plot(fit))
+})

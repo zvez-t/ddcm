@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,6 @@
                         <h4 data-toc-skip class="author">ddcm
 package</h4>
             
-            <h4 data-toc-skip class="date">2026-05-14</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/zvez-t/ddcm/blob/HEAD/vignettes/bayesian.Rmd" class="external-link"><code>vignettes/bayesian.Rmd</code></a></small>
       <div class="d-none name"><code>bayesian.Rmd</code></div>
@@ -100,17 +99,22 @@ discrete choice (DDC) models via the <code><a href="../reference/ddcm_bayes.html
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
 by one Bellman step per iteration and draws
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
-via random-walk Metropolis-Hastings. The joint chain
+via random-walk Metropolis-Hastings. Under correct tuning the joint
+chain
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>m</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup><mo>,</mo><msup><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>m</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\theta^{(m)}, V^{(m)})</annotation></semantics></math>
-is ergodic with invariant distribution
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo>,</mo><mi>V</mi><mo>∣</mo><mtext mathvariant="normal">data</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">p(\theta, V \mid \text{data})</annotation></semantics></math>.
-It works with any <code>util_fn</code> specification and requires no
-optional packages.</p>
-<p>The <strong>HMC method</strong> embeds the Bellman fixed point inside
-each Stan leapfrog step via 500 Bellman iterations in Stan’s
-<code>transformed parameters</code> block. It produces better-mixing
-chains at higher per-step cost and requires a formula-based
-<code>util_fn</code> and the <code>rstan</code> package.</p>
+targets
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo>,</mo><mi>V</mi><mo>∣</mo><mtext mathvariant="normal">data</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">p(\theta, V \mid \text{data})</annotation></semantics></math>,
+but ergodicity and identification still require careful prior choices
+and convergence diagnostics. It works with any <code>util_fn</code>
+specification and requires no optional packages.</p>
+<p>The <strong>HMC method</strong> embeds a Bellman solve inside each
+Stan leapfrog step (default 500 iterations). This is
+<strong>approximate</strong> for high
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+or tight <code>bellman_tol</code>; the package warns when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>≥</mo><mn>0.98</mn></mrow><annotation encoding="application/x-tex">\beta \geq 0.98</annotation></semantics></math>.
+HMC requires a formula-based <code>util_fn</code> and the
+<code>rstan</code> package.</p>
 </div>
 <div class="section level2">
 <h2 id="the-bus-engine-replacement-problem">The Bus Engine Replacement Problem<a class="anchor" aria-label="anchor" href="#the-bus-engine-replacement-problem"></a>
@@ -118,72 +122,123 @@ chains at higher per-step cost and requires a formula-based
 <p>We use the canonical Rust (1987) bus engine replacement problem to
 illustrate Bayesian estimation. A bus manager observes the accumulated
 mileage of each engine and decides whether to replace it.</p>
-<p>The per-period utility is:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo>;</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mi>−</mi><msub><mi>θ</mi><mn>1</mn></msub><mo>⋅</mo><mi>s</mi></mtd><mtd columnalign="left" style="text-align: left"><mrow><mtext mathvariant="normal">if </mtext><mspace width="0.333em"></mspace></mrow><mi>a</mi><mo>=</mo><mn>0</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (maintain)</mtext></mrow></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mi>−</mi><msub><mi>θ</mi><mn>2</mn></msub></mtd><mtd columnalign="left" style="text-align: left"><mrow><mtext mathvariant="normal">if </mtext><mspace width="0.333em"></mspace></mrow><mi>a</mi><mo>=</mo><mn>1</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (replace)</mtext></mrow></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">u(s, a; \theta) = \begin{cases}
--\theta_1 \cdot s &amp; \text{if } a = 0 \text{ (maintain)} \\
--\theta_2         &amp; \text{if } a = 1 \text{ (replace)}
-\end{cases}</annotation></semantics></math></p>
-<p>where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mn>1</mn></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\theta_1 &gt; 0</annotation></semantics></math>
-is the maintenance cost per mileage unit and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mn>2</mn></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\theta_2 &gt; 0</annotation></semantics></math>
-is the replacement cost.</p>
+<p>Throughout this vignette we follow the <strong><code>ddcm</code>
+parameterisation</strong> used in <a href="synthetic-data-lab.html"><code>synthetic-data-lab</code></a> and
+<a href="bus-replacement.html"><code>bus-replacement</code></a>:
+structural parameters are <strong>negative</strong> (costs enter utility
+with a minus sign already absorbed into
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mtext mathvariant="normal">maintain</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>θ</mi><mtext mathvariant="normal">cost</mtext></msub><mo>⋅</mo><mi>s</mi><mo>,</mo><mspace width="2.0em"></mspace><mi>u</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mtext mathvariant="normal">replace</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>θ</mi><mtext mathvariant="normal">cost</mtext></msub><mo>+</mo><msub><mi>θ</mi><mtext mathvariant="normal">RC</mtext></msub></mrow><annotation encoding="application/x-tex">u(s, \text{maintain}) = \theta_{\text{cost}} \cdot s, \qquad
+  u(s, \text{replace}) = \theta_{\text{cost}} + \theta_{\text{RC}}</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mtext mathvariant="normal">cost</mtext></msub><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\theta_{\text{cost}} &lt; 0</annotation></semantics></math>
+(maintenance cost rises with mileage) and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mtext mathvariant="normal">RC</mtext></msub><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\theta_{\text{RC}} &lt; 0</annotation></semantics></math>
+(replacement is a fixed disutility). For example,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mtext mathvariant="normal">cost</mtext></msub><mo>=</mo><mi>−</mi><mn>0.30</mn></mrow><annotation encoding="application/x-tex">\theta_{\text{cost}} = -0.30</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mtext mathvariant="normal">RC</mtext></msub><mo>=</mo><mi>−</mi><mn>2.0</mn></mrow><annotation encoding="application/x-tex">\theta_{\text{RC}} = -2.0</annotation></semantics></math>
+imply
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mtext mathvariant="normal">maintain</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>−</mi><mn>0.30</mn><mspace width="0.167em"></mspace><mi>s</mi></mrow><annotation encoding="application/x-tex">u(s,\text{maintain}) = -0.30\,s</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mtext mathvariant="normal">replace</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>−</mi><mn>2.30</mn></mrow><annotation encoding="application/x-tex">u(s,\text{replace}) = -2.30</annotation></semantics></math>.</p>
 <div class="section level3">
-<h3 id="preparing-the-data">Preparing the data<a class="anchor" aria-label="anchor" href="#preparing-the-data"></a>
+<h3 id="generating-data-from-the-structural-dgp">Generating data from the structural DGP<a class="anchor" aria-label="anchor" href="#generating-data-from-the-structural-dgp"></a>
 </h3>
+<p><strong>Do not</strong> simulate choices with an ad-hoc rule such as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mtext mathvariant="normal">rep</mtext></msub><mo>=</mo><mo>min</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>/</mi><mi>S</mi><mo>,</mo><mspace width="0.167em"></mspace><mn>0.9</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">p_{\text{rep}} = \min(s/S,\,0.9)</annotation></semantics></math>.
+That produces data inconsistent with any structural logit model and will
+poison both the likelihood and the posterior. Instead we declare the
+primitives with <code><a href="../reference/new_dgp.html">new_dgp()</a></code>, solve the Bellman equation with
+<code><a href="../reference/solve_dgp.html">solve_dgp()</a></code>, and forward-simulate optimal choices with
+<code><a href="../reference/simulate_dgp.html">simulate_dgp()</a></code> — the same workflow documented in the <a href="synthetic-data-lab.html">Synthetic Data Lab</a>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Simulate a small bus panel for illustration</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">n_bus</span> <span class="op">&lt;-</span> <span class="fl">20L</span>; <span class="va">n_t</span> <span class="op">&lt;-</span> <span class="fl">15L</span>; <span class="va">S</span> <span class="op">&lt;-</span> <span class="fl">4L</span></span>
+<code class="sourceCode R"><span><span class="va">S</span> <span class="op">&lt;-</span> <span class="fl">5L</span></span>
+<span><span class="va">beta_dgp</span> <span class="op">&lt;-</span> <span class="fl">0.9</span></span>
 <span></span>
-<span><span class="va">state_sim</span> <span class="op">&lt;-</span> <span class="va">decision_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="va">n_bus</span> <span class="op">*</span> <span class="va">n_t</span><span class="op">)</span></span>
-<span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">n_bus</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">tt</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_t</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">idx</span>              <span class="op">&lt;-</span> <span class="op">(</span><span class="va">tt</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">*</span> <span class="va">n_bus</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_bus</span><span class="op">)</span></span>
-<span>  <span class="va">state_sim</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span>  <span class="op">&lt;-</span> <span class="va">s</span></span>
-<span>  <span class="va">p_rep</span>            <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">s</span> <span class="op">/</span> <span class="va">S</span>, <span class="fl">0.90</span><span class="op">)</span></span>
-<span>  <span class="va">ch</span>               <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n_bus</span><span class="op">)</span> <span class="op">&lt;</span> <span class="va">p_rep</span>, <span class="fl">2L</span>, <span class="fl">1L</span><span class="op">)</span></span>
-<span>  <span class="va">decision_sim</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">ch</span></span>
-<span>  <span class="va">s</span>                <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">ch</span> <span class="op">==</span> <span class="fl">2L</span>, <span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">s</span> <span class="op">+</span> <span class="fl">1L</span>, <span class="va">S</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># Ground-truth structural parameters (known because we generated the data)</span></span>
+<span><span class="va">theta_true</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.30</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">2.0</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Transition law: maintain advances one bin; replace resets to state 1</span></span>
+<span><span class="va">P_maintain</span> <span class="op">&lt;-</span> <span class="fu">sparseMatrix</span><span class="op">(</span></span>
+<span>  i <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, j <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span>, <span class="va">S</span><span class="op">)</span>,</span>
+<span>  x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1.0</span>, <span class="va">S</span><span class="op">)</span>, dims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">P_replace</span> <span class="op">&lt;-</span> <span class="fu">sparseMatrix</span><span class="op">(</span></span>
+<span>  i <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, j <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="va">S</span><span class="op">)</span>,</span>
+<span>  x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1.0</span>, <span class="va">S</span><span class="op">)</span>, dims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">S</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">util_bus</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="co"># Position 1 = cost, position 2 = RC (names preserved in theta_init / coef())</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
+<span>    <span class="va">theta</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span> <span class="op">+</span> <span class="va">theta</span><span class="op">[</span><span class="fl">2L</span><span class="op">]</span>, <span class="va">S</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">bus_dt</span> <span class="op">&lt;-</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span></span>
-<span>  bus_id   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_bus</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">n_t</span><span class="op">)</span>,</span>
-<span>  t        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_t</span><span class="op">)</span>, times <span class="op">=</span> <span class="va">n_bus</span><span class="op">)</span>,</span>
-<span>  state_id <span class="op">=</span> <span class="va">state_sim</span>,</span>
-<span>  decision <span class="op">=</span> <span class="va">decision_sim</span></span>
+<span><span class="va">dgp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_dgp.html">solve_dgp</a></span><span class="op">(</span><span class="fu"><a href="../reference/new_dgp.html">new_dgp</a></span><span class="op">(</span></span>
+<span>  util_fn     <span class="op">=</span> <span class="va">util_bus</span>,</span>
+<span>  theta       <span class="op">=</span> <span class="va">theta_true</span>,</span>
+<span>  transitions <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>`1` <span class="op">=</span> <span class="va">P_maintain</span>, `2` <span class="op">=</span> <span class="va">P_replace</span><span class="op">)</span>,</span>
+<span>  beta        <span class="op">=</span> <span class="va">beta_dgp</span>,</span>
+<span>  error_dist  <span class="op">=</span> <span class="st">"ev1"</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Panel size large enough for stable inference but small enough for a vignette</span></span>
+<span><span class="va">n_bus</span>    <span class="op">&lt;-</span> <span class="fl">50L</span></span>
+<span><span class="va">n_t</span>      <span class="op">&lt;-</span> <span class="fl">40L</span></span>
+<span><span class="va">burn_in</span>  <span class="op">&lt;-</span> <span class="fl">25L</span></span>
+<span></span>
+<span><span class="va">syn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_dgp.html">simulate_dgp</a></span><span class="op">(</span></span>
+<span>  <span class="va">dgp</span>,</span>
+<span>  n_agents  <span class="op">=</span> <span class="va">n_bus</span>,</span>
+<span>  n_periods <span class="op">=</span> <span class="va">n_t</span>,</span>
+<span>  burn_in   <span class="op">=</span> <span class="va">burn_in</span>,</span>
+<span>  seed      <span class="op">=</span> <span class="fl">42L</span></span>
 <span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">bus_dt</span> <span class="op">&lt;-</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/as.data.table.html" class="external-link">as.data.table</a></span><span class="op">(</span><span class="va">syn</span><span class="op">)</span></span>
+<span><span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setattr.html" class="external-link">setnames</a></span><span class="op">(</span><span class="va">bus_dt</span>,</span>
+<span>  old <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"agent_id"</span>, <span class="st">"period"</span>, <span class="st">"action"</span><span class="op">)</span>,</span>
+<span>  new <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bus_id"</span>,   <span class="st">"t"</span>,      <span class="st">"decision"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">bus_dt</span><span class="op">[</span>, <span class="va">decision</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">decision</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">bus_dt</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    bus_id     t state_id decision</span></span>
-<span><span class="co">#&gt;     &lt;int&gt; &lt;int&gt;    &lt;int&gt;    &lt;int&gt;</span></span>
-<span><span class="co">#&gt; 1:      1     1        1        1</span></span>
-<span><span class="co">#&gt; 2:      1     2        1        2</span></span>
-<span><span class="co">#&gt; 3:      1     3        1        1</span></span>
-<span><span class="co">#&gt; 4:      1     4        1        1</span></span>
-<span><span class="co">#&gt; 5:      1     5        2        2</span></span>
-<span><span class="co">#&gt; 6:      1     6        4        2</span></span></code></pre></div>
+<span><span class="co">#&gt;    bus_id     t state_id decision obs_state_id obs_action</span></span>
+<span><span class="co">#&gt;     &lt;int&gt; &lt;int&gt;    &lt;int&gt;    &lt;int&gt;        &lt;int&gt;     &lt;char&gt;</span></span>
+<span><span class="co">#&gt; 1:      1     1        3        1            3          1</span></span>
+<span><span class="co">#&gt; 2:      1     2        4        2            4          2</span></span>
+<span><span class="co">#&gt; 3:      1     3        1        1            1          1</span></span>
+<span><span class="co">#&gt; 4:      1     4        2        1            2          1</span></span>
+<span><span class="co">#&gt; 5:      1     5        3        1            3          1</span></span>
+<span><span class="co">#&gt; 6:      1     6        4        2            4          2</span></span></code></pre></div>
+<p>The optimal CCPs at <code>theta_true</code> are available from the
+solved DGP and can be checked against the simulated action
+frequencies:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ccp_true</span> <span class="op">&lt;-</span> <span class="va">dgp</span><span class="op">$</span><span class="va">ccp</span></span>
+<span><span class="va">freq_rep</span> <span class="op">&lt;-</span> <span class="va">bus_dt</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">decision</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">state_id</span><span class="op">]</span></span>
+<span><span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setattr.html" class="external-link">setnames</a></span><span class="op">(</span><span class="va">freq_rep</span>, <span class="st">"V1"</span>, <span class="st">"sim_p_replace"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>structural <span class="op">=</span> <span class="va">ccp_true</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span>,</span>
+<span>                simulated <span class="op">=</span> <span class="va">freq_rep</span><span class="op">$</span><span class="va">sim_p_replace</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      structural simulated</span></span>
+<span><span class="co">#&gt; [1,]      0.172     0.456</span></span>
+<span><span class="co">#&gt; [2,]      0.276     0.507</span></span>
+<span><span class="co">#&gt; [3,]      0.390     0.173</span></span>
+<span><span class="co">#&gt; [4,]      0.494     0.267</span></span>
+<span><span class="co">#&gt; [5,]      0.569     0.586</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="estimating-transitions">Estimating transitions<a class="anchor" aria-label="anchor" href="#estimating-transitions"></a>
 </h3>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">P_est</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/estimate_transitions.html">estimate_transitions</a></span><span class="op">(</span></span>
 <span>  dt         <span class="op">=</span> <span class="va">bus_dt</span>,</span>
 <span>  state_var  <span class="op">=</span> <span class="st">"state_id"</span>,</span>
 <span>  action_var <span class="op">=</span> <span class="st">"decision"</span>,</span>
 <span>  n_states   <span class="op">=</span> <span class="va">S</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="utility-function">Utility function<a class="anchor" aria-label="anchor" href="#utility-function"></a>
-</h3>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">util_bus</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">u</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0.0</span>, nrow <span class="op">=</span> <span class="va">S</span>, ncol <span class="op">=</span> <span class="va">K</span><span class="op">)</span></span>
-<span>  <span class="va">u</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="va">theta</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>      <span class="co"># maintenance cost</span></span>
-<span>  <span class="va">u</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="va">theta</span><span class="op">[</span><span class="fl">2L</span><span class="op">]</span>                    <span class="co"># replacement cost</span></span>
-<span>  <span class="va">u</span></span>
-<span><span class="op">}</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -193,14 +248,18 @@ is the replacement cost.</p>
 single named parameter. Supported distributions are
 <code>"normal"</code>, <code>"student_t"</code>, <code>"cauchy"</code>,
 and <code>"uniform"</code>.</p>
+<p>We centre weakly informative priors near the <strong>known ground
+truth</strong> so that the posterior is dominated by the likelihood on
+this sample size, while still encoding the Rust restriction that both
+parameters are negative:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">prior_cost</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"cost"</span>, <span class="st">"normal"</span>, mean <span class="op">=</span> <span class="fl">0</span>, sd <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="va">prior_RC</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"RC"</span>,   <span class="st">"normal"</span>, mean <span class="op">=</span> <span class="op">-</span><span class="fl">9</span>, sd <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">prior_cost</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"cost"</span>, <span class="st">"normal"</span>, mean <span class="op">=</span> <span class="op">-</span><span class="fl">0.3</span>, sd <span class="op">=</span> <span class="fl">1.0</span><span class="op">)</span></span>
+<span><span class="va">prior_RC</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"RC"</span>,   <span class="st">"normal"</span>, mean <span class="op">=</span> <span class="op">-</span><span class="fl">2.0</span>, sd <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">prior_cost</span><span class="op">)</span></span>
-<span><span class="co">#&gt; &lt;ddcm_prior&gt; cost ~ normal(mean = 0, sd = 5)</span></span>
+<span><span class="co">#&gt; &lt;ddcm_prior&gt; cost ~ normal(mean = -0.3, sd = 1)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">prior_RC</span><span class="op">)</span></span>
-<span><span class="co">#&gt; &lt;ddcm_prior&gt; RC ~ normal(mean = -9, sd = 3)</span></span></code></pre></div>
+<span><span class="co">#&gt; &lt;ddcm_prior&gt; RC ~ normal(mean = -2, sd = 1.5)</span></span></code></pre></div>
 <p>Parameters without an explicit prior receive a weakly-informative
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝒩</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>10</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal{N}(0, 10)</annotation></semantics></math>
 default.</p>
@@ -209,24 +268,29 @@ default.</p>
 <h2 id="bayesian-estimation-via-ijc">Bayesian estimation via IJC<a class="anchor" aria-label="anchor" href="#bayesian-estimation-via-ijc"></a>
 </h2>
 <p><code><a href="../reference/ddcm_bayes.html">ddcm_bayes()</a></code> first runs a warm-start NFXP solve to
-initialise the sampler, then draws from the posterior.</p>
+initialise the sampler, then draws from the posterior. We use multiple
+chains, a long warmup (so the adaptive MH proposal can reach its target
+acceptance rate of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>23</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\approx 23\%</annotation></semantics></math>),
+and start near the true parameters.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_bayes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm_bayes.html">ddcm_bayes</a></span><span class="op">(</span></span>
 <span>  dt         <span class="op">=</span> <span class="va">bus_dt</span>,</span>
 <span>  P          <span class="op">=</span> <span class="va">P_est</span>,</span>
 <span>  util_fn    <span class="op">=</span> <span class="va">util_bus</span>,</span>
-<span>  beta       <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>  beta       <span class="op">=</span> <span class="va">beta_dgp</span>,</span>
 <span>  method     <span class="op">=</span> <span class="st">"ijc"</span>,</span>
 <span>  prior      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">prior_cost</span>, <span class="va">prior_RC</span><span class="op">)</span>,</span>
-<span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="fl">0.05</span>, RC <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
+<span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.25</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">1.8</span><span class="op">)</span>,</span>
 <span>  action_var <span class="op">=</span> <span class="st">"decision"</span>,</span>
-<span>  n_iter     <span class="op">=</span> <span class="fl">300L</span>,</span>
-<span>  n_warmup   <span class="op">=</span> <span class="fl">100L</span>,</span>
-<span>  n_chains   <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  n_iter     <span class="op">=</span> <span class="fl">2000L</span>,</span>
+<span>  n_warmup   <span class="op">=</span> <span class="fl">1000L</span>,</span>
+<span>  n_chains   <span class="op">=</span> <span class="fl">4L</span>,</span>
+<span>  proposal_sd <span class="op">=</span> <span class="fl">0.08</span>,</span>
 <span>  seed       <span class="op">=</span> <span class="fl">42L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; [ddcm_bayes] Running warm-start NFXP to initialise sampler ...</span></span>
-<span><span class="co">#&gt; [ddcm_bayes] Running IJC sampler: 1 chains x 100 warmup + 300 draws ...</span></span></code></pre></div>
+<span><span class="co">#&gt; [ddcm_bayes] Running IJC sampler: 4 chains x 1000 warmup + 2000 draws ...</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="examining-the-posterior">Examining the posterior<a class="anchor" aria-label="anchor" href="#examining-the-posterior"></a>
 </h3>
@@ -234,63 +298,114 @@ initialise the sampler, then draws from the posterior.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_bayes</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;ddcm_bayes&gt; Bayesian Dynamic Discrete Choice Model</span></span>
 <span><span class="co">#&gt;   Method    : IJC</span></span>
-<span><span class="co">#&gt;   Chains    : 1  |  Warmup : 100  |  Draws per chain : 300</span></span>
-<span><span class="co">#&gt;   Total draws: 300</span></span>
-<span><span class="co">#&gt;   Accept rates: 17.0%</span></span>
-<span><span class="co">#&gt;   MLE log-lik : -180.1692  (warm-start NFXP reference)</span></span>
+<span><span class="co">#&gt;   Chains    : 4  |  Warmup : 1000  |  Draws per chain : 2000</span></span>
+<span><span class="co">#&gt;   Total draws: 8000</span></span>
+<span><span class="co">#&gt;   Accept rates: 23.3%, 19.8%, 21.1%, 26.1%</span></span>
+<span><span class="co">#&gt;   MLE log-lik : -1169.0404  (warm-start NFXP reference)</span></span>
 <span><span class="co">#&gt;   Posterior (median, 90% HDI):</span></span>
-<span><span class="co">#&gt;     cost                  median=   1.11454  [   0.83853,    1.43592]  (MLE:  1.17058)</span></span>
-<span><span class="co">#&gt;     RC                    median=   1.99423  [   1.47088,    2.47949]  (MLE:  2.05400)</span></span></code></pre></div>
+<span><span class="co">#&gt;     cost                  median=  -0.33123  [  -0.38883,   -0.28239]  (MLE: -0.33573)</span></span>
+<span><span class="co">#&gt;     RC                    median=  -2.00010  [  -2.16499,   -1.85196]  (MLE: -2.00669)</span></span></code></pre></div>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_bayes</span><span class="op">)</span></span>
-<span><span class="co">#&gt; &lt;ddcm_bayes summary&gt;  method = ijc  |  chains = 1  |  draws/chain = 300</span></span>
-<span><span class="co">#&gt;   MLE log-lik (reference): -180.1692</span></span>
+<span><span class="co">#&gt; &lt;ddcm_bayes summary&gt;  method = ijc  |  chains = 4  |  draws/chain = 2000</span></span>
+<span><span class="co">#&gt;   MLE log-lik (reference): -1169.0404</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Posterior summary:</span></span>
-<span><span class="co">#&gt;        Mean     SD   2.5%    25%    50%    75%  97.5%    MLE</span></span>
-<span><span class="co">#&gt; cost 1.1489 0.1793 0.7925 1.0043 1.1145 1.3348 1.4478 1.1706</span></span>
-<span><span class="co">#&gt; RC   2.0200 0.3024 1.4709 1.7963 1.9942 2.3378 2.5669 2.0540</span></span></code></pre></div>
+<span><span class="co">#&gt;         Mean     SD    2.5%     25%     50%     75%   97.5%   Rhat     MLE</span></span>
+<span><span class="co">#&gt; cost -0.3333 0.0328 -0.4006 -0.3544 -0.3312 -0.3099 -0.2741 1.0006 -0.3357</span></span>
+<span><span class="co">#&gt; RC   -2.0024 0.0958 -2.2022 -2.0626 -2.0001 -1.9384 -1.8215 1.0025 -2.0067</span></span></code></pre></div>
 <p><code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> reports the posterior mean, standard
 deviation, requested quantiles, an R̂-like convergence diagnostic (for
-<code>method = "ijc"</code>), and the MLE reference value from the
-warm-start solve.</p>
+<code>method = "ijc"</code> with <code>n_chains &gt; 1</code>), and the
+MLE reference value from the warm-start NFXP solve.</p>
+<p>The <strong>acceptance rate</strong> printed above should lie in the
+range <strong>23%–50%</strong> for a well-tuned random-walk Metropolis
+kernel (the theoretical optimum for a scalar proposal is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>23.4</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\approx 23.4\%</annotation></semantics></math>).
+Rates far below this indicate an oversized proposal or a poorly mixed
+chain; rates near 100% mean the chain is barely moving. With structural
+data and sufficient warmup the adaptive Robbins–Monro step on
+<code>proposal_sd</code> should land in this band.</p>
+</div>
+<div class="section level3">
+<h3 id="ground-truth-validation">Ground-truth validation<a class="anchor" aria-label="anchor" href="#ground-truth-validation"></a>
+</h3>
+<p>Because we know <code>theta_true</code>, we can check whether the
+posterior recovers the data-generating parameters and whether the 90%
+credible intervals cover the truth on this replication:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">post_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_bayes</span><span class="op">)</span></span>
+<span><span class="va">ci90</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">fit_bayes</span><span class="op">$</span><span class="va">draws_theta</span>, <span class="fl">2L</span>, <span class="fu">stats</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span>,</span>
+<span>              probs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.95</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">validation</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  True          <span class="op">=</span> <span class="va">theta_true</span>,</span>
+<span>  Post_mean     <span class="op">=</span> <span class="va">post_mean</span>,</span>
+<span>  MLE           <span class="op">=</span> <span class="va">fit_bayes</span><span class="op">$</span><span class="va">theta_mle</span>,</span>
+<span>  CI90_lo       <span class="op">=</span> <span class="va">ci90</span><span class="op">[</span><span class="fl">1L</span>, <span class="op">]</span>,</span>
+<span>  CI90_hi       <span class="op">=</span> <span class="va">ci90</span><span class="op">[</span><span class="fl">2L</span>, <span class="op">]</span>,</span>
+<span>  Covers_truth  <span class="op">=</span> <span class="va">theta_true</span> <span class="op">&gt;=</span> <span class="va">ci90</span><span class="op">[</span><span class="fl">1L</span>, <span class="op">]</span> <span class="op">&amp;</span> <span class="va">theta_true</span> <span class="op">&lt;=</span> <span class="va">ci90</span><span class="op">[</span><span class="fl">2L</span>, <span class="op">]</span>,</span>
+<span>  row.names     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">)</span>,</span>
+<span>  check.names   <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">validation</span>, <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      True Post_mean     MLE CI90_lo CI90_hi Covers_truth</span></span>
+<span><span class="co">#&gt; cost -0.3   -0.3333 -0.3357 -0.3888 -0.2824            1</span></span>
+<span><span class="co">#&gt; RC   -2.0   -2.0024 -2.0067 -2.1650 -1.8520            1</span></span></code></pre></div>
+<p>On a <strong>single</strong> dataset, <code>Covers_truth</code> is a
+binary check for this replication. Nominal <strong>frequentist
+coverage</strong> (e.g. “90% of intervals contain
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\theta_0</annotation></semantics></math>”)
+requires Monte Carlo over many simulated panels; the structural DGP
+makes that experiment meaningful because
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mtext mathvariant="normal">true</mtext></msub><annotation encoding="application/x-tex">\theta_{\text{true}}</annotation></semantics></math>
+is known by construction.</p>
 </div>
 <div class="section level3">
 <h3 id="trace-plots">Trace plots<a class="anchor" aria-label="anchor" href="#trace-plots"></a>
 </h3>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p>Trace plots should show <strong>rapid, low-autocorrelation
+mixing</strong> across chains. Slow oscillations or stuck segments are
+consistent with low acceptance rates, multimodal posteriors, or
+misspecified likelihoods.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_bayes</span>, type <span class="op">=</span> <span class="st">"trace"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="bayesian_files/figure-html/ijc-trace-1.png" class="r-plt" alt="Trace plots for all parameters (IJC)" width="100%"><p class="caption">
-Trace plots for all parameters (IJC)
+<div class="figure" style="text-align: center">
+<img src="bayesian_files/figure-html/ijc-trace-1.png" class="r-plt" alt="IJC trace plots — chains should overlap and explore the full posterior support without long flat segments." width="100%"><p class="caption">
+IJC trace plots — chains should overlap and explore the full posterior
+support without long flat segments.
 </p>
 </div>
 </div>
 <div class="section level3">
 <h3 id="posterior-density-plots">Posterior density plots<a class="anchor" aria-label="anchor" href="#posterior-density-plots"></a>
 </h3>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_bayes</span>, type <span class="op">=</span> <span class="st">"density"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="bayesian_files/figure-html/ijc-density-1.png" class="r-plt" alt="Posterior densities with MLE reference lines" width="100%"><p class="caption">
-Posterior densities with MLE reference lines
+<div class="figure" style="text-align: center">
+<img src="bayesian_files/figure-html/ijc-density-1.png" class="r-plt" alt="IJC posterior densities with MLE reference lines (dashed). Unimodal, centred near theta_true indicates a well-specified likelihood." width="100%"><p class="caption">
+IJC posterior densities with MLE reference lines (dashed). Unimodal,
+centred near theta_true indicates a well-specified likelihood.
 </p>
 </div>
+<p>With correctly generated structural data the marginal posteriors
+should be approximately unimodal and centred near
+<code>theta_true</code>. <strong>Bimodality</strong> would signal
+identification problems, label switching, or a mismatch between the
+estimated transition matrix <code>P_est</code> and the utility
+specification.</p>
 </div>
 <div class="section level3">
 <h3 id="extracting-posterior-summaries">Extracting posterior summaries<a class="anchor" aria-label="anchor" href="#extracting-posterior-summaries"></a>
 </h3>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Posterior mean</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_bayes</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     cost       RC </span></span>
-<span><span class="co">#&gt; 1.148901 2.020041</span></span>
-<span></span>
-<span><span class="co"># Posterior covariance</span></span>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_bayes</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       cost         RC </span></span>
+<span><span class="co">#&gt; -0.3332627 -2.0024318</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit_bayes</span><span class="op">)</span></span>
-<span><span class="co">#&gt;            cost         RC</span></span>
-<span><span class="co">#&gt; cost 0.03214003 0.05041148</span></span>
-<span><span class="co">#&gt; RC   0.05041148 0.09142908</span></span></code></pre></div>
+<span><span class="co">#&gt;             cost          RC</span></span>
+<span><span class="co">#&gt; cost 0.001073691 0.001295937</span></span>
+<span><span class="co">#&gt; RC   0.001295937 0.009176144</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -301,112 +416,211 @@ Posterior densities with MLE reference lines
 posterior mean. All downstream methods (<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>,
 <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, etc.) then work
 unchanged.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_point</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as.ddcm.html">as.ddcm</a></span><span class="op">(</span><span class="va">fit_bayes</span><span class="op">)</span></span>
 <span><span class="va">fit_point</span></span>
 <span><span class="co">#&gt; &lt;ddcm_nfxp&gt;</span></span>
 <span><span class="co">#&gt;   Converged   : TRUE</span></span>
-<span><span class="co">#&gt;   Log-lik     : -180.169176</span></span>
-<span><span class="co">#&gt;   Parameters  : cost = 1.1489,  RC = 2.0200</span></span>
-<span><span class="co">#&gt;   Bellman iter: 4  (tol = 7.11e-15)</span></span></code></pre></div>
+<span><span class="co">#&gt;   Log-lik     : -1169.040443</span></span>
+<span><span class="co">#&gt;   Parameters  : cost = -0.3333,  RC = -2.0024</span></span>
+<span><span class="co">#&gt;   Bellman iter: 5  (tol = 1.34e-14)</span></span></code></pre></div>
 <p>The posterior mean is a regularised point estimate: it will differ
-from the MLE when priors are informative or the sample is small.</p>
+from the MLE when priors are informative or the sample is small. Here
+the MLE (warm-start NFXP) and posterior mean should be close because the
+priors are mild and the sample is generated from the same model
+class.</p>
 </div>
 <div class="section level2">
 <h2 id="using-informative-priors">Using informative priors<a class="anchor" aria-label="anchor" href="#using-informative-priors"></a>
 </h2>
-<p>Informative priors encode economic restrictions. For instance, a
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>3</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">t_3(0, 2)</annotation></semantics></math>
-prior on the replacement cost allows substantial uncertainty while
-down-weighting extreme values.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<p>Informative priors encode economic restrictions. A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mn>3</mn></msub><annotation encoding="application/x-tex">t_3</annotation></semantics></math>
+prior centred at the Rust-style replacement cost allows substantial
+uncertainty while penalising implausible positive values.</p>
+<p><strong>Important:</strong> when the prior and likelihood conflict,
+the posterior is pulled toward an intermediate compromise — not toward
+the MLE. Large shifts between the prior mode and the posterior mean are
+a diagnostic for weak identification, too little data, or <strong>model
+misspecification</strong> (e.g. data not generated from the structural
+DGP). With structural data below, the posterior should remain close to
+both the prior centre and <code>theta_true</code>.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prior_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"cost"</span>, <span class="st">"student_t"</span>, df <span class="op">=</span> <span class="fl">3</span>, location <span class="op">=</span> <span class="fl">0</span>,   scale <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span>
-<span>  <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"RC"</span>,   <span class="st">"student_t"</span>, df <span class="op">=</span> <span class="fl">3</span>, location <span class="op">=</span> <span class="op">-</span><span class="fl">9</span>,  scale <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"cost"</span>, <span class="st">"student_t"</span>, df <span class="op">=</span> <span class="fl">3</span>, location <span class="op">=</span> <span class="op">-</span><span class="fl">0.3</span>, scale <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"RC"</span>,   <span class="st">"student_t"</span>, df <span class="op">=</span> <span class="fl">3</span>, location <span class="op">=</span> <span class="op">-</span><span class="fl">2.0</span>, scale <span class="op">=</span> <span class="fl">1.0</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit_inf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm_bayes.html">ddcm_bayes</a></span><span class="op">(</span></span>
 <span>  dt         <span class="op">=</span> <span class="va">bus_dt</span>,</span>
 <span>  P          <span class="op">=</span> <span class="va">P_est</span>,</span>
 <span>  util_fn    <span class="op">=</span> <span class="va">util_bus</span>,</span>
-<span>  beta       <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>  beta       <span class="op">=</span> <span class="va">beta_dgp</span>,</span>
 <span>  prior      <span class="op">=</span> <span class="va">prior_list</span>,</span>
-<span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="fl">0.05</span>, RC <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
+<span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="op">-</span><span class="fl">0.25</span>, RC <span class="op">=</span> <span class="op">-</span><span class="fl">1.8</span><span class="op">)</span>,</span>
 <span>  action_var <span class="op">=</span> <span class="st">"decision"</span>,</span>
-<span>  n_iter     <span class="op">=</span> <span class="fl">300L</span>,</span>
-<span>  n_warmup   <span class="op">=</span> <span class="fl">100L</span>,</span>
-<span>  n_chains   <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  n_iter     <span class="op">=</span> <span class="fl">2000L</span>,</span>
+<span>  n_warmup   <span class="op">=</span> <span class="fl">1000L</span>,</span>
+<span>  n_chains   <span class="op">=</span> <span class="fl">4L</span>,</span>
+<span>  proposal_sd <span class="op">=</span> <span class="fl">0.08</span>,</span>
 <span>  seed       <span class="op">=</span> <span class="fl">100L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; [ddcm_bayes] Running warm-start NFXP to initialise sampler ...</span></span>
-<span><span class="co">#&gt; [ddcm_bayes] Running IJC sampler: 1 chains x 100 warmup + 300 draws ...</span></span>
+<span><span class="co">#&gt; [ddcm_bayes] Running IJC sampler: 4 chains x 1000 warmup + 2000 draws ...</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_inf</span><span class="op">)</span></span>
-<span><span class="co">#&gt; &lt;ddcm_bayes summary&gt;  method = ijc  |  chains = 1  |  draws/chain = 300</span></span>
-<span><span class="co">#&gt;   MLE log-lik (reference): -180.1692</span></span>
+<span><span class="co">#&gt; &lt;ddcm_bayes summary&gt;  method = ijc  |  chains = 4  |  draws/chain = 2000</span></span>
+<span><span class="co">#&gt;   MLE log-lik (reference): -1169.0404</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Posterior summary:</span></span>
-<span><span class="co">#&gt;        Mean     SD   2.5%    25%    50%    75%  97.5%    MLE</span></span>
-<span><span class="co">#&gt; cost 1.1917 0.1832 0.8292 1.0915 1.2148 1.3126 1.4904 1.1706</span></span>
-<span><span class="co">#&gt; RC   2.1385 0.3130 1.5001 1.9625 2.2733 2.3695 2.6725 2.0540</span></span></code></pre></div>
+<span><span class="co">#&gt;         Mean     SD    2.5%     25%     50%     75%   97.5%   Rhat     MLE</span></span>
+<span><span class="co">#&gt; cost -0.3350 0.0343 -0.4023 -0.3578 -0.3361 -0.3107 -0.2714 1.0066 -0.3357</span></span>
+<span><span class="co">#&gt; RC   -2.0053 0.1067 -2.2165 -2.0774 -2.0042 -1.9379 -1.7846 1.0127 -2.0067</span></span>
+<span></span>
+<span><span class="co"># Shrinkage toward the informative prior (compare to validation table above)</span></span>
+<span><span class="va">shrink</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  True      <span class="op">=</span> <span class="va">theta_true</span>,</span>
+<span>  Post_mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_inf</span><span class="op">)</span>,</span>
+<span>  Prior_loc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.3</span>, <span class="op">-</span><span class="fl">2.0</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">shrink</span>, <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      True Post_mean Prior_loc</span></span>
+<span><span class="co">#&gt; cost -0.3   -0.3350      -0.3</span></span>
+<span><span class="co">#&gt; RC   -2.0   -2.0053      -2.0</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="hmc-via-stan-method-hmc">HMC via Stan (<code>method = "hmc"</code>)<a class="anchor" aria-label="anchor" href="#hmc-via-stan-method-hmc"></a>
 </h2>
 <p>The HMC method requires the <code>rstan</code> and
 <code>RcppEigen</code> packages (available on CRAN) and a formula-based
-utility specification. Unlike IJC, the value function is <em>exactly
-converged</em> at every leapfrog step, giving better-mixing chains.</p>
-<p>The utility must be expressed as a <strong>named list of per-action
-formulas</strong> — one formula per action level, evaluated against the
-state features. The predictor available here is <code>state_id</code>
-(the discretised mileage bin); an intercept term (<code>~ 1</code>)
-produces a column named <code>intercept</code> after cleaning:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Per-action formulas: action "1" (maintain) is linear in state_id,</span></span>
-<span><span class="co"># action "2" (replace) has a constant utility.</span></span>
-<span><span class="va">util_formula</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"1"</span> <span class="op">=</span> <span class="op">~</span> <span class="va">state_id</span>, <span class="st">"2"</span> <span class="op">=</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span></span>
+utility specification. Each leapfrog step runs a <strong>fixed
+number</strong> of Bellman iterations — treat convergence as approximate
+and compare sensitivity to <code>bellman_iter</code> when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+is high.</p>
+<div class="section level3">
+<h3 id="parameterisation-mapping-formula-structural">Parameterisation mapping (formula ↔︎ structural)<a class="anchor" aria-label="anchor" href="#parameterisation-mapping-formula-structural"></a>
+</h3>
+<p>Stan requires a <strong>formula</strong> <code>util_fn</code>. The
+per-action list below is equivalent to <code>util_bus()</code> but names
+the coefficients differently:</p>
+<table class="table">
+<colgroup>
+<col width="32%">
+<col width="32%">
+<col width="34%">
+</colgroup>
+<thead><tr class="header">
+<th>Formula coefficient</th>
+<th>Structural meaning</th>
+<th>Recovery from draws</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>state_id</code></td>
+<td>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mtext mathvariant="normal">cost</mtext></msub><annotation encoding="application/x-tex">\theta_{\text{cost}}</annotation></semantics></math>
+(mileage slope for maintain)</td>
+<td><code>cost_hat = state_id</code></td>
+</tr>
+<tr class="even">
+<td><code>intercept</code></td>
+<td>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mtext mathvariant="normal">cost</mtext></msub><mo>+</mo><msub><mi>θ</mi><mtext mathvariant="normal">RC</mtext></msub></mrow><annotation encoding="application/x-tex">\theta_{\text{cost}} + \theta_{\text{RC}}</annotation></semantics></math>
+(replace constant)</td>
+<td><code>RC_hat = intercept - state_id</code></td>
+</tr>
+</tbody>
+</table>
+<p>The MLE reference printed by <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> is computed in
+the <strong>formula</strong> parameterisation. It will therefore differ
+numerically from the IJC <code>cost</code> / <code>RC</code> MLE even
+though the implied utility matrix is identical.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Equivalent formula specification.</span></span>
+<span><span class="co"># Use `0 + state_id` (no implicit intercept) so maintain utility is</span></span>
+<span><span class="co"># exactly slope * s; `~ state_id` would add an extra intercept column.</span></span>
+<span><span class="va">util_formula</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  `1` <span class="op">=</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">state_id</span>,</span>
+<span>  `2` <span class="op">=</span> <span class="op">~</span> <span class="fl">1</span></span>
+<span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit_hmc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm_bayes.html">ddcm_bayes</a></span><span class="op">(</span></span>
+<span><span class="co"># Map structural ground truth into formula coordinates.</span></span>
+<span><span class="co"># Use unname() so c() does not inherit inner names ("cost") from theta_true.</span></span>
+<span><span class="va">theta_hmc_init</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  state_id  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>  intercept <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span> <span class="op">+</span> <span class="va">theta_true</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">theta_hmc_init</span></span>
+<span><span class="co">#&gt;  state_id intercept </span></span>
+<span><span class="co">#&gt;      -0.3      -2.3</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_hmc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm_bayes.html">ddcm_bayes</a></span><span class="op">(</span></span>
 <span>  dt           <span class="op">=</span> <span class="va">bus_dt</span>,</span>
 <span>  P            <span class="op">=</span> <span class="va">P_est</span>,</span>
 <span>  util_fn      <span class="op">=</span> <span class="va">util_formula</span>,</span>
-<span>  beta         <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>  beta         <span class="op">=</span> <span class="va">beta_dgp</span>,</span>
 <span>  method       <span class="op">=</span> <span class="st">"hmc"</span>,</span>
 <span>  prior        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"state_id"</span>,  <span class="st">"normal"</span>, mean <span class="op">=</span> <span class="fl">0</span>,  sd <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"intercept"</span>, <span class="st">"normal"</span>, mean <span class="op">=</span> <span class="op">-</span><span class="fl">9</span>, sd <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"state_id"</span>,  <span class="st">"normal"</span>, mean <span class="op">=</span> <span class="op">-</span><span class="fl">0.3</span>, sd <span class="op">=</span> <span class="fl">1.0</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"intercept"</span>, <span class="st">"normal"</span>, mean <span class="op">=</span> <span class="op">-</span><span class="fl">2.3</span>, sd <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span></span>
 <span>  <span class="op">)</span>,</span>
-<span>  theta_init   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>state_id <span class="op">=</span> <span class="op">-</span><span class="fl">0.05</span>, intercept <span class="op">=</span> <span class="op">-</span><span class="fl">5</span><span class="op">)</span>,</span>
+<span>  theta_init   <span class="op">=</span> <span class="va">theta_hmc_init</span>,</span>
 <span>  action_var   <span class="op">=</span> <span class="st">"decision"</span>,</span>
-<span>  n_iter       <span class="op">=</span> <span class="fl">100L</span>,</span>
-<span>  n_warmup     <span class="op">=</span> <span class="fl">100L</span>,</span>
-<span>  n_chains     <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  n_iter       <span class="op">=</span> <span class="fl">1000L</span>,</span>
+<span>  n_warmup     <span class="op">=</span> <span class="fl">1000L</span>,</span>
+<span>  n_chains     <span class="op">=</span> <span class="fl">4L</span>,</span>
 <span>  seed         <span class="op">=</span> <span class="fl">42L</span>,</span>
-<span>  stan_control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.9</span>, refresh <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span>
+<span>  stan_control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.95</span>, refresh <span class="op">=</span> <span class="fl">0L</span>, max_treedepth <span class="op">=</span> <span class="fl">12L</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; [ddcm_bayes] Running warm-start NFXP to initialise sampler ...</span></span>
-<span><span class="co">#&gt; [ddcm_bayes] Running HMC sampler (rstan): 1 chains x 100 warmup + 100 draws with 500 Stan Bellman iterations ...</span></span>
-<span><span class="co">#&gt; Warning: The largest R-hat is 1.42, indicating chains have not mixed.</span></span>
-<span><span class="co">#&gt; Running the chains for more iterations may help. See</span></span>
-<span><span class="co">#&gt; https://mc-stan.org/misc/warnings.html#r-hat</span></span>
-<span><span class="co">#&gt; Warning: Bulk Effective Samples Size (ESS) is too low, indicating posterior means and medians may be unreliable.</span></span>
-<span><span class="co">#&gt; Running the chains for more iterations may help. See</span></span>
-<span><span class="co">#&gt; https://mc-stan.org/misc/warnings.html#bulk-ess</span></span>
-<span><span class="co">#&gt; Warning: Tail Effective Samples Size (ESS) is too low, indicating posterior variances and tail quantiles may be unreliable.</span></span>
-<span><span class="co">#&gt; Running the chains for more iterations may help. See</span></span>
-<span><span class="co">#&gt; https://mc-stan.org/misc/warnings.html#tail-ess</span></span></code></pre></div>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; [ddcm_bayes] Running HMC sampler (rstan): 4 chains x 1000 warmup + 1000 draws with 500 Stan Bellman iterations ...</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Stan convergence diagnostics — do not interpret the posterior until</span></span>
+<span><span class="co"># R-hat ≈ 1 and bulk/tail ESS are adequate.</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit_hmc</span><span class="op">$</span><span class="va">fit_stan</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu">rstan</span><span class="fu">::</span><span class="fu">summary</span><span class="op">(</span><span class="va">fit_hmc</span><span class="op">$</span><span class="va">fit_stan</span>, pars <span class="op">=</span> <span class="st">"theta"</span><span class="op">)</span><span class="op">$</span><span class="va">summary</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co">#&gt;                mean      se_mean         sd       2.5%        25%        50%</span></span>
+<span><span class="co">#&gt; theta[1] -0.3375042 0.0009663417 0.02779907 -0.3918661 -0.3564898 -0.3373498</span></span>
+<span><span class="co">#&gt; theta[2] -2.3534378 0.0048152929 0.14332520 -2.6438083 -2.4469045 -2.3490707</span></span>
+<span><span class="co">#&gt;                 75%      97.5%    n_eff     Rhat</span></span>
+<span><span class="co">#&gt; theta[1] -0.3179044 -0.2850542 827.5593 1.004686</span></span>
+<span><span class="co">#&gt; theta[2] -2.2546829 -2.0762878 885.9306 1.003539</span></span>
+<span></span>
+<span><span class="co"># Recover structural parameters from formula draws</span></span>
+<span><span class="va">draws_hmc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">fit_hmc</span><span class="op">$</span><span class="va">draws_theta</span><span class="op">)</span></span>
+<span><span class="va">draws_hmc</span><span class="op">$</span><span class="va">cost</span> <span class="op">&lt;-</span> <span class="va">draws_hmc</span><span class="op">$</span><span class="va">state_id</span></span>
+<span><span class="va">draws_hmc</span><span class="op">$</span><span class="va">RC</span>   <span class="op">&lt;-</span> <span class="va">draws_hmc</span><span class="op">$</span><span class="va">intercept</span> <span class="op">-</span> <span class="va">draws_hmc</span><span class="op">$</span><span class="va">state_id</span></span>
+<span></span>
+<span><span class="va">hmc_struct</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  True      <span class="op">=</span> <span class="va">theta_true</span>,</span>
+<span>  Post_mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    cost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">draws_hmc</span><span class="op">$</span><span class="va">cost</span><span class="op">)</span>,</span>
+<span>    RC   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">draws_hmc</span><span class="op">$</span><span class="va">RC</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  MLE_formula <span class="op">=</span> <span class="va">fit_hmc</span><span class="op">$</span><span class="va">theta_mle</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"state_id"</span>, <span class="st">"intercept"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">hmc_struct</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cost (via state_id)"</span>, <span class="st">"RC (via intercept - state_id)"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">hmc_struct</span>, <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                               True Post_mean MLE_formula</span></span>
+<span><span class="co">#&gt; cost (via state_id)           -0.3   -0.3375     -0.3357</span></span>
+<span><span class="co">#&gt; RC (via intercept - state_id) -2.0   -2.0159     -2.3424</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_hmc</span><span class="op">)</span></span>
-<span><span class="co">#&gt; &lt;ddcm_bayes summary&gt;  method = hmc  |  chains = 1  |  draws/chain = 100</span></span>
-<span><span class="co">#&gt;   MLE log-lik (reference): -204.5480</span></span>
+<span><span class="co">#&gt; &lt;ddcm_bayes summary&gt;  method = hmc  |  chains = 4  |  draws/chain = 1000</span></span>
+<span><span class="co">#&gt;   MLE log-lik (reference): -1169.0404</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Posterior summary:</span></span>
-<span><span class="co">#&gt;             Mean     SD     2.5%      25%     50%     75%   97.5%     MLE</span></span>
-<span><span class="co">#&gt; state_id  -0.168 0.0636  -0.2861  -0.2065 -0.1605 -0.1241 -0.0593 -0.1601</span></span>
-<span><span class="co">#&gt; intercept -7.543 4.0580 -17.1285 -10.2344 -7.7171 -5.5707  0.2028 -5.0000</span></span></code></pre></div>
+<span><span class="co">#&gt;              Mean     SD    2.5%     25%     50%     75%   97.5%     MLE</span></span>
+<span><span class="co">#&gt; state_id  -0.3375 0.0278 -0.3919 -0.3565 -0.3373 -0.3179 -0.2851 -0.3357</span></span>
+<span><span class="co">#&gt; intercept -2.3534 0.1433 -2.6438 -2.4469 -2.3491 -2.2547 -2.0763 -2.3424</span></span></code></pre></div>
 <p>The raw <code>rstan</code> fit is available via
-<code>fit_hmc$fit_stan</code> for convergence diagnostics
-(e.g. <code>rstan::traceplot(fit_hmc$fit_stan, pars = "theta")</code>).</p>
+<code>fit_hmc$fit_stan</code> for further diagnostics
+(e.g. <code>bayesplot::mcmc_trace(fit_hmc$fit_stan, pars = "theta")</code>).
+If <code>R-hat &gt; 1.01</code> or bulk/tail ESS is below
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>400</mn></mrow><annotation encoding="application/x-tex">\approx 400</annotation></semantics></math>,
+increase <code>n_iter</code>, <code>n_warmup</code>, or
+<code>adapt_delta</code> before reporting posterior summaries.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="session-info">Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
@@ -434,35 +648,34 @@ produces a column named <code>intercept</code> after cleaning:</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] ddcm_0.20.0</span></span>
+<span><span class="co">#&gt; [1] Matrix_1.7-5 ddcm_0.21.0 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
-<span><span class="co">#&gt;  [1] gtable_0.3.6          tensorA_0.36.2.1      xfun_0.57            </span></span>
-<span><span class="co">#&gt;  [4] bslib_0.10.0          ggplot2_4.0.3         QuickJSR_1.9.2       </span></span>
-<span><span class="co">#&gt;  [7] htmlwidgets_1.6.4     processx_3.9.0        inline_0.3.21        </span></span>
-<span><span class="co">#&gt; [10] lattice_0.22-9        callr_3.7.6           ps_1.9.3             </span></span>
-<span><span class="co">#&gt; [13] vctrs_0.7.3           tools_4.5.3           generics_0.1.4       </span></span>
-<span><span class="co">#&gt; [16] stats4_4.5.3          parallel_4.5.3        tibble_3.3.1         </span></span>
-<span><span class="co">#&gt; [19] pkgconfig_2.0.3       Matrix_1.7-5          data.table_1.18.4    </span></span>
-<span><span class="co">#&gt; [22] checkmate_2.3.4       RColorBrewer_1.1-3    S7_0.2.2             </span></span>
-<span><span class="co">#&gt; [25] desc_1.4.3            distributional_0.7.0  RcppParallel_5.1.11-2</span></span>
-<span><span class="co">#&gt; [28] lifecycle_1.0.5       compiler_4.5.3        farver_2.1.2         </span></span>
-<span><span class="co">#&gt; [31] stringr_1.6.0         textshaping_1.0.5     codetools_0.2-19     </span></span>
-<span><span class="co">#&gt; [34] htmltools_0.5.9       sass_0.4.10           bayesplot_1.15.0     </span></span>
-<span><span class="co">#&gt; [37] yaml_2.3.12           pillar_1.11.1         pkgdown_2.2.0        </span></span>
-<span><span class="co">#&gt; [40] jquerylib_0.1.4       cachem_1.1.0          StanHeaders_2.32.10  </span></span>
-<span><span class="co">#&gt; [43] abind_1.4-8           posterior_1.7.0       rstan_2.32.7         </span></span>
-<span><span class="co">#&gt; [46] tidyselect_1.2.1      digest_0.6.39         stringi_1.8.7        </span></span>
-<span><span class="co">#&gt; [49] dplyr_1.2.1           reshape2_1.4.5        labeling_0.4.3       </span></span>
-<span><span class="co">#&gt; [52] fastmap_1.2.0         grid_4.5.3            cli_3.6.6            </span></span>
-<span><span class="co">#&gt; [55] magrittr_2.0.5        loo_2.9.0             pkgbuild_1.4.8       </span></span>
-<span><span class="co">#&gt; [58] withr_3.0.2           scales_1.4.0          backports_1.5.1      </span></span>
-<span><span class="co">#&gt; [61] rmarkdown_2.31        matrixStats_1.5.0     otel_0.2.0           </span></span>
-<span><span class="co">#&gt; [64] gridExtra_2.3         RcppEigen_0.3.4.0.2   ragg_1.5.2           </span></span>
-<span><span class="co">#&gt; [67] evaluate_1.0.5        knitr_1.51            BH_1.90.0-1          </span></span>
-<span><span class="co">#&gt; [70] rlang_1.2.0           Rcpp_1.1.1-1.1        glue_1.8.1           </span></span>
-<span><span class="co">#&gt; [73] rstudioapi_0.18.0     jsonlite_2.0.0        R6_2.6.1             </span></span>
-<span><span class="co">#&gt; [76] plyr_1.8.9            systemfonts_1.3.2     fs_2.1.0</span></span></code></pre>
+<span><span class="co">#&gt;  [1] tensorA_0.36.2.1      sass_0.4.10           generics_0.1.4       </span></span>
+<span><span class="co">#&gt;  [4] stringi_1.8.7         lattice_0.22-9        RcppEigen_0.3.4.0.2  </span></span>
+<span><span class="co">#&gt;  [7] digest_0.6.39         magrittr_2.0.5        evaluate_1.0.5       </span></span>
+<span><span class="co">#&gt; [10] grid_4.5.3            RColorBrewer_1.1-3    fastmap_1.2.0        </span></span>
+<span><span class="co">#&gt; [13] plyr_1.8.9            jsonlite_2.0.0        pkgbuild_1.4.8       </span></span>
+<span><span class="co">#&gt; [16] backports_1.5.1       gridExtra_2.3         QuickJSR_1.9.2       </span></span>
+<span><span class="co">#&gt; [19] scales_1.4.0          codetools_0.2-19      textshaping_1.0.5    </span></span>
+<span><span class="co">#&gt; [22] jquerylib_0.1.4       abind_1.4-8           cli_3.6.6            </span></span>
+<span><span class="co">#&gt; [25] rlang_1.2.0           withr_3.0.2           cachem_1.1.0         </span></span>
+<span><span class="co">#&gt; [28] yaml_2.3.12           otel_0.2.0            StanHeaders_2.32.10  </span></span>
+<span><span class="co">#&gt; [31] parallel_4.5.3        inline_0.3.21         rstan_2.32.7         </span></span>
+<span><span class="co">#&gt; [34] tools_4.5.3           reshape2_1.4.5        checkmate_2.3.4      </span></span>
+<span><span class="co">#&gt; [37] dplyr_1.2.1           ggplot2_4.0.3         vctrs_0.7.3          </span></span>
+<span><span class="co">#&gt; [40] posterior_1.7.0       R6_2.6.1              matrixStats_1.5.0    </span></span>
+<span><span class="co">#&gt; [43] stats4_4.5.3          lifecycle_1.0.5       stringr_1.6.0        </span></span>
+<span><span class="co">#&gt; [46] fs_2.1.0              htmlwidgets_1.6.4     ragg_1.5.2           </span></span>
+<span><span class="co">#&gt; [49] pkgconfig_2.0.3       desc_1.4.3            RcppParallel_5.1.11-2</span></span>
+<span><span class="co">#&gt; [52] pkgdown_2.2.0         pillar_1.11.1         bslib_0.10.0         </span></span>
+<span><span class="co">#&gt; [55] gtable_0.3.6          loo_2.9.0             data.table_1.18.4    </span></span>
+<span><span class="co">#&gt; [58] glue_1.8.1            Rcpp_1.1.1-1.1        systemfonts_1.3.2    </span></span>
+<span><span class="co">#&gt; [61] xfun_0.58             tibble_3.3.1          tidyselect_1.2.1     </span></span>
+<span><span class="co">#&gt; [64] rstudioapi_0.18.0     knitr_1.51            farver_2.1.2         </span></span>
+<span><span class="co">#&gt; [67] bayesplot_1.15.0      htmltools_0.5.9       BH_1.90.0-1          </span></span>
+<span><span class="co">#&gt; [70] labeling_0.4.3        rmarkdown_2.31        compiler_4.5.3       </span></span>
+<span><span class="co">#&gt; [73] S7_0.2.2              distributional_0.7.0</span></span></code></pre>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

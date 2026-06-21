@@ -21,7 +21,7 @@ indiv_loglik(
 \item{ccp}{S - K matrix of conditional choice probabilities.}
 
 \item{P_dense}{A list of K dense S - S numeric matrices (row-stochastic),
-or `NULL`.  When non-`NULL`, the transition log-likelihood component is
+or \code{NULL}.  When non-\code{NULL}, the transition log-likelihood component is
 also included.}
 
 \item{obs_s}{Integer vector of observed state indices (1..S).}
@@ -29,29 +29,29 @@ also included.}
 \item{obs_a}{Integer vector of observed action indices (1..K).}
 
 \item{group}{Integer vector mapping each row to an individual (must
-be 1-based and contiguous, as produced by `.extract_obs_indices()`).
-Length must equal `length(obs_s)`.}
+be 1-based and contiguous, as produced by \code{.extract_obs_indices()}).
+Length must equal \code{length(obs_s)}.}
 
 \item{n_indiv}{Total number of individuals.}
 
 \item{trans_from}{Integer vector of from-state indices (for transition LL),
-or `NULL`.}
+or \code{NULL}.}
 
-\item{trans_act}{Integer vector of action indices for transitions, or `NULL`.}
+\item{trans_act}{Integer vector of action indices for transitions, or \code{NULL}.}
 
-\item{trans_to}{Integer vector of to-state indices, or `NULL`.}
+\item{trans_to}{Integer vector of to-state indices, or \code{NULL}.}
 
 \item{trans_group}{Integer vector mapping each transition triple to an
-individual, or `NULL`.}
+individual, or \code{NULL}.}
 }
 \value{
-Numeric vector of length `n_indiv`.  Element `i` is
-  \eqn{\ell_{ik} = \sum_t [\log P(a_t|s_t) + \log P(s_{t+1}|s_t,a_t)]}.
+Numeric vector of length \code{n_indiv}.  Element \code{i} is
+\eqn{\ell_{ik} = \sum_t [\log P(a_t|s_t) + \log P(s_{t+1}|s_t,a_t)]}.
 }
 \description{
-Computes each individual's **total** log-likelihood under a given type's
+Computes each individual's \strong{total} log-likelihood under a given type's
 CCP matrix and (optionally) transition matrix.  Individuals are identified
-by `id_var` via `rowsum()` aggregation.  This is the building block for
+by \code{id_var} via \code{rowsum()} aggregation.  This is the building block for
 both the E-step and the observable-data log-likelihood in finite-mixture
 estimation.
 }

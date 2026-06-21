@@ -10,8 +10,8 @@ emax_fn(v, error_dist = "ev1", ...)
 \item{v}{Numeric matrix, S rows × K columns.  Choice-specific
 values \eqn{v(s,a) = u(s,a) + \beta E[V(s') \mid s,a]}.}
 
-\item{error_dist}{Character scalar or list from [make_error_dist()].
-Default `"ev1"`.}
+\item{error_dist}{Character scalar or list from \code{\link[=make_error_dist]{make_error_dist()}}.
+Default \code{"ev1"}.}
 
 \item{...}{Additional arguments forwarded to the active back-end.}
 }
@@ -20,16 +20,17 @@ Numeric vector of length S.
 }
 \description{
 Computes the expected maximum utility \eqn{E\max_a [v(s,a) + \varepsilon_a]}
-for each state row of `v`, using the specified error distribution.
+for each state row of \code{v}, using the specified error distribution.
 }
 \details{
-| `error_dist` | Formula |
-|---|---|
-| `"ev1"` | \eqn{\log \sum_a \exp v_a + \gamma} (analytic) |
-| `"normal"` | \eqn{(1/R) \sum_r \max_a (v_a + \varepsilon_a^{(r)})} (MC) |
-| `"gev"` | \eqn{\lambda \log \sum_a \exp(v_a/\lambda) + \gamma} (analytic) |
-| `"custom"` | User-supplied function in `error_dist$emax_fn` |
+\tabular{ll}{
+   \code{error_dist} \tab Formula \cr
+   \code{"ev1"} \tab \eqn{\log \sum_a \exp v_a + \gamma} (analytic) \cr
+   \code{"normal"} \tab \eqn{(1/R) \sum_r \max_a (v_a + \varepsilon_a^{(r)})} (MC) \cr
+   \code{"gev"} \tab \eqn{\lambda \log \sum_a \exp(v_a/\lambda) + \gamma} (analytic) \cr
+   \code{"custom"} \tab User-supplied function in \code{error_dist$emax_fn} \cr
+}
 }
 \seealso{
-[ccp_fn()], [make_error_dist()], [emax_logsum()]
+\code{\link[=ccp_fn]{ccp_fn()}}, \code{\link[=make_error_dist]{make_error_dist()}}, \code{emax_logsum()}
 }

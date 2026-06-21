@@ -7,11 +7,11 @@
 \method{vcov}{ddcm_sbi}(object, dt, n_samples = 2000L, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_sbi"` object.}
+\item{object}{A \code{"ddcm_sbi"} object.}
 
 \item{dt}{The observed dataset.}
 
-\item{n_samples}{Number of posterior draws.  Default `2000L`.}
+\item{n_samples}{Number of posterior draws.  Default \code{2000L}.}
 
 \item{...}{Ignored.}
 }

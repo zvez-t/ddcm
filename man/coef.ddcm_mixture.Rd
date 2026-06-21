@@ -7,13 +7,13 @@
 \method{coef}{ddcm_mixture}(object, which = c("all", "theta", "gamma", "weights"), type = NULL, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_mixture"` object.}
+\item{object}{A \code{"ddcm_mixture"} object.}
 
-\item{which}{Character.  `"all"` (default), `"theta"`, `"gamma"`, or
-`"weights"`.}
+\item{which}{Character.  \code{"all"} (default), \code{"theta"}, \code{"gamma"}, or
+\code{"weights"}.}
 
 \item{type}{Optional integer or character identifying a single type.
-E.g. `type = 1` or `type = "type1"`.  When `NULL` (default), parameters
+E.g. \code{type = 1} or \code{type = "type1"}.  When \code{NULL} (default), parameters
 for all types are concatenated with type-labelled names.}
 
 \item{...}{Ignored.}

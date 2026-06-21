@@ -67,13 +67,19 @@ summary.ddcm_sim <- function(object, ...) {
 plot.ddcm_sim <- function(x, ...) {
   mean_state <- x[, .(mean_state = mean(state_id)), by = period]
   data.table::setorderv(mean_state, "period")
+  col <- .ddcm_col()
+  old_par <- .ddcm_par_bump()
+  on.exit(graphics::par(old_par), add = TRUE)
   graphics::plot(
     mean_state$period, mean_state$mean_state,
-    type = "l", lwd = 2, col = "steelblue",
+    type = "l", lwd = 2.2, col = col$primary,
     xlab = "Period", ylab = "Mean state index",
-    main = "Simulated State Distribution Over Time", ...
+    main = "Simulated state distribution over time", ...
   )
-  graphics::abline(h = mean(x$state_id), col = "firebrick", lty = 2, lwd = 1.5)
+  .ddcm_panel_grid()
+  graphics::abline(h = mean(x$state_id), col = col$secondary, lty = 2, lwd = 1.5)
+  graphics::legend("topright", legend = "Overall mean", lty = 2,
+                   col = col$secondary, bty = "n", cex = 0.85)
   invisible(x)
 }
 

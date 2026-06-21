@@ -9,12 +9,12 @@
 
 // [[Rcpp::depends(RcppArmadillo)]]
 #include <RcppArmadillo.h>
+#include "ddcm_internal.h"
 #include <vector>
 #include <cmath>
 
 using namespace Rcpp;
 using namespace arma;
-
 
 //' Conditional log-likelihood from choice-specific values (C++/Armadillo)
 //'
@@ -35,14 +35,14 @@ using namespace arma;
 //' @return Scalar log-likelihood (double).
 //' @noRd
 // [[Rcpp::export]]
-double ddcm_loglik_cpp(NumericMatrix v,
-                       IntegerVector state_idx,
-                       IntegerVector action_idx) {
+double ddcm_loglik_cpp(NumericMatrix v, IntegerVector state_idx, IntegerVector action_idx) {
   const int n = state_idx.size();
   const int S = v.nrow();
   const int K = v.ncol();
 
-  mat V(v.begin(), S, K, false);   // borrow R memory, no copy
+  check_obs_indices(state_idx, action_idx, S, K);
+
+  mat V(v.begin(), S, K, false); // borrow R memory, no copy
 
   // Mark only the states we actually need
   std::vector<bool> needed(S, false);
@@ -58,21 +58,22 @@ double ddcm_loglik_cpp(NumericMatrix v,
 
   // Compute log-normaliser only for needed rows
   vec lse(S, fill::zeros);
-  for (int idx = 0, n_needed = static_cast<int>(needed_states.size());
-       idx < n_needed; ++idx) {
+  for (int idx = 0, n_needed = static_cast<int>(needed_states.size()); idx < n_needed; ++idx) {
     const int s = needed_states[idx];
     double rm = V(s, 0);
     for (int a = 1; a < K; ++a) {
-      if (V(s, a) > rm) rm = V(s, a);
+      if (V(s, a) > rm)
+        rm = V(s, a);
     }
     double acc = 0.0;
-    for (int a = 0; a < K; a++) acc += std::exp(V(s, a) - rm);
+    for (int a = 0; a < K; a++)
+      acc += std::exp(V(s, a) - rm);
     lse[s] = std::log(acc) + rm;
   }
 
   double ll = 0.0;
   for (int i = 0; i < n; i++) {
-    int s = state_idx[i]  - 1;
+    int s = state_idx[i] - 1;
     int a = action_idx[i] - 1;
     ll += V(s, a) - lse[s];
   }

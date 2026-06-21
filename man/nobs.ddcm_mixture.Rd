@@ -7,7 +7,7 @@
 \method{nobs}{ddcm_mixture}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_mixture"` object.}
+\item{object}{A \code{"ddcm_mixture"} object.}
 
 \item{...}{Ignored.}
 }

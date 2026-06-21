@@ -7,13 +7,13 @@
 check_game(game)
 }
 \arguments{
-\item{game}{A `"ddcm_game_spec"` object from [new_game()].}
+\item{game}{A \code{"ddcm_game_spec"} object from \code{\link[=new_game]{new_game()}}.}
 }
 \value{
-Invisibly returns `game` if valid; throws a `ddcm_error` otherwise.
+Invisibly returns \code{game} if valid; throws a \code{ddcm_error} otherwise.
 }
 \description{
-Called internally by [ddcm_game()] before estimation.  Users can also call
+Called internally by \code{\link[=ddcm_game]{ddcm_game()}} before estimation.  Users can also call
 it manually to verify a game spec prior to running potentially slow
 optimisations.
 }

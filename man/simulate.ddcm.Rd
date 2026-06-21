@@ -16,42 +16,42 @@
 )
 }
 \arguments{
-\item{object}{A `"ddcm"` object.}
+\item{object}{A \code{"ddcm"} object.}
 
 \item{nsim}{Positive integer.  Number of agents/paths to simulate.
-Default `100L`.}
+Default \code{100L}.}
 
-\item{seed}{Optional integer seed passed to [set.seed()] for
+\item{seed}{Optional integer seed passed to \code{\link[=set.seed]{set.seed()}} for
 reproducibility.}
 
 \item{n_periods}{Positive integer.  Number of time periods per agent.
 For finite-horizon models this is capped at the horizon length.
-Default `50L`.}
+Default \code{50L}.}
 
-\item{start_state}{Optional integer vector of length `nsim` giving the
-initial state index (1-based) for each agent.  If `NULL` (default),
-starting states are drawn uniformly from `1:n_states`.}
+\item{start_state}{Optional integer vector of length \code{nsim} giving the
+initial state index (1-based) for each agent.  If \code{NULL} (default),
+starting states are drawn uniformly from \code{1:n_states}.}
 
 \item{shock_process}{Optional shock-process specification.  When provided,
 simulation uses draw-specific latent shocks even if the fitted model was
 estimated under separable errors.}
 
-\item{return_shocks}{Logical.  If `TRUE`, one `shock_<k>` column per action
+\item{return_shocks}{Logical.  If \code{TRUE}, one \verb{shock_<k>} column per action
 dimension is appended to the returned simulation table.}
 
 \item{...}{Ignored.}
 }
 \value{
-A `data.table` with `nsim * n_periods` rows and columns:
-  \describe{
-    \item{`sim_id`}{Integer agent identifier (1 to `nsim`).}
-    \item{`period`}{Integer period (1 to `n_periods`).}
-    \item{`state_id`}{Integer state index at the start of the period.}
-    \item{`action`}{Action taken, labelled with the original action levels.}
-  }
+A \code{data.table} with \code{nsim * n_periods} rows and columns:
+\describe{
+\item{\code{sim_id}}{Integer agent identifier (1 to \code{nsim}).}
+\item{\code{period}}{Integer period (1 to \code{n_periods}).}
+\item{\code{state_id}}{Integer state index at the start of the period.}
+\item{\code{action}}{Action taken, labelled with the original action levels.}
+}
 }
 \description{
-Simulates `nsim` independent agents for `n_periods` periods by drawing
+Simulates \code{nsim} independent agents for \code{n_periods} periods by drawing
 actions from the estimated CCPs and next states from the estimated
 transition matrices.
 }

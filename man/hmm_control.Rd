@@ -10,7 +10,7 @@ hmm_control(init_dist = NULL)
 \item{init_dist}{Initial hidden-state distribution.}
 }
 \value{
-A `"hmm_control"` list.
+A \code{"hmm_control"} list.
 }
 \description{
 Create HMM controls

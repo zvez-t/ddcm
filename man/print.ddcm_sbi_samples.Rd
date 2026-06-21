@@ -7,12 +7,12 @@
 \method{print}{ddcm_sbi_samples}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_sbi_samples"` matrix from [sbi_predict()].}
+\item{x}{A \code{"ddcm_sbi_samples"} matrix from \code{\link[=sbi_predict]{sbi_predict()}}.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Print posterior draw matrix

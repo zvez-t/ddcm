@@ -7,12 +7,12 @@
 \method{print}{ddcm_transition_model}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_transition_model"` object.}
+\item{x}{A \code{"ddcm_transition_model"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Print a parametric transition model specification

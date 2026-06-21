@@ -11,7 +11,7 @@ and selecting the utility-maximising action."><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,13 +66,13 @@ and selecting the utility-maximising action.</p>
 
 
 <dl><dt id="arg-p">P<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
-<dd><p>A `ddcm_transitions` object.</p></dd>
+<dd><p>A <code>ddcm_transitions</code> object.</p></dd>
 
 
 <dt id="arg-util-fn">util_fn<a class="anchor" aria-label="anchor" href="#arg-util-fn"></a></dt>
 <dd><p>Utility function.  Either the standard
-`function(theta, S, K)` deterministic utility, or a non-separable closure
-`function(theta, S, K, shocks)` returning an `S x K x R` array.</p></dd>
+<code>function(theta, S, K)</code> deterministic utility, or a non-separable closure
+<code>function(theta, S, K, shocks)</code> returning an <code>S x K x R</code> array.</p></dd>
 
 
 <dt id="arg-theta">theta<a class="anchor" aria-label="anchor" href="#arg-theta"></a></dt>
@@ -100,7 +100,7 @@ and selecting the utility-maximising action.</p>
 
 
 <dt id="arg-shock-process">shock_process<a class="anchor" aria-label="anchor" href="#arg-shock-process"></a></dt>
-<dd><p>Optional shock-process specification.  When `NULL`, a
+<dd><p>Optional shock-process specification.  When <code>NULL</code>, a
 default iid Normal process is used.</p></dd>
 
 
@@ -113,14 +113,14 @@ default iid Normal process is used.</p></dd>
 
 
 <dt id="arg-return-shocks">return_shocks<a class="anchor" aria-label="anchor" href="#arg-return-shocks"></a></dt>
-<dd><p>Logical.  If `TRUE`, the returned table includes one
-`shock_&lt;k&gt;` column per action dimension.</p></dd>
+<dd><p>Logical.  If <code>TRUE</code>, the returned table includes one
+<code>shock_&lt;k&gt;</code> column per action dimension.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A `data.table` with columns `sim_id`, `period`, `state_id`, and
-  `action`, plus `shock_&lt;k&gt;` columns when `return_shocks = TRUE`.</p>
+    <p>A <code>data.table</code> with columns <code>sim_id</code>, <code>period</code>, <code>state_id</code>, and
+<code>action</code>, plus <code>shock_&lt;k&gt;</code> columns when <code>return_shocks = TRUE</code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

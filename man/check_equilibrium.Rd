@@ -7,23 +7,23 @@
 check_equilibrium(result, tol = 1e-04)
 }
 \arguments{
-\item{result}{A `ddcm_game` object from [ddcm_game()], or any named list
-with elements `theta`, `ccps`, `game`, `agent_state_spaces`,
-`agent_transitions`.}
+\item{result}{A \code{ddcm_game} object from \code{\link[=ddcm_game]{ddcm_game()}}, or any named list
+with elements \code{theta}, \code{ccps}, \code{game}, \code{agent_state_spaces},
+\code{agent_transitions}.}
 
 \item{tol}{Numeric scalar.  Tolerance for the max-deviation check.
-Default `1e-4`.}
+Default \code{1e-4}.}
 }
 \value{
 A named list:
 \describe{
-  \item{`max_dev`}{Named numeric vector — per-agent maximum CCP deviation.}
-  \item{`is_equilibrium`}{Logical — all deviations are below `tol`.}
-  \item{`tol`}{The tolerance used.}
+\item{\code{max_dev}}{Named numeric vector — per-agent maximum CCP deviation.}
+\item{\code{is_equilibrium}}{Logical — all deviations are below \code{tol}.}
+\item{\code{tol}}{The tolerance used.}
 }
 }
 \description{
 For each agent, computes the maximum deviation from the best-response CCP
 implied by the estimated payoff parameters and the estimated CCPs of all
-other agents.  An estimated equilibrium should have `max_dev < tol`.
+other agents.  An estimated equilibrium should have \code{max_dev < tol}.
 }

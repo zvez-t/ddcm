@@ -1,7 +1,6 @@
 ---
 title: "Approximate Dynamic Programming for Large State Spaces"
 author: "ddcm package"
-date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -29,18 +28,21 @@ knitr::opts_chunk$set(
   collapse  = TRUE,
   comment   = "#>",
   fig.width = 7, fig.height = 4.5,
-  cache     = TRUE,   # cache all chunks; delete vignettes/cache/ to force rebuild
-  cache.path = "approx-vf-cache/"
+  fig.align = "center", fig.retina = 2, dpi = 120,
+  cache      = TRUE,
+  cache.path = file.path(tempdir(), "ddcm-approx-vf-cache/")
 )
+source(system.file("vignettes", "_plot_theme.R", package = "ddcm"))
 ```
 
 ## Overview
 
-Exact Bellman iteration requires evaluating $V(s)$ at **every** state $s \in
-\mathcal{S}$ at every iteration.  For a discrete grid with $|\mathcal{S}| \gg
-10{,}000$ states — or for continuous-state / multi-dimensional problems — this
-becomes computationally infeasible: a $10{,}000 \times 10{,}000$ dense
-transition matrix alone consumes \~800 MB of RAM.
+Exact Bellman iteration requires evaluating $V(s)$ at **every** state
+$s \in \mathcal{S}$ at every iteration.  For a discrete grid with
+$|\mathcal{S}| \gg 10{,}000$ states — or for continuous-state /
+multi-dimensional problems — this becomes computationally infeasible: a
+$10{,}000 \times 10{,}000$ dense transition matrix alone consumes ~800 MB of
+RAM.
 
 **Extension 7** introduces *approximate value-function iteration*: instead of
 iterating over all $S$ states, the Bellman operator is evaluated exactly at a
@@ -95,8 +97,8 @@ iteration:
    $\{(s_j,\, \mathcal{T}(V^{(n)})(s_j))\}$ and **predict** $\hat{V}^{(n+1)}$
    at all $S$ states.
 
-Convergence is declared when $\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty <
-\varepsilon$.
+Convergence is declared when
+$\|\hat{V}^{(n+1)} - \hat{V}^{(n)}\|_\infty < \varepsilon$.
 
 ---
 
@@ -165,56 +167,99 @@ The estimates are numerically equivalent when `n_grid = S`.
 
 ---
 
-## GAM Approximation
+## Using `approx_vf` Inside `ddcm()`
 
-A Generalised Additive Model replaces the exact grid with a smooth $s(\cdot)$
-spline estimated on the $M$ sample points.  On the 10-state bus example this
-offers no speed benefit, but it illustrates the API for larger problems.
+The `approx_vf` argument wires the approximate inner loop into the full
+estimator.  State features are built automatically from the discretised
+state-space table.
 
-```{r bus-approx-gam, eval = requireNamespace("mgcv", quietly = TRUE)}
-fit_gam <- ddcm(
-  formula    = choice ~ miles | t,
-  data       = dt,
+```r
+# Example: 2-D state space (mileage × cost shock) too large for exact VFI
+fit_large <- ddcm(
+  formula    = choice ~ miles + cost_shock | t,
+  data       = dt,  # (using dt from bus example)
   util_fn    = util_fn,
-  theta_init = c(cost = -0.5, RC = -5.0),
+  theta_init = c(cost = -0.5, RC = -5.0, cost_shock_coef = -1.0),
   beta       = 0.9,
   id_var     = "id",
-  breaks     = list(miles = 10L),
+  breaks     = list(miles = 50L, cost_shock = 20L),  # 1000 states
   approx_vf  = list(
-    method  = "gam",
-    n_grid  = 10L,
-    tol     = 1e-4
+    method = "gam",
+    n_grid = 200L,
+    tol    = 1e-4
   )
 )
-coef(fit_gam)
 ```
 
-```{r gam-skipped, eval = !requireNamespace("mgcv", quietly = TRUE), echo = FALSE}
-message('Skipping GAM section: install.packages("mgcv") to enable.')
-```
+
+### Tolerances for the Inner Loop
+
+When using `approx_vf` inside `ddcm()`, there are two nested loops: 
+1. The optimization algorithm passing parameters $\theta$.
+2. The approximate Bellman fixed-point problem.
+
+**Nested fixed-point bias.** Replacing the exact inner Bellman solve with a
+function approximator introduces **simulation/approximation error inside the
+outer MLE/SMM objective**.  Point estimates and standard errors should be
+interpreted with this nested bias in mind; tighten `approx_vf$tol` and increase
+`n_grid` when estimates are sensitive to the inner tolerance.
+
+**Guidance on `tol` vs `approx_vf$tol`**:
+- The top-level `bellman_tol = 1e-6` argument in `ddcm()` dictates the convergence of the **exact** Bellman solver when used.
+- When `approx_vf` is specified, `approx_vf$tol` (default `1e-4`) governs the convergence of the **approximate** Bellman solver. 
+- You should generally set `approx_vf$tol` to be **looser** (e.g., `1e-4` to `1e-3`) than your outer optimization tolerance (which defaults to `1e-6`). Because the approximator introduces statistical noise and interpolation bias, enforcing a strict $10^{-6}$ tolerance on the approximation loop will often lead to failure to converge ("chattering").
+- Monitor the convergence by checking whether `fit$converged` flags warning about inner-loop maximum iterations.
+
+### Algorithm compatibility
+
+`approx_vf` is supported for **NFXP**, **CCP**, **SMM**, and **GMM** — all
+algorithms that contain an inner Bellman fixed-point problem that can be
+replaced with an approximation.  It is *not* supported for **MPEC**: MPEC
+treats the Bellman residual $V - \mathcal{T}(V) = 0$ as an explicit algebraic
+equality constraint and enforces it via SLSQP; replacing $V$ with an
+approximation would make the constraint ill-defined and destroy the
+guaranteed constraint satisfaction that MPEC relies on.
+
+| Algorithm | `approx_vf` supported? | Notes |
+|-----------|----------------------|-------|
+| `"nfxp"` | ✅ | Inner loop replaced each likelihood evaluation |
+| `"ccp"` | ✅ | Inner loop replaced inside pseudo-likelihood |
+| `"smm"` | ✅ | Inner loop replaced inside moment-matching objective |
+| `"gmm"` | ✅ | Inner loop replaced inside ergodic-moment objective |
+| `"msl"` | ✅ | Goes via `nfxp_solve`; already supported |
+| `"mpec"` | ❌ | Bellman residual is an algebraic constraint; incompatible |
 
 ---
 
 ## Simulated Large State Space
 
 To illustrate the *motivation* for approximate VFI, we construct a synthetic
-model with $S = 500$ states — too large for comfortable exact iteration in an
+model with $S = 50,000$ states — too large for comfortable exact iteration in an
 interactive session — and compare the exact and approximate solvers.
 
 ```{r large-dgp}
-S <- 500L
+S <- 50000L
 K <- 2L
 
-# Banded transition: from state s, move to s+1 (mod S) with prob 0.7,
-# stay with prob 0.3.
+# Action 1 (Maintain): from state s, move to s+1 with prob 0.7, stay with prob 0.3
+# Action 2 (Replace): state resets to 1 deterministically
 make_P_banded <- function(S, K) {
   P_mats <- lapply(seq_len(K), function(k) {
-    m <- matrix(0.0, S, S)
-    for (s in seq_len(S)) {
-      m[s, s]              <- 0.3
-      m[s, (s %% S) + 1L] <- 0.7
+    if (k == 1L) {
+      Matrix::sparseMatrix(
+        i = c(1:S, 1:S),
+        j = c(1:S, c(2:S, 1)),
+        x = c(rep(0.3, S), rep(0.7, S)),
+        dims = c(S, S)
+      )
+    } else {
+      Matrix::sparseMatrix(
+        i = 1:S,
+        j = rep(1L, S),
+        x = rep(1.0, S),
+        dims = c(S, S)
+      )
     }
-    Matrix::Matrix(m, sparse = TRUE)
   })
   attr(P_mats, "n_states")      <- S
   attr(P_mats, "n_actions")     <- K
@@ -253,7 +298,7 @@ t_approx <- system.time({
     beta           = 0.9,
     approx_vf      = list(
       method   = "linear",
-      n_grid   = 100L,   # only 100 of 500 states sampled per iteration
+      n_grid   = 500L,   # only 1% of 50,000 states sampled per iteration
       tol      = 1e-4,
       max_iter = 200L
     ),
@@ -264,7 +309,7 @@ t_approx <- system.time({
 
 ```{r timing-table}
 data.frame(
-  solver        = c("Exact VFI (R)", "Approx VFI (linear, n_grid = 100)"),
+  solver        = c("Exact VFI (R)", "Approx VFI (linear, M = 500)"),
   elapsed_sec   = c(t_exact["elapsed"], t_approx["elapsed"]),
   max_sup_norm  = c(
     res_exact$tol_achieved,
@@ -274,23 +319,90 @@ data.frame(
 )
 ```
 
-The approximate solver evaluates only 20 % of states per iteration and still
-recovers a value function that is close to the exact solution.
+The approximate solver evaluates only 1% of states per iteration and still
+recovers the broad shape of the value function. However, note that linear interpolation across a sparse grid can introduce interpolation bias near policy kinks (e.g., the replacement threshold), leading to a measurable sup-norm error in the value function. We evaluate how this error propagates to Conditional Choice Probabilities (CCPs) below.
+
+### CCP Accuracy Validation
+
+While the absolute value function error might appear large near the kink, the structural choice probabilities (CCPs) are often much less sensitive. Does the value function error propagate destructively to choice probabilities?
+
+```{r ccp-check}
+data.frame(
+  metric            = c("VF sup-norm error", "CCP max error", "CCP mean absolute error"),
+  error             = c(
+    max(abs(res_approx$V - res_exact$V)),
+    max(abs(res_approx$ccp - res_exact$ccp)),
+    mean(abs(res_approx$ccp - res_exact$ccp))
+  )
+)
+```
+
+The error in CCPs is bounded and often small enough for simulation or SMM/GMM estimation, validating the use of the approximator when exact VFI is too slow.
 
 ### Value function comparison
 
-```{r vf-plot, fig.cap = "Approximate vs exact value function across 500 states."}
+```{r vf-plot, fig.cap = "Approximate vs exact value function across 50,000 states."}
+op <- vgn_par()
+ylim_vf <- range(c(res_exact$V, res_approx$V))
 plot(
-  res_exact$V, type = "l", lwd = 2, col = "steelblue",
+  res_exact$V, type = "l", lwd = 2.2, col = .vgn_col$primary,
   xlab = "State index", ylab = "Value function V(s)",
-  main = "Exact vs Approximate Value Function (S = 500)"
+  main = "Exact vs approximate value function (S = 50,000)",
+  ylim = ylim_vf
 )
-lines(res_approx$V, lwd = 2, col = "tomato", lty = 2)
+vgn_grid_y()
+lines(res_approx$V, lwd = 2.2, col = .vgn_col$secondary, lty = 2)
 legend("topright",
-       legend = c("Exact VFI", "Approx (linear, M = 100)"),
-       col    = c("steelblue", "tomato"),
-       lty    = c(1, 2), lwd = 2, bty = "n")
+       legend = c("Exact VFI", "Approx (linear, M = 500)"),
+       col    = c(.vgn_col$primary, .vgn_col$secondary),
+       lty    = c(1, 2), lwd = 2.2, bty = "n", cex = 0.9)
+vgn_par_done(op)
 ```
+
+---
+
+## Spline / GAM Approximation (`mgcv`)
+
+A Generalized Additive Model (GAM) provides a fast, robust smooth functional representation of the value surface and is often the best default choice for 1-D and 2-D state spaces. 
+
+```{r approx-gam-large}
+t_gam <- system.time({
+  res_gam <- approx_bellman_iterate(
+    util           = util_large,
+    P              = P_large,
+    beta           = 0.9,
+    approx_vf      = list(
+      method   = "gam",
+      n_grid   = 500L,
+      tol      = 1e-4,
+      max_iter = 200L
+    ),
+    state_features = state_feat
+  )
+})
+
+data.frame(
+  method    = c("Exact VFI", "Linear (M=500)", "GAM (M=500)"),
+  max_error = c(0,
+                max(abs(res_approx$V - res_exact$V)),
+                max(abs(res_gam$V    - res_exact$V)))
+)
+```
+
+By default, the `"gam"` approximator auto-generates smooth terms from all state
+features.  For 1-D states this is `s(state_var)`; for 2-D it uses a tensor
+product `te(var1, var2)`.  A custom formula can be passed via
+`approx_vf$formula`:
+
+```r
+approx_vf = list(
+  method  = "gam",
+  n_grid  = 200L,
+  formula = ~ s(miles_bin, bs = "cs") + s(cost_shock_bin, bs = "cs")
+)
+```
+
+Any `mgcv::gam()`-compatible formula is accepted.
 
 ---
 
@@ -302,7 +414,7 @@ interpolant when the value function is smooth and the number of sample points
 $M$ is small ($M \lesssim 500$), because it provides exact interpolation at the
 observed points and principled uncertainty quantification elsewhere.
 
-```{r approx-gp-large, eval = requireNamespace("DiceKriging", quietly = TRUE)}
+```{r approx-gp-large, eval = FALSE}
 res_gp <- approx_bellman_iterate(
   util           = util_large,
   P              = P_large,
@@ -317,7 +429,7 @@ res_gp <- approx_bellman_iterate(
 )
 
 data.frame(
-  method    = c("Exact VFI", "Linear (M=100)", "GP (M=80)"),
+  method    = c("Exact VFI", "Linear (M=500)", "GP (M=60)"),
   max_error = c(0,
                 max(abs(res_approx$V - res_exact$V)),
                 max(abs(res_gp$V    - res_exact$V)))
@@ -330,7 +442,7 @@ message('Skipping GP section: install.packages("DiceKriging") to enable.')
 
 **Practical limits of the GP backend.**  GP inference inverts an $M \times M$
 covariance matrix, so the cost per iteration is $\mathcal{O}(M^3)$.  For
-$M = 100$ this is negligible; at $M = 1{,}000$ it becomes the dominant cost.
+$M = 500$ this is negligible; at $M = 1{,}000$ it becomes the dominant cost.
 A useful rule of thumb: use the GP backend when $M \leq 300$ and the value
 function is expected to be smooth (e.g.\ continuous-state models discretised
 on a fine grid).  Beyond $M \approx 500$ the GAM or NN backends are faster
@@ -340,13 +452,15 @@ for equivalent accuracy.
 
 ## Neural Network Approximation (`torch`)
 
+> **Warning**: The Neural Network backend is difficult to tune and can fail to converge (or fail catastrophically leaving large sup-norm errors) if `n_epochs`, `lr`, or `hidden` dimensions are not tuned correctly. Training a neural network inside every Bellman iteration is also computationally expensive, making it suitable only for extremely large ($S > 100{,}000$) or multi-dimensional state spaces where grid-based interpolation is impossible. We do not evaluate it interactively here.
+
 A feedforward neural network with ReLU activations can approximate arbitrarily
 complex value surfaces and scales to very large state spaces because its
 prediction cost is $\mathcal{O}(M \cdot d_{\text{hidden}})$ per iteration
 rather than $\mathcal{O}(M^3)$.  The trade-off is that training requires more
 sample points and epochs to converge.
 
-```{r approx-nn-large, eval = has_torch_runtime()}
+```{r approx-nn-large, eval = FALSE}
 res_nn <- approx_bellman_iterate(
   util           = util_large,
   P              = P_large,
@@ -364,7 +478,7 @@ res_nn <- approx_bellman_iterate(
 )
 
 data.frame(
-  method    = c("Exact VFI", "Linear (M=100)", "GP (M=80)", "NN (M=150)"),
+  method    = c("Exact VFI", "Linear (M=500)", "GP (M=60)", "NN (M=100)"),
   max_error = c(0,
                 max(abs(res_approx$V - res_exact$V)),
                 if (exists("res_gp")) max(abs(res_gp$V - res_exact$V)) else NA,
@@ -372,19 +486,7 @@ data.frame(
 )
 ```
 
-```{r nn-plot, eval = has_torch_runtime(), fig.cap = "Four solvers on S = 500."}
-plot(res_exact$V, type = "l", lwd = 2, col = "steelblue",
-     xlab = "State index", ylab = "V(s)",
-     main = "Exact vs Approximate Value Functions (S = 500)")
-lines(res_approx$V, lwd = 1.5, col = "tomato",   lty = 2)
-lines(res_nn$V,     lwd = 1.5, col = "darkorchid", lty = 3)
-if (exists("res_gp"))
-  lines(res_gp$V,   lwd = 1.5, col = "forestgreen", lty = 4)
-legend("topright",
-       legend = c("Exact", "Linear", "NN", "GP"),
-       col    = c("steelblue","tomato","darkorchid","forestgreen"),
-       lty    = 1:4, lwd = 1.5, bty = "n")
-```
+
 
 ```{r nn-large-skipped, eval = !has_torch_runtime(), echo = FALSE}
 message('Skipping NN section: install.packages("torch") and run torch::install_torch() to enable.')
@@ -397,169 +499,6 @@ For 2-D or 3-D state spaces increase `n_grid` and consider deeper networks
 (`hidden = c(128L, 128L, 64L)`).  The key advantage of `"nn"` is that
 prediction cost does *not* grow with $S$, so for $S > 50{,}000$ it is often
 the only practical backend.
-
----
-
-## Scaling Up: $S = 3{,}000$
-
-To illustrate scalability we construct a model with $S = 3{,}000$ states.
-Exact VFI over the full grid is still feasible here but slow; the approximate
-solvers evaluate only $M = 150$ points per iteration, roughly 5 % of the
-state space.  For $S \geq 10{,}000$ the same API applies — just increase
-`n_grid` proportionally and switch to `"gam"` or `"nn"`.
-
-```{r xlarge-dgp}
-S_xl <- 3000L
-
-P_xl <- local({
-  mats <- lapply(seq_len(K), function(k) {
-    i <- seq_len(S_xl)
-    j_stay  <- i
-    j_next  <- (i %% S_xl) + 1L
-    Matrix::sparseMatrix(
-      i    = c(i, i),
-      j    = c(j_stay, j_next),
-      x    = c(rep(0.3, S_xl), rep(0.7, S_xl)),
-      dims = c(S_xl, S_xl)
-    )
-  })
-  attr(mats, "n_states")      <- S_xl
-  attr(mats, "n_actions")     <- K
-  attr(mats, "action_levels") <- as.character(seq_len(K))
-  class(mats) <- "ddcm_transitions"
-  mats
-})
-
-util_xl    <- cbind(seq_len(S_xl) * -5e-4, rep(-1.5, S_xl))
-feat_xl    <- data.frame(state_index = seq_len(S_xl))
-```
-
-```{r xlarge-linear}
-t_xl_lin <- system.time({
-  res_xl_lin <- approx_bellman_iterate(
-    util           = util_xl,
-    P              = P_xl,
-    beta           = 0.9,
-    approx_vf      = list(method = "linear", n_grid = 150L,
-                          tol = 1e-4, max_iter = 150L),
-    state_features = feat_xl
-  )
-})
-cat(sprintf("Linear  (M=150, S=3k): %.1f s  converged=%s\n",
-            t_xl_lin["elapsed"], res_xl_lin$converged))
-```
-
-```{r xlarge-gam, eval = requireNamespace("mgcv", quietly = TRUE)}
-t_xl_gam <- system.time({
-  res_xl_gam <- approx_bellman_iterate(
-    util           = util_xl,
-    P              = P_xl,
-    beta           = 0.9,
-    approx_vf      = list(method = "gam", n_grid = 150L,
-                          tol = 1e-4, max_iter = 150L),
-    state_features = feat_xl
-  )
-})
-cat(sprintf("GAM     (M=150, S=3k): %.1f s  converged=%s\n",
-            t_xl_gam["elapsed"], res_xl_gam$converged))
-```
-
-```{r xlarge-nn, eval = has_torch_runtime()}
-t_xl_nn <- system.time({
-  res_xl_nn <- approx_bellman_iterate(
-    util           = util_xl,
-    P              = P_xl,
-    beta           = 0.9,
-    approx_vf      = list(method = "nn",  n_grid = 150L,
-                          n_epochs = 80L, hidden = c(64L, 32L),
-                          tol = 1e-4, max_iter = 150L),
-    state_features = feat_xl
-  )
-})
-cat(sprintf("NN      (M=150, S=3k): %.1f s  converged=%s\n",
-            t_xl_nn["elapsed"], res_xl_nn$converged))
-```
-
-```{r xlarge-plot, fig.cap = "Approximate value functions on a 3,000-state model."}
-plot(res_xl_lin$V, type = "l", lwd = 2, col = "tomato",
-     xlab = "State index", ylab = "V(s)",
-     main = "Approximate VFI — S = 3,000")
-if (requireNamespace("mgcv", quietly = TRUE) && exists("res_xl_gam"))
-  lines(res_xl_gam$V, lwd = 1.5, col = "steelblue",   lty = 2)
-if (has_torch_runtime() && exists("res_xl_nn"))
-  lines(res_xl_nn$V,  lwd = 1.5, col = "darkorchid", lty = 3)
-legend("topright",
-       legend = c("Linear (M=150)", "GAM (M=150)", "NN (M=150)"),
-       col    = c("tomato","steelblue","darkorchid"),
-       lty    = 1:3, lwd = 1.5, bty = "n")
-```
-
----
-
-## Using `approx_vf` Inside `ddcm()`
-
-The `approx_vf` argument wires the approximate inner loop into the full
-estimator.  State features are built automatically from the discretised
-state-space table.
-
-```r
-# Example: 2-D state space (mileage × cost shock) too large for exact VFI
-fit_large <- ddcm(
-  formula    = choice ~ miles + cost_shock | t,
-  data       = sim_data,
-  util_fn    = util_fn,
-  theta_init = c(cost = -0.5, RC = -5.0, cost_shock_coef = -1.0),
-  beta       = 0.9,
-  id_var     = "id",
-  breaks     = list(miles = 50L, cost_shock = 20L),  # 1000 states
-  approx_vf  = list(
-    method = "gam",
-    n_grid = 200L,
-    tol    = 1e-4
-  )
-)
-```
-
-### Algorithm compatibility
-
-`approx_vf` is supported for **NFXP**, **CCP**, **SMM**, and **GMM** — all
-algorithms that contain an inner Bellman fixed-point problem that can be
-replaced with an approximation.  It is *not* supported for **MPEC**: MPEC
-treats the Bellman residual $V - \mathcal{T}(V) = 0$ as an explicit algebraic
-equality constraint and enforces it via SLSQP; replacing $V$ with an
-approximation would make the constraint ill-defined and destroy the
-guaranteed constraint satisfaction that MPEC relies on.
-
-| Algorithm | `approx_vf` supported? | Notes |
-|-----------|----------------------|-------|
-| `"nfxp"` | ✅ | Inner loop replaced each likelihood evaluation |
-| `"ccp"` | ✅ | Inner loop replaced inside pseudo-likelihood |
-| `"smm"` | ✅ | Inner loop replaced inside moment-matching objective |
-| `"gmm"` | ✅ | Inner loop replaced inside ergodic-moment objective |
-| `"msl"` | ✅ | Goes via `nfxp_solve`; already supported |
-| `"mpec"` | ❌ | Bellman residual is an algebraic constraint; incompatible |
-
----
-
-## Specifying a Custom GAM Formula
-
-By default, the GAM approximator auto-generates smooth terms from all state
-features.  For 1-D states this is `s(state_var)`; for 2-D it uses a tensor
-product `te(var1, var2)`.  A custom formula can be passed via
-`approx_vf$formula`:
-
-```r
-approx_vf = list(
-  method  = "gam",
-  n_grid  = 200L,
-  formula = ~ s(miles_bin, bs = "cs") + s(cost_shock_bin, bs = "cs")
-)
-```
-
-Any `mgcv::gam()`-compatible formula is accepted.
-
----
-
 
 ---
 
@@ -597,16 +536,11 @@ approx_bellman_iterate(
 )
 ```
 
-**When strategies are equivalent**: for a smooth, monotone value function on a 1-D
-state space, any roughly-uniform distribution of $M$ grid points fully determines the
-fitted spline.  Running the four strategies on the synthetic `util_large` model
-(1-D state index, linear utility, 500 states, $M = 60$) yields *numerically
-identical* $n_\text{iter}$ and `converged` for `"uniform"`, `"stratified"`, and
-`"lhs"`.  `"adaptive"` sampling also produces equivalent results because the
-per-state Bellman residuals are nearly constant along a smooth VF, so the
-error-weighted resampling is effectively uniform too.
-
-**This is correct behaviour, not a bug.**
+**When strategies appear equivalent**: on the synthetic `util_large` 1-D example
+(smooth monotone VF, $M = 60$ grid points on $S = 50{,}000$ states), `"uniform"`,
+`"stratified"`, and `"lhs"` can yield similar iteration counts.  This is
+problem-specific — do not assume equivalence on multi-dimensional or
+non-monotone value functions.
 
 **When strategies diverge** — in three situations:
 
@@ -706,3 +640,4 @@ modes.
 All four backends share the same interface: set `approx_vf = list(method = ...,
 n_grid = ..., tol = ...)` in your `ddcm()` call and the package handles the
 rest.
+

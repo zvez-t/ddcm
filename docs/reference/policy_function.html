@@ -9,7 +9,7 @@ or the deterministic argmax policy for all states."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,7 +53,7 @@ or the deterministic argmax policy for all states.</p>
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>A `"ddcm"` object.</p></dd>
+<dd><p>A <code>"ddcm"</code> object.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -61,20 +61,20 @@ or the deterministic argmax policy for all states.</p>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>Character.
-* `"stochastic"` (default) — returns the S \(\times\) K CCP matrix
-  (or a list of T matrices for finite horizon).
-* `"deterministic"` — returns a named character vector of length S giving
-  the highest-probability action label for each state (or a list of T
-  such vectors for finite horizon).</p></dd>
+<dd><p>Character.</p><ul><li><p><code>"stochastic"</code> (default) — returns the S \(\times\) K CCP matrix
+(or a list of T matrices for finite horizon).</p></li>
+<li><p><code>"deterministic"</code> — returns a named character vector of length S giving
+the highest-probability action label for each state (or a list of T
+such vectors for finite horizon).</p></li>
+</ul></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>See [policy_function.ddcm()].</p>
-<p>* `type = "stochastic"`: S \(\times\) K matrix or list of T matrices.
-* `type = "deterministic"`: Named character vector or list of T vectors.</p>
-    </div>
+    <p>See <code>policy_function.ddcm()</code>.</p>
+<ul><li><p><code>type = "stochastic"</code>: S \(\times\) K matrix or list of T matrices.</p></li>
+<li><p><code>type = "deterministic"</code>: Named character vector or list of T vectors.</p></li>
+</ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

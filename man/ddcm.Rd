@@ -56,234 +56,242 @@ ddcm(
 }
 \arguments{
 \item{formula}{A formula of the form
-`choice ~ sv1 + sv2 | time_var`. \cr
-The **left-hand side** names the observed discrete choice column.  The
-**right-hand side** (before `|`) lists the state variables that define
-the Markov state space.  After `|`, a required time variable enables
+\code{choice ~ sv1 + sv2 | time_var}. \cr
+The \strong{left-hand side} names the observed discrete choice column.  The
+\strong{right-hand side} (before \code{|}) lists the state variables that define
+the Markov state space.  After \code{|}, a required time variable enables
 panel-structured transition estimation.}
 
-\item{data}{A `data.frame` or `data.table` of panel observations.}
+\item{data}{A \code{data.frame} or \code{data.table} of panel observations.}
 
 \item{util_fn}{Per-period flow utility specification.  Three styles are
 accepted:
 \describe{
-  \item{Function}{A closure `function(theta, S, K)` that returns an
-    \eqn{S \times K} numeric matrix.  This is the existing interface and
-    is always accepted.}
-  \item{Formula}{A single `formula` object, e.g.
-    `~ 0 + miles_bin:maintain + replace`, applied to an expanded
-    state-action table (S × K rows) that includes state features and
-    one 0/1 indicator column per action.  Column names of the resulting
-    [stats::model.matrix()] become parameter names; `(Intercept)` is
-    automatically renamed to `intercept`.  `theta_init` must be named.}
-  \item{Named list of formulas}{A named list with one formula per action,
-    e.g. `list(maintain = ~ 0 + miles_bin, replace = ~ 1)`, each applied
-    to the S-row state-feature table.  Names must match the action levels
-    in `data`.  `theta_init` must be named.}
+\item{Function}{A closure \verb{function(theta, S, K)} that returns an
+\eqn{S \times K} numeric matrix.  This is the existing interface and
+is always accepted.}
+\item{Formula}{A single \code{formula} object, e.g.
+\code{~ 0 + miles_bin:maintain + replace}, applied to an expanded
+state-action table (S × K rows) that includes state features and
+one 0/1 indicator column per action.  Column names of the resulting
+\code{\link[stats:model.matrix]{stats::model.matrix()}} become parameter names; \code{(Intercept)} is
+automatically renamed to \code{intercept}.  \code{theta_init} must be named.}
+\item{Named list of formulas}{A named list with one formula per action,
+e.g. \code{list(maintain = ~ 0 + miles_bin, replace = ~ 1)}, each applied
+to the S-row state-feature table.  Names must match the action levels
+in \code{data}.  \code{theta_init} must be named.}
 }
 All three styles are converted internally to the standard function
-signature before estimation.  See [make_util_fn()] for full details.}
+signature before estimation.  See \code{\link[=make_util_fn]{make_util_fn()}} for full details.}
 
 \item{theta_init}{Numeric vector of starting parameter values passed to the
 outer optimiser.}
 
-\item{beta}{Discount factor; must satisfy `0 <= beta < 1`.}
+\item{beta}{Discount factor; must satisfy \verb{0 <= beta < 1}.}
 
 \item{id_var}{Character. Name of the agent/unit identifier column in
-`data`.  Used to prevent cross-unit transition bleed when estimating the
-transition matrix.  Can be `NULL` for single-unit time-series data.}
+\code{data}.  Used to prevent cross-unit transition bleed when estimating the
+transition matrix.  Can be \code{NULL} for single-unit time-series data.}
 
-\item{algorithm}{Character. One of `"auto"` (default), `"nfxp"`, `"ccp"`,
-`"mpec"` (Mathematical Programming with Equilibrium Constraints, Su &
-Judd 2012), `"smm"` (Simulated Method of Moments, McFadden 1989),
-`"gmm"` (Generalised Method of Moments via ergodic CCP distribution), or
-`"msl"` (Maximum Simulated Likelihood for non-separable / correlated
+\item{algorithm}{Character. One of \code{"auto"} (default), \code{"nfxp"}, \code{"ccp"},
+\code{"mpec"} (Mathematical Programming with Equilibrium Constraints, Su &
+Judd 2012), \code{"smm"} (Simulated Method of Moments, McFadden 1989),
+\code{"gmm"} (Generalised Method of Moments via ergodic CCP distribution), or
+\code{"msl"} (Maximum Simulated Likelihood for non-separable / correlated
 errors).
-When `"auto"`, the state-space cardinality is compared
-against `ccp_threshold` to select the faster algorithm automatically;
-`"mpec"`, `"smm"`, `"gmm"`, and `"msl"` are never selected automatically —
+When \code{"auto"}, the state-space cardinality is compared
+against \code{ccp_threshold} to select the faster algorithm automatically;
+\code{"mpec"}, \code{"smm"}, \code{"gmm"}, and \code{"msl"} are never selected automatically —
 specify them explicitly.}
 
-\item{horizon}{Either `"infinite"` (default, stationary infinite horizon)
+\item{horizon}{Either \code{"infinite"} (default, stationary infinite horizon)
 or a positive integer giving the number of periods for finite-horizon
 backward induction.}
 
 \item{breaks}{Named list of break specifications passed to
-[discretize()] for continuous state variables.  Each element can be a
+\code{\link[=discretize]{discretize()}} for continuous state variables.  Each element can be a
 positive integer (number of quantile bins) or a numeric vector of explicit
-cut points.  `NULL` (default) skips discretisation entirely.}
+cut points.  \code{NULL} (default) skips discretisation entirely.}
 
-\item{min_obs}{Non-negative integer.  States with fewer than `min_obs`
-observations are excluded from the state space.  Default `0L` keeps all
+\item{min_obs}{Non-negative integer.  States with fewer than \code{min_obs}
+observations are excluded from the state space.  Default \code{0L} keeps all
 states.}
 
-\item{ccp_threshold}{Integer (default `500L`).  When `algorithm = "auto"`,
+\item{ccp_threshold}{Integer (default \code{500L}).  When \code{algorithm = "auto"},
 state spaces with more than this many states use the CCP estimator.}
 
-\item{npl_iter}{Positive integer (default `1L`).  Number of nested
-pseudo-likelihood iterations.  Only used when `algorithm = "ccp"`.}
+\item{npl_iter}{Positive integer (default \code{1L}).  Number of nested
+pseudo-likelihood iterations.  Only used when \code{algorithm = "ccp"}.}
 
 \item{lower, upper}{Numeric scalar or vector.  Lower/upper parameter bounds
-passed to [stats::nlminb()].  Default `±Inf` (unconstrained).}
+passed to \code{\link[stats:nlminb]{stats::nlminb()}}.  Default \verb{±Inf} (unconstrained).}
 
-\item{control}{Named list of control options passed to [stats::nlminb()].}
+\item{control}{Named list of control options passed to \code{\link[stats:nlminb]{stats::nlminb()}}.}
 
 \item{bellman_tol}{Numeric. Convergence tolerance for the Bellman VFI inner
-loop (NFXP only).  Default `1e-10`.}
+loop (NFXP only).  Default \code{1e-10}.}
 
 \item{bellman_iter}{Positive integer. Maximum Bellman VFI iterations (NFXP
-only).  Default `10000L`.}
+only).  Default \code{10000L}.}
 
 \item{inner_algo}{Character.  Inner-loop algorithm for the Bellman operator.
-One of `"auto"` (heuristic selection by state-space size), `"vfi"`,
-`"howard"`, `"aitken"`, `"steffensen"`, `"squarem"`, `"anderson"`,
-`"epsilon"`, `"newton_mpi"`, `"sor"`, `"randomized"`, `"multigrid"`,
-or `"concave_monotone"`.  Ignored for CCP.  See [bellman_operator()] for
+One of \code{"auto"} (heuristic selection by state-space size), \code{"vfi"},
+\code{"howard"}, \code{"aitken"}, \code{"steffensen"}, \code{"squarem"}, \code{"anderson"},
+\code{"epsilon"}, \code{"newton_mpi"}, \code{"sor"}, \code{"randomized"}, \code{"multigrid"},
+or \code{"concave_monotone"}.  Ignored for CCP.  See \code{\link[=bellman_operator]{bellman_operator()}} for
 details and algorithm-specific tuning parameters.}
 
-\item{engine}{Character.  Compute engine: `"auto"` (default), `"cpp"`, or
-`"r"`.  `"auto"` uses the Rcpp/Armadillo C++ kernel when the package was
+\item{engine}{Character.  Compute engine: \code{"auto"} (default), \code{"cpp"}, or
+\code{"r"}.  \code{"auto"} uses the Rcpp/Armadillo C++ kernel when the package was
 compiled with Rcpp and falls back to pure R silently when it is not
-available.  `"r"` always uses the pure-R reference implementation.
-Passed to [bellman_operator()], [nfxp_solve()], and [ccp_solve()].}
+available.  \code{"r"} always uses the pure-R reference implementation.
+Passed to \code{\link[=bellman_operator]{bellman_operator()}}, \code{\link[=nfxp_solve]{nfxp_solve()}}, and \code{\link[=ccp_solve]{ccp_solve()}}.}
 
 \item{m}{Integer.  Anderson-mixing window size.  Passed to
-[bellman_operator()] when `inner_algo = "anderson"`.  Default `5L`.}
+\code{\link[=bellman_operator]{bellman_operator()}} when \code{inner_algo = "anderson"}.  Default \code{5L}.}
 
 \item{k_eval}{Integer.  Policy-evaluation steps per Newton-MPI sweep.
-Passed to [bellman_operator()] when `inner_algo = "newton_mpi"`.
-Default `20L`.}
+Passed to \code{\link[=bellman_operator]{bellman_operator()}} when \code{inner_algo = "newton_mpi"}.
+Default \code{20L}.}
 
 \item{omega}{Numeric.  SOR relaxation parameter in (0, 2).  Passed to
-[bellman_operator()] when `inner_algo = "sor"`.  Default `1.5`.}
+\code{\link[=bellman_operator]{bellman_operator()}} when \code{inner_algo = "sor"}.  Default \code{1.5}.}
 
 \item{frac}{Numeric.  Fraction of states updated per randomized sweep.
-Passed to [bellman_operator()] when `inner_algo = "randomized"`.
-Default `0.3`.}
+Passed to \code{\link[=bellman_operator]{bellman_operator()}} when \code{inner_algo = "randomized"}.
+Default \code{0.3}.}
 
 \item{seed}{Integer.  Random seed for the randomized async sweep.  Passed
-to [bellman_operator()] when `inner_algo = "randomized"`.  Default `42L`.}
+to \code{\link[=bellman_operator]{bellman_operator()}} when \code{inner_algo = "randomized"}.  Default \code{42L}.}
 
 \item{n_coarse}{Integer.  Number of coarse state groups for multigrid warm
-start.  Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
-Default `NULL` (auto-sized to `max(2, min(S/5, 20))`).}
+start.  Passed to \code{\link[=bellman_operator]{bellman_operator()}} when \code{inner_algo = "multigrid"}.
+Default \code{NULL} (auto-sized to \code{max(2, min(S/5, 20))}).}
 
 \item{coarse_tol}{Numeric.  Coarse-grid convergence tolerance for multigrid.
-Passed to [bellman_operator()] when `inner_algo = "multigrid"`.
-Default `NULL` (auto-set to `bellman_tol * 100`).}
+Passed to \code{\link[=bellman_operator]{bellman_operator()}} when \code{inner_algo = "multigrid"}.
+Default \code{NULL} (auto-set to \code{bellman_tol * 100}).}
 
 \item{V_init}{Optional numeric vector of length S.  Initial value function
-for MPEC warm start.  Default `NULL` (auto-computed from a Bellman
-solution at `theta_init`).  Ignored for NFXP and CCP.}
+for MPEC warm start.  Default \code{NULL} (auto-computed from a Bellman
+solution at \code{theta_init}).  Ignored for NFXP and CCP.}
 
 \item{mpec_tol}{Numeric.  SLSQP convergence tolerance for MPEC
-(`xtol_rel`).  Default `1e-6`.  Ignored for NFXP and CCP.}
+(\code{xtol_rel}).  Default \code{1e-6}.  Ignored for NFXP and CCP.}
 
 \item{mpec_iter}{Positive integer.  Maximum SLSQP iterations for MPEC.
-Default `2000L`.  Ignored for NFXP and CCP.}
+Default \code{2000L}.  Ignored for NFXP and CCP.}
 
 \item{constraint_tol}{Numeric.  Threshold for the final Bellman-constraint
-satisfaction check: `max|V - T(V; theta)| < constraint_tol`.  Default
-`1e-6`.  Ignored for NFXP and CCP.}
+satisfaction check: \verb{max|V - T(V; theta)| < constraint_tol}.  Default
+\code{1e-6}.  Ignored for NFXP and CCP.}
 
 \item{grad_h}{Numeric.  Forward finite-difference step size used for the
-theta-gradient in MPEC.  Default `1e-6`.  Ignored for NFXP and CCP.}
+theta-gradient in MPEC.  Default \code{1e-6}.  Ignored for NFXP and CCP.}
 
-\item{moments_fn}{Optional function `function(dt, P)` returning a named
-numeric vector of empirical moment conditions.  Default `NULL` uses joint
-(state, action) frequencies.  Only used when `algorithm` is `"smm"` or
-`"gmm"`.}
+\item{moments_fn}{Optional function \verb{function(dt, P)} returning a named
+numeric vector of empirical moment conditions.  Default \code{NULL} uses joint
+(state, action) frequencies.  Only used when \code{algorithm} is \code{"smm"} or
+\code{"gmm"}.}
 
 \item{n_sim_smm}{Positive integer.  Number of agents simulated per SMM
-objective evaluation.  Default `200L`.  Only used when
-`algorithm = "smm"`.}
+objective evaluation.  Default \code{200L}.  Only used when
+\code{algorithm = "smm"}.}
 
 \item{weight_matrix}{Optional \eqn{(SK \times SK)} positive semi-definite
-weight matrix for SMM/GMM.  Default `NULL` uses the identity matrix.  Use
-[hac_weight()] or [optimal_weight()] to obtain the efficient weight.}
+weight matrix for SMM/GMM.  Default \code{NULL} uses the identity matrix.  Use
+\code{\link[=hac_weight]{hac_weight()}} or \code{\link[=optimal_weight]{optimal_weight()}} to obtain the efficient weight.}
 
 \item{smm_seed}{Integer.  Random seed for SMM forward simulation.
-Default `42L`.  Only used when `algorithm = "smm"`.}
+Default \code{42L}.  Only used when \code{algorithm = "smm"}.}
 
-\item{error_dist}{Character scalar or object from [make_error_dist()].
+\item{error_dist}{Character scalar or object from \code{\link[=make_error_dist]{make_error_dist()}}.
 Controls the private-information shock distribution throughout Bellman
 iteration, Emax computation, and CCP evaluation. Supported values are
-`"ev1"` (default, fully backward-compatible), `"normal"`, `"gev"`, and
-`"custom"`. The CCP estimator requires `"ev1"`; non-EV1 Bellman paths
+\code{"ev1"} (default, fully backward-compatible), \code{"normal"}, \code{"gev"}, and
+\code{"custom"}. The CCP estimator requires \code{"ev1"}; non-EV1 Bellman paths
 automatically use the pure-R implementation.}
 
-\item{error_sep}{Logical.  `TRUE` (default) assumes additive-separable
-utility.  Set `FALSE` for non-separable / correlated-error models.}
+\item{error_sep}{Logical.  \code{TRUE} (default) assumes additive-separable
+utility.  Set \code{FALSE} for non-separable / correlated-error models.}
 
 \item{n_sim_draws}{Positive integer.  Number of Monte Carlo draws used by
-the non-separable / MSL Bellman path.  Default `500L`.}
+the non-separable / MSL Bellman path.  Default \code{500L}.}
 
 \item{shock_process}{Optional named list describing the latent shock
-process.  See [draw_shocks()] for the supported fields.}
+process.  See \code{\link[=draw_shocks]{draw_shocks()}} for the supported fields.}
 
-\item{obs_model}{Optional `"ddcm_hmm_obs"` object from [new_hmm_obs()].
+\item{obs_model}{Optional \code{"ddcm_hmm_obs"} object from \code{\link[=new_hmm_obs]{new_hmm_obs()}}.
 When non-null, the outer log-likelihood is computed via the HMM forward
-algorithm and the algorithm is restricted to `"nfxp"` or `"auto"`.
-Default `NULL` uses the standard CCP log-likelihood (no HMM).}
+algorithm and the algorithm is restricted to \code{"nfxp"} or \code{"auto"}.
+Default \code{NULL} uses the standard CCP log-likelihood (no HMM).}
 
 \item{hmm_init_dist}{Initial state distribution for the HMM forward
-algorithm.  `"uniform"` (default), `"ergodic"` (stationary distribution
+algorithm.  \code{"uniform"} (default), \code{"ergodic"} (stationary distribution
 of the CCP-mixed Markov chain), or a numeric probability vector of
-length S.  Ignored when `obs_model = NULL`.}
+length S.  Ignored when \code{obs_model = NULL}.}
 
-\item{transition_model}{Optional `"ddcm_transition_model"` object from
-[new_transition_model()].  When non-null, the transition matrix
+\item{transition_model}{Optional \code{"ddcm_transition_model"} object from
+\code{\link[=new_transition_model]{new_transition_model()}}.  When non-null, the transition matrix
 \eqn{P(s'\mid s,a;\gamma)} is parameterised and estimated jointly with
-the utility parameters \eqn{\theta}.  Requires `gamma_init`.  Only
-supported for infinite-horizon NFXP.  Default `NULL` uses the standard
-non-parametric `estimate_transitions()` approach.}
+the utility parameters \eqn{\theta}.  Requires \code{gamma_init}.  Only
+supported for infinite-horizon NFXP.  Default \code{NULL} uses the standard
+non-parametric \code{estimate_transitions()} approach.}
 
 \item{gamma_init}{Numeric vector.  Starting values for the transition
-parameters \eqn{\gamma}.  Required when `transition_model` is non-null.}
+parameters \eqn{\gamma}.  Required when \code{transition_model} is non-null.}
 
 \item{lower_gamma, upper_gamma}{Numeric scalar or vector.  Lower/upper
 bounds on the transition parameters \eqn{\gamma} passed to
-[stats::nlminb()].  Default `±Inf` (unconstrained).}
+\code{\link[stats:nlminb]{stats::nlminb()}}.  Default \verb{±Inf} (unconstrained).}
 
 \item{approx_vf}{Optional named list enabling approximate value-function
 iteration for large state spaces.  When non-null, the
 exact Bellman fixed-point is replaced by a function approximator fitted
-at `n_grid` sample points per iteration.  Supported elements:
+at \code{n_grid} sample points per iteration.  Supported elements:
 \describe{
-  \item{`method`}{One of `"linear"` (multilinear / nearest-neighbour,
-    always available), `"gam"` (requires `mgcv`), `"gp"` (requires
-    `DiceKriging`), or `"nn"` (neural network, requires `torch`).}
-  \item{`n_grid`}{Integer.  Number of sample states at which the exact
-    Bellman operator is evaluated per iteration.  Default `1000L`.}
-  \item{`tol`}{Convergence tolerance on the approximate value function.
-    Default `1e-4`.}
-  \item{`max_iter`}{Maximum number of outer iterations.  Default
-    `200L`.}
-  \item{`formula`}{Optional `mgcv::gam()` formula for `method = "gam"`.
-    Default auto-generates smooth terms from state features.}
-  \item{`n_epochs`}{Epochs for `method = "nn"`.  Default `200L`.}
-  \item{`hidden`}{Integer vector of hidden-layer sizes for
-    `method = "nn"`.  Default `c(64L, 64L)`.}
+\item{\code{method}}{One of \code{"linear"} (multilinear / nearest-neighbour,
+always available), \code{"gam"} (requires \code{mgcv}), \code{"gp"} (requires
+\code{DiceKriging}), or \code{"nn"} (neural network, requires \code{torch}).}
+\item{\code{n_grid}}{Integer.  Number of sample states at which the exact
+Bellman operator is evaluated per iteration.  Default \code{1000L}.}
+\item{\code{tol}}{Convergence tolerance on the approximate value function.
+Default \code{1e-4}.}
+\item{\code{max_iter}}{Maximum number of outer iterations.  Default
+\code{200L}.}
+\item{\code{formula}}{Optional \code{mgcv::gam()} formula for \code{method = "gam"}.
+Default auto-generates smooth terms from state features.}
+\item{\code{n_epochs}}{Epochs for \code{method = "nn"}.  Default \code{200L}.}
+\item{\code{hidden}}{Integer vector of hidden-layer sizes for
+\code{method = "nn"}.  Default \code{c(64L, 64L)}.}
 }
-Only supported for `algorithm = "nfxp"` or `"ccp"`.  Default `NULL`
+Only supported for \code{algorithm = "nfxp"} or \code{"ccp"}.  Default \code{NULL}
 uses exact Bellman iteration.}
 }
 \value{
-A fitted `"ddcm"` object.  Use [summary()][summary.ddcm],
-  [predict()][predict.ddcm], [simulate()][simulate.ddcm],
-  [coef()][coef.ddcm], and [logLik()][logLik.ddcm] for post-estimation
-  analysis.
+A fitted \code{"ddcm"} object.  Use \link[=summary.ddcm]{summary()},
+\link[=predict.ddcm]{predict()}, \link[=simulate.ddcm]{simulate()},
+\link[=coef.ddcm]{coef()}, and \link[=logLik.ddcm]{logLik()} for post-estimation
+analysis.
 }
 \description{
 High-level entry point that parses a formula, optionally discretises
 continuous state variables, builds the state space, estimates the transition
 matrix, selects an algorithm (NFXP or CCP), solves the model, and returns a
-fitted `"ddcm"` object ready for `summary()`, `predict()`, and `simulate()`.
+fitted \code{"ddcm"} object ready for \code{summary()}, \code{predict()}, and \code{simulate()}.
 }
 \examples{
 \dontrun{
 # Rust (1987) bus-engine replacement — 10 mileage states, 2 actions.
 # Three equivalent ways to specify the same utility function.
+
+# bus_raw has columns id, miles, replace.  Add a per-bus time index `t`
+# and a labelled `choice` response so the action levels are named
+# "maintain"/"replace" (used by the formula/list utility styles below).
+bus <- bus_raw
+bus$t      <- stats::ave(seq_len(nrow(bus)), bus$id, FUN = seq_along)
+bus$choice <- factor(bus$replace, levels = c(0, 1),
+                     labels = c("maintain", "replace"))
 
 # --- Style 1: Function (classic interface) ---
 util_fn <- function(theta, S, K) {
@@ -295,7 +303,7 @@ util_fn <- function(theta, S, K) {
 }
 fit_fn <- ddcm(
   formula    = choice ~ miles | t,
-  data       = bus_raw,
+  data       = bus,
   util_fn    = util_fn,
   theta_init = c(cost = -0.5, RC = -5.0),
   beta       = 0.9,
@@ -309,7 +317,7 @@ fit_fn <- ddcm(
 # "(Intercept)") captures the net replacement utility theta[1]*1 + theta[2].
 fit_list <- ddcm(
   formula    = choice ~ miles | t,
-  data       = bus_raw,
+  data       = bus,
   util_fn    = list(
     maintain = ~ 0 + miles_bin,
     replace  = ~ 1
@@ -325,7 +333,7 @@ fit_list <- ddcm(
 # state-action table by make_util_fn().
 fit_formula <- ddcm(
   formula    = choice ~ miles | t,
-  data       = bus_raw,
+  data       = bus,
   util_fn    = ~ 0 + miles_bin:maintain + replace,
   theta_init = c("miles_bin:maintain" = -0.5, replace = -5.5),
   beta       = 0.9,
@@ -341,6 +349,6 @@ stopifnot(isTRUE(all.equal(predict(fit_fn), predict(fit_list),    tol = 1e-5)))
 
 }
 \seealso{
-[nfxp_solve()], [ccp_solve()], [build_state_space()],
-  [estimate_transitions()]
+\code{\link[=nfxp_solve]{nfxp_solve()}}, \code{\link[=ccp_solve]{ccp_solve()}}, \code{\link[=build_state_space]{build_state_space()}},
+\code{\link[=estimate_transitions]{estimate_transitions()}}
 }

@@ -7,12 +7,12 @@
 \method{print}{ddcm_game_spec}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_game_spec"` object.}
+\item{x}{A \code{"ddcm_game_spec"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Print a game specification

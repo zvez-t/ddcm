@@ -14,36 +14,36 @@ estimate_transitions(
 )
 }
 \arguments{
-\item{dt}{A `data.frame` or `data.table` containing at least
-`state_var` and `action_var` columns, plus optionally `id_var` /
-`time_var` for panel data.}
+\item{dt}{A \code{data.frame} or \code{data.table} containing at least
+\code{state_var} and \code{action_var} columns, plus optionally \code{id_var} /
+\code{time_var} for panel data.}
 
 \item{state_var}{Character scalar: integer state-index column (e.g. the
-`"state_id"` column produced by [build_state_space()]).
-Defaults to `"state_id"`.}
+\code{"state_id"} column produced by \code{\link[=build_state_space]{build_state_space()}}).
+Defaults to \code{"state_id"}.}
 
 \item{action_var}{Character scalar: column of the discrete action taken.}
 
-\item{id_var}{Character scalar or `NULL`.  Panel unit identifier.
-When `NULL` the entire dataset is treated as a single time series.}
+\item{id_var}{Character scalar or \code{NULL}.  Panel unit identifier.
+When \code{NULL} the entire dataset is treated as a single time series.}
 
-\item{time_var}{Character scalar or `NULL`.  Integer time-index column.
-When non-`NULL`, only transitions between *consecutive* periods
-(gap `== 1`) are counted, preventing spurious cross-unit transitions.}
+\item{time_var}{Character scalar or \code{NULL}.  Integer time-index column.
+When non-\code{NULL}, only transitions between \emph{consecutive} periods
+(gap \verb{== 1}) are counted, preventing spurious cross-unit transitions.}
 
-\item{n_states}{Positive integer or `NULL`.  Dimension S of the returned
-matrices.  Defaults to `max(dt[[state_var]])`.}
+\item{n_states}{Positive integer or \code{NULL}.  Dimension S of the returned
+matrices.  Defaults to \code{max(dt[[state_var]])}.}
 }
 \value{
-A named list of S x S [`Matrix::sparseMatrix`] objects in
-  `dgCMatrix` (compressed-column) format.  Names are the original action
-  values coerced to character strings in sorted order.  The list carries
-  three attributes:
-  \describe{
-    \item{`n_states`}{Integer scalar — S.}
-    \item{`n_actions`}{Integer scalar — K.}
-    \item{`action_levels`}{Original action values in sorted order.}
-  }
+A named list of S x S \code{\link[Matrix:sparseMatrix]{Matrix::sparseMatrix}} objects in
+\code{dgCMatrix} (compressed-column) format.  Names are the original action
+values coerced to character strings in sorted order.  The list carries
+three attributes:
+\describe{
+\item{\code{n_states}}{Integer scalar — S.}
+\item{\code{n_actions}}{Integer scalar — K.}
+\item{\code{action_levels}}{Original action values in sorted order.}
+}
 }
 \description{
 Counts state-to-state transitions conditional on each action level and
@@ -51,7 +51,7 @@ normalises to conditional probabilities:
 \deqn{\hat{P}(s' \mid s, a) =
       \frac{\#(s,\, a,\, s')}{\#(s,\, a)}}
 
-The result is a named list of sparse [`Matrix::dgCMatrix`] objects, one per
+The result is a named list of sparse \code{Matrix::dgCMatrix} objects, one per
 unique action level, ready for use in Bellman iterations.
 }
 \examples{
@@ -73,5 +73,5 @@ Matrix::rowSums(P[[2L]])  # the observed action-1 row sums to 1
 
 }
 \seealso{
-[build_state_space()], [discretize()], [impute_panel()]
+\code{\link[=build_state_space]{build_state_space()}}, \code{\link[=discretize]{discretize()}}, \code{\link[=impute_panel]{impute_panel()}}
 }

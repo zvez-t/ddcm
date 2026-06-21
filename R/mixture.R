@@ -251,8 +251,8 @@ ddcm_mixture <- function(data,
     gamma_init <- vector("list", n_types)
   }
 
-  # Parse formula
-  parsed   <- parse_ddcm_formula(formula, dt)
+  # Parse formula (time required for transition indexing)
+  parsed   <- parse_ddcm_formula(formula, dt, require_time = TRUE)
   choice_var <- parsed$choice
   state_vars <- parsed$state_vars
   time_var   <- parsed$time_var

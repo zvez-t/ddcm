@@ -7,28 +7,28 @@
 build_state_space(dt, state_vars, min_obs = 0L)
 }
 \arguments{
-\item{dt}{A `data.frame` or `data.table`.}
+\item{dt}{A \code{data.frame} or \code{data.table}.}
 
 \item{state_vars}{Character vector of column names that define the state.}
 
 \item{min_obs}{Non-negative integer.  State cells with fewer than
-`min_obs` observations are excluded from the index; their rows receive
-`state_id = NA` in the returned data.  Defaults to `0L` (keep all).}
+\code{min_obs} observations are excluded from the index; their rows receive
+\code{state_id = NA} in the returned data.  Defaults to \code{0L} (keep all).}
 }
 \value{
 A named list with three elements:
 \describe{
-  \item{`states`}{`data.table` with one row per unique (included) state.
-    Columns: `state_vars`, `n_obs` (observation count), `state_id`.}
-  \item{`data`}{`data.table` — original data with `state_id` and `n_obs`
-    merged in.  Rows in excluded states have `state_id = NA`.}
-  \item{`n_states`}{Integer scalar: total number of states in the index.}
+\item{\code{states}}{\code{data.table} with one row per unique (included) state.
+Columns: \code{state_vars}, \code{n_obs} (observation count), \code{state_id}.}
+\item{\code{data}}{\code{data.table} — original data with \code{state_id} and \code{n_obs}
+merged in.  Rows in excluded states have \code{state_id = NA}.}
+\item{\code{n_states}}{Integer scalar: total number of states in the index.}
 }
 }
 \description{
-Enumerates all unique combinations of the specified state variables in `dt`,
-assigns each a stable 1-indexed `state_id`, and merges that key back into
-the data.  States are ordered lexicographically by `state_vars` so the
+Enumerates all unique combinations of the specified state variables in \code{dt},
+assigns each a stable 1-indexed \code{state_id}, and merges that key back into
+the data.  States are ordered lexicographically by \code{state_vars} so the
 mapping is reproducible across runs.
 }
 \examples{

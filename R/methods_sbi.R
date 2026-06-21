@@ -17,8 +17,9 @@ print.ddcm_sbi <- function(x, ...) {
   cat(sprintf("<ddcm_sbi> Neural Posterior Estimator (SBI)\n"))
   cat(sprintf("  Flow type     : %s\n",   x$flow[["type"]]))
   cat(sprintf("  Parameters    : %s\n",   paste(x$param_names, collapse = ", ")))
+  n_agents <- if (!is.null(x$n_agents)) x$n_agents else NA_integer_
   cat(sprintf("  Simulations   : %d  (n_agents = %d, n_periods varies)\n",
-              x$n_simulations, NA_integer_))
+              x$n_simulations, n_agents))
   cat(sprintf("  States / acts : %d / %d\n", x$n_states, x$n_actions))
   if (!is.na(x$train_loss))
     cat(sprintf("  Training NLL  : %.4f\n", x$train_loss))
@@ -139,25 +140,39 @@ plot.ddcm_sbi <- function(x, dt, n_samples = 2000L, true_theta = NULL, ...) {
   p     <- ncol(draws)
   nms   <- colnames(draws)
 
-  old_par <- graphics::par(mfrow = c(ceiling(p / 2L), min(p, 2L)),
-                            mar   = c(4, 3, 2, 1))
+  col <- .ddcm_col()
+  old_par <- .ddcm_par_bump(
+    mfrow = c(ceiling(p / 2L), min(p, 2L)),
+    mar   = c(3.5, 3.5, 2.5, 1)
+  )
   on.exit(graphics::par(old_par), add = TRUE)
 
   for (j in seq_len(p)) {
     d <- stats::density(draws[, j])
+    fill <- grDevices::adjustcolor(col$primary, 0.25)
     graphics::plot(d,
                    main = nms[[j]],
                    xlab = nms[[j]],
                    ylab = "Density",
-                   col  = "steelblue",
+                   col  = col$primary,
                    lwd  = 2L)
-    graphics::abline(v = stats::median(draws[, j]), col = "steelblue",
+    graphics::polygon(d, col = fill, border = NA)
+    graphics::lines(d, col = col$primary, lwd = 2L)
+    graphics::abline(v = stats::median(draws[, j]), col = col$primary,
                      lty = 2L, lwd = 1.5)
-
     if (!is.null(true_theta) && nms[[j]] %in% names(true_theta)) {
-      graphics::abline(v = true_theta[[nms[[j]]]], col = "firebrick",
+      graphics::abline(v = true_theta[[nms[[j]]]], col = col$secondary,
                        lty = 1L, lwd = 2L)
     }
+  }
+  if (!is.null(true_theta)) {
+    graphics::legend(
+      "bottom", x = "center", inset = 0,
+      legend = c("Posterior median", "True value"),
+      col = c(col$primary, col$secondary),
+      lty = c(2L, 1L), lwd = c(1.5, 2), bty = "n", cex = 0.85,
+      xpd = NA, horiz = TRUE, ncol = 2L
+    )
   }
 
   invisible(draws)

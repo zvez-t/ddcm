@@ -349,15 +349,8 @@ vcov.ddcm_mixture <- function(object, ...) {
     if (is.null(spec)) return(.na_vcov(n_par, cn))
   }
 
-  obs_info <- tryCatch({
-    NULL
-  }, error = function(e) NULL)
-
-  # We need the obs_info to build the NLL; ddcm_mixture does not store
-  # the raw data.  We reconstruct it from the stored obs indices.
-  # Retrieve stored obs info from the fitted object (requires recomputing).
-  # As a fallback we warn and return NA.
-  if (is.null(object$obs_info_cache)) {
+  obs_info <- object$obs_info_cache
+  if (is.null(obs_info)) {
     warning(
       "[ddcm] vcov.ddcm_mixture(): observation index cache not found. ",
       "Standard errors unavailable. ",
@@ -365,8 +358,6 @@ vcov.ddcm_mixture <- function(object, ...) {
     )
     return(.na_vcov(n_par, cn))
   }
-
-  obs_info <- object$obs_info_cache
 
   nll_fn <- .make_mle_nll(
     spec             = spec,
@@ -446,6 +437,10 @@ predict.ddcm_mixture <- function(object,
   n_indiv   <- object$n_indiv
   posterior <- object$posterior  # n_indiv x K_types
 
+  # "prob": posterior-weighted type-specific CCPs at each individual's
+  # first observed state (from obs_info_cache).
+  opts <- object$opts %||% bellman_opts()
+
   # Build per-type CCPs
   ccp_list <- vector("list", K_types)
   for (k in seq_len(K_types)) {
@@ -466,24 +461,39 @@ predict.ddcm_mixture <- function(object,
       ccp_list[[k]] <- matrix(1.0 / K_actions, S, K_actions)
     } else {
       bel_k <- tryCatch(
-        bellman_operator(util_k, P_k, object$beta),
+        bellman_operator(util_k, P_k, object$beta, opts = opts),
         error = function(e) NULL
       )
       ccp_list[[k]] <- if (is.null(bel_k)) matrix(1.0 / K_actions, S, K_actions) else bel_k$ccp
     }
   }
 
-  # For each individual, posterior-weight the CCPs
-  # We need obs_s (first-period state) -- use the row in the posterior matrix
-  # (ordered by individual).  CCPs are indexed by state.
-  # Since we don't have obs_s stored per individual, return the ergodic mix.
-  # Average CCP across states, weighted by posterior: dim n_indiv x K_actions
-  out <- matrix(0.0, n_indiv, K_actions)
-  for (k in seq_len(K_types)) {
-    # Average CCP across states for type k (use uniform state weight as proxy)
-    avg_ccp_k <- colMeans(ccp_list[[k]])   # length K_actions
+  obs_info <- object$obs_info_cache
+  if (is.null(obs_info)) {
+    warning(
+      "[ddcm] predict(..., type = \"prob\"): observation cache missing; ",
+      "using state-averaged CCPs.",
+      call. = FALSE
+    )
+    out <- matrix(0.0, n_indiv, K_actions)
+    for (k in seq_len(K_types)) {
+      avg_ccp_k <- colMeans(ccp_list[[k]])
+      for (i in seq_len(n_indiv)) {
+        out[i, ] <- out[i, ] + posterior[i, k] * avg_ccp_k
+      }
+    }
+  } else {
+    first_state <- vapply(
+      seq_len(n_indiv),
+      function(i) obs_info$obs_s[which(obs_info$group == i)[1L]],
+      integer(1L)
+    )
+    out <- matrix(0.0, n_indiv, K_actions)
     for (i in seq_len(n_indiv)) {
-      out[i, ] <- out[i, ] + posterior[i, k] * avg_ccp_k
+      s_i <- first_state[i]
+      for (k in seq_len(K_types)) {
+        out[i, ] <- out[i, ] + posterior[i, k] * ccp_list[[k]][s_i, ]
+      }
     }
   }
   colnames(out) <- as.character(object$action_levels)
@@ -539,11 +549,8 @@ em_diagnostics.ddcm_mixture <- function(object, ...) {
     )
     return(invisible(NULL))
   }
-  object$em_diagnostics
+  invisible(object$em_diagnostics)
 }
-
-
-# -- as_dgp
 
 #' Convert a fitted finite-mixture DDC model to a mixture DGP
 #'

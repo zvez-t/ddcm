@@ -7,7 +7,7 @@
 \method{nobs}{ddcm}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm"` object.}
+\item{object}{A \code{"ddcm"} object.}
 
 \item{...}{Ignored.}
 }

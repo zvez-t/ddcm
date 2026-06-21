@@ -7,12 +7,12 @@
 \method{print}{ddcm_mc_study}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_mc_study"` object returned by [monte_carlo_study()].}
+\item{x}{A \code{"ddcm_mc_study"} object returned by \code{\link[=monte_carlo_study]{monte_carlo_study()}}.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Print a Monte Carlo study result

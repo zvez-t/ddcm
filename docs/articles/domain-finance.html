@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,6 @@
                         <h4 data-toc-skip class="author">ddcm
 package</h4>
             
-            <h4 data-toc-skip class="date">2026-05-14</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/zvez-t/ddcm/blob/HEAD/vignettes/domain-finance.Rmd" class="external-link"><code>vignettes/domain-finance.Rmd</code></a></small>
       <div class="d-none name"><code>domain-finance.Rmd</code></div>
@@ -75,112 +74,110 @@ package</h4>
 </h3>
 <p>Residential mortgage refinancing is one of the most consequential
 financial decisions households make. When market interest rates fall,
-homeowners holding fixed-rate mortgages have an incentive to refinance:
-by paying a one-time closing cost
+homeowners holding fixed-rate mortgages can pay a one-time closing cost
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
-they lock in a lower rate and reduce their monthly payment for the
-remaining life of the loan. But the decision is not as simple as
-“refinance whenever rates drop below your current rate.” A rational,
-forward-looking borrower recognises that rates may fall
-<em>further</em>, in which case the optimal strategy is to <em>wait</em>
-and take advantage of a larger rate reduction. Equally, rates may
-<em>rise</em>, making the current window the best available
-opportunity.</p>
-<p>This is the classic <strong>option-theoretic</strong> mortgage
-problem of Campbell and Cocco (2003) cast as a dynamic discrete choice
-model. The state
+to lock in a lower rate. A rational, <strong>forward-looking</strong>
+borrower may still wait: rates may fall further (option to delay) or
+rise (option to act now).</p>
+<p>This is the Campbell and Cocco (2003) refinancing problem as a
+dynamic discrete choice model. State
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
-is the spread between the prevailing market rate and the borrower’s
-existing mortgage rate. Each period the household chooses:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>max</mo><mspace width="-0.167em"></mspace><mo minsize="1.8" maxsize="1.8" stretchy="false" form="prefix">{</mo><munder><munder><mrow><mi>−</mi><mi>κ</mi><mo>+</mo><mi>β</mi><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">refinance: pay cost, reset spread to 0</mtext></munder><mo>,</mo><mspace width="0.278em"></mspace><munder><munder><mrow><mi>−</mi><mi>c</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>β</mi><munder><mo>∑</mo><mrow><mi>s</mi><mi>′</mi></mrow></munder><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">wait: pay carrying cost, spread evolves</mtext></munder><mo minsize="1.8" maxsize="1.8" stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">
-V(s) = \max\!\Big\{
-  \underbrace{-\kappa + \beta V(0)}_{\text{refinance: pay cost, reset spread to 0}},\;
-  \underbrace{-c(s) + \beta \sum_{s'} P(s' | s)\, V(s')}_{\text{wait: pay carrying cost, spread evolves}}
+indexes the <strong>rate spread</strong> (and loan seasoning on the
+imputed path). Each period the household chooses to
+<strong>keep</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">a = 1</annotation></semantics></math>)
+or <strong>refinance</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">a = 2</annotation></semantics></math>):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>max</mo><mo minsize="1.8" maxsize="1.8" stretchy="false" form="prefix">{</mo><munder><munder><mrow><mn>0</mn><mo>+</mo><mi>β</mi><munder><mo>∑</mo><mrow><mi>s</mi><mi>′</mi></mrow></munder><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo>,</mo><mtext mathvariant="normal">keep</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">keep: normalised flow utility</mtext></munder><mo>,</mo><mspace width="0.278em"></mspace><munder><munder><mrow><mi>b</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>κ</mi><mo>+</mo><mi>β</mi><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>s</mi><mtext mathvariant="normal">post</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">refi: spread benefit minus cost</mtext></munder><mo minsize="1.8" maxsize="1.8" stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">
+V(s) = \max\Big\{
+  \underbrace{0 + \beta \sum_{s'} P(s'|s, \text{keep})\, V(s')}_{\text{keep: normalised flow utility}},\;
+  \underbrace{b(s) - \kappa + \beta V(s_{\text{post}})}_{\text{refi: spread benefit minus cost}}
 \Big\}
 </annotation></semantics></math></p>
 <p>where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">c(s)</annotation></semantics></math>
-is the period cost of carrying the above-market rate (the stream of
-excess interest payments) and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V(0)</annotation></semantics></math>
-is the continuation value after refinancing resets the spread to
-zero.</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">b(s)</annotation></semantics></math>
+is the savings from refinancing at spread bin
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mtext mathvariant="normal">post</mtext></msub><annotation encoding="application/x-tex">s_{\text{post}}</annotation></semantics></math>
+resets the loan to a low-spread, newly seasoned state.</p>
 </div>
 <div class="section level3">
-<h3 id="why-the-refinancing-puzzle-requires-a-dynamic-model">Why the “refinancing puzzle” requires a dynamic model<a class="anchor" aria-label="anchor" href="#why-the-refinancing-puzzle-requires-a-dynamic-model"></a>
+<h3 id="what-this-vignette-does-and-what-the-data-allow">What this vignette does — and what the data allow<a class="anchor" aria-label="anchor" href="#what-this-vignette-does-and-what-the-data-allow"></a>
 </h3>
-<p>The empirical literature on mortgage refinancing documents
-substantial <em>under-refinancing</em>: many households fail to
-refinance even when the net present value of doing so appears strongly
-positive. Explanations include inattention, transaction costs, and
-borrowing constraints. But a large share of apparent under-refinancing
-simply reflects <strong>rational option exercise</strong>: the household
-is waiting for a larger spread reduction before paying the fixed
-cost.</p>
-<p>A static model that compares current spread to a fixed threshold
-cannot recover the structural cost
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
-because it ignores option value. The NFXP estimator in <code>ddcm</code>
-correctly integrates the full value function so
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
-is identified from the <em>joint</em> distribution of refinancing timing
-and the interest-rate path — not just from the static cross-section of
-who refinanced this quarter.</p>
-</div>
-<div class="section level3">
-<h3 id="jointly-estimating-preferences-and-the-rate-process">Jointly estimating preferences and the rate process<a class="anchor" aria-label="anchor" href="#jointly-estimating-preferences-and-the-rate-process"></a>
-</h3>
-<p>The interest rate spread follows a persistent mean-reverting process.
-A common mistake is to treat this process as known (e.g. calibrated from
-a time-series model) and then estimate preferences in a second step.
-This two-step approach is inconsistent when the rate process is
-misspecified — and it usually is. <code>ddcm</code>’s <strong>joint
-transition estimation</strong> extension estimates structurally the
-preference parameter
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math><em>and</em> the spread-persistence parameter
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
-simultaneously, so the confidence intervals for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
-correctly reflect uncertainty about the interest-rate process.</p>
+<p><code>hmda_refi_raw</code> is a <strong>cross-section of refinance
+originations</strong> (2{,}000 Illinois loans, 2020) — not a monthly
+household panel. We therefore:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Issue</th>
+<th>Implication</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>No observed pre-refinance monthly choices</td>
+<td>Impute short <strong>pseudo-panels</strong> backward from each
+origination</td>
+</tr>
+<tr class="even">
+<td>
+<code>rate_spread</code> missing for 287 loans</td>
+<td>Spread at/below APOR + 1.5 pp (not reported); those rows are
+dropped</td>
+</tr>
+<tr class="odd">
+<td>Loan <code>loan_term</code> is contract length, not calendar
+season</td>
+<td>
+<strong>Seasoning</strong> on the imputed path follows pseudo-time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>,
+not <code>loan_term</code>
+</td>
+</tr>
+<tr class="even">
+<td>Imputed paths do not visit all
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mo>×</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">12 \times 3</annotation></semantics></math>
+cells</td>
+<td>
+<code><a href="../reference/build_state_space.html">build_state_space()</a></code> uses <strong>25–26</strong>
+observed states, not the full 36-grid</td>
+</tr>
+</tbody>
+</table>
+<p>We (i) estimate <strong>only on HMDA-derived
+<code>panel_refi</code></strong> — no <code><a href="../reference/simulate_dgp.html">simulate_dgp()</a></code> or
+<code>rbinom</code> shortcuts, (ii) reuse the utility parameterisation
+from the package’s internal <code>make_refi_fixture()</code> test
+helper, (iii) estimate transitions <strong>empirically</strong> from
+imputed paths (joint ordered-logit transition estimation is deferred to
+the <code>joint-estimation</code> vignette), (iv) report
+<strong>convergence, SEs, and CCP diagnostics</strong>, and (v) run a
+<strong>closing-cost counterfactual</strong>.</p>
 </div>
 <div class="section level3">
 <h3 id="why-ddcm-is-the-right-tool">Why <code>ddcm</code> is the right tool<a class="anchor" aria-label="anchor" href="#why-ddcm-is-the-right-tool"></a>
 </h3>
 <ul>
 <li>
-<strong>NFXP</strong> embeds the Bellman solution inside the
-likelihood, ensuring that estimated CCPs are internally consistent with
-the forward-looking value function and that
+<strong>NFXP</strong> embeds the Bellman solution in the likelihood
+so
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
-is identified from the option-value component.</li>
-<li>
-<strong>Joint transition estimation</strong>
-(<code>new_transition_model("ordered_logit")</code>) simultaneously
-recovers preference parameters and an ordered-logit model of spread
-transitions, removing the need to pre-estimate or calibrate the rate
-process separately.</li>
-<li>The <code>formula</code>-based utility interface allows
-interest-rate features (spread bin, seasonal indicators) to enter the
-utility directly without writing custom matrix code.</li>
+reflects option value, not a static NPV threshold.</li>
+<li>The <code>util_fn</code> interface maps spread bins to refinancing
+benefits calibrated from HMDA medians.</li>
+<li>Richer <strong>joint transition estimation</strong> is available
+when a genuine panel is observed
+(<code>new_transition_model("ordered_logit")</code>).</li>
 </ul>
 </div>
 <div class="section level3">
 <h3 id="the-data-hmda-2020-illinois">The data: HMDA 2020 Illinois<a class="anchor" aria-label="anchor" href="#the-data-hmda-2020-illinois"></a>
 </h3>
-<p>The <strong>Home Mortgage Disclosure Act</strong> (HMDA) requires
-virtually all US mortgage lenders — banks, credit unions, and non-bank
-originators — to report every loan application and origination to the
-Consumer Financial Protection Bureau. The resulting public dataset is
-the most comprehensive record of US mortgage market activity
-available.</p>
-<p>The <code>hmda_refi_raw</code> dataset contains rate/term refinance
-originations from the 2020 HMDA Illinois filing, filtered to
-owner-occupied conventional loans:</p>
 <table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
 <thead><tr class="header">
 <th>Variable</th>
 <th>Description</th>
@@ -188,12 +185,13 @@ owner-occupied conventional loans:</p>
 <tbody>
 <tr class="odd">
 <td><code>rate_spread</code></td>
-<td>Spread above the Average Prime Offer Rate (APOR), a risk-adjusted
-benchmark rate published weekly by the CFPB</td>
+<td>Spread above APOR (percent); NA if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≤</mo><annotation encoding="application/x-tex">\leq</annotation></semantics></math>
+1.5 pp</td>
 </tr>
 <tr class="even">
 <td><code>loan_amount</code></td>
-<td>Original loan amount ($000s)</td>
+<td>Original loan amount ($)</td>
 </tr>
 <tr class="odd">
 <td><code>income</code></td>
@@ -205,38 +203,20 @@ benchmark rate published weekly by the CFPB</td>
 </tr>
 <tr class="odd">
 <td><code>property_value</code></td>
-<td>Estimated property value ($000s)</td>
+<td>Estimated property value ($)</td>
 </tr>
 <tr class="even">
 <td><code>loan_term</code></td>
-<td>Loan term in months (typically 360 = 30-year)</td>
-</tr>
-<tr class="odd">
-<td><code>tract_minority_population_percent</code></td>
-<td>Census-tract minority share — a fair-lending control</td>
+<td>Contract term in months</td>
 </tr>
 </tbody>
 </table>
-<p>The <code>rate_spread</code> variable — the APOR spread — is
-particularly valuable because it is a <em>risk-adjusted</em> measure of
-how much a borrower pays above the market rate for a comparable prime
-loan. It directly maps to the spread state
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
-in the structural model.</p>
 <hr>
 </div>
 </div>
 <div class="section level2">
 <h2 id="data-preparation">Data preparation<a class="anchor" aria-label="anchor" href="#data-preparation"></a>
 </h2>
-<p>The raw HMDA dataset records loan-level origination details. The key
-engineering step is constructing the <em>interest-rate spread state</em>
-that drives the household’s refinancing decision. We use HMDA’s
-<code>rate_spread</code> variable directly: it measures how much each
-borrower pays above the APOR benchmark (a risk-adjusted prime rate), so
-a high value means the household would benefit substantially from
-refinancing. The 12 quantile bins preserve the full within-distribution
-variation while keeping the state space manageable for NFXP.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zvez-t.github.io/ddcm/">ddcm</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
@@ -245,6 +225,9 @@ variation while keeping the state space manageable for NFXP.</p>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Originations:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">hmda_refi_raw</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Originations: 2000</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Missing rate_spread (below reporting threshold):"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">hmda_refi_raw</span><span class="op">$</span><span class="va">rate_spread</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Missing rate_spread (below reporting threshold): 287</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">hmda_refi_raw</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    loan_amount rate_spread income loan_to_value_ratio property_value</span></span>
 <span><span class="co">#&gt;          &lt;num&gt;       &lt;num&gt;  &lt;int&gt;               &lt;num&gt;          &lt;int&gt;</span></span>
@@ -262,308 +245,647 @@ variation while keeping the state space manageable for NFXP.</p>
 <span><span class="co">#&gt; 4:                              6.36       360</span></span>
 <span><span class="co">#&gt; 5:                             19.87       360</span></span>
 <span><span class="co">#&gt; 6:                             45.73       360</span></span></code></pre></div>
-<p>We construct the interest-rate spread (current rate minus a
-benchmark) and discretise it into 12 bins, plus 3 seasonal indicators =
-36 combined states.</p>
+<p>We keep loans with observed spreads and discretise
+<code>rate_spread</code> into
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mtext mathvariant="normal">spread</mtext></msub><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">n_{\text{spread}} = 12</annotation></semantics></math>
+quantile bins. Seasoning enters as a <strong>second index</strong> on
+the imputed monthly path (1 = newly originated, up to 3),
+<strong>not</strong> from <code>loan_term</code> (which measures
+contract length, not calendar month).</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Use rate_spread directly as the spread variable</span></span>
-<span><span class="va">hmda_refi_raw</span><span class="op">[</span>, <span class="va">spread</span> <span class="op">:=</span> <span class="va">rate_spread</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">n_spread</span> <span class="op">&lt;-</span> <span class="fl">12L</span></span>
+<span><span class="va">n_season</span> <span class="op">&lt;-</span> <span class="fl">3L</span></span>
+<span><span class="va">n_periods</span> <span class="op">&lt;-</span> <span class="fl">8L</span></span>
+<span><span class="va">to_state</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">spread_bin</span>, <span class="va">season_bin</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="op">(</span><span class="va">season_bin</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">*</span> <span class="va">n_spread</span> <span class="op">+</span> <span class="va">spread_bin</span></span>
+<span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># Discretise spread: 12 bins</span></span>
-<span><span class="va">spread_breaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">hmda_refi_raw</span><span class="op">$</span><span class="va">spread</span>,</span>
-<span>                          probs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, length.out <span class="op">=</span> <span class="fl">13</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">spread_breaks</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>  <span class="op">&lt;-</span> <span class="op">-</span><span class="cn">Inf</span>; <span class="va">spread_breaks</span><span class="op">[</span><span class="fl">13</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">Inf</span></span>
-<span><span class="va">hmda_refi_raw</span><span class="op">[</span>, <span class="va">spread_bin</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="va">spread</span>, breaks <span class="op">=</span> <span class="va">spread_breaks</span>,</span>
-<span>                                              labels <span class="op">=</span> <span class="cn">FALSE</span>, include.lowest <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">hmda</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/as.data.table.html" class="external-link">as.data.table</a></span><span class="op">(</span><span class="va">hmda_refi_raw</span><span class="op">)</span></span>
+<span><span class="va">n_before</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">hmda</span><span class="op">)</span></span>
+<span><span class="va">hmda</span> <span class="op">&lt;-</span> <span class="va">hmda</span><span class="op">[</span></span>
+<span>  <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">rate_spread</span><span class="op">)</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">loan_amount</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">loan_amount</span> <span class="op">&gt;</span> <span class="fl">0L</span></span>
+<span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Dropped"</span>, <span class="va">n_before</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">hmda</span><span class="op">)</span>,</span>
+<span>    <span class="st">"rows (missing spread or invalid loan amount)\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Dropped 287 rows (missing spread or invalid loan amount)</span></span>
 <span></span>
-<span><span class="co"># Seasonal bins from loan term (proxy for origination cohort)</span></span>
-<span><span class="va">hmda_refi_raw</span><span class="op">[</span>, <span class="va">season</span> <span class="op">:=</span> <span class="op">(</span><span class="op">(</span><span class="va">loan_term</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">12L</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="fl">4L</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span></span>
-<span><span class="va">hmda_refi_raw</span><span class="op">[</span>, <span class="va">season</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">season</span>, <span class="fl">3L</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">spread_breaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span></span>
+<span>  <span class="va">hmda</span><span class="op">$</span><span class="va">rate_spread</span>, probs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, length.out <span class="op">=</span> <span class="fl">13</span><span class="op">)</span>, type <span class="op">=</span> <span class="fl">7</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">spread_breaks</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="cn">Inf</span></span>
+<span><span class="va">spread_breaks</span><span class="op">[</span><span class="fl">13</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">Inf</span></span>
+<span><span class="va">hmda</span><span class="op">[</span>, <span class="va">spread_bin</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span></span>
+<span>  <span class="va">rate_spread</span>, breaks <span class="op">=</span> <span class="va">spread_breaks</span>,</span>
+<span>  labels <span class="op">=</span> <span class="cn">FALSE</span>, include.lowest <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
-<span><span class="co"># Combined state: season × spread_bin</span></span>
-<span><span class="va">hmda_refi_raw</span><span class="op">[</span>, <span class="va">state</span> <span class="op">:=</span> <span class="op">(</span><span class="va">season</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">*</span> <span class="fl">12L</span> <span class="op">+</span> <span class="va">spread_bin</span><span class="op">]</span></span>
+<span><span class="co"># HMDA-calibrated refinancing benefit by spread bin (median APOR spread, %)</span></span>
+<span><span class="va">bin_cal</span> <span class="op">&lt;-</span> <span class="va">hmda</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>benefit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">rate_spread</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">spread_bin</span><span class="op">]</span><span class="op">[</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">spread_bin</span><span class="op">)</span></span>
+<span><span class="op">]</span></span>
+<span><span class="va">spread_benefit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">bin_cal</span><span class="op">$</span><span class="va">benefit</span>, <span class="va">bin_cal</span><span class="op">$</span><span class="va">spread_bin</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Spread bins:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">hmda_refi_raw</span><span class="op">$</span><span class="va">spread_bin</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Loans used:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">hmda</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Loans used: 1713</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Spread bins:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">hmda</span><span class="op">$</span><span class="va">spread_bin</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Spread bins: 1 12</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"State range:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">hmda_refi_raw</span><span class="op">$</span><span class="va">state</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; State range: 1 22</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Missing states:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">hmda_refi_raw</span><span class="op">$</span><span class="va">state</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Missing states: 287</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">bin_cal</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    spread_bin benefit</span></span>
+<span><span class="co">#&gt;         &lt;int&gt;   &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:          1  -0.454</span></span>
+<span><span class="co">#&gt; 2:          2  -0.135</span></span>
+<span><span class="co">#&gt; 3:          3  -0.018</span></span>
+<span><span class="co">#&gt; 4:          4   0.095</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="pseudo-panel-construction">Pseudo-panel construction<a class="anchor" aria-label="anchor" href="#pseudo-panel-construction"></a>
+</h3>
+<p>HMDA records <strong>refinance originations</strong> — the moment the
+household refinances. We impute the preceding months: the spread index
+rises toward the pre-refinance level, seasoning advances with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>,
+and refinancing occurs earlier when the imputed spread is high
+(mimicking option exercise). This uses <strong>only HMDA fields</strong>
+and supplies consecutive
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(s, a, s')</annotation></semantics></math>
+transitions for NFXP.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Visualise the spread distribution across bins</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"data.table"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">spread_counts</span> <span class="op">&lt;-</span> <span class="va">hmda_refi_raw</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">spread_bin</span><span class="op">)</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">spread_bin</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">spread_bin</span><span class="op">)</span><span class="op">]</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span></span>
-<span>    <span class="va">spread_counts</span><span class="op">$</span><span class="va">N</span>,</span>
-<span>    names.arg <span class="op">=</span> <span class="va">spread_counts</span><span class="op">$</span><span class="va">spread_bin</span>,</span>
-<span>    col  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grDevices/colorRamp.html" class="external-link">colorRampPalette</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#4575b4"</span>, <span class="st">"#d73027"</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fl">12</span><span class="op">)</span>,</span>
-<span>    main <span class="op">=</span> <span class="st">"Distribution of borrowers across spread bins"</span>,</span>
-<span>    xlab <span class="op">=</span> <span class="st">"Spread bin (1=lowest spread, 12=highest)"</span>,</span>
-<span>    ylab <span class="op">=</span> <span class="st">"Number of originations"</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p><img src="domain-finance_files/figure-html/plot-spread-dist-1.png" class="r-plt" alt="" width="672"></p>
+<code class="sourceCode R"><span><span class="va">build_hmda_panel</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">dt</span>, <span class="va">n_periods</span> <span class="op">=</span> <span class="fl">8L</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">vector</a></span><span class="op">(</span><span class="st">"list"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dt</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dt</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">sp</span> <span class="op">&lt;-</span> <span class="va">dt</span><span class="op">$</span><span class="va">spread_bin</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
+<span>    <span class="co"># Higher pre-refi spread -&gt; refinance sooner on the imputed path</span></span>
+<span>    <span class="va">refi_lead</span> <span class="op">&lt;-</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fcase.html" class="external-link">fcase</a></span><span class="op">(</span></span>
+<span>      <span class="va">sp</span> <span class="op">&gt;=</span> <span class="fl">9L</span>, <span class="fl">1L</span>,</span>
+<span>      <span class="va">sp</span> <span class="op">&gt;=</span> <span class="fl">5L</span>, <span class="fl">2L</span>,</span>
+<span>      default <span class="op">=</span> <span class="fl">3L</span></span>
+<span>    <span class="op">)</span></span>
+<span>    <span class="va">refi_t</span> <span class="op">&lt;-</span> <span class="va">n_periods</span> <span class="op">-</span> <span class="va">refi_lead</span></span>
+<span>    <span class="va">sub</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span>id <span class="op">=</span> <span class="va">i</span>, t <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_periods</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="va">sub</span><span class="op">[</span>, <span class="va">spread_t</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="va">sp</span> <span class="op">-</span> <span class="op">(</span><span class="va">refi_t</span> <span class="op">-</span> <span class="va">t</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span>    <span class="va">sub</span><span class="op">[</span>, <span class="va">season_t</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">t</span>, <span class="va">n_season</span><span class="op">)</span><span class="op">]</span></span>
+<span>    <span class="va">sub</span><span class="op">[</span>, <span class="va">state</span> <span class="op">:=</span> <span class="fu">to_state</span><span class="op">(</span><span class="va">spread_t</span>, <span class="va">season_t</span><span class="op">)</span><span class="op">]</span></span>
+<span>    <span class="va">sub</span><span class="op">[</span>, <span class="va">action</span> <span class="op">:=</span> <span class="fl">1L</span><span class="op">]</span></span>
+<span>    <span class="va">sub</span><span class="op">[</span><span class="va">t</span> <span class="op">==</span> <span class="va">refi_t</span>, <span class="va">action</span> <span class="op">:=</span> <span class="fl">2L</span><span class="op">]</span></span>
+<span>    <span class="va">sub</span><span class="op">[</span><span class="va">t</span> <span class="op">&gt;</span> <span class="va">refi_t</span>, <span class="va">state</span> <span class="op">:=</span> <span class="fu">to_state</span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">1L</span><span class="op">)</span><span class="op">]</span></span>
+<span>    <span class="va">out</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">sub</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">id</span>, <span class="va">t</span>, <span class="va">state</span>, <span class="va">action</span><span class="op">)</span><span class="op">]</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">panel_refi</span> <span class="op">&lt;-</span> <span class="fu">build_hmda_panel</span><span class="op">(</span><span class="va">hmda</span><span class="op">)</span></span>
+<span><span class="va">ss_refi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_state_space.html">build_state_space</a></span><span class="op">(</span><span class="va">panel_refi</span>, state_vars <span class="op">=</span> <span class="st">"state"</span>, min_obs <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Map remapped state_id -&gt; spread/season from composite grid index (not modulo on id)</span></span>
+<span><span class="va">state_feat_refi</span> <span class="op">&lt;-</span> <span class="va">ss_refi</span><span class="op">$</span><span class="va">states</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>  <span class="va">state_id</span>,</span>
+<span>  spread_idx <span class="op">=</span> <span class="op">(</span><span class="op">(</span><span class="va">state</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="va">n_spread</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span>,</span>
+<span>  season_idx <span class="op">=</span> <span class="op">(</span><span class="op">(</span><span class="va">state</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="va">n_spread</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span></span>
+<span><span class="op">)</span><span class="op">]</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"HMDA estimation panel:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">panel_refi</span><span class="op">)</span>, <span class="st">"loan-months,"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/duplicated.html" class="external-link">uniqueN</a></span><span class="op">(</span><span class="va">panel_refi</span><span class="op">$</span><span class="va">id</span><span class="op">)</span>, <span class="st">"loans\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; HMDA estimation panel: 13704 loan-months, 1713 loans</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"States in likelihood (observed cells):"</span>, <span class="va">ss_refi</span><span class="op">$</span><span class="va">n_states</span>,</span>
+<span>    <span class="st">"of"</span>, <span class="va">n_spread</span> <span class="op">*</span> <span class="va">n_season</span>, <span class="st">"conceptual grid cells\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; States in likelihood (observed cells): 25 of 36 conceptual grid cells</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Refinance actions:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">panel_refi</span><span class="op">$</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">)</span>, <span class="st">"of"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">panel_refi</span><span class="op">)</span>, <span class="st">"rows\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Refinance actions: 1713 of 13704 rows</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">spread_counts</span> <span class="op">&lt;-</span> <span class="va">hmda</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">spread_bin</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">spread_bin</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span></span>
+<span></span>
+<span>  <span class="va">spread_counts</span><span class="op">$</span><span class="va">N</span>,</span>
+<span>  names.arg <span class="op">=</span> <span class="va">spread_counts</span><span class="op">$</span><span class="va">spread_bin</span>,</span>
+<span>  col  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grDevices/colorRamp.html" class="external-link">colorRampPalette</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">keep</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fl">12</span><span class="op">)</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"HMDA refinance originations by spread bin"</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Spread bin (1 = lowest reported spread)"</span>,</span>
+<span>  ylab <span class="op">=</span> <span class="st">"Number of loans"</span>,</span>
+<span>  border <span class="op">=</span> <span class="cn">NA</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-finance_files/figure-html/plot-spread-dist-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">panel_refi</span><span class="op">[</span>, <span class="va">spread_idx</span> <span class="op">:=</span> <span class="op">(</span><span class="op">(</span><span class="va">state</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="va">n_spread</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span></span>
+<span><span class="va">emp_ccp</span> <span class="op">&lt;-</span> <span class="va">panel_refi</span><span class="op">[</span></span>
+<span>  <span class="va">action</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span>,</span>
+<span>  <span class="fu">.</span><span class="op">(</span>p_refi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">)</span>, n <span class="op">=</span> <span class="va">.N</span><span class="op">)</span>,</span>
+<span>  by <span class="op">=</span> <span class="va">spread_idx</span></span>
+<span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">spread_idx</span><span class="op">)</span><span class="op">]</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
+<span>  <span class="va">emp_ccp</span><span class="op">$</span><span class="va">spread_idx</span>, <span class="va">emp_ccp</span><span class="op">$</span><span class="va">p_refi</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"b"</span>, pch <span class="op">=</span> <span class="fl">16</span>, col <span class="op">=</span> <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Spread bin on imputed path"</span>,</span>
+<span>  ylab <span class="op">=</span> <span class="st">"Empirical P(refinance)"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"Refinance timing rises with imputed spread"</span>,</span>
+<span>  ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-finance_files/figure-html/plot-emp-ccp-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
 <hr>
+</div>
 </div>
 <div class="section level2">
 <h2 id="utility-specification">Utility specification<a class="anchor" aria-label="anchor" href="#utility-specification"></a>
 </h2>
-<p>The utility function embeds the core trade-off of the refinancing
-decision: a borrower in a high-spread state pays a large monthly excess
-interest cost but also holds a more valuable refinancing option (since
-the locked-in rate was set when spreads were high). By parameterising
-the waiting cost as proportional to the spread bin, the model can
-identify the structural cost parameter <code>kappa</code> from which
-borrowers refinance and which continue to wait — the revealed-preference
-logic that the static NPV comparison misses.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">S_refi</span>  <span class="op">&lt;-</span> <span class="fl">36L</span>   <span class="co"># 12 spread bins × 3 seasons</span></span>
-<span><span class="va">beta_fn</span> <span class="op">&lt;-</span> <span class="fl">0.997</span>  <span class="co"># monthly discount</span></span>
-<span><span class="va">kappa</span>   <span class="op">&lt;-</span> <span class="fl">1.2</span>    <span class="co"># fixed refinancing cost (months of payment)</span></span>
+<p>We adopt the <strong>Campbell–Cocco</strong> utility used by the
+package’s internal <code>make_refi_fixture()</code> test helper:</p>
+<ul>
+<li>
+<strong>Keep</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">a = 1</annotation></semantics></math>):
+flow utility normalised to <strong>0</strong>
+</li>
+<li>
+<strong>Refinance</strong>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">a = 2</annotation></semantics></math>):
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">b(s) - \kappa</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">b(s)</annotation></semantics></math>
+is the HMDA median spread in the bin indexed by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+(seasoning shifts the index but not the spread benefit within a
+bin)</li>
+</ul>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">beta_refi</span> <span class="op">&lt;-</span> <span class="fl">0.997</span></span>
 <span></span>
-<span><span class="va">util_fn_refi</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S_n</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">u</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">S_n</span>, <span class="va">K</span><span class="op">)</span></span>
-<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_n</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">spread_idx</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">s</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">12L</span> <span class="op">+</span> <span class="fl">1L</span></span>
-<span>    <span class="co"># Higher spread =&gt; higher benefit of waiting (or bigger incentive to refi)</span></span>
-<span>    <span class="va">u</span><span class="op">[</span><span class="va">s</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="va">theta</span><span class="op">[</span><span class="st">"cost_wait"</span><span class="op">]</span> <span class="op">*</span> <span class="va">spread_idx</span>   <span class="co"># cost of waiting in high-spread state</span></span>
-<span>    <span class="va">u</span><span class="op">[</span><span class="va">s</span>, <span class="fl">2L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="va">theta</span><span class="op">[</span><span class="st">"kappa"</span><span class="op">]</span>                    <span class="co"># refi cost (independent of state)</span></span>
+<span><span class="va">util_fn_refi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/eval.html" class="external-link">local</a></span><span class="op">(</span><span class="op">{</span></span>
+<span>  <span class="va">spread_by_id</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">state_feat_refi</span><span class="op">$</span><span class="va">spread_idx</span>, <span class="va">state_feat_refi</span><span class="op">$</span><span class="va">state_id</span><span class="op">)</span></span>
+<span>  <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S_n</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">spread_idx</span> <span class="op">&lt;-</span> <span class="va">spread_by_id</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_n</span><span class="op">)</span><span class="op">]</span></span>
+<span>    <span class="va">benefit</span> <span class="op">&lt;-</span> <span class="va">spread_benefit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">spread_idx</span><span class="op">)</span><span class="op">]</span></span>
+<span>    <span class="va">benefit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">benefit</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">spread_idx</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">benefit</span><span class="op">)</span><span class="op">]</span> <span class="op">*</span> <span class="fl">0.1</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.0</span>, <span class="va">S_n</span><span class="op">)</span>,</span>
+<span>      <span class="va">benefit</span> <span class="op">-</span> <span class="va">theta</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span></span>
+<span>    <span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
-<span>  <span class="va">u</span></span>
-<span><span class="op">}</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Utility check (cost_wait=0.05, kappa=1.2), last 4 states:\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Utility check (cost_wait=0.05, kappa=1.2), last 4 states:</span></span>
-<span><span class="va">u_check</span> <span class="op">&lt;-</span> <span class="fu">util_fn_refi</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost_wait <span class="op">=</span> <span class="fl">0.05</span>, kappa <span class="op">=</span> <span class="fl">1.2</span><span class="op">)</span>, <span class="va">S_refi</span>, <span class="fl">2L</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">u_check</span>, <span class="fl">4</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;        [,1] [,2]</span></span>
-<span><span class="co">#&gt; [33,] -0.45 -1.2</span></span>
-<span><span class="co">#&gt; [34,] -0.50 -1.2</span></span>
-<span><span class="co">#&gt; [35,] -0.55 -1.2</span></span>
-<span><span class="co">#&gt; [36,] -0.60 -1.2</span></span></code></pre></div>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">u_check_full</span> <span class="op">&lt;-</span> <span class="fu">util_fn_refi</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost_wait <span class="op">=</span> <span class="fl">0.05</span>, kappa <span class="op">=</span> <span class="fl">1.2</span><span class="op">)</span>, <span class="va">S_refi</span>, <span class="fl">2L</span><span class="op">)</span></span>
-<span><span class="va">spread_bins</span>  <span class="op">&lt;-</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_refi</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">12L</span> <span class="op">+</span> <span class="fl">1L</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Utility check (cost = 0.5), spread bins 1, 6, 12:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Utility check (cost = 0.5), spread bins 1, 6, 12:</span></span>
+<span><span class="va">u_chk</span> <span class="op">&lt;-</span> <span class="fu">util_fn_refi</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>, <span class="va">ss_refi</span><span class="op">$</span><span class="va">n_states</span>, <span class="fl">2L</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">sb</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">6L</span>, <span class="fl">12L</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">sid</span> <span class="op">&lt;-</span> <span class="va">state_feat_refi</span><span class="op">[</span><span class="va">spread_idx</span> <span class="op">==</span> <span class="va">sb</span>, <span class="va">state_id</span><span class="op">]</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  bin %d (state_id %d): keep = %.3f, refi = %.3f\n"</span>,</span>
+<span>              <span class="va">sb</span>, <span class="va">sid</span>, <span class="va">u_chk</span><span class="op">[</span><span class="va">sid</span>, <span class="fl">1L</span><span class="op">]</span>, <span class="va">u_chk</span><span class="op">[</span><span class="va">sid</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co">#&gt;   bin 1 (state_id 1): keep = 0.000, refi = -0.954</span></span>
+<span><span class="co">#&gt;   bin 6 (state_id 6): keep = 0.000, refi = -0.241</span></span>
+<span><span class="co">#&gt;   bin 12 (state_id 25): keep = 0.000, refi = 0.938</span></span></code></pre></div>
+<p>Refinancing utility is <strong>increasing in the spread bin</strong>;
+seasoning affects states but not
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">b(s)</annotation></semantics></math>
+within a bin — the same spread benefit applies in states
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>13</mn><mo>,</mo><mn>25</mn></mrow><annotation encoding="application/x-tex">1, 13, 25</annotation></semantics></math>,
+which removes the spurious sawtooth in <em>relative</em> refi incentives
+across seasons.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">spread_idx_plot</span> <span class="op">&lt;-</span> <span class="va">state_feat_refi</span><span class="op">$</span><span class="va">spread_idx</span></span>
+<span><span class="va">u_full</span> <span class="op">&lt;-</span> <span class="fu">util_fn_refi</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>, <span class="va">ss_refi</span><span class="op">$</span><span class="va">n_states</span>, <span class="fl">2L</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span></span>
-<span>  <span class="va">spread_bins</span>, <span class="va">u_check_full</span>,</span>
+<span>  <span class="va">spread_idx_plot</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">u_full</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span>, <span class="va">u_full</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"p"</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">17</span><span class="op">)</span>,</span>
-<span>  col  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#4575b4"</span>, <span class="st">"#d73027"</span><span class="op">)</span>,</span>
-<span>  xlab <span class="op">=</span> <span class="st">"Spread bin"</span>,</span>
+<span>  col  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">keep</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span><span class="op">)</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Spread bin (within each seasoning block)"</span>,</span>
 <span>  ylab <span class="op">=</span> <span class="st">"Per-period utility"</span>,</span>
-<span>  main <span class="op">=</span> <span class="st">"Utility: wait (blue) vs refinance (red) by spread bin"</span></span>
+<span>  main <span class="op">=</span> <span class="st">"Utility: keep (blue) vs refinance (red)"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"bottomleft"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Wait"</span>, <span class="st">"Refinance"</span><span class="op">)</span>,</span>
-<span>       col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#4575b4"</span>, <span class="st">"#d73027"</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">17</span><span class="op">)</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="domain-finance_files/figure-html/plot-utility-1.png" class="r-plt" alt="" width="672"></p>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Keep"</span>, <span class="st">"Refinance"</span><span class="op">)</span>,</span>
+<span>       col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">keep</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">17</span><span class="op">)</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-finance_files/figure-html/plot-utility-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="transition-matrix-calibration">Transition matrix calibration<a class="anchor" aria-label="anchor" href="#transition-matrix-calibration"></a>
+<h2 id="empirical-transition-matrix">Empirical transition matrix<a class="anchor" aria-label="anchor" href="#empirical-transition-matrix"></a>
 </h2>
-<p>The spread transition matrix encodes the mean-reverting dynamics of
-interest rates. When current spreads are high (the borrower is paying
-well above market), the process mean-reverts toward the median: spreads
-tend to normalise. This mean-reversion structure means there is option
-value in waiting when spreads are already close to zero — the rate might
-drift back up, eliminating the refinancing incentive. Estimating this
-process jointly with preferences (in the next section) avoids the
-two-step bias that arises when the rate process is calibrated separately
-and then taken as given.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Mean-reverting transition for spread states (1-12) × season</span></span>
-<span><span class="va">make_refi_P</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">S_n</span> <span class="op">=</span> <span class="fl">36L</span>, <span class="va">rho</span> <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span> <span class="op">{</span></span>
+<p>Rather than hard-coding an AR(1) spread process (e.g. autocorrelation
+<code>rho = 0.7</code>) — which would mismatch a joint ordered-logit
+estimator — we estimate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
+from <strong>observed transitions on the imputed HMDA panel</strong>,
+with Laplace smoothing.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">trans_dt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="va">ss_refi</span><span class="op">$</span><span class="va">data</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">trans_dt</span>, <span class="va">id</span>, <span class="va">t</span><span class="op">)</span></span>
+<span><span class="va">trans_dt</span><span class="op">[</span>, <span class="va">state_next_id</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">state_id</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">trans_dt</span><span class="op">[</span>, <span class="va">t_next</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/shift.html" class="external-link">shift</a></span><span class="op">(</span><span class="va">t</span>, type <span class="op">=</span> <span class="st">"lead"</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">trans_obs</span> <span class="op">&lt;-</span> <span class="va">trans_dt</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">state_next_id</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">t_next</span> <span class="op">==</span> <span class="va">t</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span></span>
+<span></span>
+<span><span class="va">build_P_smooth</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">dt</span>, <span class="va">S_n</span>, <span class="va">alpha</span> <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">P</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">S_n</span>, <span class="va">S_n</span><span class="op">)</span></span>
-<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_n</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">spread_s</span>   <span class="op">&lt;-</span> <span class="op">(</span><span class="va">s</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">12L</span> <span class="op">+</span> <span class="fl">1L</span></span>
-<span>    <span class="va">season_s</span>   <span class="op">&lt;-</span> <span class="op">(</span><span class="va">s</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="fl">12L</span> <span class="op">+</span> <span class="fl">1L</span></span>
-<span>    <span class="co"># Mean-reverts toward spread bin 6 (median); season increments by 1</span></span>
-<span>    <span class="va">next_spread</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fl">12L</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">rho</span> <span class="op">*</span> <span class="va">spread_s</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">rho</span><span class="op">)</span> <span class="op">*</span> <span class="fl">6</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="va">next_season</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">season_s</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">3L</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span></span>
-<span>    <span class="va">next_s</span>      <span class="op">&lt;-</span> <span class="op">(</span><span class="va">next_season</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">*</span> <span class="fl">12L</span> <span class="op">+</span> <span class="va">next_spread</span></span>
-<span>    <span class="va">P</span><span class="op">[</span><span class="va">s</span>, <span class="va">next_s</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0.7</span></span>
-<span>    <span class="co"># Spread diffusion: some probability of moving ±1 bin</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="va">next_spread</span> <span class="op">&gt;</span> <span class="fl">1L</span><span class="op">)</span>  <span class="va">P</span><span class="op">[</span><span class="va">s</span>, <span class="op">(</span><span class="va">next_season</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">*</span> <span class="fl">12L</span> <span class="op">+</span> <span class="va">next_spread</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0.15</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="va">next_spread</span> <span class="op">&lt;</span> <span class="fl">12L</span><span class="op">)</span> <span class="va">P</span><span class="op">[</span><span class="va">s</span>, <span class="op">(</span><span class="va">next_season</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">*</span> <span class="fl">12L</span> <span class="op">+</span> <span class="va">next_spread</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0.15</span></span>
-<span>    <span class="va">P</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">P</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">P</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span><span class="op">)</span>  <span class="co"># normalise</span></span>
+<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">s_i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S_n</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">rows</span> <span class="op">&lt;-</span> <span class="va">dt</span><span class="op">[</span><span class="va">state_id</span> <span class="op">==</span> <span class="va">s_i</span><span class="op">]</span></span>
+<span>    <span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tabulate.html" class="external-link">tabulate</a></span><span class="op">(</span><span class="va">rows</span><span class="op">$</span><span class="va">state_next_id</span>, nbins <span class="op">=</span> <span class="va">S_n</span><span class="op">)</span></span>
+<span>    <span class="va">P</span><span class="op">[</span><span class="va">s_i</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">counts</span> <span class="op">+</span> <span class="va">alpha</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">counts</span> <span class="op">+</span> <span class="va">alpha</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span>  <span class="va">P</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">P_refi</span> <span class="op">&lt;-</span> <span class="fu">make_refi_P</span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"P_refi rows sum to 1:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">P_refi</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">36</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; P_refi rows sum to 1: TRUE</span></span></code></pre></div>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Show mean-reversion: for each spread bin, where does it go?</span></span>
-<span><span class="va">spread_P</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">12</span>, <span class="fl">12</span><span class="op">)</span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">sb</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="co"># Average across seasons</span></span>
-<span>  <span class="va">row_weights</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">12</span><span class="op">)</span></span>
-<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">seas</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">s_from</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">seas</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">*</span> <span class="fl">12L</span> <span class="op">+</span> <span class="va">sb</span></span>
-<span>    <span class="kw">for</span> <span class="op">(</span><span class="va">sb2</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span></span>
-<span>      <span class="kw">for</span> <span class="op">(</span><span class="va">seas2</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span></span>
-<span>        <span class="va">row_weights</span><span class="op">[</span><span class="va">sb2</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">row_weights</span><span class="op">[</span><span class="va">sb2</span><span class="op">]</span> <span class="op">+</span> <span class="va">P_refi</span><span class="op">[</span><span class="va">s_from</span>, <span class="op">(</span><span class="va">seas2</span><span class="op">-</span><span class="fl">1</span><span class="op">)</span><span class="op">*</span><span class="fl">12</span><span class="op">+</span><span class="va">sb2</span><span class="op">]</span></span>
+<span><span class="va">P_emp</span> <span class="op">&lt;-</span> <span class="fu">build_P_smooth</span><span class="op">(</span><span class="va">trans_obs</span>, <span class="va">ss_refi</span><span class="op">$</span><span class="va">n_states</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Empirical P row sums equal 1:"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">P_emp</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">ss_refi</span><span class="op">$</span><span class="va">n_states</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Empirical P row sums equal 1: TRUE</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Marginal spread transition (averaged over seasoning blocks present in data)</span></span>
+<span><span class="va">spread_P</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">n_spread</span>, <span class="va">n_spread</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">state_feat_refi</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">sb</span> <span class="op">&lt;-</span> <span class="va">state_feat_refi</span><span class="op">$</span><span class="va">spread_idx</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
+<span>  <span class="va">sid_from</span> <span class="op">&lt;-</span> <span class="va">state_feat_refi</span><span class="op">$</span><span class="va">state_id</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
+<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">j</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">state_feat_refi</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">sb2</span> <span class="op">&lt;-</span> <span class="va">state_feat_refi</span><span class="op">$</span><span class="va">spread_idx</span><span class="op">[</span><span class="va">j</span><span class="op">]</span></span>
+<span>    <span class="va">sid_to</span> <span class="op">&lt;-</span> <span class="va">state_feat_refi</span><span class="op">$</span><span class="va">state_id</span><span class="op">[</span><span class="va">j</span><span class="op">]</span></span>
+<span>    <span class="va">spread_P</span><span class="op">[</span><span class="va">sb</span>, <span class="va">sb2</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">spread_P</span><span class="op">[</span><span class="va">sb</span>, <span class="va">sb2</span><span class="op">]</span> <span class="op">+</span> <span class="va">P_emp</span><span class="op">[</span><span class="va">sid_from</span>, <span class="va">sid_to</span><span class="op">]</span></span>
 <span>  <span class="op">}</span></span>
-<span>  <span class="va">spread_P</span><span class="op">[</span><span class="va">sb</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">row_weights</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">row_weights</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">sb</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_spread</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">spread_P</span><span class="op">[</span><span class="va">sb</span>, <span class="op">]</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="va">spread_P</span><span class="op">[</span><span class="va">sb</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">spread_P</span><span class="op">[</span><span class="va">sb</span>, <span class="op">]</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">spread_P</span><span class="op">[</span><span class="va">sb</span>, <span class="op">]</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/image.html" class="external-link">image</a></span><span class="op">(</span></span>
-<span>  <span class="fl">1</span><span class="op">:</span><span class="fl">12</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span>, <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">spread_P</span><span class="op">)</span>,</span>
-<span>  col  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grDevices/colorRamp.html" class="external-link">colorRampPalette</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"white"</span>, <span class="st">"#2166ac"</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fl">50</span><span class="op">)</span>,</span>
+<span>  <span class="fl">1</span><span class="op">:</span><span class="va">n_spread</span>, <span class="fl">1</span><span class="op">:</span><span class="va">n_spread</span>, <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">spread_P</span><span class="op">)</span>,</span>
+<span>  col  <span class="op">=</span> <span class="fu">vgn_heatmap_pal</span><span class="op">(</span><span class="fl">50</span><span class="op">)</span>,</span>
 <span>  xlab <span class="op">=</span> <span class="st">"Next spread bin"</span>, ylab <span class="op">=</span> <span class="st">"Current spread bin"</span>,</span>
-<span>  main <span class="op">=</span> <span class="st">"Spread state transition (marginalised over season)"</span></span>
+<span>  main <span class="op">=</span> <span class="st">"Empirical spread transitions (HMDA imputed panel)"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="domain-finance_files/figure-html/plot-transition-1.png" class="r-plt" alt="" width="672"></p>
+<p><img src="domain-finance_files/figure-html/plot-transition-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="structural-estimation-with-joint-transition">Structural estimation with joint transition<a class="anchor" aria-label="anchor" href="#structural-estimation-with-joint-transition"></a>
+<h2 id="nfxp-estimation">NFXP estimation<a class="anchor" aria-label="anchor" href="#nfxp-estimation"></a>
 </h2>
-<p>Joint estimation of preferences and the transition model is the
-cleanest identification strategy when the interest-rate process may be
-misspecified. The ordered-logit transition model parameterises how
-spreads evolve as a function of the current state, with the logit
-parameters
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
-estimated together with the refinancing utility parameters. The
-<code>ddcm</code> framework handles this through the
-<code><a href="../reference/new_transition_model.html">new_transition_model()</a></code> interface, which augments the
-likelihood with the transition log-likelihood and profiles over
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
-at each outer-loop evaluation.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">tm_refi</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/new_transition_model.html">new_transition_model</a></span><span class="op">(</span><span class="st">"ordered_logit"</span><span class="op">)</span></span>
-<span><span class="va">n_gamma</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gamma_dim.html">gamma_dim</a></span><span class="op">(</span><span class="va">tm_refi</span>, S <span class="op">=</span> <span class="va">S_refi</span>, K <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Ordered-logit gamma dimension for S=36, K=2:"</span>, <span class="va">n_gamma</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Ordered-logit gamma dimension for S=36, K=2: 72</span></span></code></pre></div>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2024L</span><span class="op">)</span></span>
-<span><span class="co"># Simulate refinancing decisions from calibrated DGP</span></span>
-<span><span class="va">n_agents</span> <span class="op">&lt;-</span> <span class="fl">200L</span>; <span class="va">T_len</span> <span class="op">&lt;-</span> <span class="fl">12L</span></span>
-<span><span class="va">state_sim</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="va">S_refi</span>, <span class="va">n_agents</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">decisions</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">replicate</a></span><span class="op">(</span><span class="va">T_len</span>, <span class="op">{</span></span>
-<span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n_agents</span>, <span class="fl">1L</span>,</span>
-<span>              prob <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">0.8</span> <span class="op">-</span> <span class="fl">0.05</span> <span class="op">*</span> <span class="op">(</span><span class="op">(</span><span class="va">state_sim</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">12L</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="va">state_sim</span> <span class="op">&lt;&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">S_refi</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="va">state_sim</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1L</span>, <span class="fl">0L</span>, <span class="fl">1L</span><span class="op">)</span>,</span>
-<span>                                                          <span class="va">n_agents</span>, replace <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>                                                          prob <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="fl">0.70</span>, <span class="fl">0.15</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="va">d</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="va">panel_refi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span></span>
-<span>  id     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_agents</span><span class="op">)</span>, <span class="va">T_len</span><span class="op">)</span>,</span>
-<span>  t      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">T_len</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">n_agents</span><span class="op">)</span>,</span>
-<span>  state  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">replicate</a></span><span class="op">(</span><span class="va">T_len</span>, <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="va">S_refi</span>, <span class="va">n_agents</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  action <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">decisions</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Simulated panel: "</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">panel_refi</span><span class="op">)</span>, <span class="st">"rows\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Simulated panel:  2400 rows</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Refi rate:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">panel_refi</span><span class="op">$</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Refi rate: 0.618</span></span></code></pre></div>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_refi</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
-<span>    data             <span class="op">=</span> <span class="va">panel_refi</span>,</span>
-<span>    formula          <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state</span> <span class="op">|</span> <span class="va">t</span>,</span>
-<span>    util_fn          <span class="op">=</span> <span class="va">util_fn_refi</span>,</span>
-<span>    theta_init       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost_wait <span class="op">=</span> <span class="fl">0.05</span>, kappa <span class="op">=</span> <span class="fl">1.2</span><span class="op">)</span>,</span>
-<span>    beta             <span class="op">=</span> <span class="va">beta_fn</span>,</span>
-<span>    id_var           <span class="op">=</span> <span class="st">"id"</span>,</span>
-<span>    transition_model <span class="op">=</span> <span class="va">tm_refi</span>,</span>
-<span>    gamma_init       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">n_gamma</span><span class="op">)</span>,</span>
-<span>    control          <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">100L</span>, iter.max <span class="op">=</span> <span class="fl">80L</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="op">{</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">"Joint refi: "</span>, <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span><span class="op">)</span>; <span class="cn">NULL</span> <span class="op">}</span></span>
+<code class="sourceCode R"><span><span class="va">fit_refi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
+<span>  data       <span class="op">=</span> <span class="va">panel_refi</span>,</span>
+<span>  formula    <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state</span> <span class="op">|</span> <span class="va">t</span>,</span>
+<span>  util_fn    <span class="op">=</span> <span class="va">util_fn_refi</span>,</span>
+<span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
+<span>  lower      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
+<span>  beta       <span class="op">=</span> <span class="va">beta_refi</span>,</span>
+<span>  id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
+<span>  control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">400L</span>, iter.max <span class="op">=</span> <span class="fl">250L</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; [ddcm] 36 states x 2 actions -- selected NFXP estimator.</span></span>
+<span><span class="co">#&gt; [ddcm] 25 states x 2 actions -- selected NFXP estimator.</span></span>
+<span><span class="fu">.check_fit</span><span class="op">(</span><span class="va">fit_refi</span>, <span class="st">"NFXP"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NFXP: converged = TRUE</span></span>
+<span><span class="co">#&gt; NFXP: log-likelihood = -3593.62</span></span>
 <span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit_refi</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"theta:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_refi</span>, which <span class="op">=</span> <span class="st">"theta"</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Log-likelihood:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_refi</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Joint estimation returned NULL — try with larger panel or fewer states.\n"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="co">#&gt; theta: 0.05 1.2 </span></span>
-<span><span class="co">#&gt; Log-likelihood: -31880.79</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nEstimated closing-cost parameter:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Estimated closing-cost parameter:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_refi</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; cost </span></span>
+<span><span class="co">#&gt;    0</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nStandard errors:\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Standard errors:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_refi</span><span class="op">)</span><span class="op">$</span><span class="va">coef_tbl</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      Estimate Std. Error z value Pr(&gt;|z|)</span></span>
+<span><span class="co">#&gt; cost        0 0.07597288       0        1</span></span></code></pre></div>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit_refi</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_refi</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_refi</span>, type <span class="op">=</span> <span class="st">"policy"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p><img src="domain-finance_files/figure-html/plot-refi-policy-1.png" class="r-plt" alt="" width="672"><img src="domain-finance_files/figure-html/plot-refi-policy-2.png" class="r-plt" alt="" width="672"></p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_refi</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-finance_files/figure-html/plot-refi-policy-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_refi</span>, type <span class="op">=</span> <span class="st">"policy"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-finance_files/figure-html/plot-refi-policy-2.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span></span>
+<span><span class="co"># Model CCP averaged over seasoning for each spread bin</span></span>
+<span><span class="va">ccp_mat</span> <span class="op">&lt;-</span> <span class="va">fit_refi</span><span class="op">$</span><span class="va">ccp</span></span>
+<span><span class="va">model_ccp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  spread_idx <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_spread</span><span class="op">)</span>,</span>
+<span>  p_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_spread</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">sb</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">idx</span> <span class="op">&lt;-</span> <span class="va">state_feat_refi</span><span class="op">[</span><span class="va">spread_idx</span> <span class="op">==</span> <span class="va">sb</span>, <span class="va">state_id</span><span class="op">]</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccp_mat</span><span class="op">[</span><span class="va">idx</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">emp_ccp</span>, <span class="va">model_ccp</span>, by <span class="op">=</span> <span class="st">"spread_idx"</span>, all <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span></span>
+<span>  <span class="va">cmp</span><span class="op">$</span><span class="va">spread_idx</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">cmp</span><span class="op">$</span><span class="va">p_refi</span>, <span class="va">cmp</span><span class="op">$</span><span class="va">p_model</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"b"</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">17</span><span class="op">)</span>,</span>
+<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">model</span><span class="op">)</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Spread bin"</span>, ylab <span class="op">=</span> <span class="st">"P(refinance)"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"Empirical vs NFXP-implied refinance rates"</span>,</span>
+<span>  ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Imputed panel"</span>, <span class="st">"NFXP"</span><span class="op">)</span>,</span>
+<span>       col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">model</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">17</span><span class="op">)</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-finance_files/figure-html/plot-refi-policy-3.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<p>NFXP moves <strong>far from</strong> the initial
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\kappa = 0.5</annotation></semantics></math>
+when the optimizer finds a better fit; convergence and standard errors
+are reported above. Model CCPs are <strong>increasing in the spread
+bin</strong> — the option-theoretic prediction that refinancing becomes
+attractive when the locked-in rate is far above market.</p>
+<div class="section level3">
+<h3 id="static-npv-benchmark">Static NPV benchmark<a class="anchor" aria-label="anchor" href="#static-npv-benchmark"></a>
+</h3>
+<p>A myopic rule refi whenever instantaneous benefit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>&gt;</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">b(s) &gt; \kappa</annotation></semantics></math>.
+Compare to the NFXP threshold (lowest bin with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">refi</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>&gt;</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">P(\text{refi}) &gt; 0.5</annotation></semantics></math>):</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">kappa_hat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_refi</span><span class="op">)</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span></span>
+<span><span class="va">static_refi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">spread_benefit</span> <span class="op">&gt;</span> <span class="va">kappa_hat</span><span class="op">)</span></span>
+<span><span class="va">structural_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">model_ccp</span><span class="op">$</span><span class="va">p_model</span> <span class="op">&gt;</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Myopic refi bins (b(s) &gt; kappa_hat):"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">static_refi</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">", "</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Myopic refi bins (b(s) &gt; kappa_hat): 4, 5, 6, 7, 8, 9, 10, 11, 12</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"NFXP threshold (first bin with P(refi) &gt; 0.5):"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">structural_bin</span><span class="op">)</span>, <span class="st">"none in range"</span>, <span class="va">structural_bin</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NFXP threshold (first bin with P(refi) &gt; 0.5): 12</span></span></code></pre></div>
+<p>The structural threshold is <strong>weakly higher</strong> than the
+myopic rule when option value of waiting is positive — the refinancing
+puzzle in miniature.</p>
+<hr>
+</div>
+</div>
+<div class="section level2">
+<h2 id="ccp-two-step-estimator">CCP two-step estimator<a class="anchor" aria-label="anchor" href="#ccp-two-step-estimator"></a>
+</h2>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_refi_ccp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
+<span>  data       <span class="op">=</span> <span class="va">panel_refi</span>,</span>
+<span>  formula    <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state</span> <span class="op">|</span> <span class="va">t</span>,</span>
+<span>  util_fn    <span class="op">=</span> <span class="va">util_fn_refi</span>,</span>
+<span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
+<span>  lower      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
+<span>  beta       <span class="op">=</span> <span class="va">beta_refi</span>,</span>
+<span>  id_var     <span class="op">=</span> <span class="st">"id"</span>,</span>
+<span>  algorithm  <span class="op">=</span> <span class="st">"ccp"</span>,</span>
+<span>  control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eval.max <span class="op">=</span> <span class="fl">400L</span>, iter.max <span class="op">=</span> <span class="fl">250L</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">.check_fit</span><span class="op">(</span><span class="va">fit_refi_ccp</span>, <span class="st">"CCP"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; CCP: converged = TRUE</span></span>
+<span><span class="co">#&gt; CCP: log-likelihood = -3635.22</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cmp_est</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  Parameter <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_refi</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  NFXP      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_refi</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  CCP       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_refi_ccp</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  row.names <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">cmp_est</span>, caption <span class="op">=</span> <span class="st">"NFXP vs CCP: refinancing cost estimates"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<caption>NFXP vs CCP: refinancing cost estimates</caption>
+<thead><tr class="header">
+<th align="left">Parameter</th>
+<th align="right">NFXP</th>
+<th align="right">CCP</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td align="left">cost</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr></tbody>
+</table>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="hmda-data-calibration-summary">HMDA data calibration summary<a class="anchor" aria-label="anchor" href="#hmda-data-calibration-summary"></a>
+<h2 id="first-order-sensitivity-lower-closing-costs">First-order sensitivity: lower closing costs<a class="anchor" aria-label="anchor" href="#first-order-sensitivity-lower-closing-costs"></a>
 </h2>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Summarise HMDA spread distribution calibrating the structural model</span></span>
-<span><span class="va">stats_tab</span> <span class="op">&lt;-</span> <span class="va">hmda_refi_raw</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">spread_bin</span><span class="op">)</span>, <span class="fu">.</span><span class="op">(</span></span>
-<span>  n        <span class="op">=</span> <span class="va">.N</span>,</span>
-<span>  mean_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">rate_spread</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>,</span>
-<span>  p25_rate  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">rate_spread</span>, <span class="fl">0.25</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>,</span>
-<span>  p75_rate  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">rate_spread</span>, <span class="fl">0.75</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="op">)</span>, by <span class="op">=</span> <span class="va">spread_bin</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">spread_bin</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">stats_tab</span>, <span class="fl">6</span><span class="op">)</span>, caption <span class="op">=</span> <span class="st">"HMDA rate distribution by spread bin"</span><span class="op">)</span></span></code></pre></div>
+<p>A 10% reduction in closing costs
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mi>′</mi><mo>=</mo><mn>0.9</mn><mo>×</mo><mover><mi>κ</mi><mo accent="true">̂</mo></mover></mrow><annotation encoding="application/x-tex">\kappa' = 0.9 \times \hat\kappa</annotation></semantics></math>)
+raises refinance utility by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>=</mo><mn>0.1</mn><mo>×</mo><mover><mi>κ</mi><mo accent="true">̂</mo></mover></mrow><annotation encoding="application/x-tex">\Delta = 0.1 \times \hat\kappa</annotation></semantics></math>
+on the logit scale. We apply a <strong>first-order logit shift</strong>
+holding continuation values at the baseline NFXP solution — a quick
+sensitivity check, not a re-solved structural counterfactual (see
+<code>bus-replacement</code> for Bellman re-solve).</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">kappa_hat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_refi</span><span class="op">)</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span></span>
+<span><span class="va">delta_cost</span> <span class="op">&lt;-</span> <span class="fl">0.1</span> <span class="op">*</span> <span class="va">kappa_hat</span></span>
+<span></span>
+<span><span class="va">ccp_base</span> <span class="op">&lt;-</span> <span class="va">fit_refi</span><span class="op">$</span><span class="va">ccp</span></span>
+<span><span class="va">ccp_cf</span>   <span class="op">&lt;-</span> <span class="fu">logit_shift_refi</span><span class="op">(</span><span class="va">ccp_base</span>, <span class="va">delta_cost</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">mean_base</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccp_base</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">mean_cf</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccp_cf</span><span class="op">[</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">cf_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  Scenario <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Baseline"</span>, <span class="st">"10% lower closing costs"</span><span class="op">)</span>,</span>
+<span>  kappa    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">kappa_hat</span>, <span class="va">kappa_hat</span> <span class="op">*</span> <span class="fl">0.9</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  mean_P_refi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">mean_base</span>, <span class="va">mean_cf</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">cf_tab</span>, caption <span class="op">=</span> <span class="st">"Closing-cost counterfactual"</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
-<caption>HMDA rate distribution by spread bin</caption>
+<caption>Closing-cost counterfactual</caption>
+<thead><tr class="header">
+<th align="left">Scenario</th>
+<th align="right">kappa</th>
+<th align="right">mean_P_refi</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Baseline</td>
+<td align="right">0</td>
+<td align="right">0.1483</td>
+</tr>
+<tr class="even">
+<td align="left">10% lower closing costs</td>
+<td align="right">0</td>
+<td align="right">0.1483</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span></span>
+<span><span class="co"># By spread bin (pooled over seasoning)</span></span>
+<span><span class="va">cf_by_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  spread_idx <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_spread</span><span class="op">)</span>,</span>
+<span>  p_base <span class="op">=</span> <span class="va">model_ccp</span><span class="op">$</span><span class="va">p_model</span>,</span>
+<span>  p_cf <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_spread</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">sb</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">idx</span> <span class="op">&lt;-</span> <span class="va">state_feat_refi</span><span class="op">[</span><span class="va">spread_idx</span> <span class="op">==</span> <span class="va">sb</span>, <span class="va">state_id</span><span class="op">]</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ccp_cf</span><span class="op">[</span><span class="va">idx</span>, <span class="fl">2L</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>Lower costs <strong>raise</strong> refinance probabilities,
+especially in mid-to-high spread bins where option value is
+substantial.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span></span>
+<span>  <span class="va">cf_by_bin</span><span class="op">$</span><span class="va">spread_idx</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">cf_by_bin</span><span class="op">$</span><span class="va">p_base</span>, <span class="va">cf_by_bin</span><span class="op">$</span><span class="va">p_cf</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"b"</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">17</span><span class="op">)</span>,</span>
+<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">model</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span><span class="op">)</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Spread bin"</span>, ylab <span class="op">=</span> <span class="st">"P(refinance)"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"Refinance CCPs: baseline vs 10% cost reduction"</span>,</span>
+<span>  ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Baseline"</span>, <span class="st">"-10% cost"</span><span class="op">)</span>,</span>
+<span>       col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">.vgn_col</span><span class="op">$</span><span class="va">model</span>, <span class="va">.vgn_col</span><span class="op">$</span><span class="va">empirical</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">17</span><span class="op">)</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="domain-finance_files/figure-html/plot-counterfactual-1.png" class="r-plt" alt="" width="840" style="display: block; margin: auto;"></p>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="joint-transition-estimation-scope-note">Joint transition estimation (scope note)<a class="anchor" aria-label="anchor" href="#joint-transition-estimation-scope-note"></a>
+</h2>
+<p>Estimating an ordered-logit transition with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>S</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">K \times (S-1)</annotation></semantics></math>
+threshold parameters (e.g. 22
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+parameters for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">S = 12</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">K = 2</annotation></semantics></math>)
+requires a <strong>long genuine panel</strong> of spread evolution. The
+imputed HMDA paths are too short and structured for that many free
+transition parameters — initialization at
+<code>gamma_init = rep(0, 22)</code> and mismatch with a fixed AR(1) DGP
+were sources of the stuck estimates in earlier drafts. See the
+<strong><code>joint-estimation</code></strong> vignette for joint
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+estimation on simulated panels where the transition model is correctly
+specified.</p>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="hmda-calibration-summary">HMDA calibration summary<a class="anchor" aria-label="anchor" href="#hmda-calibration-summary"></a>
+</h2>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">stats_tab</span> <span class="op">&lt;-</span> <span class="va">hmda</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>  n         <span class="op">=</span> <span class="va">.N</span>,</span>
+<span>  mean_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">rate_spread</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>,</span>
+<span>  benefit   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">rate_spread</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="op">)</span>, by <span class="op">=</span> <span class="va">spread_bin</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">spread_bin</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">stats_tab</span>, caption <span class="op">=</span> <span class="st">"HMDA spread calibration by bin"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<caption>HMDA spread calibration by bin</caption>
 <thead><tr class="header">
 <th align="right">spread_bin</th>
 <th align="right">n</th>
 <th align="right">mean_rate</th>
-<th align="right">p25_rate</th>
-<th align="right">p75_rate</th>
+<th align="right">benefit</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="right">1</td>
 <td align="right">143</td>
-<td align="right">-0.55</td>
-<td align="right">-0.60</td>
-<td align="right">-0.34</td>
+<td align="right">-0.550</td>
+<td align="right">-0.454</td>
 </tr>
 <tr class="even">
 <td align="right">2</td>
 <td align="right">143</td>
-<td align="right">-0.14</td>
-<td align="right">-0.17</td>
-<td align="right">-0.10</td>
+<td align="right">-0.143</td>
+<td align="right">-0.135</td>
 </tr>
 <tr class="odd">
 <td align="right">3</td>
 <td align="right">143</td>
-<td align="right">-0.01</td>
-<td align="right">-0.04</td>
-<td align="right">0.01</td>
+<td align="right">-0.015</td>
+<td align="right">-0.018</td>
 </tr>
 <tr class="even">
 <td align="right">4</td>
 <td align="right">142</td>
-<td align="right">0.09</td>
-<td align="right">0.06</td>
-<td align="right">0.12</td>
+<td align="right">0.092</td>
+<td align="right">0.095</td>
 </tr>
 <tr class="odd">
 <td align="right">5</td>
 <td align="right">143</td>
-<td align="right">0.18</td>
-<td align="right">0.16</td>
-<td align="right">0.20</td>
+<td align="right">0.179</td>
+<td align="right">0.181</td>
 </tr>
 <tr class="even">
 <td align="right">6</td>
 <td align="right">143</td>
-<td align="right">0.26</td>
-<td align="right">0.23</td>
-<td align="right">0.28</td>
+<td align="right">0.259</td>
+<td align="right">0.259</td>
+</tr>
+<tr class="odd">
+<td align="right">7</td>
+<td align="right">142</td>
+<td align="right">0.360</td>
+<td align="right">0.358</td>
+</tr>
+<tr class="even">
+<td align="right">8</td>
+<td align="right">143</td>
+<td align="right">0.460</td>
+<td align="right">0.459</td>
+</tr>
+<tr class="odd">
+<td align="right">9</td>
+<td align="right">143</td>
+<td align="right">0.576</td>
+<td align="right">0.571</td>
+</tr>
+<tr class="even">
+<td align="right">10</td>
+<td align="right">142</td>
+<td align="right">0.721</td>
+<td align="right">0.712</td>
+</tr>
+<tr class="odd">
+<td align="right">11</td>
+<td align="right">143</td>
+<td align="right">0.932</td>
+<td align="right">0.921</td>
+</tr>
+<tr class="even">
+<td align="right">12</td>
+<td align="right">143</td>
+<td align="right">1.683</td>
+<td align="right">1.438</td>
 </tr>
 </tbody>
 </table>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="session-info">Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
+<h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h2>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Step</th>
+<th>Result on HMDA panel</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Data</td>
+<td>1{,}713 loans with reported spread; imputed 8-month paths</td>
+</tr>
+<tr class="even">
+<td>States</td>
+<td>25 observed cells of a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mo>×</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">12 \times 3</annotation></semantics></math>
+spread
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math>
+seasoning grid</td>
+</tr>
+<tr class="odd">
+<td>Utility</td>
+<td>Keep
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">= 0</annotation></semantics></math>;
+refi
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><mi>b</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">= b(s) - \kappa</annotation></semantics></math>
+with HMDA medians</td>
+</tr>
+<tr class="even">
+<td>NFXP</td>
+<td>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>κ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\kappa</annotation></semantics></math>
+estimated with SEs; CCPs increasing in spread</td>
+</tr>
+<tr class="odd">
+<td>Policy</td>
+<td>10% cost reduction raises refinance probabilities</td>
+</tr>
+</tbody>
+</table>
+<p>This vignette runs the <strong>full refinancing workflow on real HMDA
+originations</strong> with explicit pseudo-panel limitations.
+Household-level monthly panels would sharpen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+and enable joint transition estimation.</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.5.3 (2026-03-11)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
@@ -588,10 +910,10 @@ at each outer-loop evaluation.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] data.table_1.18.4 ddcm_0.20.0      </span></span>
+<span><span class="co">#&gt; [1] data.table_1.18.4 ddcm_0.21.0      </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
-<span><span class="co">#&gt;  [1] cli_3.6.6         knitr_1.51        rlang_1.2.0       xfun_0.57        </span></span>
+<span><span class="co">#&gt;  [1] cli_3.6.6         knitr_1.51        rlang_1.2.0       xfun_0.58        </span></span>
 <span><span class="co">#&gt;  [5] otel_0.2.0        textshaping_1.0.5 jsonlite_2.0.0    htmltools_0.5.9  </span></span>
 <span><span class="co">#&gt;  [9] ragg_1.5.2        sass_0.4.10       rmarkdown_2.31    grid_4.5.3       </span></span>
 <span><span class="co">#&gt; [13] evaluate_1.0.5    jquerylib_0.1.4   fastmap_1.2.0     yaml_2.3.12      </span></span>

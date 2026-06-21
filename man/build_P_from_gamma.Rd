@@ -7,7 +7,7 @@
 build_P_from_gamma(tm, gamma, S, K, action_levels = seq_len(K))
 }
 \arguments{
-\item{tm}{A `"ddcm_transition_model"` object.}
+\item{tm}{A \code{"ddcm_transition_model"} object.}
 
 \item{gamma}{Numeric vector of transition parameters.}
 
@@ -16,13 +16,13 @@ build_P_from_gamma(tm, gamma, S, K, action_levels = seq_len(K))
 \item{K}{Integer. Number of actions.}
 
 \item{action_levels}{Character vector of action labels.  Used as list names
-on the returned object.  Default `1:K`.}
+on the returned object.  Default \code{1:K}.}
 }
 \value{
-A `ddcm_transitions` object.
+A \code{ddcm_transitions} object.
 }
 \description{
-Given a parameter vector \eqn{\gamma} and a [new_transition_model()]
-specification, constructs and returns the corresponding `ddcm_transitions`
+Given a parameter vector \eqn{\gamma} and a \code{\link[=new_transition_model]{new_transition_model()}}
+specification, constructs and returns the corresponding \code{ddcm_transitions}
 object (a named list of \eqn{S \times S} row-stochastic sparse matrices).
 }

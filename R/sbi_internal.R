@@ -31,6 +31,86 @@
 }
 
 
+# ── Flow persistence (survives saveRDS / knitr cache) ─────────────────────────
+
+# Extract trained weights as plain R arrays (torch tensors are not serialisable).
+.sbi_state_dict_to_r <- function(flow) {
+  wrapper <- flow[["wrapper"]]
+  if (is.null(wrapper)) {
+    return(NULL)
+  }
+
+  sd <- wrapper$state_dict()
+  stats::setNames(
+    lapply(sd, function(t) {
+      as.array(t$to(device = "cpu")$detach())
+    }),
+    names(sd)
+  )
+}
+
+.sbi_load_state_dict_from_r <- function(flow, state_r) {
+  torch <- asNamespace("torch")
+  sd <- lapply(state_r, function(a) {
+    torch$torch_tensor(a, dtype = torch$torch_float())
+  })
+  flow[["wrapper"]]$load_state_dict(sd)
+  invisible(flow)
+}
+
+.sbi_flow_runtime_valid <- function(flow) {
+  if (is.null(flow[["wrapper"]]) || is.null(flow[["sample_fn"]])) {
+    return(FALSE)
+  }
+
+  isTRUE(tryCatch({
+    torch <- asNamespace("torch")
+    flow[["wrapper"]]$eval()
+    stats_t <- torch$torch_tensor(
+      matrix(0, nrow = 1L, ncol = flow[["d_stats"]]),
+      dtype = torch$torch_float()
+    )
+    flow[["sample_fn"]](1L, stats_t)
+    TRUE
+  }, error = function(e) FALSE))
+}
+
+# Ensure a usable torch runtime; rebuild from stored weights when needed.
+.sbi_flow_prepare <- function(fit) {
+  flow <- fit$flow
+
+  if (is.null(flow[["state_r"]]) && !is.null(flow[["wrapper"]])) {
+    flow[["state_r"]] <- .sbi_state_dict_to_r(flow)
+  }
+
+  if (.sbi_flow_runtime_valid(flow)) {
+    return(flow)
+  }
+
+  if (is.null(flow[["state_r"]])) {
+    stop_ddcm(
+      "Trained SBI network weights are unavailable. Re-fit with ddcm_sbi()."
+    )
+  }
+
+  p_theta <- flow[["p_theta"]] %||% fit$n_params
+  d_stats <- flow[["d_stats"]] %||% length(flow[["stat_names"]])
+
+  flow_new <- .sbi_build_flow(p_theta, d_stats, fit$flow_spec)
+  .sbi_load_state_dict_from_r(flow_new, flow[["state_r"]])
+  flow_new[["wrapper"]]$eval()
+
+  for (nm in c("theta_scale", "stats_scale", "stat_names", "train_loss", "state_r")) {
+    if (!is.null(flow[[nm]])) {
+      flow_new[[nm]] <- flow[[nm]]
+    }
+  }
+
+  fit$flow <- flow_new
+  flow_new
+}
+
+
 # ── flow_spec validation ──────────────────────────────────────────────────────
 
 .sbi_check_flow_spec <- function(spec, p_theta) {

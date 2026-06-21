@@ -27,11 +27,11 @@ nfxp_solve_joint(
 \arguments{
 \item{dt}{data.table with state/action/(optional) id/time.}
 
-\item{P}{A `ddcm_transitions` object used for dimensions and
+\item{P}{A \code{ddcm_transitions} object used for dimensions and
 action labels.  The actual transition probabilities used during estimation
-are determined by `transition_model` and `gamma_init`, not by `P`.}
+are determined by \code{transition_model} and \code{gamma_init}, not by \code{P}.}
 
-\item{util_fn}{Utility closure `function(theta, S, K) -> matrix(S,K)`.}
+\item{util_fn}{Utility closure \verb{function(theta, S, K) -> matrix(S,K)}.}
 
 \item{theta_init}{Starting values for utility parameters.}
 
@@ -39,42 +39,42 @@ are determined by `transition_model` and `gamma_init`, not by `P`.}
 
 \item{beta}{Discount factor.}
 
-\item{transition_model}{A `"ddcm_transition_model"` from
-[new_transition_model()].}
+\item{transition_model}{A \code{"ddcm_transition_model"} from
+\code{\link[=new_transition_model]{new_transition_model()}}.}
 
 \item{state_var}{Name of the integer state-index column.}
 
 \item{action_var}{Name of the observed-action column.}
 
-\item{id_var}{Panel unit identifier column, or `NULL`.}
+\item{id_var}{Panel unit identifier column, or \code{NULL}.}
 
-\item{time_var}{Integer time-period column, or `NULL`.}
+\item{time_var}{Integer time-period column, or \code{NULL}.}
 
-\item{lower, upper}{Bounds on `theta`.}
+\item{lower, upper}{Bounds on \code{theta}.}
 
-\item{lower_gamma, upper_gamma}{Bounds on `gamma`.}
+\item{lower_gamma, upper_gamma}{Bounds on \code{gamma}.}
 
-\item{control}{`nlminb` control list.}
+\item{control}{\code{nlminb} control list.}
 
-\item{opts}{A [bellman_opts()] object bundling all Bellman tuning parameters.
-See [bellman_opts()] for full documentation and defaults.}
+\item{opts}{A \code{\link[=bellman_opts]{bellman_opts()}} object bundling all Bellman tuning parameters.
+See \code{\link[=bellman_opts]{bellman_opts()}} for full documentation and defaults.}
 }
 \value{
-A `"ddcm_nfxp"` object.  In addition to the standard fields
-  returned by [nfxp_solve()], the following are set:
-  \describe{
-    \item{`gamma`}{Estimated transition parameter vector \eqn{\hat\gamma}.}
-    \item{`P`}{Final fitted transition matrix \eqn{P(\cdot\mid\cdot;
+A \code{"ddcm_nfxp"} object.  In addition to the standard fields
+returned by \code{\link[=nfxp_solve]{nfxp_solve()}}, the following are set:
+\describe{
+\item{\code{gamma}}{Estimated transition parameter vector \eqn{\hat\gamma}.}
+\item{\code{P}}{Final fitted transition matrix \eqn{P(\cdot\mid\cdot;
       \hat\gamma)}.}
-    \item{`transition_model`}{The (possibly enriched) model spec.}
-    \item{`choice_loglik`}{Choice component of the total log-likelihood.}
-    \item{`transition_loglik`}{Transition component.}
-    \item{`trans_from`,`trans_action_id`,`trans_to`}{Observed consecutive
-      transition triples used in the objective.}
-  }
+\item{\code{transition_model}}{The (possibly enriched) model spec.}
+\item{\code{choice_loglik}}{Choice component of the total log-likelihood.}
+\item{\code{transition_loglik}}{Transition component.}
+\item{\code{trans_from},\code{trans_action_id},\code{trans_to}}{Observed consecutive
+transition triples used in the objective.}
+}
 }
 \description{
-Maximises the **joint** conditional log-likelihood:
+Maximises the \strong{joint} conditional log-likelihood:
 \deqn{\ell(\theta, \gamma) = \sum_{i,t} \bigl[\log P(a_{it} \mid s_{it};
   \theta, \gamma) + \log P(s_{i,t+1} \mid s_{it}, a_{it}; \gamma)\bigr]}
 The transition matrix \eqn{P(\cdot\mid\cdot;\gamma)} is rebuilt from the
@@ -83,11 +83,11 @@ log-likelihood and the transition log-likelihood contribute to the score.
 }
 \section{Transition model}{
 
-The `transition_model` argument must be a `"ddcm_transition_model"` object
-created by [new_transition_model()].  The three supported types are
-`"ordered_logit"`, `"mnl"`, and `"custom"`.
+The \code{transition_model} argument must be a \code{"ddcm_transition_model"} object
+created by \code{\link[=new_transition_model]{new_transition_model()}}.  The three supported types are
+\code{"ordered_logit"}, \code{"mnl"}, and \code{"custom"}.
 }
 
 \seealso{
-[new_transition_model()], [nfxp_solve()], [build_P_from_gamma()]
+\code{\link[=new_transition_model]{new_transition_model()}}, \code{\link[=nfxp_solve]{nfxp_solve()}}, \code{\link[=build_P_from_gamma]{build_P_from_gamma()}}
 }

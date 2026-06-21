@@ -1,7 +1,6 @@
 ---
 title: "Bellman Solvers: Algorithms, Theory, and Guidance"
 author: "ddcm package"
-date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -40,27 +39,19 @@ u(s, a, \varepsilon) = \bar{u}(s, a;\,\theta) + \varepsilon(a),
 $$
 
 Integrating out the shocks produces the *emax* (expected maximum) operator.
-The **Bellman equation** for the integrated value function $V : \mathcal{S}
-\to \mathbb{R}$ is
+The **Bellman equation** for the integrated value function
+$V : \mathcal{S} \to \mathbb{R}$ is
 
-$$
-V(s) = \operatorname{emax}_a\bigl[\bar{u}(s,a;\theta)
-       + \beta \, \mathbb{E}[V(s') \mid s, a]\bigr]
-     = \ln\!\sum_{a=1}^{K} \exp\!\bigl(\bar{u}(s,a;\theta)
-       + \beta \sum_{s'} P(s'\mid s,a)\,V(s')\bigr) + \gamma_{\rm EM},
-$$
+$$V(s) = \operatorname{emax}_a\left[\bar{u}(s,a;\theta) + \beta \, \mathbb{E}[V(s') \mid s, a]\right] = \log\sum_{a=1}^{K} \exp\left(\bar{u}(s,a;\theta) + \beta \sum_{s'} P(s'\mid s,a)\,V(s')\right) + \gamma_{\mathrm{EM}}$$
 
-where $\gamma_{\rm EM} \approx 0.5772$ is the Euler–Mascheroni constant
+where $\gamma_{\mathrm{EM}} \approx 0.5772$ is the Euler–Mascheroni constant
 and $\beta \in [0,1)$ is the discount factor.
 
 ## The Fixed-Point Contraction
 
 Define the **Bellman operator** $T : \mathbb{R}^S \to \mathbb{R}^S$ by
 
-$$
-(TV)(s) = \ln\!\sum_{a=1}^{K} \exp\!\bigl(u(s,a)
-          + \beta (P_a V)(s)\bigr) + \gamma_{\rm EM},
-$$
+$$(TV)(s) = \log\sum_{a=1}^{K} \exp\left(u(s,a) + \beta (P_a V)(s)\right) + \gamma_{\mathrm{EM}}$$
 
 where $P_a \in \mathbb{R}^{S \times S}$ is the row-stochastic transition
 matrix for action $a$ and $u(s,a) \equiv \bar{u}(s,a;\theta)$.
@@ -100,8 +91,8 @@ for two structural reasons:
    $O(SK^2 + S^2 K)$ operations (transition-matrix multiplications plus
    log-sum-exp); for $S = 500$ states this is $\sim 10^6$ flops per step.
 
-The ten algorithms implemented in `ddcm` attack these bottlenecks through
-five distinct strategies:
+The algorithms implemented in `ddcm` attack these bottlenecks through
+six distinct strategies:
 
 | Strategy | Algorithms |
 |---|---|
@@ -404,8 +395,8 @@ The Wynn epsilon algorithm (Wynn 1956; Shanks 1955) is a recursive scheme
 for accelerating scalar sequences that can be adapted component-wise to
 vector sequences.
 
-Using a rolling window of three consecutive iterates $(V^{(n)}, V^{(n+1)},
-V^{(n+2)})$, the component-wise accelerated estimate is
+Using a rolling window of three consecutive iterates
+$(V^{(n)}, V^{(n+1)}, V^{(n+2)})$, the component-wise accelerated estimate is
 
 $$
 \hat{V}^{(n)}_s = V^{(n)}_s + \frac{1}{\displaystyle
@@ -422,8 +413,9 @@ to a Padé $[1/1]$ rational approximation to the sequence.
 
 The Shanks transformation (Shanks 1955) is the theoretical basis: it
 exactly recovers the limit of *any* linear recurrence in a finite number of
-terms.  For a sequence satisfying $V^{(n)} - V^* = \sum_{k=1}^p c_k
-\lambda_k^n$ with $p$ dominant eigenvalues, the $e_{2p}$ entry of the
+terms.  For a sequence satisfying
+$V^{(n)} - V^* = \sum_{k=1}^p c_k \lambda_k^n$ with $p$ dominant eigenvalues,
+the $e_{2p}$ entry of the
 epsilon table equals $V^*$ exactly.  In the Bellman context, the iteration
 is linear near $V^*$ with spectral radius $\beta$; the epsilon accelerator
 targets this dominant mode.
@@ -450,8 +442,8 @@ performance to Aitken/Steffensen; choose based on numerical diagnostics.
 ### Algorithm
 
 Modified Policy Iteration (Puterman & Shin 1978) is a middle ground between
-VFI ($k_{\rm eval} = 1$) and full Howard PI
-($k_{\rm eval} = \infty$).
+VFI ($k_{\mathrm{eval}} = 1$) and full Howard PI
+($k_{\mathrm{eval}} = \infty$).
 
 At each outer iteration:
 
@@ -459,27 +451,21 @@ At each outer iteration:
    CCP matrix $\hat{P} = P_{\pi^{(n)}}$ using the soft-argmax under the
    logit model.
 
-2. **$k_{\rm eval}$ evaluation steps.** Iterate
-   $$V^{(i+1)}_{\rm eval} = r_\pi + \beta \hat{P}\,V^{(i)}_{\rm eval},
-   \quad i = 0, \ldots, k_{\rm eval}-1,$$
-   starting from $V^{(0)}_{\rm eval} = V^{(n)}$.
+2. **$k_{\mathrm{eval}}$** evaluation steps. Starting from $V^{(0)}_{\mathrm{eval}} = V^{(n)}$, iterate $$V^{(i+1)}_{\mathrm{eval}} = r_\pi + \beta \hat{P}\,V^{(i)}_{\mathrm{eval}}, \quad i = 0, \ldots, k_{\mathrm{eval}}-1.$$
 
-3. Set $V^{(n+1)} = V^{(k_{\rm eval})}_{\rm eval}$.
+3. Set $V^{(n+1)} = V^{(k_{\mathrm{eval}})}_{\mathrm{eval}}$.
 
 ### Theory
 
 Let $\lambda_{\pi}$ be the spectral radius of $\beta \hat{P}$ (at most
 $\beta < 1$).  After $k$ evaluation steps the error satisfies
 
-$$
-\|V_{\rm eval}^{(k)} - V_\pi\|_\infty
-\;\le\; \lambda_{\pi}^k\,\|V^{(n)} - V_\pi\|_\infty.
-$$
+$$\|V_{\mathrm{eval}}^{(k)} - V_\pi\|_\infty \le \lambda_{\pi}^k\,\|V^{(n)} - V_\pi\|_\infty.$$
 
 Puterman & Shin (1978) show that the outer iteration converges
-superlinearly when $k_{\rm eval} \ge 2$.  The optimal $k_{\rm eval}$ balances
+superlinearly when $k_{\mathrm{eval}} \ge 2$.  The optimal $k_{\mathrm{eval}}$ balances
 the cost of evaluation steps against the benefit of a more accurate
-policy-improvement step.  Empirically, $k_{\rm eval} \in \{10, 20\}$
+policy-improvement step.  Empirically, $k_{\mathrm{eval}} \in \{10, 20\}$
 captures most of the benefit of full PI at a fraction of its cost.
 
 ### Usage
@@ -493,7 +479,7 @@ bellman_operator(util, P, beta = 0.95,
 **When to use:** When Howard PI is too expensive ($S$ large, linear solve
 cost $O(S^3)$ prohibitive) but plain VFI is too slow.  The C++ implementation
 is particularly efficient because it avoids forming $P_\pi$ explicitly.
-Larger $k_{\rm eval}$ is better when $\beta$ is high.
+Larger $k_{\mathrm{eval}}$ is better when $\beta$ is high.
 
 ---
 
@@ -505,10 +491,7 @@ Standard VFI applies the Bellman operator $T$ to the *entire* state vector
 simultaneously (Jacobi-style).  Gauss-Seidel instead updates states one at a
 time, immediately re-using the latest values:
 
-$$
-V^{(n+1)}_s = \bigl(T_{\rm GS} V^{(n,s)}\bigr)(s),
-\qquad s = 1, \ldots, S,
-$$
+$$V^{(n+1)}_s = \left(T_{\mathrm{GS}} V^{(n,s)}\right)(s), \qquad s = 1, \ldots, S$$
 
 where $V^{(n,s)}$ denotes the iterate that has already been updated at states
 $1, \ldots, s-1$ in the current sweep.
@@ -516,10 +499,7 @@ $1, \ldots, s-1$ in the current sweep.
 Successive Over-Relaxation damps or extrapolates each update with parameter
 $\omega \in (0, 2)$:
 
-$$
-V^{(n+1)}_s = (1 - \omega)\,V^{(n)}_s
-            + \omega\,(T_{\rm GS} V^{(n,s)})(s).
-$$
+$$V^{(n+1)}_s = (1 - \omega)\,V^{(n)}_s + \omega\,\left(T_{\mathrm{GS}} V^{(n,s)}\right)(s).$$
 
 $\omega = 1$ recovers plain Gauss-Seidel; $\omega > 1$ is over-relaxation
 (acceleration); $\omega < 1$ is under-relaxation (stabilisation).
@@ -527,19 +507,11 @@ $\omega = 1$ recovers plain Gauss-Seidel; $\omega > 1$ is over-relaxation
 ### Theory
 
 For linear contractions with a consistently ordered coefficient matrix,
-SOR converges with rate
+SOR converges with rate proportional to $\omega - 1$ under optimal tuning, bounded by the Jacobi spectral radius $\rho_{\mathrm{J}}$.
 
-$$
-\rho_{\rm SOR}(\omega) = \left(\frac{\omega - 1 + \sqrt{(\omega-1)^2 +
-  \omega^2\,\rho_{\rm J}^2}}{...}\right),
-$$
-
-where $\rho_{\rm J}$ is the Jacobi spectral radius.  The optimal
-$\omega^* = 2/(1 + \sqrt{1-\rho_{\rm J}^2})$ achieves a convergence rate
-of $\omega^* - 1$, which is strictly less than $\rho_{\rm J}$.
-
-For the Bellman operator the theoretical optimum is $\omega^* \approx
-1 + \beta/(1+\sqrt{1-\beta^2})$, but since states need not be consistently
+For the Bellman operator the theoretical optimum is
+$\omega^* \approx 1 + \beta/(1+\sqrt{1-\beta^2})$, but since states need not
+be consistently
 ordered in a DDC model, gains are problem-dependent.  The C++ implementation
 is cache-efficient because it processes states in sequence.
 
@@ -574,8 +546,8 @@ V^{(n+1)}_s = \begin{cases}
 \end{cases}
 $$
 
-where $\mathcal{I}^{(n)} \sim \text{Uniform}\bigl(\binom{\mathcal{S}}{\lceil
-\text{frac}\cdot S\rceil}\bigr)$ is a random subset of states.  The random
+where $\mathcal{I}^{(n)}$ is a uniformly random subset of
+$\lceil \mathrm{frac}\cdot S\rceil$ states from $\mathcal{S}$.  The random
 seed is fixed via `seed` for reproducibility.
 
 ### Theory
@@ -616,11 +588,11 @@ in the final digits.
 Multigrid (Brandt 1977; Hackbusch 1985) applied to Bellman equations uses a
 coarse-grid problem to generate a warm start for the fine grid.
 
-1. **Coarsening.** Partition states into $n_{\rm coarse}$ contiguous groups
-   of size $\approx S / n_{\rm coarse}$.  Form aggregated utility and
+1. **Coarsening.** Partition states into $n_{\mathrm{coarse}}$ contiguous groups
+   of size $\approx S / n_{\mathrm{coarse}}$.  Form aggregated utility and
    transition matrices by averaging within each group.
 
-2. **Coarse solve.** Run VFI on the $n_{\rm coarse}$-state problem to
+2. **Coarse solve.** Run VFI on the $n_{\mathrm{coarse}}$-state problem to
    tolerance $\varepsilon_c = 100\varepsilon$.
 
 3. **Prolongation.** Assign each fine state $s$ the coarse-grid value
@@ -639,9 +611,9 @@ aggregation), the warm start is near $V^*$ and the fine-grid phase requires
 only $O(\log S)$ additional iterations.
 
 The total cost is approximately
-$n_{\rm coarse}^2 \cdot c_{\rm coarse} + S^2 \cdot c_{\rm fine\, warmup}$,
+$n_{\mathrm{coarse}}^2 \cdot c_{\mathrm{coarse}} + S^2 \cdot c_{\mathrm{fine,warmup}}$,
 which is $O(S^2)$ overall but with a small constant when
-$n_{\rm coarse} \ll S$.
+$n_{\mathrm{coarse}} \ll S$.
 
 ### Usage
 
@@ -657,7 +629,7 @@ functions (gradual variation across ordered states, e.g.\ a mileage/capital
 stock accumulation model).  The benefit is negligible for problems where the
 value function varies wildly across adjacent states, because the
 prolongated warm start will be far from $V^*$.  Automatically sets
-$n_{\rm coarse} = \max(2, \min(S/5, 20))$ when `n_coarse = NULL`.
+$n_{\mathrm{coarse}} = \max(2, \min(S/5, 20))$ when `n_coarse = NULL`.
 
 ---
 
@@ -672,13 +644,10 @@ Bellman step can be bounded.
 
 Let $a^*(s)$ denote the optimal action at state $s$.  Under monotone
 concavity, $a^*(s) \le a^*(s+1)$.  At each sweep the algorithm tracks the
-previous state's optimal action $a^*_{\rm prev}$ and only searches
-$a \ge a^*_{\rm prev}$ for the current state:
+previous state's optimal action $a^*_{\mathrm{prev}}$ and only searches
+$a \ge a^*_{\mathrm{prev}}$ for the current state:
 
-$$
-a^*(s) = \arg\max_{a \ge a^*_{\rm prev}}\bigl[u(s,a) + \beta P_a V(s)\bigr],
-\qquad a^*_{\rm prev} \leftarrow a^*(s).
-$$
+$$a^*(s) = \arg\max_{a \ge a^*_{\mathrm{prev}}}\left[u(s,a) + \beta P_a V(s)\right], \qquad a^*_{\mathrm{prev}} \leftarrow a^*(s).$$
 
 ### Theory
 
@@ -691,8 +660,9 @@ The convergence rate per sweep is identical to VFI — the same Bellman
 operator is applied — so the method only improves *wall-clock time*, not
 the number of iterations.
 
-The assumption of a monotone policy is not validated automatically.
-Using this method on a non-monotone problem produces incorrect results.
+> **Warning: Monotone Policy Assumption**
+> The assumption of a monotone policy is not validated automatically. 
+> Using this method on a non-monotone problem produces incorrect results.
 
 ### Usage
 
@@ -746,7 +716,7 @@ Is S very small (S ≤ 20)?
 | `squarem` | Scalar extrap. | Problem-dep. | $+1$ safeguard step | $50 < S \le 500$, robust |
 | `anderson` | Window mixing | Linear (asymp.) | $O(m^3)$ QP solve | $S > 500$, smooth $V^*$ |
 | `epsilon` | Sequence accel. | $O(\beta^{2n})$ | $+1$ test step | Single dominant eigenmode |
-| `newton_mpi` | Modified PI | Superlinear | $k_{\rm eval}$ cheap steps | Any $S$, high $\beta$ |
+| `newton_mpi` | Modified PI | Superlinear | $k_{\mathrm{eval}}$ cheap steps | Any $S$, high $\beta$ |
 | `sor` | Async. Jacobi | Linear | — | Sparse triangular transitions |
 | `randomized` | Random partial | Linear (stoch.) | — | Very large $S$, warm starts |
 | `multigrid` | Hierarchy | Linear (fine) | Coarse solve | Large $S$, smooth $V^*$ |
@@ -792,12 +762,12 @@ bellman_operator(util, P, beta = 0.95,
 
 # Worked Convergence Comparison
 
-```{r convergence-compare, eval=FALSE}
+```{r convergence-compare, eval=TRUE}
 library(ddcm)
 library(Matrix)
 
-# Build a 200-state bus problem
-S <- 200L
+# Build a 2000-state test problem to highlight differences
+S <- 2000L
 rows0 <- cols0 <- vals0 <- c()
 for (s in seq_len(S)) {
   sn <- min(s + 1L, S)
@@ -819,23 +789,68 @@ util <- matrix(0.0, S, 2L)
 util[, 1L] <- -0.05 * seq_len(S)
 util[, 2L] <- -1.0
 
-# Compare iteration counts across algorithms
+# Compare iteration counts and wall-clock times across algorithms
 algos <- c("vfi", "howard", "squarem", "anderson",
            "aitken", "steffensen", "epsilon",
            "newton_mpi", "sor", "multigrid", "concave_monotone")
 
 results <- lapply(algos, function(alg) {
-  res <- suppressWarnings(
-    bellman_operator(util, P, beta = 0.95,
-                     inner_algo = alg, engine = "cpp",
-                     tol = 1e-10)
-  )
-  data.frame(algorithm = alg, iter = res$iter,
-             sup_norm  = res$tol_achieved,
+  # Time the execution
+  elapsed <- system.time({
+    res <- suppressWarnings(
+      bellman_operator(util, P, beta = 0.95,
+                       inner_algo = alg, engine = "cpp",
+                       tol = 1e-10)
+    )
+  })["elapsed"]
+  
+  data.frame(algorithm = alg, 
+             iter = res$iter,
+             time_sec = round(elapsed, 4),
+             sup_norm = sprintf("%.2e", res$tol_achieved),
              converged = res$converged)
 })
-do.call(rbind, results)
+knitr::kable(do.call(rbind, results), caption = "Solver iterations and wall-clock timings (S=2000)")
 ```
+
+---
+
+# Selecting Algorithms in ddcm()
+
+When using the high-level `ddcm()` entry point, the Bellman configuration is set through dedicated named arguments (`inner_algo`, `engine`, `m`, `bellman_iter`, `bellman_tol`, ...). These map directly onto the corresponding `bellman_operator()` controls.
+
+```{r pass-through-example, eval=FALSE}
+# Example passing specific Bellman choices through the main pipeline
+fit <- ddcm(
+  formula = choice ~ miles | t,
+  data = dt,
+  util_fn = util_bus,
+  theta_init = c(cost = -0.5, RC = -5.0),
+  # Bellman arguments map directly:
+  inner_algo = "anderson",
+  engine = "cpp",
+  m = 3L,             # Anderson specific
+  bellman_iter = 5000L
+)
+```
+
+---
+
+# Failure Modes and Diagnostics
+
+Solving dynamically discrete choice models frequently encounters numerical bounds. Here are a few failure modes:
+
+1. **`converged = FALSE` / Hit Maximum Iterations**
+   * **Cause:** The algorithm ran out of iterations before `sup_norm < tol`. Occurs frequently if $\beta \to 1.0$.
+   * **Fix:** Use a stronger accelerator like `"anderson"` or `"squarem"`, or increase `bellman_iter` / loosen `bellman_tol`.
+   
+2. **`sup_norm = Inf` or `NaN`**
+   * **Cause:** Over-extrapolation causing extreme values to blow up (common if states are improperly set or utility diverges to bounds). Accelerators like `steffensen` and `squarem` apply safeguards but can occasionally trigger this if the initial value function gradient is severe.
+   * **Fix:** Change `inner_algo` to `"vfi"`, bounded `"howard"`, or pure `"r"` engine to debug bounds.
+
+3. **Newton-MPI / Howard slow or crashing**
+   * **Cause:** Dense matrix inversions $(I - \beta P)^{-1}$ for high state counts exceed RAM limits or encounter numerically singular matrices.
+   * **Fix:** Do not use `howard` for $S > 500$. Switch to `"anderson"`.
 
 ---
 

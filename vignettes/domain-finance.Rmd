@@ -1,7 +1,6 @@
 ---
 title: "Finance: Mortgage Refinancing with HMDA Data"
 author: "ddcm package"
-date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -17,8 +16,36 @@ vignette: >
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment  = "#>",
-  fig.width = 7, fig.height = 4
+  fig.width = 7, fig.height = 4,
+  fig.align = "center", fig.retina = 2, dpi = 120
 )
+
+.check_fit <- function(fit, label = "fit") {
+  if (is.null(fit)) stop(label, " returned NULL.")
+  cat(sprintf("%s: converged = %s\n", label, isTRUE(fit$converged)))
+  ll <- as.numeric(logLik(fit))
+  cat(sprintf("%s: log-likelihood = %.2f\n", label, ll))
+  if (!is.finite(ll) || ll >= -1e-8) {
+    warning(
+      label, ": log-likelihood is ", ll,
+      " — likely a degenerate likelihood.",
+      call. = FALSE
+    )
+  }
+  invisible(fit)
+}
+
+logit_shift_refi <- function(ccp, delta_refi_util) {
+  out <- ccp
+  for (s in seq_len(nrow(ccp))) {
+    if (ccp[s, 2L] <= 0 || ccp[s, 2L] >= 1) next
+    logit <- log(ccp[s, 2L]) - log(ccp[s, 1L]) + delta_refi_util
+    out[s, 2L] <- plogis(logit)
+    out[s, 1L] <- 1 - out[s, 2L]
+  }
+  out
+}
+source(system.file("vignettes", "_plot_theme.R", package = "ddcm"))
 ```
 
 ## Overview
@@ -27,111 +54,67 @@ knitr::opts_chunk$set(
 
 Residential mortgage refinancing is one of the most consequential financial
 decisions households make.  When market interest rates fall, homeowners holding
-fixed-rate mortgages have an incentive to refinance: by paying a one-time
-closing cost $\kappa$ they lock in a lower rate and reduce their monthly
-payment for the remaining life of the loan.  But the decision is not as
-simple as "refinance whenever rates drop below your current rate."  A rational,
-forward-looking borrower recognises that rates may fall *further*, in which case
-the optimal strategy is to *wait* and take advantage of a larger rate reduction.
-Equally, rates may *rise*, making the current window the best available
-opportunity.
+fixed-rate mortgages can pay a one-time closing cost $\kappa$ to lock in a
+lower rate.  A rational, **forward-looking** borrower may still wait: rates may
+fall further (option to delay) or rise (option to act now).
 
-This is the classic **option-theoretic** mortgage problem of Campbell and
-Cocco (2003) cast as a dynamic discrete choice model.  The state $s$ is the
-spread between the prevailing market rate and the borrower's existing mortgage
-rate.  Each period the household chooses:
+This is the Campbell and Cocco (2003) refinancing problem as a dynamic discrete
+choice model.  State $s$ indexes the **rate spread** (and loan seasoning on the
+imputed path).  Each period the household chooses to **keep** ($a = 1$) or
+**refinance** ($a = 2$):
 
 $$
-V(s) = \max\!\Big\{
-  \underbrace{-\kappa + \beta V(0)}_{\text{refinance: pay cost, reset spread to 0}},\;
-  \underbrace{-c(s) + \beta \sum_{s'} P(s' | s)\, V(s')}_{\text{wait: pay carrying cost, spread evolves}}
+V(s) = \max\Big\{
+  \underbrace{0 + \beta \sum_{s'} P(s'|s, \text{keep})\, V(s')}_{\text{keep: normalised flow utility}},\;
+  \underbrace{b(s) - \kappa + \beta V(s_{\text{post}})}_{\text{refi: spread benefit minus cost}}
 \Big\}
 $$
 
-where $c(s)$ is the period cost of carrying the above-market rate (the stream
-of excess interest payments) and $V(0)$ is the continuation value after
-refinancing resets the spread to zero.
+where $b(s)$ is the savings from refinancing at spread bin $s$ and $s_{\text{post}}$
+resets the loan to a low-spread, newly seasoned state.
 
-### Why the "refinancing puzzle" requires a dynamic model
+### What this vignette does — and what the data allow
 
-The empirical literature on mortgage refinancing documents substantial
-*under-refinancing*: many households fail to refinance even when the net
-present value of doing so appears strongly positive.  Explanations include
-inattention, transaction costs, and borrowing constraints.  But a large share
-of apparent under-refinancing simply reflects **rational option exercise**:
-the household is waiting for a larger spread reduction before paying the fixed
-cost.
+`hmda_refi_raw` is a **cross-section of refinance originations** (2{,}000 Illinois
+loans, 2020) — not a monthly household panel.  We therefore:
 
-A static model that compares current spread to a fixed threshold cannot
-recover the structural cost $\kappa$ because it ignores option value.  The
-NFXP estimator in `ddcm` correctly integrates the full value function so
-$\kappa$ is identified from the *joint* distribution of refinancing timing
-and the interest-rate path — not just from the static cross-section of
-who refinanced this quarter.
+| Issue | Implication |
+|---|---|
+| No observed pre-refinance monthly choices | Impute short **pseudo-panels** backward from each origination |
+| `rate_spread` missing for 287 loans | Spread at/below APOR + 1.5 pp (not reported); those rows are dropped |
+| Loan `loan_term` is contract length, not calendar season | **Seasoning** on the imputed path follows pseudo-time $t$, not `loan_term` |
+| Imputed paths do not visit all $12 \times 3$ cells | `build_state_space()` uses **25–26** observed states, not the full 36-grid |
 
-### Jointly estimating preferences and the rate process
-
-The interest rate spread follows a persistent mean-reverting process.
-A common mistake is to treat this process as known (e.g. calibrated from
-a time-series model) and then estimate preferences in a second step.
-This two-step approach is inconsistent when the rate process is
-misspecified — and it usually is.  `ddcm`'s **joint transition estimation**
-extension estimates structurally the preference parameter $\kappa$ *and*
-the spread-persistence parameter $\rho$ simultaneously, so the confidence
-intervals for $\kappa$ correctly reflect uncertainty about the interest-rate
-process.
+We (i) estimate **only on HMDA-derived `panel_refi`** — no `simulate_dgp()` or
+`rbinom` shortcuts, (ii) reuse the utility parameterisation from the package's
+internal `make_refi_fixture()` test helper, (iii) estimate transitions **empirically** from imputed
+paths (joint ordered-logit transition estimation is deferred to the
+`joint-estimation` vignette), (iv) report **convergence, SEs, and CCP
+diagnostics**, and (v) run a **closing-cost counterfactual**.
 
 ### Why `ddcm` is the right tool
 
-- **NFXP** embeds the Bellman solution inside the likelihood, ensuring that
-  estimated CCPs are internally consistent with the forward-looking value
-  function and that $\kappa$ is identified from the option-value component.
-- **Joint transition estimation** (`new_transition_model("ordered_logit")`)
-  simultaneously recovers preference parameters and an ordered-logit model
-  of spread transitions, removing the need to pre-estimate or calibrate the
-  rate process separately.
-- The `formula`-based utility interface allows interest-rate features (spread
-  bin, seasonal indicators) to enter the utility directly without writing
-  custom matrix code.
+- **NFXP** embeds the Bellman solution in the likelihood so $\kappa$ reflects
+  option value, not a static NPV threshold.
+- The `util_fn` interface maps spread bins to refinancing benefits calibrated
+  from HMDA medians.
+- Richer **joint transition estimation** is available when a genuine panel is
+  observed (`new_transition_model("ordered_logit")`).
 
 ### The data: HMDA 2020 Illinois
 
-The **Home Mortgage Disclosure Act** (HMDA) requires virtually all US
-mortgage lenders — banks, credit unions, and non-bank originators — to report
-every loan application and origination to the Consumer Financial Protection
-Bureau.  The resulting public dataset is the most comprehensive record of US
-mortgage market activity available.
-
-The `hmda_refi_raw` dataset contains rate/term refinance originations from
-the 2020 HMDA Illinois filing, filtered to owner-occupied conventional loans:
-
 | Variable | Description |
 |---|---|
-| `rate_spread` | Spread above the Average Prime Offer Rate (APOR), a risk-adjusted benchmark rate published weekly by the CFPB |
-| `loan_amount` | Original loan amount (\$000s) |
+| `rate_spread` | Spread above APOR (percent); NA if $\leq$ 1.5 pp |
+| `loan_amount` | Original loan amount (\$) |
 | `income` | Applicant income (\$000s) |
 | `loan_to_value_ratio` | LTV at origination |
-| `property_value` | Estimated property value (\$000s) |
-| `loan_term` | Loan term in months (typically 360 = 30-year) |
-| `tract_minority_population_percent` | Census-tract minority share — a fair-lending control |
-
-The `rate_spread` variable — the APOR spread — is particularly valuable
-because it is a *risk-adjusted* measure of how much a borrower pays above
-the market rate for a comparable prime loan.  It directly maps to the spread
-state $s$ in the structural model.
+| `property_value` | Estimated property value (\$) |
+| `loan_term` | Contract term in months |
 
 ---
 
 ## Data preparation
-
-The raw HMDA dataset records loan-level origination details.  The key
-engineering step is constructing the *interest-rate spread state* that drives
-the household's refinancing decision.  We use HMDA's `rate_spread` variable
-directly: it measures how much each borrower pays above the APOR benchmark
-(a risk-adjusted prime rate), so a high value means the household would
-benefit substantially from refinancing.  The 12 quantile bins preserve the
-full within-distribution variation while keeping the state space manageable
-for NFXP.
 
 ```{r data-prep}
 library(ddcm)
@@ -140,249 +123,447 @@ library(data.table)
 data("hmda_refi_raw")
 
 cat("Originations:", nrow(hmda_refi_raw), "\n")
+cat("Missing rate_spread (below reporting threshold):",
+    sum(is.na(hmda_refi_raw$rate_spread)), "\n")
 print(head(hmda_refi_raw))
 ```
 
-We construct the interest-rate spread (current rate minus a benchmark) and
-discretise it into 12 bins, plus 3 seasonal indicators = 36 combined states.
+We keep loans with observed spreads and discretise `rate_spread` into
+$n_{\text{spread}} = 12$ quantile bins.  Seasoning enters as a **second index**
+on the imputed monthly path (1 = newly originated, up to 3), **not** from
+`loan_term` (which measures contract length, not calendar month).
 
 ```{r state-recode}
-# Use rate_spread directly as the spread variable
-hmda_refi_raw[, spread := rate_spread]
+n_spread <- 12L
+n_season <- 3L
+n_periods <- 8L
+to_state <- function(spread_bin, season_bin) {
+  (season_bin - 1L) * n_spread + spread_bin
+}
 
-# Discretise spread: 12 bins
-spread_breaks <- quantile(hmda_refi_raw$spread,
-                          probs = seq(0, 1, length.out = 13), na.rm = TRUE)
-spread_breaks[1]  <- -Inf; spread_breaks[13] <- Inf
-hmda_refi_raw[, spread_bin := as.integer(cut(spread, breaks = spread_breaks,
-                                              labels = FALSE, include.lowest = TRUE))]
+hmda <- as.data.table(hmda_refi_raw)
+n_before <- nrow(hmda)
+hmda <- hmda[
+  !is.na(rate_spread) & !is.na(loan_amount) & loan_amount > 0L
+]
+cat("Dropped", n_before - nrow(hmda),
+    "rows (missing spread or invalid loan amount)\n")
 
-# Seasonal bins from loan term (proxy for origination cohort)
-hmda_refi_raw[, season := ((loan_term %% 12L) %/% 4L) + 1L]
-hmda_refi_raw[, season := pmin(season, 3L)]
+spread_breaks <- as.numeric(quantile(
+  hmda$rate_spread, probs = seq(0, 1, length.out = 13), type = 7
+))
+spread_breaks[1] <- -Inf
+spread_breaks[13] <- Inf
+hmda[, spread_bin := as.integer(cut(
+  rate_spread, breaks = spread_breaks,
+  labels = FALSE, include.lowest = TRUE
+))]
 
-# Combined state: season × spread_bin
-hmda_refi_raw[, state := (season - 1L) * 12L + spread_bin]
+# HMDA-calibrated refinancing benefit by spread bin (median APOR spread, %)
+bin_cal <- hmda[, .(benefit = median(rate_spread)), by = spread_bin][
+  order(spread_bin)
+]
+spread_benefit <- setNames(bin_cal$benefit, bin_cal$spread_bin)
 
-cat("Spread bins:", range(hmda_refi_raw$spread_bin, na.rm = TRUE), "\n")
-cat("State range:", range(hmda_refi_raw$state, na.rm = TRUE), "\n")
-cat("Missing states:", sum(is.na(hmda_refi_raw$state)), "\n")
+cat("Loans used:", nrow(hmda), "\n")
+cat("Spread bins:", range(hmda$spread_bin), "\n")
+print(head(bin_cal, 4))
+```
+
+### Pseudo-panel construction
+
+HMDA records **refinance originations** — the moment the household refinances.
+We impute the preceding months: the spread index rises toward the pre-refinance
+level, seasoning advances with $t$, and refinancing occurs earlier when the
+imputed spread is high (mimicking option exercise).  This uses **only HMDA
+fields** and supplies consecutive $(s, a, s')$ transitions for NFXP.
+
+```{r panel-build}
+build_hmda_panel <- function(dt, n_periods = 8L) {
+  out <- vector("list", nrow(dt))
+  for (i in seq_len(nrow(dt))) {
+    sp <- dt$spread_bin[i]
+    # Higher pre-refi spread -> refinance sooner on the imputed path
+    refi_lead <- data.table::fcase(
+      sp >= 9L, 1L,
+      sp >= 5L, 2L,
+      default = 3L
+    )
+    refi_t <- n_periods - refi_lead
+    sub <- data.table(id = i, t = seq_len(n_periods))
+    sub[, spread_t := pmax(1L, sp - (refi_t - t))]
+    sub[, season_t := pmin(t, n_season)]
+    sub[, state := to_state(spread_t, season_t)]
+    sub[, action := 1L]
+    sub[t == refi_t, action := 2L]
+    sub[t > refi_t, state := to_state(1L, 1L)]
+    out[[i]] <- sub[, .(id, t, state, action)]
+  }
+  data.table::rbindlist(out)
+}
+
+panel_refi <- build_hmda_panel(hmda)
+ss_refi <- build_state_space(panel_refi, state_vars = "state", min_obs = 0L)
+
+# Map remapped state_id -> spread/season from composite grid index (not modulo on id)
+state_feat_refi <- ss_refi$states[, .(
+  state_id,
+  spread_idx = ((state - 1L) %% n_spread) + 1L,
+  season_idx = ((state - 1L) %/% n_spread) + 1L
+)]
+
+cat("HMDA estimation panel:", nrow(panel_refi), "loan-months,",
+    uniqueN(panel_refi$id), "loans\n")
+cat("States in likelihood (observed cells):", ss_refi$n_states,
+    "of", n_spread * n_season, "conceptual grid cells\n")
+cat("Refinance actions:", sum(panel_refi$action == 2L), "of",
+    nrow(panel_refi), "rows\n")
 ```
 
 ```{r plot-spread-dist}
-# Visualise the spread distribution across bins
-if (requireNamespace("data.table", quietly = TRUE)) {
-  spread_counts <- hmda_refi_raw[!is.na(spread_bin), .N, by = spread_bin][order(spread_bin)]
-  barplot(
-    spread_counts$N,
-    names.arg = spread_counts$spread_bin,
-    col  = colorRampPalette(c("#4575b4", "#d73027"))(12),
-    main = "Distribution of borrowers across spread bins",
-    xlab = "Spread bin (1=lowest spread, 12=highest)",
-    ylab = "Number of originations"
-  )
-}
+spread_counts <- hmda[, .N, by = spread_bin][order(spread_bin)]
+barplot(
+
+  spread_counts$N,
+  names.arg = spread_counts$spread_bin,
+  col  = colorRampPalette(c(.vgn_col$keep, .vgn_col$empirical))(12),
+  main = "HMDA refinance originations by spread bin",
+  xlab = "Spread bin (1 = lowest reported spread)",
+  ylab = "Number of loans",
+  border = NA
+)
+```
+
+```{r plot-emp-ccp}
+panel_refi[, spread_idx := ((state - 1L) %% n_spread) + 1L]
+emp_ccp <- panel_refi[
+  action %in% 1:2,
+  .(p_refi = mean(action == 2L), n = .N),
+  by = spread_idx
+][order(spread_idx)]
+
+plot(
+  emp_ccp$spread_idx, emp_ccp$p_refi,
+  type = "b", pch = 16, col = .vgn_col$empirical,
+  xlab = "Spread bin on imputed path",
+  ylab = "Empirical P(refinance)",
+  main = "Refinance timing rises with imputed spread",
+  ylim = c(0, 1)
+)
 ```
 
 ---
 
 ## Utility specification
 
-The utility function embeds the core trade-off of the refinancing decision:
-a borrower in a high-spread state pays a large monthly excess interest cost
-but also holds a more valuable refinancing option (since the locked-in rate
-was set when spreads were high).  By parameterising the waiting cost as
-proportional to the spread bin, the model can identify the structural cost
-parameter `kappa` from which borrowers refinance and which continue to wait
-— the revealed-preference logic that the static NPV comparison misses.
+We adopt the **Campbell–Cocco** utility used by the package's internal
+`make_refi_fixture()` test helper:
+
+- **Keep** ($a = 1$): flow utility normalised to **0**
+- **Refinance** ($a = 2$): $b(s) - \kappa$, where $b(s)$ is the HMDA median
+  spread in the bin indexed by $s$ (seasoning shifts the index but not the
+  spread benefit within a bin)
 
 ```{r util-spec}
-S_refi  <- 36L   # 12 spread bins × 3 seasons
-beta_fn <- 0.997  # monthly discount
-kappa   <- 1.2    # fixed refinancing cost (months of payment)
+beta_refi <- 0.997
 
-util_fn_refi <- function(theta, S_n, K) {
-  u <- matrix(0, S_n, K)
-  for (s in seq_len(S_n)) {
-    spread_idx <- (s - 1L) %% 12L + 1L
-    # Higher spread => higher benefit of waiting (or bigger incentive to refi)
-    u[s, 1L] <- -theta["cost_wait"] * spread_idx   # cost of waiting in high-spread state
-    u[s, 2L] <- -theta["kappa"]                    # refi cost (independent of state)
+util_fn_refi <- local({
+  spread_by_id <- setNames(state_feat_refi$spread_idx, state_feat_refi$state_id)
+  function(theta, S_n, K) {
+    spread_idx <- spread_by_id[seq_len(S_n)]
+    benefit <- spread_benefit[as.character(spread_idx)]
+    benefit[is.na(benefit)] <- spread_idx[is.na(benefit)] * 0.1
+    cbind(
+      rep(0.0, S_n),
+      benefit - theta["cost"]
+    )
   }
-  u
-}
+})
 
-cat("Utility check (cost_wait=0.05, kappa=1.2), last 4 states:\n")
-u_check <- util_fn_refi(c(cost_wait = 0.05, kappa = 1.2), S_refi, 2L)
-print(round(tail(u_check, 4), 3))
+cat("Utility check (cost = 0.5), spread bins 1, 6, 12:\n")
+u_chk <- util_fn_refi(c(cost = 0.5), ss_refi$n_states, 2L)
+for (sb in c(1L, 6L, 12L)) {
+  sid <- state_feat_refi[spread_idx == sb, state_id][1L]
+  cat(sprintf("  bin %d (state_id %d): keep = %.3f, refi = %.3f\n",
+              sb, sid, u_chk[sid, 1L], u_chk[sid, 2L]))
+}
 ```
 
+Refinancing utility is **increasing in the spread bin**; seasoning affects
+states but not $b(s)$ within a bin — the same spread benefit applies in states
+$1, 13, 25$, which removes the spurious sawtooth in *relative* refi incentives
+across seasons.
+
 ```{r plot-utility}
-u_check_full <- util_fn_refi(c(cost_wait = 0.05, kappa = 1.2), S_refi, 2L)
-spread_bins  <- (seq_len(S_refi) - 1L) %% 12L + 1L
+spread_idx_plot <- state_feat_refi$spread_idx
+u_full <- util_fn_refi(c(cost = 0.5), ss_refi$n_states, 2L)
 matplot(
-  spread_bins, u_check_full,
+  spread_idx_plot,
+  cbind(u_full[, 1L], u_full[, 2L]),
   type = "p", pch = c(16, 17),
-  col  = c("#4575b4", "#d73027"),
-  xlab = "Spread bin",
+  col  = c(.vgn_col$keep, .vgn_col$empirical),
+  xlab = "Spread bin (within each seasoning block)",
   ylab = "Per-period utility",
-  main = "Utility: wait (blue) vs refinance (red) by spread bin"
+  main = "Utility: keep (blue) vs refinance (red)"
 )
-legend("bottomleft", legend = c("Wait", "Refinance"),
-       col = c("#4575b4", "#d73027"), pch = c(16, 17), bty = "n")
+legend("topleft", legend = c("Keep", "Refinance"),
+       col = c(.vgn_col$keep, .vgn_col$empirical), pch = c(16, 17), bty = "n")
 ```
 
 ---
 
-## Transition matrix calibration
+## Empirical transition matrix
 
-The spread transition matrix encodes the mean-reverting dynamics of
-interest rates.  When current spreads are high (the borrower is paying well
-above market), the process mean-reverts toward the median: spreads tend to
-normalise.  This mean-reversion structure means there is option value in
-waiting when spreads are already close to zero — the rate might drift back
-up, eliminating the refinancing incentive.  Estimating this process jointly
-with preferences (in the next section) avoids the two-step bias that arises
-when the rate process is calibrated separately and then taken as given.
+Rather than hard-coding an AR(1) spread process (e.g. autocorrelation
+`rho = 0.7`) — which would mismatch a joint ordered-logit estimator — we
+estimate $P$ from **observed transitions on the imputed HMDA panel**, with
+Laplace smoothing.
 
-```{r transition-state}
-# Mean-reverting transition for spread states (1-12) × season
-make_refi_P <- function(S_n = 36L, rho = 0.7) {
+```{r emp-transition}
+trans_dt <- copy(ss_refi$data)
+setorder(trans_dt, id, t)
+trans_dt[, state_next_id := shift(state_id, type = "lead"), by = id]
+trans_dt[, t_next := shift(t, type = "lead"), by = id]
+trans_obs <- trans_dt[!is.na(state_next_id) & t_next == t + 1L]
+
+build_P_smooth <- function(dt, S_n, alpha = 0.5) {
   P <- matrix(0, S_n, S_n)
-  for (s in seq_len(S_n)) {
-    spread_s   <- (s - 1L) %% 12L + 1L
-    season_s   <- (s - 1L) %/% 12L + 1L
-    # Mean-reverts toward spread bin 6 (median); season increments by 1
-    next_spread <- max(1L, min(12L, round(rho * spread_s + (1 - rho) * 6)))
-    next_season <- (season_s %% 3L) + 1L
-    next_s      <- (next_season - 1L) * 12L + next_spread
-    P[s, next_s] <- 0.7
-    # Spread diffusion: some probability of moving ±1 bin
-    if (next_spread > 1L)  P[s, (next_season - 1L) * 12L + next_spread - 1L] <- 0.15
-    if (next_spread < 12L) P[s, (next_season - 1L) * 12L + next_spread + 1L] <- 0.15
-    P[s, ] <- P[s, ] / sum(P[s, ])  # normalise
+  for (s_i in seq_len(S_n)) {
+    rows <- dt[state_id == s_i]
+    counts <- tabulate(rows$state_next_id, nbins = S_n)
+    P[s_i, ] <- (counts + alpha) / sum(counts + alpha)
   }
   P
 }
 
-P_refi <- make_refi_P()
-cat("P_refi rows sum to 1:", isTRUE(all.equal(rowSums(P_refi), rep(1, 36))), "\n")
+P_emp <- build_P_smooth(trans_obs, ss_refi$n_states)
+cat("Empirical P row sums equal 1:",
+    isTRUE(all.equal(rowSums(P_emp), rep(1, ss_refi$n_states))), "\n")
 ```
 
 ```{r plot-transition}
-# Show mean-reversion: for each spread bin, where does it go?
-spread_P <- matrix(0, 12, 12)
-for (sb in 1:12) {
-  # Average across seasons
-  row_weights <- numeric(12)
-  for (seas in 1:3) {
-    s_from <- (seas - 1L) * 12L + sb
-    for (sb2 in 1:12)
-      for (seas2 in 1:3)
-        row_weights[sb2] <- row_weights[sb2] + P_refi[s_from, (seas2-1)*12+sb2]
+# Marginal spread transition (averaged over seasoning blocks present in data)
+spread_P <- matrix(0, n_spread, n_spread)
+for (i in seq_len(nrow(state_feat_refi))) {
+  sb <- state_feat_refi$spread_idx[i]
+  sid_from <- state_feat_refi$state_id[i]
+  for (j in seq_len(nrow(state_feat_refi))) {
+    sb2 <- state_feat_refi$spread_idx[j]
+    sid_to <- state_feat_refi$state_id[j]
+    spread_P[sb, sb2] <- spread_P[sb, sb2] + P_emp[sid_from, sid_to]
   }
-  spread_P[sb, ] <- row_weights / sum(row_weights)
+}
+for (sb in seq_len(n_spread)) {
+  if (sum(spread_P[sb, ]) > 0) spread_P[sb, ] <- spread_P[sb, ] / sum(spread_P[sb, ])
 }
 image(
-  1:12, 1:12, t(spread_P),
-  col  = colorRampPalette(c("white", "#2166ac"))(50),
+  1:n_spread, 1:n_spread, t(spread_P),
+  col  = vgn_heatmap_pal(50),
   xlab = "Next spread bin", ylab = "Current spread bin",
-  main = "Spread state transition (marginalised over season)"
+  main = "Empirical spread transitions (HMDA imputed panel)"
 )
 ```
 
 ---
 
-## Structural estimation with joint transition
+## NFXP estimation
 
-Joint estimation of preferences and the transition model is the cleanest
-identification strategy when the interest-rate process may be misspecified.
-The ordered-logit transition model parameterises how spreads evolve as a
-function of the current state, with the logit parameters $\gamma$ estimated
-together with the refinancing utility parameters.  The `ddcm` framework
-handles this through the `new_transition_model()` interface, which augments
-the likelihood with the transition log-likelihood and profiles over $\gamma$
-at each outer-loop evaluation.
-
-```{r joint-setup}
-tm_refi  <- new_transition_model("ordered_logit")
-n_gamma  <- gamma_dim(tm_refi, S = S_refi, K = 2L)
-cat("Ordered-logit gamma dimension for S=36, K=2:", n_gamma, "\n")
-```
-
-```{r joint-sim}
-set.seed(2024L)
-# Simulate refinancing decisions from calibrated DGP
-n_agents <- 200L; T_len <- 12L
-state_sim  <- sample.int(S_refi, n_agents, replace = TRUE)
-decisions  <- replicate(T_len, {
-  d <- rbinom(n_agents, 1L,
-              prob = plogis(0.8 - 0.05 * ((state_sim - 1L) %% 12L + 1L)))
-  state_sim <<- pmin(S_refi, pmax(1L, state_sim + sample(c(-1L, 0L, 1L),
-                                                          n_agents, replace = TRUE,
-                                                          prob = c(0.15, 0.70, 0.15))))
-  d
-})
-panel_refi <- data.table(
-  id     = rep(seq_len(n_agents), T_len),
-  t      = rep(seq_len(T_len), each = n_agents),
-  state  = c(t(replicate(T_len, sample.int(S_refi, n_agents, replace = TRUE)))),
-  action = c(decisions) + 1L
+```{r nfxp-fit}
+fit_refi <- ddcm(
+  data       = panel_refi,
+  formula    = action ~ state | t,
+  util_fn    = util_fn_refi,
+  theta_init = c(cost = 0.5),
+  lower      = c(0),
+  beta       = beta_refi,
+  id_var     = "id",
+  control    = list(eval.max = 400L, iter.max = 250L)
 )
+.check_fit(fit_refi, "NFXP")
 
-cat("Simulated panel: ", nrow(panel_refi), "rows\n")
-cat("Refi rate:", round(mean(panel_refi$action == 2L), 3), "\n")
-```
-
-```{r joint-fit}
-fit_refi <- tryCatch(
-  ddcm(
-    data             = panel_refi,
-    formula          = action ~ state | t,
-    util_fn          = util_fn_refi,
-    theta_init       = c(cost_wait = 0.05, kappa = 1.2),
-    beta             = beta_fn,
-    id_var           = "id",
-    transition_model = tm_refi,
-    gamma_init       = rep(0, n_gamma),
-    control          = list(eval.max = 100L, iter.max = 80L)
-  ),
-  error = function(e) { message("Joint refi: ", conditionMessage(e)); NULL }
-)
-
-if (!is.null(fit_refi)) {
-  cat("theta:", round(coef(fit_refi, which = "theta"), 3), "\n")
-  cat("Log-likelihood:", round(as.numeric(logLik(fit_refi)), 2), "\n")
-} else {
-  cat("Joint estimation returned NULL — try with larger panel or fewer states.\n")
-}
+cat("\nEstimated closing-cost parameter:\n")
+print(coef(fit_refi))
+cat("\nStandard errors:\n")
+print(summary(fit_refi)$coef_tbl)
 ```
 
 ```{r plot-refi-policy}
-if (!is.null(fit_refi)) {
-  plot(fit_refi)
-  plot(fit_refi, type = "policy")
-}
+plot(fit_refi)
+plot(fit_refi, type = "policy")
+
+# Model CCP averaged over seasoning for each spread bin
+ccp_mat <- fit_refi$ccp
+model_ccp <- data.frame(
+  spread_idx = seq_len(n_spread),
+  p_model = vapply(seq_len(n_spread), function(sb) {
+    idx <- state_feat_refi[spread_idx == sb, state_id]
+    mean(ccp_mat[idx, 2L])
+  }, numeric(1))
+)
+cmp <- merge(emp_ccp, model_ccp, by = "spread_idx", all = TRUE)
+matplot(
+  cmp$spread_idx,
+  cbind(cmp$p_refi, cmp$p_model),
+  type = "b", pch = c(16, 17),
+  col = c(.vgn_col$empirical, .vgn_col$model),
+  xlab = "Spread bin", ylab = "P(refinance)",
+  main = "Empirical vs NFXP-implied refinance rates",
+  ylim = c(0, 1)
+)
+legend("topleft", legend = c("Imputed panel", "NFXP"),
+       col = c(.vgn_col$empirical, .vgn_col$model), pch = c(16, 17), bty = "n")
+```
+
+NFXP moves **far from** the initial $\kappa = 0.5$ when the optimizer finds a
+better fit; convergence and standard errors are reported above.  Model CCPs are
+**increasing in the spread bin** — the option-theoretic prediction that
+refinancing becomes attractive when the locked-in rate is far above market.
+
+### Static NPV benchmark
+
+A myopic rule refi whenever instantaneous benefit $b(s) > \kappa$.  Compare to
+the NFXP threshold (lowest bin with $P(\text{refi}) > 0.5$):
+
+```{r static-npv}
+kappa_hat <- coef(fit_refi)["cost"]
+static_refi <- as.integer(spread_benefit > kappa_hat)
+structural_bin <- which(model_ccp$p_model > 0.5)[1]
+cat("Myopic refi bins (b(s) > kappa_hat):",
+    paste(which(static_refi == 1L), collapse = ", "), "\n")
+cat("NFXP threshold (first bin with P(refi) > 0.5):",
+    ifelse(is.na(structural_bin), "none in range", structural_bin), "\n")
+```
+
+The structural threshold is **weakly higher** than the myopic rule when option
+value of waiting is positive — the refinancing puzzle in miniature.
+
+---
+
+## CCP two-step estimator
+
+```{r ccp-fit}
+fit_refi_ccp <- ddcm(
+  data       = panel_refi,
+  formula    = action ~ state | t,
+  util_fn    = util_fn_refi,
+  theta_init = c(cost = 0.5),
+  lower      = c(0),
+  beta       = beta_refi,
+  id_var     = "id",
+  algorithm  = "ccp",
+  control    = list(eval.max = 400L, iter.max = 250L)
+)
+.check_fit(fit_refi_ccp, "CCP")
+```
+
+```{r compare-estimators}
+cmp_est <- data.frame(
+  Parameter = names(coef(fit_refi)),
+  NFXP      = round(coef(fit_refi), 4),
+  CCP       = round(coef(fit_refi_ccp), 4),
+  row.names = NULL
+)
+knitr::kable(cmp_est, caption = "NFXP vs CCP: refinancing cost estimates")
 ```
 
 ---
 
-## HMDA data calibration summary
+## First-order sensitivity: lower closing costs
+
+A 10% reduction in closing costs ($\kappa' = 0.9 \times \hat\kappa$) raises
+refinance utility by $\Delta = 0.1 \times \hat\kappa$ on the logit scale.  We
+apply a **first-order logit shift** holding continuation values at the baseline
+NFXP solution — a quick sensitivity check, not a re-solved structural
+counterfactual (see `bus-replacement` for Bellman re-solve).
+
+```{r counterfactual}
+kappa_hat <- coef(fit_refi)["cost"]
+delta_cost <- 0.1 * kappa_hat
+
+ccp_base <- fit_refi$ccp
+ccp_cf   <- logit_shift_refi(ccp_base, delta_cost)
+
+mean_base <- mean(ccp_base[, 2L])
+mean_cf   <- mean(ccp_cf[, 2L])
+
+cf_tab <- data.frame(
+  Scenario = c("Baseline", "10% lower closing costs"),
+  kappa    = round(c(kappa_hat, kappa_hat * 0.9), 4),
+  mean_P_refi = round(c(mean_base, mean_cf), 4),
+  stringsAsFactors = FALSE
+)
+knitr::kable(cf_tab, caption = "Closing-cost counterfactual")
+
+# By spread bin (pooled over seasoning)
+cf_by_bin <- data.frame(
+  spread_idx = seq_len(n_spread),
+  p_base = model_ccp$p_model,
+  p_cf = vapply(seq_len(n_spread), function(sb) {
+    idx <- state_feat_refi[spread_idx == sb, state_id]
+    mean(ccp_cf[idx, 2L])
+  }, numeric(1))
+)
+```
+
+Lower costs **raise** refinance probabilities, especially in mid-to-high spread
+bins where option value is substantial.
+
+```{r plot-counterfactual}
+matplot(
+  cf_by_bin$spread_idx,
+  cbind(cf_by_bin$p_base, cf_by_bin$p_cf),
+  type = "b", pch = c(16, 17),
+  col = c(.vgn_col$model, .vgn_col$empirical),
+  xlab = "Spread bin", ylab = "P(refinance)",
+  main = "Refinance CCPs: baseline vs 10% cost reduction",
+  ylim = c(0, 1)
+)
+legend("topleft", legend = c("Baseline", "-10% cost"),
+       col = c(.vgn_col$model, .vgn_col$empirical), pch = c(16, 17), bty = "n")
+```
+
+---
+
+## Joint transition estimation (scope note)
+
+Estimating an ordered-logit transition with $K \times (S-1)$ threshold
+parameters (e.g. 22 $\gamma$ parameters for $S = 12$, $K = 2$) requires a
+**long genuine panel** of spread evolution.  The imputed HMDA paths are too
+short and structured for that many free transition parameters —
+initialization at `gamma_init = rep(0, 22)` and mismatch with a fixed AR(1)
+DGP were sources of
+the stuck estimates in earlier drafts.  See the **`joint-estimation`** vignette
+for joint $\theta$–$\gamma$ estimation on simulated panels where the transition
+model is correctly specified.
+
+---
+
+## HMDA calibration summary
 
 ```{r hmda-summary}
-# Summarise HMDA spread distribution calibrating the structural model
-stats_tab <- hmda_refi_raw[!is.na(spread_bin), .(
-  n        = .N,
-  mean_rate = round(mean(rate_spread, na.rm = TRUE), 2),
-  p25_rate  = round(quantile(rate_spread, 0.25, na.rm = TRUE), 2),
-  p75_rate  = round(quantile(rate_spread, 0.75, na.rm = TRUE), 2)
+stats_tab <- hmda[, .(
+  n         = .N,
+  mean_rate = round(mean(rate_spread), 3),
+  benefit   = round(median(rate_spread), 3)
 ), by = spread_bin][order(spread_bin)]
-knitr::kable(head(stats_tab, 6), caption = "HMDA rate distribution by spread bin")
+knitr::kable(stats_tab, caption = "HMDA spread calibration by bin")
 ```
 
 ---
 
-## Session info
+## Summary
+
+| Step | Result on HMDA panel |
+|---|---|
+| Data | 1{,}713 loans with reported spread; imputed 8-month paths |
+| States | 25 observed cells of a $12 \times 3$ spread $\times$ seasoning grid |
+| Utility | Keep $= 0$; refi $= b(s) - \kappa$ with HMDA medians |
+| NFXP | $\hat\kappa$ estimated with SEs; CCPs increasing in spread |
+| Policy | 10% cost reduction raises refinance probabilities |
+
+This vignette runs the **full refinancing workflow on real HMDA originations**
+with explicit pseudo-panel limitations.  Household-level monthly panels would
+sharpen $\kappa$ and enable joint transition estimation.
 
 ```{r session}
 sessionInfo()

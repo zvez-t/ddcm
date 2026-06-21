@@ -11,7 +11,7 @@ distribution of the CCP-induced Markov chain in the returned DGP object."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,45 +61,45 @@ distribution of the CCP-induced Markov chain in the returned DGP object.</p>
 
 
 <dl><dt id="arg-dgp">dgp<a class="anchor" aria-label="anchor" href="#arg-dgp"></a></dt>
-<dd><p>A `"ddcm_dgp"` object created by [new_dgp()].</p></dd>
+<dd><p>A <code>"ddcm_dgp"</code> object created by <code><a href="new_dgp.html">new_dgp()</a></code>.</p></dd>
 
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
-<dd><p>Numeric.  Bellman convergence tolerance.  Default `1e-10`.</p></dd>
+<dd><p>Numeric.  Bellman convergence tolerance.  Default <code>1e-10</code>.</p></dd>
 
 
 <dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
-<dd><p>Integer.  Maximum Bellman iterations.  Default `10000L`.</p></dd>
+<dd><p>Integer.  Maximum Bellman iterations.  Default <code>10000L</code>.</p></dd>
 
 
 <dt id="arg-inner-algo">inner_algo<a class="anchor" aria-label="anchor" href="#arg-inner-algo"></a></dt>
-<dd><p>Character.  Inner-loop algorithm for `bellman_operator()`.
-Default `"auto"`.</p></dd>
+<dd><p>Character.  Inner-loop algorithm for <code><a href="bellman_operator.html">bellman_operator()</a></code>.
+Default <code>"auto"</code>.</p></dd>
 
 
 <dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
-<dd><p>Character.  Compute engine: `"auto"`, `"cpp"`, or `"r"`.
-Default `"auto"`.</p></dd>
+<dd><p>Character.  Compute engine: <code>"auto"</code>, <code>"cpp"</code>, or <code>"r"</code>.
+Default <code>"auto"</code>.</p></dd>
 
 
 <dt id="arg-opts">opts<a class="anchor" aria-label="anchor" href="#arg-opts"></a></dt>
-<dd><p>Optional [bellman_opts()] object.  When supplied, provides
-defaults for `tol`, `max_iter`, `inner_algo`, and `engine`; any
+<dd><p>Optional <code><a href="bellman_opts.html">bellman_opts()</a></code> object.  When supplied, provides
+defaults for <code>tol</code>, <code>max_iter</code>, <code>inner_algo</code>, and <code>engine</code>; any
 explicitly named argument still takes precedence.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments passed to [bellman_operator()].</p></dd>
+<dd><p>Additional arguments passed to <code><a href="bellman_operator.html">bellman_operator()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The `"ddcm_dgp"` object with `$V`, `$ccp`, `$stationary_dist`,
-  `$iter`, `$converged`, and `$solved = TRUE` populated.</p>
+    <p>The <code>"ddcm_dgp"</code> object with <code>$V</code>, <code>$ccp</code>, <code>$stationary_dist</code>,
+<code>$iter</code>, <code>$converged</code>, and <code>$solved = TRUE</code> populated.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[new_dgp()], [simulate_dgp()]</p></div>
+    <div class="dont-index"><p><code><a href="new_dgp.html">new_dgp()</a></code>, <code><a href="simulate_dgp.html">simulate_dgp()</a></code></p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

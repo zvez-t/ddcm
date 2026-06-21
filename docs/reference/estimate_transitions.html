@@ -3,12 +3,12 @@
 normalises to conditional probabilities:
 $$\hat{P}(s' \mid s, a) =
       \frac{\#(s,\, a,\, s')}{\#(s,\, a)}$$
-The result is a named list of sparse [`Matrix::dgCMatrix`] objects, one per
+The result is a named list of sparse Matrix::dgCMatrix objects, one per
 unique action level, ready for use in Bellman iterations."><meta property="og:description" content="Counts state-to-state transitions conditional on each action level and
 normalises to conditional probabilities:
 $$\hat{P}(s' \mid s, a) =
       \frac{\#(s,\, a,\, s')}{\#(s,\, a)}$$
-The result is a named list of sparse [`Matrix::dgCMatrix`] objects, one per
+The result is a named list of sparse Matrix::dgCMatrix objects, one per
 unique action level, ready for use in Bellman iterations."><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -17,7 +17,7 @@ unique action level, ready for use in Bellman iterations."><meta property="og:im
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,7 +48,7 @@ unique action level, ready for use in Bellman iterations."><meta property="og:im
 normalises to conditional probabilities:
 $$\hat{P}(s' \mid s, a) =
       \frac{\#(s,\, a,\, s')}{\#(s,\, a)}$$</p>
-<p>The result is a named list of sparse [`Matrix::dgCMatrix`] objects, one per
+<p>The result is a named list of sparse <code>Matrix::dgCMatrix</code> objects, one per
 unique action level, ready for use in Bellman iterations.</p>
     </div>
 
@@ -69,15 +69,15 @@ unique action level, ready for use in Bellman iterations.</p>
 
 
 <dl><dt id="arg-dt">dt<a class="anchor" aria-label="anchor" href="#arg-dt"></a></dt>
-<dd><p>A `data.frame` or `data.table` containing at least
-`state_var` and `action_var` columns, plus optionally `id_var` /
-`time_var` for panel data.</p></dd>
+<dd><p>A <code>data.frame</code> or <code>data.table</code> containing at least
+<code>state_var</code> and <code>action_var</code> columns, plus optionally <code>id_var</code> /
+<code>time_var</code> for panel data.</p></dd>
 
 
 <dt id="arg-state-var">state_var<a class="anchor" aria-label="anchor" href="#arg-state-var"></a></dt>
 <dd><p>Character scalar: integer state-index column (e.g. the
-`"state_id"` column produced by [build_state_space()]).
-Defaults to `"state_id"`.</p></dd>
+<code>"state_id"</code> column produced by <code><a href="build_state_space.html">build_state_space()</a></code>).
+Defaults to <code>"state_id"</code>.</p></dd>
 
 
 <dt id="arg-action-var">action_var<a class="anchor" aria-label="anchor" href="#arg-action-var"></a></dt>
@@ -85,40 +85,40 @@ Defaults to `"state_id"`.</p></dd>
 
 
 <dt id="arg-id-var">id_var<a class="anchor" aria-label="anchor" href="#arg-id-var"></a></dt>
-<dd><p>Character scalar or `NULL`.  Panel unit identifier.
-When `NULL` the entire dataset is treated as a single time series.</p></dd>
+<dd><p>Character scalar or <code>NULL</code>.  Panel unit identifier.
+When <code>NULL</code> the entire dataset is treated as a single time series.</p></dd>
 
 
 <dt id="arg-time-var">time_var<a class="anchor" aria-label="anchor" href="#arg-time-var"></a></dt>
-<dd><p>Character scalar or `NULL`.  Integer time-index column.
-When non-`NULL`, only transitions between *consecutive* periods
-(gap `== 1`) are counted, preventing spurious cross-unit transitions.</p></dd>
+<dd><p>Character scalar or <code>NULL</code>.  Integer time-index column.
+When non-<code>NULL</code>, only transitions between <em>consecutive</em> periods
+(gap <code>== 1</code>) are counted, preventing spurious cross-unit transitions.</p></dd>
 
 
 <dt id="arg-n-states">n_states<a class="anchor" aria-label="anchor" href="#arg-n-states"></a></dt>
-<dd><p>Positive integer or `NULL`.  Dimension S of the returned
-matrices.  Defaults to `max(dt[[state_var]])`.</p></dd>
+<dd><p>Positive integer or <code>NULL</code>.  Dimension S of the returned
+matrices.  Defaults to <code>max(dt[[state_var]])</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list of S x S [`Matrix::sparseMatrix`] objects in
-  `dgCMatrix` (compressed-column) format.  Names are the original action
-  values coerced to character strings in sorted order.  The list carries
-  three attributes:</p><dl><dt>`n_states`</dt>
+    <p>A named list of S x S <code><a href="https://rdrr.io/pkg/Matrix/man/sparseMatrix.html" class="external-link">Matrix::sparseMatrix</a></code> objects in
+<code>dgCMatrix</code> (compressed-column) format.  Names are the original action
+values coerced to character strings in sorted order.  The list carries
+three attributes:</p><dl><dt><code>n_states</code></dt>
 <dd><p>Integer scalar — S.</p></dd>
 
-    <dt>`n_actions`</dt>
+<dt><code>n_actions</code></dt>
 <dd><p>Integer scalar — K.</p></dd>
 
-    <dt>`action_levels`</dt>
+<dt><code>action_levels</code></dt>
 <dd><p>Original action values in sorted order.</p></dd>
 
 
 </dl></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[build_state_space()], [discretize()], [impute_panel()]</p></div>
+    <div class="dont-index"><p><code><a href="build_state_space.html">build_state_space()</a></code>, <code><a href="discretize.html">discretize()</a></code>, <code><a href="impute_panel.html">impute_panel()</a></code></p></div>
     </div>
 
     <div class="section level2">

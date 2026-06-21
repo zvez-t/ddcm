@@ -7,12 +7,12 @@
 \method{print}{ddcm_sbi_simdata}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_sbi_simdata"` object from [sbi_simulate()].}
+\item{x}{A \code{"ddcm_sbi_simdata"} object from \code{\link[=sbi_simulate]{sbi_simulate()}}.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Print an SBI simulation dataset

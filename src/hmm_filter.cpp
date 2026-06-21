@@ -60,9 +60,11 @@ struct HmmTransitionCache {
 };
 
 static inline void maybe_check_interrupt(int iter) {
-  if ((iter & 63) != 0) return;
+  if ((iter & 63) != 0)
+    return;
 #ifdef _OPENMP
-  if (omp_in_parallel()) return;
+  if (omp_in_parallel())
+    return;
 #endif
   Rcpp::checkUserInterrupt();
 }
@@ -77,7 +79,7 @@ static std::vector<mat> hmm_list_to_dense(List P_list) {
   return P_dense;
 }
 
-static std::vector<mat> hmm_dense_to_log(const std::vector<mat>& P_dense) {
+static std::vector<mat> hmm_dense_to_log(const std::vector<mat> &P_dense) {
   const double NEG_INF = -1e300;
   std::vector<mat> logP(P_dense.size());
   for (std::size_t k = 0; k < P_dense.size(); ++k) {
@@ -96,7 +98,7 @@ static std::vector<mat> hmm_dense_to_log(const std::vector<mat>& P_dense) {
 //' @noRd
 // [[Rcpp::export]]
 SEXP pack_hmm_transitions_cpp(List P_list) {
-  HmmTransitionCache* cache = new HmmTransitionCache();
+  HmmTransitionCache *cache = new HmmTransitionCache();
   cache->dense = hmm_list_to_dense(P_list);
   cache->log_dense = hmm_dense_to_log(cache->dense);
   Rcpp::XPtr<HmmTransitionCache> ptr(cache, true);
@@ -110,16 +112,12 @@ SEXP pack_hmm_transitions_cpp(List P_list) {
 // emit: S x S_obs emission matrix
 // ccp:  S x K CCP matrix
 // init: S-vector initial state distribution
-static inline double forward_single(
-    const IntegerVector&       obs_seq,
-    const IntegerVector&       act_seq,
-    const std::vector<mat>&    P_dense,
-    const mat&                 emit,
-    const mat&                 ccp,
-    const vec&                 init,
-    mat&                       alpha_out   // filled in-place, S x T
+static inline double forward_single(const IntegerVector &obs_seq, const IntegerVector &act_seq,
+                                    const std::vector<mat> &P_dense, const mat &emit,
+                                    const mat &ccp, const vec &init,
+                                    mat &alpha_out // filled in-place, S x T
 ) {
-  const int S = (int) emit.n_rows;
+  const int S = (int)emit.n_rows;
   const int T = obs_seq.size();
   alpha_out.set_size(S, T);
 
@@ -132,7 +130,9 @@ static inline double forward_single(
     alpha(s) = init(s) * emit(s, y0) * ccp(s, a0);
 
   double c = accu(alpha);
-  if (c < 1e-300) { c = 1e-300; }   // guard against total failure
+  if (c < 1e-300) {
+    c = 1e-300;
+  } // guard against total failure
   loglik += std::log(c);
   alpha /= c;
   alpha_out.col(0) = alpha;
@@ -142,8 +142,8 @@ static inline double forward_single(
   for (int t = 1; t < T; ++t) {
     maybe_check_interrupt(t);
     int a_prev = act_seq[t - 1];
-    int yt     = obs_seq[t];
-    int at     = act_seq[t];
+    int yt = obs_seq[t];
+    int at = act_seq[t];
 
     // Predicted distribution after transition from t-1 under action a_prev
     // pred(s') = sum_s P[a_prev](s, s') * alpha(s)
@@ -155,7 +155,9 @@ static inline double forward_single(
       alpha(s2) = pred(s2) * emit(s2, yt) * ccp(s2, at);
 
     c = accu(alpha);
-    if (c < 1e-300) { c = 1e-300; }
+    if (c < 1e-300) {
+      c = 1e-300;
+    }
     loglik += std::log(c);
     alpha /= c;
     alpha_out.col(t) = alpha;
@@ -166,15 +168,11 @@ static inline double forward_single(
 
 // Run the backward algorithm for a single sequence.
 // Returns the normalized beta matrix (S x T).
-static inline void backward_single(
-    const IntegerVector&       obs_seq,
-    const IntegerVector&       act_seq,
-    const std::vector<mat>&    P_dense,
-    const mat&                 emit,
-    const mat&                 ccp,
-    mat&                       beta_out    // S x T, filled in-place
+static inline void backward_single(const IntegerVector &obs_seq, const IntegerVector &act_seq,
+                                   const std::vector<mat> &P_dense, const mat &emit, const mat &ccp,
+                                   mat &beta_out // S x T, filled in-place
 ) {
-  const int S = (int) emit.n_rows;
+  const int S = (int)emit.n_rows;
   const int T = obs_seq.size();
   beta_out.set_size(S, T);
 
@@ -186,9 +184,9 @@ static inline void backward_single(
   vec kern(S), beta_new(S);
   for (int t = T - 2; t >= 0; --t) {
     maybe_check_interrupt(T - 2 - t);
-    int at    = act_seq[t];
-    int yt1   = obs_seq[t + 1];
-    int at1   = act_seq[t + 1];
+    int at = act_seq[t];
+    int yt1 = obs_seq[t + 1];
+    int at1 = act_seq[t + 1];
 
     // kernel(s') = emit(s', obs[t+1]) * ccp(s', act[t+1]) * beta_{t+1}(s')
     for (int s2 = 0; s2 < S; ++s2)
@@ -199,13 +197,13 @@ static inline void backward_single(
     beta_new = P_dense[at] * kern;
 
     double d = accu(beta_new);
-    if (d < 1e-300) d = 1e-300;
+    if (d < 1e-300)
+      d = 1e-300;
     beta_new /= d;
     beta = beta_new;
     beta_out.col(t) = beta;
   }
 }
-
 
 // ── Exported: panel log-likelihood (fast NFXP inner-loop path) ───────────────
 
@@ -229,19 +227,12 @@ static inline void backward_single(
 //' @return Scalar double — total log-likelihood across all agents.
 //' @noRd
 // [[Rcpp::export]]
-double hmm_panel_loglik_cpp(
-    List             obs_list,
-    List             act_list,
-    NumericMatrix    ccp,
-    List             P_list,
-    NumericMatrix    emit,
-    NumericVector    init,
-    SEXP             prebuilt = R_NilValue)
-{
+double hmm_panel_loglik_cpp(List obs_list, List act_list, NumericMatrix ccp, List P_list,
+                            NumericMatrix emit, NumericVector init, SEXP prebuilt = R_NilValue) {
   const int S = ccp.nrow();
 
   std::vector<mat> P_dense_owned;
-  const std::vector<mat>* P_dense_ptr = nullptr;
+  const std::vector<mat> *P_dense_ptr = nullptr;
   if (prebuilt != R_NilValue) {
     Rcpp::XPtr<HmmTransitionCache> cache(prebuilt);
     P_dense_ptr = &cache->dense;
@@ -249,7 +240,7 @@ double hmm_panel_loglik_cpp(
     P_dense_owned = hmm_list_to_dense(P_list);
     P_dense_ptr = &P_dense_owned;
   }
-  const std::vector<mat>& P_dense = *P_dense_ptr;
+  const std::vector<mat> &P_dense = *P_dense_ptr;
 
   // Wrap R matrices in arma objects (no copy)
   const mat Emit(emit.begin(), emit.nrow(), emit.ncol(), false);
@@ -271,10 +262,11 @@ double hmm_panel_loglik_cpp(
   double total_ll = 0.0;
 
 #ifdef _OPENMP
-#pragma omp parallel for schedule(static) reduction(+:total_ll)
+#pragma omp parallel for schedule(static) reduction(+ : total_ll)
 #endif
   for (int i = 0; i < N; ++i) {
-    if (obs_vecs[i].size() == 0) continue;
+    if (obs_vecs[i].size() == 0)
+      continue;
     // alpha_dummy is declared inside the loop so each OMP thread gets its own
     // private allocation — required for thread safety.
     mat alpha_dummy;
@@ -283,7 +275,6 @@ double hmm_panel_loglik_cpp(
 
   return total_ll;
 }
-
 
 // ── Exported: forward algorithm for one sequence ──────────────────────────────
 
@@ -305,19 +296,12 @@ double hmm_panel_loglik_cpp(
 //' }
 //' @noRd
 // [[Rcpp::export]]
-List hmm_forward_cpp(
-    IntegerVector obs_seq,
-    IntegerVector act_seq,
-    NumericMatrix ccp,
-    List          P_list,
-    NumericMatrix emit,
-    NumericVector init,
-    SEXP          prebuilt = R_NilValue)
-{
+List hmm_forward_cpp(IntegerVector obs_seq, IntegerVector act_seq, NumericMatrix ccp, List P_list,
+                     NumericMatrix emit, NumericVector init, SEXP prebuilt = R_NilValue) {
   const int S = ccp.nrow();
 
   std::vector<mat> P_dense_owned;
-  const std::vector<mat>* P_dense_ptr = nullptr;
+  const std::vector<mat> *P_dense_ptr = nullptr;
   if (prebuilt != R_NilValue) {
     Rcpp::XPtr<HmmTransitionCache> cache(prebuilt);
     P_dense_ptr = &cache->dense;
@@ -325,7 +309,7 @@ List hmm_forward_cpp(
     P_dense_owned = hmm_list_to_dense(P_list);
     P_dense_ptr = &P_dense_owned;
   }
-  const std::vector<mat>& P_dense = *P_dense_ptr;
+  const std::vector<mat> &P_dense = *P_dense_ptr;
 
   const mat Emit(emit.begin(), emit.nrow(), emit.ncol(), false);
   const mat Ccp(ccp.begin(), S, ccp.ncol(), false);
@@ -344,7 +328,6 @@ List hmm_forward_cpp(
   return List::create(_["alpha"] = out, _["loglik"] = ll);
 }
 
-
 // ── Exported: backward algorithm for one sequence ────────────────────────────
 
 //' HMM backward algorithm for a single agent sequence
@@ -361,18 +344,12 @@ List hmm_forward_cpp(
 //' @return Numeric matrix S × T — normalised backward variables.
 //' @noRd
 // [[Rcpp::export]]
-NumericMatrix hmm_backward_cpp(
-    IntegerVector obs_seq,
-    IntegerVector act_seq,
-    NumericMatrix ccp,
-    List          P_list,
-    NumericMatrix emit,
-    SEXP          prebuilt = R_NilValue)
-{
+NumericMatrix hmm_backward_cpp(IntegerVector obs_seq, IntegerVector act_seq, NumericMatrix ccp,
+                               List P_list, NumericMatrix emit, SEXP prebuilt = R_NilValue) {
   const int S = ccp.nrow();
 
   std::vector<mat> P_dense_owned;
-  const std::vector<mat>* P_dense_ptr = nullptr;
+  const std::vector<mat> *P_dense_ptr = nullptr;
   if (prebuilt != R_NilValue) {
     Rcpp::XPtr<HmmTransitionCache> cache(prebuilt);
     P_dense_ptr = &cache->dense;
@@ -380,7 +357,7 @@ NumericMatrix hmm_backward_cpp(
     P_dense_owned = hmm_list_to_dense(P_list);
     P_dense_ptr = &P_dense_owned;
   }
-  const std::vector<mat>& P_dense = *P_dense_ptr;
+  const std::vector<mat> &P_dense = *P_dense_ptr;
 
   const mat Emit(emit.begin(), emit.nrow(), emit.ncol(), false);
   const mat Ccp(ccp.begin(), S, ccp.ncol(), false);
@@ -397,7 +374,6 @@ NumericMatrix hmm_backward_cpp(
 
   return out;
 }
-
 
 // ── Exported: forward-backward smoother ──────────────────────────────────────
 
@@ -422,19 +398,12 @@ NumericMatrix hmm_backward_cpp(
 //' }
 //' @noRd
 // [[Rcpp::export]]
-List hmm_smooth_cpp(
-    IntegerVector obs_seq,
-    IntegerVector act_seq,
-    NumericMatrix ccp,
-    List          P_list,
-    NumericMatrix emit,
-    NumericVector init,
-    SEXP          prebuilt = R_NilValue)
-{
+List hmm_smooth_cpp(IntegerVector obs_seq, IntegerVector act_seq, NumericMatrix ccp, List P_list,
+                    NumericMatrix emit, NumericVector init, SEXP prebuilt = R_NilValue) {
   const int S = ccp.nrow();
 
   std::vector<mat> P_dense_owned;
-  const std::vector<mat>* P_dense_ptr = nullptr;
+  const std::vector<mat> *P_dense_ptr = nullptr;
   if (prebuilt != R_NilValue) {
     Rcpp::XPtr<HmmTransitionCache> cache(prebuilt);
     P_dense_ptr = &cache->dense;
@@ -442,7 +411,7 @@ List hmm_smooth_cpp(
     P_dense_owned = hmm_list_to_dense(P_list);
     P_dense_ptr = &P_dense_owned;
   }
-  const std::vector<mat>& P_dense = *P_dense_ptr;
+  const std::vector<mat> &P_dense = *P_dense_ptr;
 
   const mat Emit(emit.begin(), emit.nrow(), emit.ncol(), false);
   const mat Ccp(ccp.begin(), S, ccp.ncol(), false);
@@ -458,12 +427,13 @@ List hmm_smooth_cpp(
     maybe_check_interrupt(t);
     vec g = alpha_mat.col(t) % beta_mat.col(t);
     double z = accu(g);
-    if (z < 1e-300) z = 1e-300;
+    if (z < 1e-300)
+      z = 1e-300;
     gamma.col(t) = g / z;
   }
 
   // Convert arma::mat to NumericMatrix for R
-  auto to_r_mat = [](const mat& m) {
+  auto to_r_mat = [](const mat &m) {
     NumericMatrix r(m.n_rows, m.n_cols);
     for (uword c = 0; c < m.n_cols; ++c) {
       maybe_check_interrupt(static_cast<int>(c));
@@ -473,14 +443,9 @@ List hmm_smooth_cpp(
     return r;
   };
 
-  return List::create(
-    _["gamma"]  = to_r_mat(gamma),
-    _["alpha"]  = to_r_mat(alpha_mat),
-    _["beta"]   = to_r_mat(beta_mat),
-    _["loglik"] = ll
-  );
+  return List::create(_["gamma"] = to_r_mat(gamma), _["alpha"] = to_r_mat(alpha_mat),
+                      _["beta"] = to_r_mat(beta_mat), _["loglik"] = ll);
 }
-
 
 // ── Exported: Viterbi MAP state sequence ─────────────────────────────────────
 
@@ -503,21 +468,15 @@ List hmm_smooth_cpp(
 //' }
 //' @noRd
 // [[Rcpp::export]]
-List hmm_viterbi_cpp(
-    IntegerVector obs_seq,
-    IntegerVector act_seq,
-    NumericMatrix log_ccp,
-    List          P_list,
-    NumericMatrix log_emit,
-    NumericVector log_init,
-    SEXP          prebuilt = R_NilValue)
-{
+List hmm_viterbi_cpp(IntegerVector obs_seq, IntegerVector act_seq, NumericMatrix log_ccp,
+                     List P_list, NumericMatrix log_emit, NumericVector log_init,
+                     SEXP prebuilt = R_NilValue) {
   const int S = log_ccp.nrow();
   const int T = obs_seq.size();
   const double NEG_INF = -1e300;
 
   std::vector<mat> logP_owned;
-  const std::vector<mat>* logP_ptr = nullptr;
+  const std::vector<mat> *logP_ptr = nullptr;
   if (prebuilt != R_NilValue) {
     Rcpp::XPtr<HmmTransitionCache> cache(prebuilt);
     logP_ptr = &cache->log_dense;
@@ -525,7 +484,7 @@ List hmm_viterbi_cpp(
     logP_owned = hmm_dense_to_log(hmm_list_to_dense(P_list));
     logP_ptr = &logP_owned;
   }
-  const std::vector<mat>& logP = *logP_ptr;
+  const std::vector<mat> &logP = *logP_ptr;
 
   // Wrap R inputs
   const mat LogEmit(log_emit.begin(), log_emit.nrow(), log_emit.ncol(), false);
@@ -533,8 +492,8 @@ List hmm_viterbi_cpp(
   const vec LogInit(log_init.begin(), S, false);
 
   // DP tables
-  mat delta(S, T, fill::value(NEG_INF));    // delta(s, t) = best log-prob
-  Mat<int> psi(S, T, fill::zeros);           // back-pointer
+  mat delta(S, T, fill::value(NEG_INF)); // delta(s, t) = best log-prob
+  Mat<int> psi(S, T, fill::zeros);       // back-pointer
 
   // Initialise: t = 0
   {
@@ -547,25 +506,28 @@ List hmm_viterbi_cpp(
   for (int t = 1; t < T; ++t) {
     maybe_check_interrupt(t);
     int a_prev = act_seq[t - 1];
-    int yt     = obs_seq[t];
-    int at     = act_seq[t];
+    int yt = obs_seq[t];
+    int at = act_seq[t];
 
     for (int s2 = 0; s2 < S; ++s2) {
       double best_val = NEG_INF;
-      int    best_s   = 0;
+      int best_s = 0;
       for (int s1 = 0; s1 < S; ++s1) {
         double v = delta(s1, t - 1) + logP[a_prev](s1, s2);
-        if (v > best_val) { best_val = v; best_s = s1; }
+        if (v > best_val) {
+          best_val = v;
+          best_s = s1;
+        }
       }
       delta(s2, t) = best_val + LogEmit(s2, yt) + LogCcp(s2, at);
-      psi(s2, t)   = best_s;
+      psi(s2, t) = best_s;
     }
   }
 
   // Backtrack
   IntegerVector path(T);
   double logp = delta.col(T - 1).max();
-  path[T - 1]  = delta.col(T - 1).index_max();
+  path[T - 1] = delta.col(T - 1).index_max();
   for (int t = T - 2; t >= 0; --t)
     path[t] = psi(path[t + 1], t + 1);
 

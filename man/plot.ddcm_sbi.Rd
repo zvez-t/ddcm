@@ -7,11 +7,11 @@
 \method{plot}{ddcm_sbi}(x, dt, n_samples = 2000L, true_theta = NULL, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_sbi"` object.}
+\item{x}{A \code{"ddcm_sbi"} object.}
 
 \item{dt}{The observed dataset.}
 
-\item{n_samples}{Number of posterior draws.  Default `2000L`.}
+\item{n_samples}{Number of posterior draws.  Default \code{2000L}.}
 
 \item{true_theta}{Optional named numeric vector of true parameter values
 (e.g. from a DGP); plotted as vertical red lines.}

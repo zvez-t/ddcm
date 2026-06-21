@@ -4,12 +4,12 @@ Administration Residential Energy Consumption Survey (RECS) 2020
 public-use microdata.  Contains discretised housing and heating-equipment
 characteristics suitable for a dynamic appliance-upgrade DDC model, where
 households decide whether to replace their space-heating equipment.  Used
-in the `domain-energy` vignette."><meta property="og:description" content="A cleaned subset of 3,000 households from the US Energy Information
+in the domain-energy vignette."><meta property="og:description" content="A cleaned subset of 3,000 households from the US Energy Information
 Administration Residential Energy Consumption Survey (RECS) 2020
 public-use microdata.  Contains discretised housing and heating-equipment
 characteristics suitable for a dynamic appliance-upgrade DDC model, where
 households decide whether to replace their space-heating equipment.  Used
-in the `domain-energy` vignette."><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
+in the domain-energy vignette."><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -17,7 +17,7 @@ in the `domain-energy` vignette."><meta property="og:image" content="https://zve
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,7 @@ Administration Residential Energy Consumption Survey (RECS) 2020
 public-use microdata.  Contains discretised housing and heating-equipment
 characteristics suitable for a dynamic appliance-upgrade DDC model, where
 households decide whether to replace their space-heating equipment.  Used
-in the `domain-energy` vignette.</p>
+in the <code>domain-energy</code> vignette.</p>
     </div>
 
     <div class="section level2">
@@ -59,47 +59,53 @@ in the `domain-energy` vignette.</p>
 
     <div class="section level2">
     <h2 id="format">Format<a class="anchor" aria-label="anchor" href="#format"></a></h2>
-    <p>## `recs_energy_raw`
-A data table and data frame with 3,000 rows and 8 columns:</p><dl><dt>hh_id</dt>
+
+<div class="section">
+<h3 id="recs-energy-raw"><code>recs_energy_raw</code><a class="anchor" aria-label="anchor" href="#recs-energy-raw"></a></h3>
+
+
+<p>A data table and data frame with 3,000 rows and 8 columns:</p><dl><dt>hh_id</dt>
 <dd><p>Sequential household identifier (integers 1–3,000;
-    re-encoded from the original RECS DOEID)</p></dd>
+re-encoded from the original RECS DOEID)</p></dd>
 
-  <dt>yearmade_bin</dt>
+<dt>yearmade_bin</dt>
 <dd><p>Home vintage bin derived from YEARMADERANGE:
-    1 = pre-1950, 2 = 1950–1959, 3 = 1960–1969, 4 = 1970–1979,
-    5 = 1980–1989, 6 = 1990–1999, 7 = 2000–2009,
-    8 = 2010–2015, 9 = 2016+</p></dd>
+1 = pre-1950, 2 = 1950–1959, 3 = 1960–1969, 4 = 1970–1979,
+5 = 1980–1989, 6 = 1990–1999, 7 = 2000–2009,
+8 = 2010–2015, 9 = 2016+</p></dd>
 
-  <dt>heating_fuel</dt>
+<dt>heating_fuel</dt>
 <dd><p>Main space-heating fuel: 1 = natural gas,
-    2 = fuel oil, 3 = electricity, 4 = wood or other</p></dd>
+2 = fuel oil, 3 = electricity, 4 = wood or other</p></dd>
 
-  <dt>equip_age</dt>
+<dt>equip_age</dt>
 <dd><p>Heating equipment age bin: 1 = 0–4 years,
-    2 = 5–9 years, 3 = 10–19 years, 4 = 20+ years</p></dd>
+2 = 5–9 years, 3 = 10–19 years, 4 = 20+ years</p></dd>
 
-  <dt>urban</dt>
+<dt>urban</dt>
 <dd><p>Urban location indicator: 1 = urban area, 0 = rural or
-    urban cluster</p></dd>
+urban cluster</p></dd>
 
-  <dt>sqft_bin</dt>
+<dt>sqft_bin</dt>
 <dd><p>Conditioned floor area bin: 1 = &lt;800, 2 = 800–1,399,
-    3 = 1,400–1,999, 4 = 2,000–2,999, 5 = 3,000+ sq ft</p></dd>
+3 = 1,400–1,999, 4 = 2,000–2,999, 5 = 3,000+ sq ft</p></dd>
 
-  <dt>has_ac</dt>
+<dt>has_ac</dt>
 <dd><p>Air conditioning indicator: 1 = has AC, 0 = none</p></dd>
 
-  <dt>totsqft_en</dt>
+<dt>totsqft_en</dt>
 <dd><p>Total conditioned floor space in square feet
-    (continuous, from TOTSQFT_EN)</p></dd>
+(continuous, from TOTSQFT_EN)</p></dd>
 
 
 </dl></div>
+
+    </div>
     <div class="section level2">
     <h2 id="source">Source<a class="anchor" aria-label="anchor" href="#source"></a></h2>
     <p>US Energy Information Administration, Residential Energy
-  Consumption Survey 2020, public domain (17 U.S.C. section 105).
-  &lt;https://www.eia.gov/consumption/residential/data/2020/&gt;</p>
+Consumption Survey 2020, public domain (17 U.S.C. section 105).
+<a href="https://www.eia.gov/consumption/residential/data/2020/" class="external-link">https://www.eia.gov/consumption/residential/data/2020/</a></p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

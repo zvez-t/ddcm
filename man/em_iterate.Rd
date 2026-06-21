@@ -13,30 +13,31 @@ em_iterate(
 )
 }
 \arguments{
-\item{loglik_mat}{Numeric matrix with `n_obs` rows and `n_types` columns.
-Entry `(i, g)` is the log-likelihood contribution of observation `i`
-under latent type `g`.}
+\item{loglik_mat}{Numeric matrix with \code{n_obs} rows and \code{n_types} columns.
+Entry \verb{(i, g)} is the log-likelihood contribution of observation \code{i}
+under latent type \code{g}.}
 
 \item{weights_init}{Optional numeric vector of initial mixture weights.
-Default `NULL` uses the uniform distribution.}
+Default \code{NULL} uses the uniform distribution.}
 
-\item{max_iter}{Positive integer.  Maximum EM iterations.  Default `200L`.}
+\item{max_iter}{Positive integer.  Maximum EM iterations.  Default \code{200L}.}
 
 \item{tol}{Numeric convergence tolerance on the sup-norm of the weight
-update.  Default `1e-8`.}
+update.  Default \code{1e-8}.}
 
 \item{min_weight}{Numeric floor applied to every weight before
-re-normalisation.  Default `1e-8`.}
+re-normalisation.  Default \code{1e-8}.}
 }
 \value{
-An object of class `"ddcm_em_types"` with elements:
-  
-  * `weights` -- fitted mixture weights
-  * `posterior` -- `n_obs x n_types` posterior responsibility matrix
-  * `loglik` -- observed-data log-likelihood at the solution
-  * `path` -- log-likelihood sequence across iterations
-  * `iter` -- number of EM iterations
-  * `converged` -- logical flag
+An object of class \code{"ddcm_em_types"} with elements:
+\itemize{
+\item \code{weights} -- fitted mixture weights
+\item \code{posterior} -- \verb{n_obs x n_types} posterior responsibility matrix
+\item \code{loglik} -- observed-data log-likelihood at the solution
+\item \code{path} -- log-likelihood sequence across iterations
+\item \code{iter} -- number of EM iterations
+\item \code{converged} -- logical flag
+}
 }
 \description{
 Runs the Expectation-Maximisation (EM) update for a finite mixture with a

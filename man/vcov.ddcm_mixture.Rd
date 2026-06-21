@@ -7,19 +7,19 @@
 \method{vcov}{ddcm_mixture}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm_mixture"` object.}
+\item{object}{A \code{"ddcm_mixture"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-Numeric matrix of dimension `n_par - n_par`.  Contains `NA` when
-  the Hessian is singular or when the object was estimated with EM
-  (where analytical SEs are not available without the Louis formula).
+Numeric matrix of dimension \code{n_par - n_par}.  Contains \code{NA} when
+the Hessian is singular or when the object was estimated with EM
+(where analytical SEs are not available without the Louis formula).
 }
 \description{
 Computes the inverse of the observed information matrix by evaluating a
 numerical Hessian of the mixture negative log-likelihood at the estimated
 parameters.  For EM estimates the Hessian is evaluated at the EM solution
-(which is **not** guaranteed to be a stationary point of the full-data
-likelihood; use `method = "mle"` for asymptotically valid SEs).
+(which is \strong{not} guaranteed to be a stationary point of the full-data
+likelihood; use \code{method = "mle"} for asymptotically valid SEs).
 }

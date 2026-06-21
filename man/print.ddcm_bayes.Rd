@@ -7,12 +7,12 @@
 \method{print}{ddcm_bayes}(x, ...)
 }
 \arguments{
-\item{x}{A `"ddcm_bayes"` object from [ddcm_bayes()].}
+\item{x}{A \code{"ddcm_bayes"} object from \code{\link[=ddcm_bayes]{ddcm_bayes()}}.}
 
 \item{...}{Ignored.}
 }
 \value{
-Invisibly returns `x`.
+Invisibly returns \code{x}.
 }
 \description{
 Print a Bayesian DDC fit

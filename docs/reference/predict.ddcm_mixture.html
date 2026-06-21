@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,7 +48,7 @@
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>A `"ddcm_mixture"` object.</p></dd>
+<dd><p>A <code>"ddcm_mixture"</code> object.</p></dd>
 
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
@@ -56,9 +56,9 @@
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>Character.  `"posterior"` (default) returns the \(N_i
+<dd><p>Character.  <code>"posterior"</code> (default) returns the \(N_i
 \times K\) matrix of posterior type probabilities (the E-step output).
-`"prob"` returns average predicted choice probabilities for each
+<code>"prob"</code> returns average predicted choice probabilities for each
 individual (posterior-weighted sum of type-specific CCPs).</p></dd>
 
 
@@ -68,10 +68,11 @@ individual (posterior-weighted sum of type-specific CCPs).</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>* `type = "posterior"`: N_i - K numeric matrix with row names equal to
-    the agent identifiers and column names equal to `object$type_labels`.
-  * `type = "prob"`: N_i - K_actions matrix of posterior-weighted CCPs.</p>
-    </div>
+
+<ul><li><p><code>type = "posterior"</code>: N_i - K numeric matrix with row names equal to
+the agent identifiers and column names equal to <code>object$type_labels</code>.</p></li>
+<li><p><code>type = "prob"</code>: N_i - K_actions matrix of posterior-weighted CCPs.</p></li>
+</ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

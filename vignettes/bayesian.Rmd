@@ -1,7 +1,6 @@
 ---
 title: "Bayesian Estimation of Dynamic Discrete Choice Models"
 author: "ddcm package"
-date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -25,9 +24,12 @@ knitr::opts_chunk$set(
   comment   = "#>",
   fig.width = 7,
   fig.height = 4.5,
+  fig.align = "center", fig.retina = 2, dpi = 120,
   out.width = "100%"
 )
 library(ddcm)
+library(Matrix)
+source(system.file("vignettes", "_plot_theme.R", package = "ddcm"))
 ```
 
 # Introduction
@@ -43,14 +45,15 @@ models via the `ddcm_bayes()` function (Extension 8). Two methods are available:
 ---
 
 The **IJC method** updates the value function $V$ by one Bellman step per
-iteration and draws $\theta$ via random-walk Metropolis-Hastings. The joint
-chain $(\theta^{(m)}, V^{(m)})$ is ergodic with invariant distribution
-$p(\theta, V \mid \text{data})$. It works with any `util_fn` specification
-and requires no optional packages.
+iteration and draws $\theta$ via random-walk Metropolis-Hastings.  Under
+correct tuning the joint chain $(\theta^{(m)}, V^{(m)})$ targets
+$p(\theta, V \mid \text{data})$, but ergodicity and identification still
+require careful prior choices and convergence diagnostics.  It works with any
+`util_fn` specification and requires no optional packages.
 
-The **HMC method** embeds the Bellman fixed point inside each Stan leapfrog
-step via 500 Bellman iterations in Stan's `transformed parameters` block.
-It produces better-mixing chains at higher per-step cost and requires a
+The **HMC method** embeds a Bellman solve inside each Stan leapfrog step
+(default 500 iterations).  This is **approximate** for high $\beta$ or tight
+`bellman_tol`; the package warns when $\beta \geq 0.98$.  HMC requires a
 formula-based `util_fn` and the `rstan` package.
 
 # The Bus Engine Replacement Problem
@@ -59,41 +62,93 @@ We use the canonical Rust (1987) bus engine replacement problem to illustrate
 Bayesian estimation. A bus manager observes the accumulated mileage of each
 engine and decides whether to replace it.
 
-The per-period utility is:
+Throughout this vignette we follow the **`ddcm` parameterisation** used in
+[`synthetic-data-lab`](synthetic-data-lab.html) and [`bus-replacement`](bus-replacement.html):
+structural parameters are **negative** (costs enter utility with a minus sign
+already absorbed into $\theta$):
 
-$$u(s, a; \theta) = \begin{cases}
--\theta_1 \cdot s & \text{if } a = 0 \text{ (maintain)} \\
--\theta_2         & \text{if } a = 1 \text{ (replace)}
-\end{cases}$$
+$$u(s, \text{maintain}) = \theta_{\text{cost}} \cdot s, \qquad
+  u(s, \text{replace}) = \theta_{\text{cost}} + \theta_{\text{RC}}$$
 
-where $\theta_1 > 0$ is the maintenance cost per mileage unit and
-$\theta_2 > 0$ is the replacement cost.
+with $\theta_{\text{cost}} < 0$ (maintenance cost rises with mileage) and
+$\theta_{\text{RC}} < 0$ (replacement is a fixed disutility).  For example,
+$\theta_{\text{cost}} = -0.30$ and $\theta_{\text{RC}} = -2.0$ imply
+$u(s,\text{maintain}) = -0.30\,s$ and $u(s,\text{replace}) = -2.30$.
 
-## Preparing the data
+## Generating data from the structural DGP
 
-```{r data-prep}
-# Simulate a small bus panel for illustration
-set.seed(42)
-n_bus <- 20L; n_t <- 15L; S <- 4L
+**Do not** simulate choices with an ad-hoc rule such as
+$p_{\text{rep}} = \min(s/S,\,0.9)$.  That produces data inconsistent with
+any structural logit model and will poison both the likelihood and the
+posterior.  Instead we declare the primitives with `new_dgp()`, solve the
+Bellman equation with `solve_dgp()`, and forward-simulate optimal choices with
+`simulate_dgp()` — the same workflow documented in the
+[Synthetic Data Lab](synthetic-data-lab.html).
 
-state_sim <- decision_sim <- integer(n_bus * n_t)
-s <- sample.int(S, n_bus, replace = TRUE)
-for (tt in seq_len(n_t)) {
-  idx              <- (tt - 1L) * n_bus + seq_len(n_bus)
-  state_sim[idx]  <- s
-  p_rep            <- pmin(s / S, 0.90)
-  ch               <- ifelse(runif(n_bus) < p_rep, 2L, 1L)
-  decision_sim[idx] <- ch
-  s                <- ifelse(ch == 2L, 1L, pmin(s + 1L, S))
+```{r dgp-setup}
+S <- 5L
+beta_dgp <- 0.9
+
+# Ground-truth structural parameters (known because we generated the data)
+theta_true <- c(cost = -0.30, RC = -2.0)
+
+# Transition law: maintain advances one bin; replace resets to state 1
+P_maintain <- sparseMatrix(
+  i = seq_len(S), j = pmin(seq_len(S) + 1L, S),
+  x = rep(1.0, S), dims = c(S, S)
+)
+P_replace <- sparseMatrix(
+  i = seq_len(S), j = rep(1L, S),
+  x = rep(1.0, S), dims = c(S, S)
+)
+
+util_bus <- function(theta, S, K) {
+  # Position 1 = cost, position 2 = RC (names preserved in theta_init / coef())
+  cbind(
+    theta[1L] * seq_len(S),
+    rep(theta[1L] + theta[2L], S)
+  )
 }
 
-bus_dt <- data.table::data.table(
-  bus_id   = rep(seq_len(n_bus), each = n_t),
-  t        = rep(seq_len(n_t), times = n_bus),
-  state_id = state_sim,
-  decision = decision_sim
+dgp <- solve_dgp(new_dgp(
+  util_fn     = util_bus,
+  theta       = theta_true,
+  transitions = list(`1` = P_maintain, `2` = P_replace),
+  beta        = beta_dgp,
+  error_dist  = "ev1"
+))
+
+# Panel size large enough for stable inference but small enough for a vignette
+n_bus    <- 50L
+n_t      <- 40L
+burn_in  <- 25L
+
+syn <- simulate_dgp(
+  dgp,
+  n_agents  = n_bus,
+  n_periods = n_t,
+  burn_in   = burn_in,
+  seed      = 42L
 )
+
+bus_dt <- data.table::as.data.table(syn)
+data.table::setnames(bus_dt,
+  old = c("agent_id", "period", "action"),
+  new = c("bus_id",   "t",      "decision")
+)
+bus_dt[, decision := as.integer(decision)]
 head(bus_dt)
+```
+
+The optimal CCPs at `theta_true` are available from the solved DGP and can be
+checked against the simulated action frequencies:
+
+```{r ccp-check}
+ccp_true <- dgp$ccp
+freq_rep <- bus_dt[, mean(decision == 2L), by = state_id]
+data.table::setnames(freq_rep, "V1", "sim_p_replace")
+print(round(cbind(structural = ccp_true[, 2L],
+                simulated = freq_rep$sim_p_replace), 3))
 ```
 
 ## Estimating transitions
@@ -107,26 +162,19 @@ P_est <- estimate_transitions(
 )
 ```
 
-## Utility function
-
-```{r util-fn}
-util_bus <- function(theta, S, K) {
-  u <- matrix(0.0, nrow = S, ncol = K)
-  u[, 1L] <- -theta[1L] * seq_len(S)      # maintenance cost
-  u[, 2L] <- -theta[2L]                    # replacement cost
-  u
-}
-```
-
 # Specifying priors with `make_prior()`
 
 `make_prior()` constructs a prior distribution for a single named parameter.
 Supported distributions are `"normal"`, `"student_t"`, `"cauchy"`, and
 `"uniform"`.
 
+We centre weakly informative priors near the **known ground truth** so that
+the posterior is dominated by the likelihood on this sample size, while still
+encoding the Rust restriction that both parameters are negative:
+
 ```{r priors}
-prior_cost <- make_prior("cost", "normal", mean = 0, sd = 5)
-prior_RC   <- make_prior("RC",   "normal", mean = -9, sd = 3)
+prior_cost <- make_prior("cost", "normal", mean = -0.3, sd = 1.0)
+prior_RC   <- make_prior("RC",   "normal", mean = -2.0, sd = 1.5)
 
 print(prior_cost)
 print(prior_RC)
@@ -138,21 +186,24 @@ $\mathcal{N}(0, 10)$ default.
 # Bayesian estimation via IJC
 
 `ddcm_bayes()` first runs a warm-start NFXP solve to initialise the sampler,
-then draws from the posterior.
+then draws from the posterior.  We use multiple chains, a long warmup (so the
+adaptive MH proposal can reach its target acceptance rate of $\approx 23\%$),
+and start near the true parameters.
 
 ```{r ijc-run}
 fit_bayes <- ddcm_bayes(
   dt         = bus_dt,
   P          = P_est,
   util_fn    = util_bus,
-  beta       = 0.9,
+  beta       = beta_dgp,
   method     = "ijc",
   prior      = list(prior_cost, prior_RC),
-  theta_init = c(cost = 0.05, RC = 5),
+  theta_init = c(cost = -0.25, RC = -1.8),
   action_var = "decision",
-  n_iter     = 300L,
-  n_warmup   = 100L,
-  n_chains   = 1L,
+  n_iter     = 2000L,
+  n_warmup   = 1000L,
+  n_chains   = 4L,
+  proposal_sd = 0.08,
   seed       = 42L
 )
 ```
@@ -168,28 +219,70 @@ summary(fit_bayes)
 ```
 
 `summary()` reports the posterior mean, standard deviation, requested
-quantiles, an R̂-like convergence diagnostic (for `method = "ijc"`), and the
-MLE reference value from the warm-start solve.
+quantiles, an R̂-like convergence diagnostic (for `method = "ijc"` with
+`n_chains > 1`), and the MLE reference value from the warm-start NFXP solve.
+
+The **acceptance rate** printed above should lie in the range
+**23%–50%** for a well-tuned random-walk Metropolis kernel (the theoretical
+optimum for a scalar proposal is $\approx 23.4\%$).  Rates far below this
+indicate an oversized proposal or a poorly mixed chain; rates near 100% mean
+the chain is barely moving.  With structural data and sufficient warmup the
+adaptive Robbins–Monro step on `proposal_sd` should land in this band.
+
+## Ground-truth validation
+
+Because we know `theta_true`, we can check whether the posterior recovers the
+data-generating parameters and whether the 90% credible intervals cover the
+truth on this replication:
+
+```{r validation}
+post_mean <- coef(fit_bayes)
+ci90 <- apply(fit_bayes$draws_theta, 2L, stats::quantile,
+              probs = c(0.05, 0.95))
+
+validation <- data.frame(
+  True          = theta_true,
+  Post_mean     = post_mean,
+  MLE           = fit_bayes$theta_mle,
+  CI90_lo       = ci90[1L, ],
+  CI90_hi       = ci90[2L, ],
+  Covers_truth  = theta_true >= ci90[1L, ] & theta_true <= ci90[2L, ],
+  row.names     = names(theta_true),
+  check.names   = FALSE
+)
+round(validation, 4)
+```
+
+On a **single** dataset, `Covers_truth` is a binary check for this replication.
+Nominal **frequentist coverage** (e.g. "90% of intervals contain $\theta_0$")
+requires Monte Carlo over many simulated panels; the structural DGP makes that
+experiment meaningful because $\theta_{\text{true}}$ is known by construction.
 
 ## Trace plots
 
-```{r ijc-trace, fig.cap="Trace plots for all parameters (IJC)"}
+Trace plots should show **rapid, low-autocorrelation mixing** across chains.
+Slow oscillations or stuck segments are consistent with low acceptance rates,
+multimodal posteriors, or misspecified likelihoods.
+
+```{r ijc-trace, fig.cap="IJC trace plots — chains should overlap and explore the full posterior support without long flat segments."}
 plot(fit_bayes, type = "trace")
 ```
 
 ## Posterior density plots
 
-```{r ijc-density, fig.cap="Posterior densities with MLE reference lines"}
+```{r ijc-density, fig.cap="IJC posterior densities with MLE reference lines (dashed). Unimodal, centred near theta_true indicates a well-specified likelihood."}
 plot(fit_bayes, type = "density")
 ```
+
+With correctly generated structural data the marginal posteriors should be
+approximately unimodal and centred near `theta_true`.  **Bimodality** would
+signal identification problems, label switching, or a mismatch between the
+estimated transition matrix `P_est` and the utility specification.
 
 ## Extracting posterior summaries
 
 ```{r coef-vcov}
-# Posterior mean
 coef(fit_bayes)
-
-# Posterior covariance
 vcov(fit_bayes)
 ```
 
@@ -205,78 +298,146 @@ fit_point
 ```
 
 The posterior mean is a regularised point estimate: it will differ from the
-MLE when priors are informative or the sample is small.
+MLE when priors are informative or the sample is small.  Here the MLE
+(warm-start NFXP) and posterior mean should be close because the priors are
+mild and the sample is generated from the same model class.
 
 # Using informative priors
 
-Informative priors encode economic restrictions. For instance, a $t_3(0, 2)$
-prior on the replacement cost allows substantial uncertainty while down-weighting
-extreme values.
+Informative priors encode economic restrictions.  A $t_3$ prior centred at the
+Rust-style replacement cost allows substantial uncertainty while penalising
+implausible positive values.
+
+**Important:** when the prior and likelihood conflict, the posterior is pulled
+toward an intermediate compromise — not toward the MLE.  Large shifts between
+the prior mode and the posterior mean are a diagnostic for weak identification,
+too little data, or **model misspecification** (e.g. data not generated from
+the structural DGP).  With structural data below, the posterior should remain
+close to both the prior centre and `theta_true`.
 
 ```{r informative-prior}
 prior_list <- list(
-  make_prior("cost", "student_t", df = 3, location = 0,   scale = 2),
-  make_prior("RC",   "student_t", df = 3, location = -9,  scale = 3)
+  make_prior("cost", "student_t", df = 3, location = -0.3, scale = 0.5),
+  make_prior("RC",   "student_t", df = 3, location = -2.0, scale = 1.0)
 )
 
 fit_inf <- ddcm_bayes(
   dt         = bus_dt,
   P          = P_est,
   util_fn    = util_bus,
-  beta       = 0.9,
+  beta       = beta_dgp,
   prior      = prior_list,
-  theta_init = c(cost = 0.05, RC = 5),
+  theta_init = c(cost = -0.25, RC = -1.8),
   action_var = "decision",
-  n_iter     = 300L,
-  n_warmup   = 100L,
-  n_chains   = 1L,
+  n_iter     = 2000L,
+  n_warmup   = 1000L,
+  n_chains   = 4L,
+  proposal_sd = 0.08,
   seed       = 100L
 )
 summary(fit_inf)
+
+# Shrinkage toward the informative prior (compare to validation table above)
+shrink <- data.frame(
+  True      = theta_true,
+  Post_mean = coef(fit_inf),
+  Prior_loc = c(-0.3, -2.0)
+)
+round(shrink, 4)
 ```
 
 # HMC via Stan (`method = "hmc"`)
 
 The HMC method requires the `rstan` and `RcppEigen` packages (available on
-CRAN) and a formula-based utility specification. Unlike IJC, the value function is
-*exactly converged* at every leapfrog step, giving better-mixing chains.
+CRAN) and a formula-based utility specification.  Each leapfrog step runs a
+**fixed number** of Bellman iterations — treat convergence as approximate and
+compare sensitivity to `bellman_iter` when $\beta$ is high.
 
-The utility must be expressed as a **named list of per-action formulas** —
-one formula per action level, evaluated against the state features. The
-predictor available here is `state_id` (the discretised mileage bin); an
-intercept term (`~ 1`) produces a column named `intercept` after cleaning:
+## Parameterisation mapping (formula ↔ structural)
+
+Stan requires a **formula** `util_fn`.  The per-action list below is
+equivalent to `util_bus()` but names the coefficients differently:
+
+| Formula coefficient | Structural meaning | Recovery from draws |
+|--------------------|--------------------|---------------------|
+| `state_id` | $\theta_{\text{cost}}$ (mileage slope for maintain) | `cost_hat = state_id` |
+| `intercept` | $\theta_{\text{cost}} + \theta_{\text{RC}}$ (replace constant) | `RC_hat = intercept - state_id` |
+
+The MLE reference printed by `summary()` is computed in the **formula**
+parameterisation.  It will therefore differ numerically from the IJC `cost` /
+`RC` MLE even though the implied utility matrix is identical.
+
+```{r hmc-mapping}
+# Equivalent formula specification.
+# Use `0 + state_id` (no implicit intercept) so maintain utility is
+# exactly slope * s; `~ state_id` would add an extra intercept column.
+util_formula <- list(
+  `1` = ~ 0 + state_id,
+  `2` = ~ 1
+)
+
+# Map structural ground truth into formula coordinates.
+# Use unname() so c() does not inherit inner names ("cost") from theta_true.
+theta_hmc_init <- c(
+  state_id  = unname(theta_true["cost"]),
+  intercept = unname(theta_true["cost"] + theta_true["RC"])
+)
+theta_hmc_init
+```
 
 ```{r hmc-run, eval=has_hmc_runtime(), cache=TRUE}
-# Per-action formulas: action "1" (maintain) is linear in state_id,
-# action "2" (replace) has a constant utility.
-util_formula <- list("1" = ~ state_id, "2" = ~ 1)
-
 fit_hmc <- ddcm_bayes(
   dt           = bus_dt,
   P            = P_est,
   util_fn      = util_formula,
-  beta         = 0.9,
+  beta         = beta_dgp,
   method       = "hmc",
   prior        = list(
-    make_prior("state_id",  "normal", mean = 0,  sd = 5),
-    make_prior("intercept", "normal", mean = -9, sd = 3)
+    make_prior("state_id",  "normal", mean = -0.3, sd = 1.0),
+    make_prior("intercept", "normal", mean = -2.3, sd = 1.5)
   ),
-  theta_init   = c(state_id = -0.05, intercept = -5),
+  theta_init   = theta_hmc_init,
   action_var   = "decision",
-  n_iter       = 100L,
-  n_warmup     = 100L,
-  n_chains     = 1L,
+  n_iter       = 1000L,
+  n_warmup     = 1000L,
+  n_chains     = 4L,
   seed         = 42L,
-  stan_control = list(adapt_delta = 0.9, refresh = 0L)
+  stan_control = list(adapt_delta = 0.95, refresh = 0L, max_treedepth = 12L)
 )
+```
+
+```{r hmc-diagnostics, eval=has_hmc_runtime()}
+# Stan convergence diagnostics — do not interpret the posterior until
+# R-hat ≈ 1 and bulk/tail ESS are adequate.
+if (!is.null(fit_hmc$fit_stan)) {
+  print(rstan::summary(fit_hmc$fit_stan, pars = "theta")$summary)
+}
+
+# Recover structural parameters from formula draws
+draws_hmc <- as.data.frame(fit_hmc$draws_theta)
+draws_hmc$cost <- draws_hmc$state_id
+draws_hmc$RC   <- draws_hmc$intercept - draws_hmc$state_id
+
+hmc_struct <- data.frame(
+  True      = theta_true,
+  Post_mean = c(
+    cost = mean(draws_hmc$cost),
+    RC   = mean(draws_hmc$RC)
+  ),
+  MLE_formula = fit_hmc$theta_mle[c("state_id", "intercept")]
+)
+rownames(hmc_struct) <- c("cost (via state_id)", "RC (via intercept - state_id)")
+round(hmc_struct, 4)
 ```
 
 ```{r hmc-summary, eval=has_hmc_runtime()}
 summary(fit_hmc)
 ```
 
-The raw `rstan` fit is available via `fit_hmc$fit_stan` for convergence
-diagnostics (e.g. `rstan::traceplot(fit_hmc$fit_stan, pars = "theta")`).
+The raw `rstan` fit is available via `fit_hmc$fit_stan` for further
+diagnostics (e.g. `bayesplot::mcmc_trace(fit_hmc$fit_stan, pars = "theta")`).
+If `R-hat > 1.01` or bulk/tail ESS is below $\approx 400$, increase
+`n_iter`, `n_warmup`, or `adapt_delta` before reporting posterior summaries.
 
 # Session info
 

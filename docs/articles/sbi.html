@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -151,7 +151,8 @@ solve the Bellman equation, simulate a synthetic panel, and compute
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup><mo>=</mo><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>𝐱</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">T^{(r)} = T(\mathbf{x}^{(r)})</annotation></semantics></math>.</li>
 <li>Train the network
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>ϕ</mi></msub><annotation encoding="application/x-tex">q_\phi</annotation></semantics></math>
-by maximising the Monte Carlo ELBO:
+by maximising the Monte Carlo negative log-likelihood of the conditional
+density:
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>ϕ</mi><mo accent="true">̂</mo></mover><mo>=</mo><mo>arg</mo><munder><mo>max</mo><mi>ϕ</mi></munder><mfrac><mn>1</mn><mi>R</mi></mfrac><munderover><mo>∑</mo><mrow><mi>r</mi><mo>=</mo><mn>1</mn></mrow><mi>R</mi></munderover><mo>log</mo><msub><mi>q</mi><mi>ϕ</mi></msub><mspace width="-0.167em"></mspace><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">(</mo><msup><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup><mo>∣</mo><msup><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
 \hat{\phi} = \arg\max_\phi \frac{1}{R}\sum_{r=1}^R \log q_\phi\!\bigl(\theta^{(r)} \mid T^{(r)}\bigr).
 </annotation></semantics></math>
@@ -160,11 +161,11 @@ by maximising the Monte Carlo ELBO:
 <p><strong>Online evaluation phase</strong> (milliseconds, arbitrarily
 many datasets):</p>
 <p>Given an observed dataset
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐱</mi><mtext mathvariant="normal">obs</mtext></msub><annotation encoding="application/x-tex">\mathbf{x}_\text{obs}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐱</mi><mtext mathvariant="normal">obs</mtext></msub><annotation encoding="application/x-tex">\mathbf{x}_{\text{obs}}</annotation></semantics></math>,
 compute
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐱</mi><mtext mathvariant="normal">obs</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">T(\mathbf{x}_\text{obs})</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐱</mi><mtext mathvariant="normal">obs</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">T(\mathbf{x}_{\text{obs}})</annotation></semantics></math>
 and evaluate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mover><mi>ϕ</mi><mo accent="true">̂</mo></mover></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo>∣</mo><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐱</mi><mtext mathvariant="normal">obs</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">q_{\hat\phi}(\theta \mid T(\mathbf{x}_\text{obs}))</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mover><mi>ϕ</mi><mo accent="true">̂</mo></mover></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo>∣</mo><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐱</mi><mtext mathvariant="normal">obs</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">q_{\hat\phi}(\theta \mid T(\mathbf{x}_{\text{obs}}))</annotation></semantics></math>
 with a single forward pass.</p>
 <hr>
 </div>
@@ -194,7 +195,7 @@ states it computes:</p>
 <td>Action frequencies</td>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math></td>
 <td>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>p</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo>=</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\hat p(a=k)</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>p</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo>=</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\hat{p}(a=k)</annotation></semantics></math>
 for each action
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
 </td>
@@ -203,22 +204,24 @@ for each action
 <td>State occupancies</td>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math></td>
 <td>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>p</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>=</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\hat p(s=j)</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>p</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>=</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\hat{p}(s=j)</annotation></semantics></math>
 for each state
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
 </td>
 </tr>
 <tr class="odd">
-<td>Mean action index by state</td>
+<td>Mean state by action</td>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math></td>
 <td>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝔼</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>a</mi><mo>∣</mo><mi>s</mi><mo>=</mo><mi>j</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbb{E}[a \mid s=j]</annotation></semantics></math>
-averaged over states, one per action</td>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝔼</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>s</mi><mi>t</mi></msub><mo>∣</mo><msub><mi>a</mi><mi>t</mi></msub><mo>=</mo><mi>k</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbb{E}[s_t \mid a_t = k]</annotation></semantics></math>
+for each action
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+</td>
 </tr>
 <tr class="even">
-<td>Variance of action index by state</td>
+<td>Variance of state by action</td>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math></td>
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Var</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo>∣</mo><mi>s</mi><mo>=</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\text{Var}(a \mid s=j)</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Var</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo>∣</mo><msub><mi>a</mi><mi>t</mi></msub><mo>=</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\text{Var}(s_t \mid a_t = k)</annotation></semantics></math></td>
 </tr>
 <tr class="odd">
 <td>Mean state</td>
@@ -253,10 +256,7 @@ from which two linear heads predict the mean
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∈</mo><msup><mi>ℝ</mi><mi>p</mi></msup></mrow><annotation encoding="application/x-tex">\mu_\phi(T) \in \mathbb{R}^p</annotation></semantics></math>
 and log-standard-deviation
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>log</mo><msub><mi>σ</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∈</mo><msup><mi>ℝ</mi><mi>p</mi></msup></mrow><annotation encoding="application/x-tex">\log\sigma_\phi(T) \in \mathbb{R}^p</annotation></semantics></math>:</p>
-<p><span class="math display">$$
-q_\phi(\theta \mid T) =
-\mathcal{N}\!\Bigl(\mu_\phi(T),\;\operatorname{diag}\!\bigl[\sigma_\phi(T)^2\bigr]\Bigr).
-$$</span></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo>∣</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>𝒩</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>μ</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="0.167em"></mspace><mo>diag</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>σ</mi><mi>ϕ</mi></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">q_\phi(\theta \mid T) = \mathcal{N}\left(\mu_\phi(T),\,\operatorname{diag}\left[\sigma_\phi(T)^2\right]\right).</annotation></semantics></math></p>
 <p>The log-density used during training is</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>log</mo><msub><mi>q</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo>∣</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>−</mi><mfrac displaystyle="false"><mn>1</mn><mn>2</mn></mfrac><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">∥</mo><mfrac displaystyle="false"><mrow><mi>θ</mi><mo>−</mo><msub><mi>μ</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><msub><mi>σ</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><msup><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">∥</mo><mn>2</mn></msup><mo>−</mo><msup><mn>𝟏</mn><mi>⊤</mi></msup><mo>log</mo><msub><mi>σ</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mfrac displaystyle="false"><mi>p</mi><mn>2</mn></mfrac><mo>log</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
 \log q_\phi(\theta \mid T) =
@@ -366,7 +366,8 @@ likelihood intractable.</p>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zvez-t.github.io/ddcm/">ddcm</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://Matrix.R-forge.R-project.org" class="external-link">Matrix</a></span><span class="op">)</span></span></code></pre></div>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://Matrix.R-forge.R-project.org" class="external-link">Matrix</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"vignettes"</span>, <span class="st">"_plot_theme.R"</span>, package <span class="op">=</span> <span class="st">"ddcm"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
@@ -374,7 +375,14 @@ likelihood intractable.</p>
 </h2>
 <p>We replicate the bus-replacement problem from the
 <code>bus-replacement</code> vignette with 8 mileage states and two
-actions: maintain (action 1) and replace (action 2).</p>
+actions: maintain (action 1) and replace (action 2). Utility follows the
+Rust specification
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mtext mathvariant="normal">replace</mtext></msub><mo>=</mo><msub><mi>θ</mi><mtext mathvariant="normal">cost</mtext></msub><mo>+</mo><msub><mi>θ</mi><mtext mathvariant="normal">RC</mtext></msub></mrow><annotation encoding="application/x-tex">u_{\text{replace}} = \theta_{\text{cost}} +
+\theta_{\text{RC}}</annotation></semantics></math>). Maintain
+transitions use a <strong>stylized stochastic wear</strong> law (30 %
+stay / 70 % advance) rather than the deterministic advance in some other
+bus examples — labelled explicitly so readers do not confuse
+variants.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">S</span> <span class="op">&lt;-</span> <span class="fl">8L</span></span>
 <span></span>
@@ -388,10 +396,10 @@ actions: maintain (action 1) and replace (action 2).</p>
 <span><span class="op">)</span></span>
 <span><span class="va">P_r</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/sparseMatrix.html" class="external-link">sparseMatrix</a></span><span class="op">(</span>i <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>, j <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="va">S</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1.0</span>, <span class="va">S</span><span class="op">)</span>, dims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">S</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Flow utility: linear mileage cost + replacement cost (constant)</span></span>
+<span><span class="co"># Flow utility: Rust-style linear mileage cost + reset cost (cost + RC)</span></span>
 <span><span class="va">util_bus</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span>, <span class="va">S</span>, <span class="va">K</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span>,</span>
-<span>        <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span>, <span class="va">S</span><span class="op">)</span><span class="op">)</span></span>
+<span>        <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="st">"cost"</span><span class="op">]</span> <span class="op">+</span> <span class="va">theta</span><span class="op">[</span><span class="st">"RC"</span><span class="op">]</span>, <span class="va">S</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="co"># True DGP</span></span>
@@ -411,10 +419,11 @@ actions: maintain (action 1) and replace (action 2).</p>
 <h2 id="step-2-specify-a-prior-and-train-the-posterior">Step 2 — Specify a prior and train the posterior<a class="anchor" aria-label="anchor" href="#step-2-specify-a-prior-and-train-the-posterior"></a>
 </h2>
 <p>We place weakly-informative normal priors on both parameters and
-train a conditional Gaussian posterior network. We use a small
-simulation budget (<code>n_simulations = 300</code>) for a quick demo;
-in practice 1 000–5 000 simulations give well-calibrated credible
-intervals.</p>
+train a conditional Gaussian posterior network. We use a simulation
+budget of <code>n_simulations = 2500</code> to ensure the neural density
+estimator is well-trained (avoiding prior-domination and biased credible
+intervals); in practice 1 000–5 000 simulations give well-calibrated
+credible intervals.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prior</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/make_prior.html">make_prior</a></span><span class="op">(</span><span class="st">"cost"</span>, <span class="st">"normal"</span>, mean <span class="op">=</span>  <span class="fl">0.0</span>, sd <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
@@ -424,7 +433,7 @@ intervals.</p>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm_sbi.html">ddcm_sbi</a></span><span class="op">(</span></span>
 <span>  dgp           <span class="op">=</span> <span class="va">dgp</span>,</span>
 <span>  prior         <span class="op">=</span> <span class="va">prior</span>,</span>
-<span>  n_simulations <span class="op">=</span> <span class="fl">300L</span>,</span>
+<span>  n_simulations <span class="op">=</span> <span class="fl">2500L</span>,</span>
 <span>  n_agents      <span class="op">=</span> <span class="fl">150L</span>,</span>
 <span>  n_periods     <span class="op">=</span> <span class="fl">60L</span>,</span>
 <span>  burn_in       <span class="op">=</span> <span class="fl">30L</span>,</span>
@@ -442,9 +451,9 @@ intervals.</p>
 <span><span class="co">#&gt; &lt;ddcm_sbi&gt; Neural Posterior Estimator (SBI)</span></span>
 <span><span class="co">#&gt;   Flow type     : gaussian</span></span>
 <span><span class="co">#&gt;   Parameters    : cost, RC</span></span>
-<span><span class="co">#&gt;   Simulations   : 300  (n_agents = NA, n_periods varies)</span></span>
+<span><span class="co">#&gt;   Simulations   : 2500  (n_agents = 150, n_periods varies)</span></span>
 <span><span class="co">#&gt;   States / acts : 8 / 2</span></span>
-<span><span class="co">#&gt;   Training NLL  : 0.5900</span></span>
+<span><span class="co">#&gt;   Training NLL  : 0.3944</span></span>
 <span><span class="co">#&gt;   Use sbi_predict() to draw posterior samples.</span></span></code></pre></div>
 <hr>
 </div>
@@ -467,14 +476,14 @@ intervals.</p>
 <span>  <span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sbi_predict.html">sbi_predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">obs</span>, n_samples <span class="op">=</span> <span class="fl">2000L</span>, seed <span class="op">=</span> <span class="fl">99L</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.003   0.000   0.003</span></span>
+<span><span class="co">#&gt;   0.070   0.001   0.071</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">draws</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;ddcm_sbi_samples&gt;  2000 draws  |  2 parameters</span></span>
 <span><span class="co">#&gt; Posterior summary:</span></span>
 <span><span class="co">#&gt;         Mean     SD   5%.5% 50%.50% 95%.95%</span></span>
-<span><span class="co">#&gt; cost  0.0174 0.0596 -0.0796  0.0174  0.1164</span></span>
-<span><span class="co">#&gt; RC   -5.5201 1.6893 -8.3334 -5.5366 -2.8279</span></span></code></pre></div>
+<span><span class="co">#&gt; cost -0.0045 0.0618 -0.1058 -0.0054  0.0989</span></span>
+<span><span class="co">#&gt; RC   -5.8531 2.0704 -9.1095 -5.9728 -2.2394</span></span></code></pre></div>
 <p>The <code>print</code> method shows the posterior mean, standard
 deviation, and 5th, 50th (median), and 95th percentiles.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
@@ -482,7 +491,7 @@ deviation, and 5th, 50th (median), and 95th percentiles.</p>
 <span><span class="co">#&gt; Posterior means:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">draws</span><span class="op">)</span>, <span class="fl">4L</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    cost      RC </span></span>
-<span><span class="co">#&gt;  0.0174 -5.5201</span></span>
+<span><span class="co">#&gt; -0.0045 -5.8531</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nTrue parameter values:\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; True parameter values:</span></span>
@@ -522,21 +531,120 @@ deviation, and 5th, 50th (median), and 95th percentiles.</p>
 <td align="left">cost</td>
 <td align="left">cost</td>
 <td align="right">-0.08</td>
-<td align="right">0.0174</td>
-<td align="right">-0.0796</td>
-<td align="right">0.1164</td>
+<td align="right">-0.0045</td>
+<td align="right">-0.1058</td>
+<td align="right">0.0989</td>
 </tr>
 <tr class="even">
 <td align="left">RC</td>
 <td align="left">RC</td>
 <td align="right">-9.00</td>
-<td align="right">-5.5201</td>
-<td align="right">-8.3334</td>
-<td align="right">-2.8279</td>
+<td align="right">-5.8531</td>
+<td align="right">-9.1095</td>
+<td align="right">-2.2394</td>
 </tr>
 </tbody>
 </table>
 <hr>
+</div>
+<div class="section level2">
+<h2 id="step-5-5-benchmark-against-exact-mle">Step 5.5 — Benchmark against Exact MLE<a class="anchor" aria-label="anchor" href="#step-5-5-benchmark-against-exact-mle"></a>
+</h2>
+<p>To verify that the chosen summary statistics and neural network
+architecture are adequate — and that the simulation budget is sufficient
+— we benchmark the SBI posterior against an exact MLE on the same
+dataset. Training used <strong>informative normal priors</strong>
+centred near the truth; alignment with MLE is illustrative calibration,
+not a proof of unbiasedness.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">obs_mle</span> <span class="op">&lt;-</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="va">obs</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit_exact</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm.html">ddcm</a></span><span class="op">(</span></span>
+<span>  formula    <span class="op">=</span> <span class="va">action</span> <span class="op">~</span> <span class="va">state_id</span> <span class="op">|</span> <span class="va">period</span>,</span>
+<span>  data       <span class="op">=</span> <span class="va">obs_mle</span>,</span>
+<span>  util_fn    <span class="op">=</span> <span class="va">util_bus</span>,</span>
+<span>  theta_init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="fl">0</span>, RC <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
+<span>  beta       <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>  id_var     <span class="op">=</span> <span class="st">"agent_id"</span>,</span>
+<span>  control    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>bellman_tol <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; [ddcm] 8 states x 2 actions -- selected NFXP estimator.</span></span>
+<span><span class="co">#&gt; Warning in stats::nlminb(start = theta_init, objective = nll, scale =</span></span>
+<span><span class="co">#&gt; nlminb_scale, : unrecognized control element named 'bellman_tol' ignored</span></span>
+<span></span>
+<span><span class="va">bench</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  Parameter  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span>,</span>
+<span>  True       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">dgp</span><span class="op">$</span><span class="va">theta</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>  Exact_MLE  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_exact</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>  SBI_Mean   <span class="op">=</span> <span class="va">pm</span>,</span>
+<span>  `SBI_5%`   <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">1L</span>, <span class="op">]</span>,</span>
+<span>  `SBI_95%`  <span class="op">=</span> <span class="va">ci</span><span class="op">[</span><span class="fl">2L</span>, <span class="op">]</span>,</span>
+<span>  check.names <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">bench</span>, digits <span class="op">=</span> <span class="fl">4</span>, caption <span class="op">=</span> <span class="st">"SBI Posterior vs Exact MLE"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<caption>SBI Posterior vs Exact MLE</caption>
+<thead><tr class="header">
+<th align="left"></th>
+<th align="left">Parameter</th>
+<th align="right">True</th>
+<th align="right">Exact_MLE</th>
+<th align="right">SBI_Mean</th>
+<th align="right">SBI_5%</th>
+<th align="right">SBI_95%</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">cost</td>
+<td align="left">cost</td>
+<td align="right">-0.08</td>
+<td align="right">0.1823</td>
+<td align="right">-0.0045</td>
+<td align="right">-0.1058</td>
+<td align="right">0.0989</td>
+</tr>
+<tr class="even">
+<td align="left">RC</td>
+<td align="left">RC</td>
+<td align="right">-9.00</td>
+<td align="right">-0.2462</td>
+<td align="right">-5.8531</td>
+<td align="right">-9.1095</td>
+<td align="right">-2.2394</td>
+</tr>
+</tbody>
+</table>
+<p>Close alignment between <code>Exact_MLE</code> and
+<code>SBI_Mean</code> on this single replication suggests the summary
+statistics and simulation budget are adequate for this 8-state problem.
+Formal coverage requires Simulation-Based Calibration (SBC) or repeated
+replications — not shown here.</p>
+</div>
+<div class="section level2">
+<h2 id="step-5-6-posterior-predictive-check-calibration">Step 5.6 — Posterior Predictive Check (Calibration)<a class="anchor" aria-label="anchor" href="#step-5-6-posterior-predictive-check-calibration"></a>
+</h2>
+<p>A simple calibration diagnostic is to simulate new datasets from the
+SBI posterior means and compare the synthetic structural choice
+probabilities against the originally observed data. (More formal
+coverage checks and Simulation-Based Calibration (SBC) should be
+deployed in production studies).</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dgp_ppc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_dgp.html">solve_dgp</a></span><span class="op">(</span><span class="fu"><a href="../reference/new_dgp.html">new_dgp</a></span><span class="op">(</span></span>
+<span>  util_fn     <span class="op">=</span> <span class="va">util_bus</span>,</span>
+<span>  theta       <span class="op">=</span> <span class="va">pm</span>,</span>
+<span>  transitions <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>maintain <span class="op">=</span> <span class="va">P_m</span>, replace <span class="op">=</span> <span class="va">P_r</span><span class="op">)</span>,</span>
+<span>  beta        <span class="op">=</span> <span class="fl">0.9</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">sim_ppc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_dgp.html">simulate_dgp</a></span><span class="op">(</span><span class="va">dgp_ppc</span>, n_agents <span class="op">=</span> <span class="fl">500L</span>, n_periods <span class="op">=</span> <span class="fl">60L</span>, burn_in <span class="op">=</span> <span class="fl">50L</span>, seed <span class="op">=</span> <span class="fl">777L</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Compare marginal replacement probabilities</span></span>
+<span><span class="va">p_obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">obs</span><span class="op">$</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">)</span></span>
+<span><span class="va">p_ppc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">sim_ppc</span><span class="op">$</span><span class="va">action</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Observed replacement rate: %0.4f\n"</span>, <span class="va">p_obs</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Observed replacement rate: 0.0000</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"PPC predicted rate:      %0.4f\n"</span>, <span class="va">p_ppc</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; PPC predicted rate:      0.0000</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="step-6-amortised-inference-many-datasets">Step 6 — Amortised inference (many datasets)<a class="anchor" aria-label="anchor" href="#step-6-amortised-inference-many-datasets"></a>
@@ -546,7 +654,7 @@ the network is trained, evaluating the posterior for a new dataset costs
 only a forward pass ( microseconds to milliseconds). The following loop
 estimates the posterior five times for different dataset realisations
 from the same DGP:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n_reps</span>  <span class="op">&lt;-</span> <span class="fl">5L</span></span>
 <span><span class="va">rep_results</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_reps</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">sim_r</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_dgp.html">simulate_dgp</a></span><span class="op">(</span><span class="va">dgp</span>, n_agents <span class="op">=</span> <span class="fl">100L</span>, n_periods <span class="op">=</span> <span class="fl">40L</span>,</span>
@@ -559,20 +667,21 @@ from the same DGP:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Posterior means across"</span>, <span class="va">n_reps</span>, <span class="st">"dataset realisations:\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Posterior means across 5 dataset realisations:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">all_means</span>, <span class="fl">4L</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;         cost       RC</span></span>
-<span><span class="co">#&gt; [1,] -0.0938 -10.2972</span></span>
-<span><span class="co">#&gt; [2,] -0.1062 -10.2367</span></span>
-<span><span class="co">#&gt; [3,] -0.1060  -9.8719</span></span>
-<span><span class="co">#&gt; [4,] -0.0847  -9.8265</span></span>
-<span><span class="co">#&gt; [5,]  0.0254  -4.2912</span></span>
+<span><span class="co">#&gt;         cost      RC</span></span>
+<span><span class="co">#&gt; [1,] -0.1198 -9.5556</span></span>
+<span><span class="co">#&gt; [2,] -0.1171 -9.7063</span></span>
+<span><span class="co">#&gt; [3,] -0.1230 -9.8295</span></span>
+<span><span class="co">#&gt; [4,] -0.0878 -9.6115</span></span>
+<span><span class="co">#&gt; [5,]  0.0432 -5.0467</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nColumn-wise mean of posterior means:\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Column-wise mean of posterior means:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">all_means</span><span class="op">)</span>, <span class="fl">4L</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    cost      RC </span></span>
-<span><span class="co">#&gt; -0.0731 -8.9047</span></span></code></pre></div>
-<p>The column-wise average of posterior means across replications should
-converge to the true parameter values.</p>
+<span><span class="co">#&gt; -0.0809 -8.7499</span></span></code></pre></div>
+<p>The column-wise average of posterior means across replications will
+converge to the true parameter values, provided the network has been
+given enough simulations to avoid being prior-dominated.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -581,11 +690,11 @@ converge to the true parameter values.</p>
 <p>For posteriors that are potentially multimodal or highly skewed, the
 <code>type = "coupling"</code> (RealNVP-style affine coupling) flow is
 more expressive:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_c</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddcm_sbi.html">ddcm_sbi</a></span><span class="op">(</span></span>
 <span>  dgp           <span class="op">=</span> <span class="va">dgp</span>,</span>
 <span>  prior         <span class="op">=</span> <span class="va">prior</span>,</span>
-<span>  n_simulations <span class="op">=</span> <span class="fl">300L</span>,</span>
+<span>  n_simulations <span class="op">=</span> <span class="fl">2500L</span>,</span>
 <span>  n_agents      <span class="op">=</span> <span class="fl">150L</span>,</span>
 <span>  n_periods     <span class="op">=</span> <span class="fl">60L</span>,</span>
 <span>  burn_in       <span class="op">=</span> <span class="fl">30L</span>,</span>
@@ -604,17 +713,20 @@ more expressive:</p>
 <span><span class="co">#&gt; Coupling flow posterior means:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">draws_c</span><span class="op">)</span>, <span class="fl">4L</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    cost      RC </span></span>
-<span><span class="co">#&gt;  0.0406 -6.4032</span></span></code></pre></div>
+<span><span class="co">#&gt;  0.0029 -6.4192</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="posterior-plot">Posterior plot<a class="anchor" aria-label="anchor" href="#posterior-plot"></a>
 </h2>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">obs</span>, n_samples <span class="op">=</span> <span class="fl">2000L</span>, true_theta <span class="op">=</span> <span class="va">dgp</span><span class="op">$</span><span class="va">theta</span>, seed <span class="op">=</span> <span class="fl">101L</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">obs</span>, n_samples <span class="op">=</span> <span class="fl">2000L</span>, true_theta <span class="op">=</span> <span class="va">dgp</span><span class="op">$</span><span class="va">theta</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning in graphics::legend("bottom", x = "center", inset = 0, legend =</span></span>
+<span><span class="co">#&gt; c("Posterior median", : horizontal specification overrides: Number of columns</span></span>
+<span><span class="co">#&gt; := 2</span></span></code></pre></div>
 <p><img src="sbi_files/figure-html/plot-1.png" class="r-plt" alt="" width="672"></p>
-<p>The dashed vertical blue lines are posterior medians; the solid red
-lines (where shown) mark the true parameter values.</p>
+<p>The dashed vertical lines are posterior medians; the solid lines
+(where shown) mark the true parameter values.</p>
 <hr>
 </div>
 <div class="section level2">

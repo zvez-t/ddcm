@@ -276,6 +276,10 @@ plot.ddcm <- function(x, type = c("value", "policy", "transitions"),
   type        <- match.arg(type)
   is_infinite <- identical(x$horizon, "infinite")
 
+  col <- .ddcm_col()
+  old_par <- .ddcm_par_bump()
+  on.exit(graphics::par(old_par), add = TRUE)
+
   if (type == "value") {
     V     <- if (is_infinite) x$V else x$V[, min(as.integer(period), ncol(x$V))]
     idx   <- which(is.finite(V))
@@ -285,10 +289,11 @@ plot.ddcm <- function(x, type = c("value", "policy", "transitions"),
     }
     graphics::plot(
       idx, V[idx],
-      type = "b", pch = 19, col = "steelblue",
+      type = "b", pch = 16, lwd = 1.5, col = col$primary,
       xlab = "State index", ylab = "V(s)",
-      main = "Value Function", ...
+      main = "Value function", ...
     )
+    .ddcm_panel_grid()
 
   } else if (type == "policy") {
     ccp <- if (is_infinite) x$ccp else
@@ -296,17 +301,16 @@ plot.ddcm <- function(x, type = c("value", "policy", "transitions"),
     K   <- ncol(ccp)
     S   <- nrow(ccp)
     al  <- as.character(attr(x$P, "action_levels"))
-    pal <- c("steelblue", "firebrick", "seagreen3", "darkorange",
-             "mediumpurple", "saddlebrown")
-    cols <- pal[seq_len(min(K, length(pal)))]
+    cols <- col$actions[seq_len(min(K, length(col$actions)))]
     graphics::matplot(
       seq_len(S), ccp,
-      type = "b", pch = 19, lty = 1, col = cols,
+      type = "b", pch = 16, lty = 1, lwd = 1.8, col = cols,
       xlab = "State index", ylab = "P(a | s)",
-      main = "Policy Function (Conditional Choice Probabilities)", ...
+      main = "Policy function (CCPs)", ...
     )
     graphics::legend("topright", legend = al, col = cols,
-                     lty = 1, pch = 19, bty = "n")
+                     lty = 1, pch = 16, lwd = 1.8, bty = "n", cex = 0.9)
+    .ddcm_panel_grid(h = c(0.25, 0.5, 0.75))
 
   } else if (type == "transitions") {
     action <- as.integer(action)
@@ -320,8 +324,8 @@ plot.ddcm <- function(x, type = c("value", "policy", "transitions"),
       x    = seq_len(S), y = seq_len(S), z = t(Pk),
       zlim = c(0, max(Pk, 1e-9)),
       xlab = "From state (s)", ylab = "To state (s')",
-      main = paste0("Transition Matrix - Action: ", al[action]),
-      col  = grDevices::colorRampPalette(c("white", "steelblue4"))(50), ...
+      main = paste0("Transition matrix - ", al[action]),
+      col  = .ddcm_heatmap_pal(50L, "blue"), ...
     )
   }
 

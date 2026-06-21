@@ -3,11 +3,11 @@
 Drinking Places) in six Midwestern states (IL, IN, MI, MN, OH, WI) from the
 US Census Bureau County Business Patterns API, 2017–2021.  Net entry is
 approximated as year-over-year change in establishment counts.  Used in the
-`domain-io` vignette to calibrate dynamic firm entry/exit models."><meta property="og:description" content="Establishment counts and employment for NAICS 722 (Food Services and
+domain-io vignette to calibrate dynamic firm entry/exit models."><meta property="og:description" content="Establishment counts and employment for NAICS 722 (Food Services and
 Drinking Places) in six Midwestern states (IL, IN, MI, MN, OH, WI) from the
 US Census Bureau County Business Patterns API, 2017–2021.  Net entry is
 approximated as year-over-year change in establishment counts.  Used in the
-`domain-io` vignette to calibrate dynamic firm entry/exit models."><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
+domain-io vignette to calibrate dynamic firm entry/exit models."><meta property="og:image" content="https://zvez-t.github.io/ddcm/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -15,7 +15,7 @@ approximated as year-over-year change in establishment counts.  Used in the
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,7 +46,7 @@ approximated as year-over-year change in establishment counts.  Used in the
 Drinking Places) in six Midwestern states (IL, IN, MI, MN, OH, WI) from the
 US Census Bureau County Business Patterns API, 2017–2021.  Net entry is
 approximated as year-over-year change in establishment counts.  Used in the
-`domain-io` vignette to calibrate dynamic firm entry/exit models.</p>
+<code>domain-io</code> vignette to calibrate dynamic firm entry/exit models.</p>
     </div>
 
     <div class="section level2">
@@ -56,33 +56,39 @@ approximated as year-over-year change in establishment counts.  Used in the
 
     <div class="section level2">
     <h2 id="format">Format<a class="anchor" aria-label="anchor" href="#format"></a></h2>
-    <p>## `cbp_entry_exit_raw`
-A data table and data frame with 2,618 rows and 6 columns:</p><dl><dt>fips</dt>
-<dd><p>Five-digit county FIPS code (two-digit state + three-digit
-    county, e.g., "17001" = Adams County, Illinois)</p></dd>
 
-  <dt>year</dt>
+<div class="section">
+<h3 id="cbp-entry-exit-raw"><code>cbp_entry_exit_raw</code><a class="anchor" aria-label="anchor" href="#cbp-entry-exit-raw"></a></h3>
+
+
+<p>A data table and data frame with 2,618 rows and 6 columns:</p><dl><dt>fips</dt>
+<dd><p>Five-digit county FIPS code (two-digit state + three-digit
+county, e.g., "17001" = Adams County, Illinois)</p></dd>
+
+<dt>year</dt>
 <dd><p>Calendar year (2017–2021)</p></dd>
 
-  <dt>estab</dt>
+<dt>estab</dt>
 <dd><p>Count of food-service (NAICS 722) establishments</p></dd>
 
-  <dt>emp</dt>
+<dt>emp</dt>
 <dd><p>Mid-year employment count</p></dd>
 
-  <dt>state</dt>
+<dt>state</dt>
 <dd><p>Two-digit state FIPS code (character, e.g., "17" = Illinois)</p></dd>
 
-  <dt>county</dt>
+<dt>county</dt>
 <dd><p>Three-digit county FIPS code within state (character)</p></dd>
 
 
 </dl></div>
+
+    </div>
     <div class="section level2">
     <h2 id="source">Source<a class="anchor" aria-label="anchor" href="#source"></a></h2>
     <p>US Census Bureau, County Business Patterns, public domain
-  (17 U.S.C. section 105).
-  &lt;https://api.census.gov/data/2021/cbp&gt;</p>
+(17 U.S.C. section 105).
+<a href="https://api.census.gov/data/2021/cbp" class="external-link">https://api.census.gov/data/2021/cbp</a></p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

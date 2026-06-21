@@ -5,22 +5,24 @@
 \alias{cbp_entry_exit_raw}
 \title{County Business Patterns Entry/Exit Panel (NAICS 722, Midwest 2017--2021)}
 \format{
-## `cbp_entry_exit_raw`
+\subsection{\code{cbp_entry_exit_raw}}{
+
 A data table and data frame with 2,618 rows and 6 columns:
 \describe{
-  \item{fips}{Five-digit county FIPS code (two-digit state + three-digit
-    county, e.g., "17001" = Adams County, Illinois)}
-  \item{year}{Calendar year (2017--2021)}
-  \item{estab}{Count of food-service (NAICS 722) establishments}
-  \item{emp}{Mid-year employment count}
-  \item{state}{Two-digit state FIPS code (character, e.g., "17" = Illinois)}
-  \item{county}{Three-digit county FIPS code within state (character)}
+\item{fips}{Five-digit county FIPS code (two-digit state + three-digit
+county, e.g., "17001" = Adams County, Illinois)}
+\item{year}{Calendar year (2017--2021)}
+\item{estab}{Count of food-service (NAICS 722) establishments}
+\item{emp}{Mid-year employment count}
+\item{state}{Two-digit state FIPS code (character, e.g., "17" = Illinois)}
+\item{county}{Three-digit county FIPS code within state (character)}
+}
 }
 }
 \source{
 US Census Bureau, County Business Patterns, public domain
-  (17 U.S.C. section 105).
-  <https://api.census.gov/data/2021/cbp>
+(17 U.S.C. section 105).
+\url{https://api.census.gov/data/2021/cbp}
 }
 \usage{
 cbp_entry_exit_raw
@@ -30,6 +32,6 @@ Establishment counts and employment for NAICS 722 (Food Services and
 Drinking Places) in six Midwestern states (IL, IN, MI, MN, OH, WI) from the
 US Census Bureau County Business Patterns API, 2017--2021.  Net entry is
 approximated as year-over-year change in establishment counts.  Used in the
-`domain-io` vignette to calibrate dynamic firm entry/exit models.
+\code{domain-io} vignette to calibrate dynamic firm entry/exit models.
 }
 \keyword{datasets}

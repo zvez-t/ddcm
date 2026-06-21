@@ -7,13 +7,13 @@
 \method{logLik}{ddcm}(object, ...)
 }
 \arguments{
-\item{object}{A `"ddcm"` object.}
+\item{object}{A \code{"ddcm"} object.}
 
 \item{...}{Ignored.}
 }
 \value{
-A `"logLik"` object with attributes `df` (number of parameters)
-  and `nobs` (number of observations used in estimation).
+A \code{"logLik"} object with attributes \code{df} (number of parameters)
+and \code{nobs} (number of observations used in estimation).
 }
 \description{
 Extract the log-likelihood from a fitted DDC model

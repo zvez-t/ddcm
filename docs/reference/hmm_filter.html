@@ -9,7 +9,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ddcm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,52 +59,52 @@
 
 <dl><dt id="arg-obs-seq">obs_seq<a class="anchor" aria-label="anchor" href="#arg-obs-seq"></a></dt>
 <dd><p>Integer vector, length T.  Observed state indices
-(1-indexed, as produced by [build_state_space()]).</p></dd>
+(1-indexed, as produced by <code><a href="build_state_space.html">build_state_space()</a></code>).</p></dd>
 
 
 <dt id="arg-act-seq">act_seq<a class="anchor" aria-label="anchor" href="#arg-act-seq"></a></dt>
 <dd><p>Integer vector, length T.  Action indices (1-indexed,
-aligned with [estimate_transitions()] action levels).</p></dd>
+aligned with <code><a href="estimate_transitions.html">estimate_transitions()</a></code> action levels).</p></dd>
 
 
 <dt id="arg-ccp">ccp<a class="anchor" aria-label="anchor" href="#arg-ccp"></a></dt>
 <dd><p>Numeric matrix, S × K.  Conditional choice probabilities
-[from bellman_operator() or nfxp_solve()].</p></dd>
+(from <code><a href="bellman_operator.html">bellman_operator()</a></code> or <code><a href="nfxp_solve.html">nfxp_solve()</a></code>).</p></dd>
 
 
 <dt id="arg-p">P<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
-<dd><p>A `ddcm_transitions` object.</p></dd>
+<dd><p>A <code>ddcm_transitions</code> object.</p></dd>
 
 
 <dt id="arg-obs-model">obs_model<a class="anchor" aria-label="anchor" href="#arg-obs-model"></a></dt>
-<dd><p>A `"ddcm_hmm_obs"` object from [new_hmm_obs()].</p></dd>
+<dd><p>A <code>"ddcm_hmm_obs"</code> object from <code><a href="new_hmm_obs.html">new_hmm_obs()</a></code>.</p></dd>
 
 
 <dt id="arg-init-dist">init_dist<a class="anchor" aria-label="anchor" href="#arg-init-dist"></a></dt>
-<dd><p>Initial state distribution.  `"uniform"` (default),
-`"ergodic"` (stationary distribution of the CCP-mixed chain), or a
+<dd><p>Initial state distribution.  <code>"uniform"</code> (default),
+<code>"ergodic"</code> (stationary distribution of the CCP-mixed chain), or a
 numeric probability vector of length S.</p></dd>
 
 
 <dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
-<dd><p>`"auto"` (default), `"cpp"`, or `"r"`.  Controls whether
+<dd><p><code>"auto"</code> (default), <code>"cpp"</code>, or <code>"r"</code>.  Controls whether
 the C++/Armadillo acceleration is used.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class `"ddcm_hmm_filter"` with elements:</p><dl><dt>`alpha`</dt>
+    <p>An S3 object of class <code>"ddcm_hmm_filter"</code> with elements:</p><dl><dt><code>alpha</code></dt>
 <dd><p>S × T matrix of normalised forward probabilities —
-      the filtered state beliefs at each period.</p></dd>
+the filtered state beliefs at each period.</p></dd>
 
-    <dt>`loglik`</dt>
+<dt><code>loglik</code></dt>
 <dd><p>Scalar sequence log-likelihood.</p></dd>
 
-    <dt>`filtered_state`</dt>
+<dt><code>filtered_state</code></dt>
 <dd><p>Integer vector, length T — the most probable
-      state at each period (mode of the filtered distribution).</p></dd>
+state at each period (mode of the filtered distribution).</p></dd>
 
-    <dt>`obs_seq`,`act_seq`</dt>
+<dt><code>obs_seq</code>,<code>act_seq</code></dt>
 <dd><p>The input sequences (1-indexed).</p></dd>
 
 
@@ -112,13 +112,13 @@ the C++/Armadillo acceleration is used.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The inputs are the structural model components at the current parameter
-estimates (`ccp`, `P`, the CCPs and transition matrices), together with an
-observation model (`obs_model`) that maps structural states to observed
+estimates (<code>ccp</code>, <code>P</code>, the CCPs and transition matrices), together with an
+observation model (<code>obs_model</code>) that maps structural states to observed
 emissions.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[hmm_smoother()], [hmm_viterbi()], [ddcm_hmm()]</p></div>
+    <div class="dont-index"><p><code><a href="hmm_smoother.html">hmm_smoother()</a></code>, <code><a href="hmm_viterbi.html">hmm_viterbi()</a></code>, <code><a href="ddcm_hmm.html">ddcm_hmm()</a></code></p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
