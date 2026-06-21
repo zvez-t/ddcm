@@ -1,7 +1,7 @@
 Package: ddcm
 Type: Package
 Title: Solvers for Dynamic Discrete Choice Models
-Version: 0.20.0
+Version: 0.21.0
 Authors@R: c(
     person("Zvezdomir", "Todorov", email = "todorovzvez@gmail.com",
            role = c("aut", "cre"))
@@ -17,7 +17,8 @@ Description: Solves, simulates, and estimates single-agent dynamic discrete
     value-function iteration (GAM, Gaussian Process, or neural network) for
     large or continuous state spaces, and simulation-based neural posterior
     estimation (SBI / SNPE) via optional 'torch' for likelihood-free
-    amortised Bayesian inference.  Also provides a multi-agent framework for
+    amortised Bayesian inference, and optional 'rstan' for HMC posterior
+    sampling.  Also provides a multi-agent framework for
     estimating Markov Perfect Equilibrium in dynamic games via NPL-game and
     BBL estimators.
 URL: https://zvez-t.github.io/ddcm/
@@ -53,3 +54,4 @@ Suggests:
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.0.0
+Roxygen: list(markdown = TRUE)

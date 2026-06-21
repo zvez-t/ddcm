@@ -1,3 +1,83 @@
+# ddcm 0.21.0
+
+### Consistency audit: exports, correctness fixes, and documentation parity
+
+Minor release closing gaps between documentation, examples, and implementation
+after a full-package audit.  Adds several previously internal entry points to
+the public API, hardens numerical edge cases, and refreshes all vignettes and
+help pages.
+
+#### New exports
+
+- **`make_vf_approximator()`** — build an unfitted value-function approximator
+  (was internal; now documented and exported).
+- **`npl_game()`** — standalone nested pseudo-likelihood estimator for dynamic
+  games (previously `@noRd`).
+- **`omp_set_threads()`** / **`omp_get_threads()`** — low-level OpenMP thread
+  control for advanced users (wrappers around the compiled helpers).
+
+#### Bug fixes and numerical hardening
+
+- **`plot.ddcm_game()`** — corrected CCP heatmap orientation for `image()` when
+  the number of states differs from the number of actions.
+- **`indiv_loglik()`** — fixed per-individual log-likelihood when panel `group`
+  IDs contain gaps (`rowsum()` compression no longer mis-aligns choice and
+  transition components).
+- **`predict.ddcm_mixture(..., type = "prob")`** — uses each individual's first
+  observed state from `obs_info_cache` (with an explicit fallback warning when
+  the cache is missing); respects `object$opts` in the Bellman inner loop.
+- **`logLik.ddcm()`** — raises an informative error for SMM/GMM fits (no
+  likelihood objective).
+- **`bbl_estimate()`** — deviation payoffs now one-period deviate-then-follow-
+  equilibrium paths (best over actions); scalar-$\theta$ fallback when the
+  homogeneous regression is degenerate.
+- **C++** — added `check_v_init_length()` and `check_obs_indices()` guards;
+  `#include "ddcm_internal.h"` in `loglik.cpp`; `policy_weighted_transition()`
+  helper for read-only cached transitions; broader interrupt checks in
+  simulation-heavy paths.
+
+#### Behaviour and API clarifications
+
+- **`approx_vf`** on `ddcm()` now documents support for `"nfxp"`, `"ccp"`,
+  `"smm"`, `"gmm"`, and `"msl"`; explicitly rejected for `"mpec"`.
+- **`new_game(obs = "hetero")`** emits a one-time warning — partial
+  observability is reserved but not yet implemented in equilibrium solvers.
+- **`ddcm_bayes()`** documentation: `theta_init` is required; clarified that
+  posterior uncertainty comes from **`vcov.ddcm_bayes()`**, not `vcov()` on an
+  `as.ddcm()` conversion.
+- **`em_diagnostics.ddcm_mixture()`** now returns its result invisibly (standard
+  S3 accessor pattern).
+
+#### Plotting
+
+- New internal theme module **`R/plot_theme.R`** (palette mirrored in
+  `inst/vignettes/_plot_theme.R`) with shared colours, margins, heatmap
+  palettes, and panel grids.
+- Updated **`plot.ddcm()`**, **`plot.ddcm_bayes()`**, **`plot.ddcm_sbi()`**,
+  **`plot.ddcm_game()`**, **`plot.ddcm_mc_study()`**, and **`plot.ddcm_sim()`**
+  to use the unified theme.
+
+#### Documentation, vignettes, and packaging
+
+- Enabled **`Roxygen: list(markdown = TRUE)`**; regenerated all help pages with
+  resolved cross-links (internal helpers use backtick formatting).
+- Full audit of **all 17 vignettes**: corrected `summary()$coef_tbl`,
+  `em_control$max_iter`, `smm_solve()`/`gmm_solve()` `opts = bellman_opts()`,
+  `ddcm()` `bellman_iter`, data-definition prose, and overstated validation
+  claims; aligned README runnable examples (`util_bus`, HMM filter API,
+  `select_n_types()`, `make_vf_approximator()` signature).
+- **`DESCRIPTION`** long-form text now mentions optional **`rstan`** HMC
+  posterior sampling alongside existing SBI / torch support.
+- Rebuilt **pkgdown** article HTML and figures under `docs/`.
+
+#### Tests
+
+- New regression tests for **`plot.ddcm_game()`** with $S \neq K$ and
+  **`indiv_loglik()`** with gapped group IDs.
+- HMC integration test utility formula corrected (`~ 0 + state_id`).
+
+---
+
 # ddcm 0.20.0
 
 ### API Modularisation, Control Objects, and Runtime Improvements
